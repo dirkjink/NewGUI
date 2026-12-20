@@ -53,9 +53,9 @@ struct LookPluginReport {
 };
 
 /// The looks a program can choose from, and the current one (specification
-/// 18.4, module M17a). Built-in looks and plugins register a factory; the
-/// registry makes each look once, when it is first needed, and keeps it, since
-/// looks are immutable (L4). A factory whose look is refused is called again
+/// 18.4). Built-in looks and plugins register a factory; the registry makes
+/// each look once, when it is first needed, and keeps it, since looks are
+/// immutable (L4). A factory whose look is refused is called again
 /// the next time the look is needed (add()).
 ///
 /// Thread-safe (\ref threads). Every member but current() and default_look()
@@ -67,8 +67,8 @@ struct LookPluginReport {
 /// takes a snapshot with it at the start of each layout and drawing cycle
 /// (L10).
 /// set_current() replaces it; the registry of the process then tells every
-/// window (msg_look_changed, 18.5, module M17b), and a window without a look of
-/// its own (Window::set_control_look()) lays out and draws anew.
+/// window (msg_look_changed, 18.5), and a window without a look of its own
+/// (Window::set_control_look()) lays out and draws anew.
 class LIBNGUI_EXPORT LookRegistry {
  public:
   /// Makes a new look.
