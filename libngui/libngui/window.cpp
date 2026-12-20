@@ -93,10 +93,8 @@ constexpr std::uint32_t msg_update = four_char_code("_UPD");
 // Asks a window to activate itself (from a window a modal one blocks).
 constexpr std::uint32_t msg_activate_request = four_char_code("_ACQ");
 
-// One window of the process as the other threads see it: what the
-// application, scripting (window_entries()), a drag (window_at()) and the
-// order of the windows (is_front(), send_behind()) need of a window without
-// touching it.
+// One window of the process as the other threads see it: what they need of
+// a window without touching it.
 struct WindowRecord {
   Messenger messenger;
   // Window::title(), for window_entries()
@@ -110,6 +108,7 @@ struct WindowRecord {
   bool shown = false;
   // larger: activated or shown later
   std::uint64_t front = 0;
+  // its feel: the subsets of floating and modal windows read it
   WindowFeel feel = WindowFeel::normal;
   // Its platform window, for send_behind() of another window. Lifetime: the
   // window's destructor takes the record out under the registry's lock before
@@ -179,12 +178,7 @@ constexpr std::int32_t drag_dropped = 1;
 constexpr std::int32_t drag_gone = 2;
 
 // A number for a drag, by which its window tells the drag it runs from one
-// that a hook started in its place. Where the replies to a drop go travels
-// with the message of the drop, as its reply address
-// (Message::return_address()): it ends with that message, also when the
-// window it was sent to quits before it gets there. NewGUI kept it in a list
-// of the process by this number before, which the window of the drop
-// cleared; a drop that was never delivered left its entry there for good.
+// that a hook started in its place.
 std::int64_t next_drag_number() {
   static std::atomic<std::int64_t> value = 1;
   return value++;
@@ -433,8 +427,10 @@ gfx::DisplayListRef popup_list(const gfx::DisplayListRef& root, gfx::Size size,
   return canvas.finish();
 }
 
-// The window whose message this thread dispatches (Haiku's
-// BLooper::LooperForThread(find_thread(NULL))).
+// The window whose message this thread dispatches: set only while
+// Window::dispatch_message() runs, so nullptr in its message filters and
+// between messages. The window of this thread, filters included, is
+// details::looper_of_this_thread().
 Window*& window_dispatching_now() {
   thread_local Window* value = nullptr;
   return value;
@@ -1315,8 +1311,7 @@ gfx::Rect Window::convert_from_screen(const gfx::Rect& rect) const {
 
 void Window::zoom() {
   // Haiku's BWindow::Zoom(): the smallest of the zoom limits, the size
-  // limits and the screen (NewGUI: the screen the window is on, without
-  // the system's panels in place of Deskbar)
+  // limits and the screen
   float max_zoom_width = std::min(max_zoom_.w, max_size_.w);
   float max_zoom_height = std::min(max_zoom_.h, max_size_.h);
 
@@ -1357,23 +1352,20 @@ void Window::zoom() {
     zoom_area.x1 = zoom_area.x0 + max_zoom_width;
   }
 
-  // Un-Zoom
+  // at the zoomed size already: back to the frame before
   if (previous_frame_.has_value() && frame_.width() == zoom_area.width() &&
       frame_.height() == zoom_area.height()) {
-    // already zoomed!
     const gfx::Rect previous = *previous_frame_;
     zoom({previous.x0, previous.y0}, previous.width(), previous.height());
     return;
   }
 
-  // Zoom: remember fFrame for later "unzooming"
+  // the frame to go back to on the next zoom()
   previous_frame_ = frame_;
   zoom({zoom_area.x0, zoom_area.y0}, zoom_area.width(), zoom_area.height());
 }
 
 void Window::zoom(gfx::Point origin, float width, float height) {
-  // the default implementation of this hook function
-  // just does the obvious:
   move_to(origin);
   resize_to(width, height);
 }
@@ -1525,8 +1517,9 @@ void Window::set_feel(WindowFeel feel) {
 }
 
 void Window::apply_feel() {
-  // floating windows lie above the others; floating_app hides while the
-  // application is inactive (Haiku's app_server), is_hidden() unchanged
+  // floating and modal_all windows lie above the others; floating_app and
+  // floating_subset windows hide while they are away, as show() says
+  // (Haiku's app_server), is_hidden() unchanged
   const bool on_top =
       feel_ == WindowFeel::floating_app || feel_ == WindowFeel::floating_all ||
       feel_ == WindowFeel::floating_subset || feel_ == WindowFeel::modal_all;
@@ -2440,7 +2433,7 @@ void Window::root_frame_changed(View* root) {
       popup->set_material(frame, palette_.is_dark());
     }
   }
-  // A new size needs a new surface.
+  // A frame that changed, also by a move only, gets a new surface.
   popup->surface.reset();
   popup->dirty.clear();
   popup->dirty.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
@@ -3169,7 +3162,12 @@ void Window::end_drag() {
 }
 
 // A drag of the application over this window (msg_drag_track); the replies
-// to a drop go to \a reply_to.
+// to a drop go to \a reply_to. Where they go travels with the message of the
+// drop, as its reply address (Message::return_address()), set in drag_to()
+// and attached here: it ends with that message, also when the window it was
+// sent to quits before it gets there. NewGUI kept it in a list of the
+// process by the drag's number before, which the window of the drop
+// cleared; a drop that was never delivered left its entry there for good.
 void Window::drag_track(Message* track, const Messenger& reply_to) {
   const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
   const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
@@ -3320,8 +3318,8 @@ void Window::mouse_up_to_views(std::uint32_t buttons, View* under,
 bool Window::mouse_moved_to_capture(View* under, gfx::Point screen,
                                     bool exited) {
   // set_event_mask(Pointer): the listeners hear it, inside or
-  // outside them (not the view under the mouse, which hears it
-  // anyway)
+  // outside them (not the view that captures the mouse or, without one,
+  // the view under the mouse, which hears it anyway)
   to_listeners(pointer_listeners_, capture_ != nullptr ? capture_ : under,
                [&screen, exited](View& view) {
                  const gfx::Point local = view.convert_from_screen(screen);
@@ -3611,7 +3609,8 @@ View* navigation_top(View* focus, View* root) {
 
 View* Window::find_next_navigable(View* focus, ViewFlags flags) const {
   // Ported from Haiku: the next view in depth-first order, wrapping
-  // around at the root view.
+  // around at navigation_top() (the root view, or a popup's root while
+  // the focus is in a popup).
   View* const top = navigation_top(focus, root_.get());
   if (focus == nullptr) {
     focus = top;
@@ -5638,7 +5637,7 @@ void Window::message_received(Message* message) {
   Message reply(msg_reply);
   std::expected<void, Error> result;
   // NewGUI: the setters call hooks (frame_moved(), frame_resized(),
-  // window_activated()), which may take the current message
+  // minimize()), which may take the current message
   // (detach_current_message()) and destroy it: the reply is then up to
   // whoever took it.
   const details::DispatchedMessage dispatched(this, message);
