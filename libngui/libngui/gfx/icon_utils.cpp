@@ -289,8 +289,10 @@ std::expected<void, Error> IconUtils::get_file_icon(
 }
 
 std::span<const std::byte> IconUtils::system_icon_data(std::string_view name) {
-  const auto* const icon =
-      std::ranges::find(system_icons, name, &SystemIcon::name);
+  // an iterator of std::array is a pointer in libstdc++ only, not in MSVC's
+  // standard library, so auto* would not compile everywhere
+  // NOLINTNEXTLINE(readability-qualified-auto)
+  const auto icon = std::ranges::find(system_icons, name, &SystemIcon::name);
   if (icon != system_icons.end()) {
     return std::as_bytes(icon->bytes());
   }
