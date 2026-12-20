@@ -187,10 +187,12 @@ void FlatControlLook::draw_menu_bar_background(CompatView* view, Rect& rect,
   float bottom_tint = 1.0F;
 
   RgbColor custom_color = base;
-  const bool is_enabled = flags.has(look::ControlState::disabled);
+  // Haiku names it isEnabled, but it holds the disabled state; the port keeps
+  // the condition as Haiku draws it.
+  const bool is_disabled = flags.has(look::ControlState::disabled);
   const bool is_focused = flags.has(look::ControlState::focused);
 
-  if (is_enabled || is_focused) {
+  if (is_disabled || is_focused) {
     custom_color = tint_color(ui_color(look::ColorRole::window_tab), 1.0F);
     const RgbColor bevel_color1 = tint_color(custom_color, 1.0F);
     const RgbColor bevel_color2 = tint_color(custom_color, 1.0F);
