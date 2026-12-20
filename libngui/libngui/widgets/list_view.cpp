@@ -38,7 +38,6 @@
 #include <libngui/widgets/list_view.hpp>
 
 #include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/error.hpp>
@@ -48,19 +47,16 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/invoker.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/scripting_support.hpp>
-#include <libngui/property_info.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/outline_list_view.hpp>
-#include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/scroll_view.hpp>
 #include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
@@ -71,11 +67,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <functional>
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string_view>
 #include <utility>
 #include <vector>

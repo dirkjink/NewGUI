@@ -6,14 +6,12 @@
 
 #include <libngui/widgets/column_list_view.hpp>
 
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
 #include <libngui/layout/layout_utils.hpp>
@@ -26,8 +24,6 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
-#include <libngui/widgets/scroll_bar.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -40,7 +36,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
