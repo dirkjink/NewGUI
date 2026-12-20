@@ -112,7 +112,7 @@ class LIBNGUI_EXPORT Label : public View {
   /// Drops the cached height.
   /// \param descendants Whether the descendants' layouts are invalidated too;
   /// ignored.
-  void layout_invalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants) override;
 
  private:
   gfx::Size validate_preferred_size();

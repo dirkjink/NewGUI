@@ -186,7 +186,7 @@ class LIBNGUI_EXPORT Button : public Control {
   /// Drops the cached preferred size.
   /// \param descendants Whether the descendants' layouts are invalidated too;
   /// the button drops its size either way.
-  void layout_invalidated(bool descendants = false) override;
+  void layout_invalidated(bool descendants) override;
 
  private:
   gfx::Size validate_preferred_size();
