@@ -18,6 +18,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace ngui::test {
@@ -34,7 +35,7 @@ struct LooperRecord {
 
   void add(const std::string& entry) {
     {
-      std::scoped_lock guard(lock);
+      const std::scoped_lock guard(lock);
       received.push_back(entry);
       threads.push_back(std::this_thread::get_id());
     }
@@ -52,13 +53,13 @@ struct LooperRecord {
   bool wait_for_entry(const std::string& entry, std::size_t times) {
     std::unique_lock guard(lock);
     return changed.wait_for(guard, std::chrono::seconds(5), [&] {
-      return static_cast<std::size_t>(
-                 std::count(received.begin(), received.end(), entry)) >= times;
+      return std::cmp_greater_equal(
+          std::count(received.begin(), received.end(), entry), times);
     });
   }
 
   std::vector<std::string> all_received() {
-    std::scoped_lock guard(lock);
+    const std::scoped_lock guard(lock);
     return received;
   }
 };
@@ -93,10 +94,15 @@ class RecordingLooper : public Looper {
       : Looper("recording"), record_(std::move(record)) {}
 
   ~RecordingLooper() override {
-    std::scoped_lock guard(record_->lock);
+    const std::scoped_lock guard(record_->lock);
     record_->destroyed = true;
     record_->destroyed_on = std::this_thread::get_id();
   }
+
+  RecordingLooper(const RecordingLooper&) = delete;
+  RecordingLooper& operator=(const RecordingLooper&) = delete;
+  RecordingLooper(RecordingLooper&&) = delete;
+  RecordingLooper& operator=(RecordingLooper&&) = delete;
 
   void message_received(Message* message) override {
     record_->add("looper:" + std::to_string(message->what));

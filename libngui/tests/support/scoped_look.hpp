@@ -30,6 +30,8 @@ class ScopedLook {
 
   ScopedLook(const ScopedLook&) = delete;
   ScopedLook& operator=(const ScopedLook&) = delete;
+  ScopedLook(ScopedLook&&) = delete;
+  ScopedLook& operator=(ScopedLook&&) = delete;
 
  private:
   std::string previous_;

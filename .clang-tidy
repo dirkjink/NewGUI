@@ -52,12 +52,14 @@ Checks: >
   -readability-redundant-member-init
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
-# <build>/<pkg>/<pkg>/. Headers in other layouts are not analyzed, nor are
-# third-party headers: vcpkg provides them as SYSTEM includes (docs/VCPKG.md).
+# <build>/<pkg>/<pkg>/, and the headers of tests and fuzz targets in
+# <pkg>/tests/ and <pkg>/fuzz/, which follow the same rules as their .cpp
+# files. Headers in other layouts are not analyzed, nor are third-party
+# headers: vcpkg provides them as SYSTEM includes (docs/VCPKG.md).
 # clang-tidy applies this filter only when it runs from the build directory,
 # as the preset tidy does; run by hand from the source root it ignores the
 # filter and reports no header at all (clang-tidy 20).
-HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
+HeaderFilterRegex: '.*/([a-z0-9_]+)/(\1|tests|fuzz)/.*'
 # Names as the template's rule CODE-13 asks (CONVENTION.md, "Code"), for
 # all code, the compatibility layer included (ADR-135); the few names that C
 # libraries or the standard dictate turn the check off with NOLINT.

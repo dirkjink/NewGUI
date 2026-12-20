@@ -77,7 +77,9 @@ class ControlWindow {
     auto result = window().find(name).with<T>(std::move(work));
     EXPECT_TRUE(result.has_value()) << "no view " << name;
     (void)driver_->wait_for_idle();
-    return *result;
+    // the expectation above reports a missing view; value() then throws
+    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
+    return std::move(result).value();
   }
 
   // A click with \a buttons at \a where in the window; the window is idle

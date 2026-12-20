@@ -65,6 +65,8 @@ class ScopedScheme {
 
   ScopedScheme(const ScopedScheme&) = delete;
   ScopedScheme& operator=(const ScopedScheme&) = delete;
+  ScopedScheme(ScopedScheme&&) = delete;
+  ScopedScheme& operator=(ScopedScheme&&) = delete;
 
  private:
   look::Palette previous_;

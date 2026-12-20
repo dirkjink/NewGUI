@@ -68,7 +68,12 @@ class RunningApp {
     thread_.join();
   }
 
-  platform::SdlPlatform* platform() const { return platform_; }
+  RunningApp(const RunningApp&) = delete;
+  RunningApp& operator=(const RunningApp&) = delete;
+  RunningApp(RunningApp&&) = delete;
+  RunningApp& operator=(RunningApp&&) = delete;
+
+  [[nodiscard]] platform::SdlPlatform* platform() const { return platform_; }
 
   // Runs \a work on the main thread and waits for it.
   template <typename Work>

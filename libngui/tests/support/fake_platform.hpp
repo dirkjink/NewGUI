@@ -74,50 +74,50 @@ class FakeWindow : public platform::extension::PlatformWindow {
   // Whether it was made as a tooltip popup.
   bool is_tool_tip() const { return tool_tip_; }
 
-  void set_title(std::string_view) override {}
+  void set_title(std::string_view /*title*/) override {}
 
   void show() override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     shown_ = true;
   }
 
   void hide() override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     shown_ = false;
   }
 
   void move_to(gfx::Point where) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     frame_ = {where.x, where.y, where.x + frame_.width(),
               where.y + frame_.height()};
   }
 
   void resize_to(gfx::Size size) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     frame_ = {frame_.x0, frame_.y0, frame_.x0 + size.w, frame_.y0 + size.h};
   }
 
   void set_size_limits(gfx::Size min, gfx::Size max) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     min_size_ = min;
     max_size_ = max;
   }
 
   // The limits set_size_limits() got last.
   std::pair<gfx::Size, gfx::Size> size_limits() const {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return {min_size_, max_size_};
   }
 
   gfx::Rect frame() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return frame_;
   }
 
   float scale() const override { return scale_; }
 
   gfx::extension::NativeWindow native() const override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     gfx::extension::NativeWindow native;
     native.size = {frame_.width(), frame_.height()};
     native.scale = scale_;
@@ -125,7 +125,7 @@ class FakeWindow : public platform::extension::PlatformWindow {
   }
 
   void set_target(Messenger target) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     target_ = std::move(target);
   }
 
@@ -133,7 +133,7 @@ class FakeWindow : public platform::extension::PlatformWindow {
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override {
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       presented_.emplace_back(dirty.begin(), dirty.end());
       presented_size_ = {static_cast<float>(pixels.width),
                          static_cast<float>(pixels.height)};
@@ -146,7 +146,7 @@ class FakeWindow : public platform::extension::PlatformWindow {
   void send(const Message& message) {
     Messenger target;
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       target = target_;
     }
     (void)target.send_message(message);
@@ -160,17 +160,17 @@ class FakeWindow : public platform::extension::PlatformWindow {
   }
 
   std::vector<std::vector<gfx::IntRect>> presented() const {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return presented_;
   }
 
   gfx::Size presented_size() const {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return presented_size_;
   }
 
   bool is_shown() const {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return shown_;
   }
 
@@ -196,13 +196,13 @@ class FakeWindow : public platform::extension::PlatformWindow {
 // process_events() on the main thread. Its windows are FakeWindows.
 class FakePlatform : public platform::extension::Platform {
  public:
-  std::string_view name() const override { return "fake"; }
+  [[nodiscard]] std::string_view name() const override { return "fake"; }
 
   std::expected<std::unique_ptr<platform::extension::PlatformWindow>, Error>
   create_platform_window(const platform::extension::WindowSpec& spec) override {
     auto window = std::make_unique<FakeWindow>(spec, window_scale);
     window->track_in(live_);
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     windows_.push_back(window.get());
     return window;
   }
@@ -210,7 +210,7 @@ class FakePlatform : public platform::extension::Platform {
   // The windows made so far, in order; they belong to whoever made them,
   // and the ones already destroyed are dangling (see live_windows()).
   std::vector<FakeWindow*> windows() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return windows_;
   }
 
@@ -225,17 +225,18 @@ class FakePlatform : public platform::extension::Platform {
   std::vector<platform::extension::DisplayInfo> screens = {
       {.frame = {0, 0, 800, 600}, .scale = 1, .primary = true}};
 
-  std::vector<platform::extension::DisplayInfo> displays() const override {
+  [[nodiscard]] std::vector<platform::extension::DisplayInfo> displays()
+      const override {
     return screens;
   }
 
   void set_cursor(const platform::extension::CursorSpec& cursor) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     cursors_.push_back(cursor);
   }
 
   void set_cursor_visible(bool visible) override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     cursor_visible_.push_back(visible);
   }
 
@@ -243,7 +244,7 @@ class FakePlatform : public platform::extension::Platform {
       const platform::extension::FileDialogSpec& spec,
       std::function<void(platform::extension::FileDialogResult)> done)
       override {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     dialogs_.push_back(spec);
     dialog_answers_.push_back(std::move(done));
     return {};
@@ -251,7 +252,7 @@ class FakePlatform : public platform::extension::Platform {
 
   // The file dialogs shown so far, in order.
   std::vector<platform::extension::FileDialogSpec> dialogs() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return dialogs_;
   }
 
@@ -261,7 +262,7 @@ class FakePlatform : public platform::extension::Platform {
                      platform::extension::FileDialogResult result) {
     std::function<void(platform::extension::FileDialogResult)> done;
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       if (index >= dialog_answers_.size() || !dialog_answers_[index]) {
         return false;
       }
@@ -274,24 +275,24 @@ class FakePlatform : public platform::extension::Platform {
 
   // The cursors shown so far, in order.
   std::vector<platform::extension::CursorSpec> cursors() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return cursors_;
   }
 
   // The visibility changes so far, in order.
   std::vector<bool> cursor_visibility() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return cursor_visible_;
   }
 
   void process_events() override {
     std::deque<std::function<void()>> events;
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       events.swap(events_);
       process_threads_.push_back(std::this_thread::get_id());
     }
-    for (std::function<void()>& event : events) {
+    for (std::function<void()> const& event : events) {
       event();
     }
   }
@@ -307,7 +308,7 @@ class FakePlatform : public platform::extension::Platform {
 
   void wake() override {
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       woken_ = true;
       wakes_++;
     }
@@ -317,7 +318,7 @@ class FakePlatform : public platform::extension::Platform {
   // Queues \a event for the main thread, as a window system would.
   void inject(std::function<void()> event) {
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       events_.push_back(std::move(event));
     }
     changed_.notify_all();
@@ -325,17 +326,17 @@ class FakePlatform : public platform::extension::Platform {
 
   // Whether the main thread is blocked in wait_for_events() right now.
   bool is_blocked() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return blocked_;
   }
 
   int waits() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return waits_;
   }
 
   std::vector<std::thread::id> process_threads() {
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     return process_threads_;
   }
 
