@@ -34,19 +34,28 @@
 namespace ngui::layout {
 
 namespace {
-// flags for our state
-const std::uint32_t layout_invalid = 0x80000000UL;        // needs layout
-const std::uint32_t layout_cache_invalid = 0x40000000UL;  // needs recalculation
-const std::uint32_t layout_required = 0x20000000UL;       // needs layout
-const std::uint32_t layout_in_progress = 0x10000000UL;
-const std::uint32_t layout_all_clear = 0UL;
+// The bits of Layout::state_, as Haiku's BLayout.
+// Set by invalidate_layout(): the items changed; read by is_valid().
+constexpr std::uint32_t layout_invalid = 0x80000000UL;
+// Set by invalidate_layout(): the sizes must be computed again; cleared by
+// reset_layout_invalidation().
+constexpr std::uint32_t layout_cache_invalid = 0x40000000UL;
+// Set by require_layout() and relayout(): lay out again, sizes kept.
+constexpr std::uint32_t layout_required = 0x20000000UL;
+// While layout_within_context() runs.
+constexpr std::uint32_t layout_in_progress = 0x10000000UL;
+constexpr std::uint32_t layout_all_clear = 0UL;
 
-// handy masks to check various states
-const std::uint32_t layout_invalidation_illegal =
+// States of the layout it is nested in that end invalidate_layout() there:
+// that layout knows already or is laying out.
+constexpr std::uint32_t layout_invalidation_illegal =
     layout_cache_invalid | layout_in_progress;
-const std::uint32_t layout_necessary =
+// States in which layout_items() has something to do.
+constexpr std::uint32_t layout_necessary =
     layout_invalid | layout_required | layout_cache_invalid;
-const std::uint32_t relayout_not_ok = layout_invalid | layout_in_progress;
+// States in which relayout() leaves the layout to the pending one, unless
+// immediate.
+constexpr std::uint32_t relayout_not_ok = layout_invalid | layout_in_progress;
 }  // namespace
 
 Layout::Layout() : state_(layout_all_clear) {}

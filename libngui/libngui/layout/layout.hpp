@@ -158,11 +158,13 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \param immediate Whether to lay out even while a relayout is not allowed.
   void relayout(bool immediate = false) override;
 
-  /// Marks that the items must be laid out again.
+  /// Marks that the items must be laid out again, with the sizes kept; it
+  /// does not make is_valid() false.
   void require_layout();
-  /// Whether no layout is pending.
-  /// \return true if no layout is pending, false if the items must be laid out
-  /// again.
+  /// Whether it was not invalidated since it was last laid out, as Haiku's
+  /// BLayout::IsValid().
+  /// \return false from invalidate_layout() on until the next layout, true
+  /// otherwise; a layout requested by require_layout() alone leaves it true.
   [[nodiscard]] bool is_valid() const;
   /// Undoes one disable_layout_invalidation().
   void enable_layout_invalidation();
