@@ -287,6 +287,7 @@ target_sources(libngui
         libngui/window.cpp
         libngui/window_frame.cpp
         libngui/window_geometry.cpp
+        libngui/window_registry.cpp
         libngui/look/window_decorator.cpp
         libngui/compat/compat_view.cpp
         libngui/compat/point.cpp
