@@ -103,13 +103,13 @@ std::size_t point_count(PathVerb verb) {
 }
 
 const char* cap_name(std::uint8_t cap) {
-  static const auto names =
+  static constexpr auto names =
       std::to_array<const char*>({"Butt", "Round", "Square"});
   return cap < names.size() ? names.at(cap) : "?";
 }
 
 const char* join_name(std::uint8_t join) {
-  static const auto names =
+  static constexpr auto names =
       std::to_array<const char*>({"Miter", "Round", "Bevel"});
   return join < names.size() ? names.at(join) : "?";
 }

@@ -43,9 +43,9 @@ std::span<details::ClippingRect> rectangles(details::ClippingRect* data,
   return {data, static_cast<std::size_t>(count)};
 }
 
-}  // namespace
+constexpr std::int32_t data_block_size = 8;
 
-const static std::int32_t data_block_size = 8;
+}  // namespace
 
 Region::Region()
     : count_(0),

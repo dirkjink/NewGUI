@@ -49,9 +49,9 @@ namespace ngui::compat {
 // NewGUI: kEdgeBevelLightTint, kEdgeBevelShadowTint (both 1.0) and
 // kHoverTintFactor (0.55) are left out; Haiku defines them but does not use
 // them here.
-const static float default_radius = 3.0F;
+constexpr float default_radius = 3.0F;
 
-static const float button_pop_up_indicator_width = 11;
+constexpr float button_pop_up_indicator_width = 11;
 
 namespace {
 
@@ -1013,7 +1013,7 @@ void FlatControlLook::draw_active_tab(
     fill_gradient.add_color(tint_color(base, 1.0F), 155);
   }
 
-  static const float round_corner_radius = default_radius;
+  constexpr float round_corner_radius = default_radius;
 
   // left top corner dimensions
   Rect left_top_corner(rect);

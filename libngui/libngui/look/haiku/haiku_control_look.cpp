@@ -55,16 +55,16 @@
 
 namespace ngui::compat {
 
-const static float hover_tint_factor = 0.85F;
+constexpr float hover_tint_factor = 0.85F;
 
 // NewGUI: Haiku's B_USE_ITEM_SPACING (InterfaceDefs.h), the only spacing
 // constant the look composes.
-static const std::int32_t use_item_spacing = -1003;
+constexpr std::int32_t use_item_spacing = -1003;
 
-static const std::int32_t button_pop_up_indicator_width = use_item_spacing;
+constexpr std::int32_t button_pop_up_indicator_width = use_item_spacing;
 
-static const RgbColor black = {.red = 0, .green = 0, .blue = 0, .alpha = 255};
-static const RgbColor white = {
+constexpr RgbColor black = {.red = 0, .green = 0, .blue = 0, .alpha = 255};
+constexpr RgbColor white = {
     .red = 255, .green = 255, .blue = 255, .alpha = 255};
 
 namespace {
@@ -1805,7 +1805,7 @@ void HaikuControlLook::draw_active_tab(
     fill_gradient.add_color(tint_color(base, 1.03F), 255);
   }
 
-  const static float round_corner_radius = 4.0F;
+  constexpr float round_corner_radius = 4.0F;
 
   // left top corner dimensions
   Rect left_top_corner(rect);

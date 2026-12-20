@@ -57,10 +57,10 @@
 
 namespace ngui::compat {
 
-static const float button_pop_up_indicator_width = 11;
+constexpr float button_pop_up_indicator_width = 11;
 
-static const RgbColor black = {.red = 0, .green = 0, .blue = 0, .alpha = 255};
-static const RgbColor white = {
+constexpr RgbColor black = {.red = 0, .green = 0, .blue = 0, .alpha = 255};
+constexpr RgbColor white = {
     .red = 255, .green = 255, .blue = 255, .alpha = 255};
 
 namespace {

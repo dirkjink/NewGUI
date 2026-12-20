@@ -16,7 +16,7 @@
 
 namespace ngui::layout::details {
 
-static const double equals_epsilon = 0.000001;
+constexpr double equals_epsilon = 0.000001;
 
 // A matrix as Haiku's double**: row pointers into one block of values.
 class Matrix {
