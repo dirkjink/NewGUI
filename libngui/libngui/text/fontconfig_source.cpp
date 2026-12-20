@@ -82,6 +82,10 @@ constexpr int weight_heavy = 210;
 constexpr int slant_italic = 100;
 constexpr int spacing_mono = 100;
 
+// A fontconfig object, released by the library's destroy function for it.
+template <typename T>
+using FcHolder = std::unique_ptr<T, void (*)(T*)>;
+
 // The functions of the library, loaded once per process and never
 // unloaded: fontconfig keeps global state (interned strings, the default
 // languages) that only FcFini() frees, which a library must not call while
@@ -186,10 +190,11 @@ class FontconfigSource final : public FontSource {
       char32_t code_point, const FontFamilyStyle& like) const override {
     // fontconfig's configuration is shared; one query at a time
     const std::scoped_lock lock(lock_);
-    FcPattern* pattern = fc_->pattern_create();
+    const FcHolder<FcPattern> pattern(fc_->pattern_create(),
+                                      fc_->pattern_destroy);
     if (!like.family.empty()) {
       (void)fc_->pattern_add_string(
-          pattern, family_object,
+          pattern.get(), family_object,
           ngui::details::byte_pointer<FcChar8>(like.family.c_str()));
     }
     int weight = weight_regular;
@@ -200,22 +205,27 @@ class FontconfigSource final : public FontSource {
     } else if (like.face.has(FontFace::light)) {
       weight = weight_light;
     }
-    (void)fc_->pattern_add_integer(pattern, weight_object, weight);
+    (void)fc_->pattern_add_integer(pattern.get(), weight_object, weight);
     if (like.face.has(FontFace::italic)) {
-      (void)fc_->pattern_add_integer(pattern, slant_object, slant_italic);
+      (void)fc_->pattern_add_integer(pattern.get(), slant_object, slant_italic);
     }
-    FcCharSet* wanted = fc_->char_set_create();
-    (void)fc_->char_set_add_char(wanted, code_point);
-    (void)fc_->pattern_add_char_set(pattern, char_set_object, wanted);
-    fc_->char_set_destroy(wanted);
-    (void)fc_->config_substitute(config_, pattern, fc_match_pattern);
-    fc_->default_substitute(pattern);
+    {
+      // the pattern keeps a reference of its own
+      const FcHolder<FcCharSet> wanted(fc_->char_set_create(),
+                                       fc_->char_set_destroy);
+      (void)fc_->char_set_add_char(wanted.get(), code_point);
+      (void)fc_->pattern_add_char_set(pattern.get(), char_set_object,
+                                      wanted.get());
+    }
+    (void)fc_->config_substitute(config_, pattern.get(), fc_match_pattern);
+    fc_->default_substitute(pattern.get());
 
     FcResult result = fc_result_match;
-    FcFontSet* sorted = fc_->font_sort(config_, pattern, 0, nullptr, &result);
-    fc_->pattern_destroy(pattern);
+    const FcHolder<FcFontSet> sorted(
+        fc_->font_sort(config_, pattern.get(), 0, nullptr, &result),
+        fc_->font_set_destroy);
     std::optional<FontLocation> found;
-    for (const FcPattern* font : patterns(sorted)) {
+    for (const FcPattern* font : patterns(sorted.get())) {
       if (found.has_value()) {
         break;
       }
@@ -227,28 +237,29 @@ class FontconfigSource final : public FontSource {
       }
       found = location(font);
     }
-    if (sorted != nullptr) {
-      fc_->font_set_destroy(sorted);
-    }
     return found;
   }
 
   [[nodiscard]] std::vector<SourceFont> list() const override {
     const std::scoped_lock lock(lock_);
-    FcPattern* pattern = fc_->pattern_create();
-    FcObjectSet* objects = fc_->object_set_create();
-    for (const char* object :
-         {family_object, style_object, file_object, index_object, weight_object,
-          slant_object, spacing_object, font_format_object}) {
-      (void)fc_->object_set_add(objects, object);
-    }
-    FcFontSet* fonts = fc_->font_list(config_, pattern, objects);
-    fc_->object_set_destroy(objects);
-    fc_->pattern_destroy(pattern);
+    const FcHolder<FcFontSet> fonts = [this] {
+      const FcHolder<FcPattern> pattern(fc_->pattern_create(),
+                                        fc_->pattern_destroy);
+      const FcHolder<FcObjectSet> objects(fc_->object_set_create(),
+                                          fc_->object_set_destroy);
+      for (const char* object :
+           {family_object, style_object, file_object, index_object,
+            weight_object, slant_object, spacing_object, font_format_object}) {
+        (void)fc_->object_set_add(objects.get(), object);
+      }
+      return FcHolder<FcFontSet>(
+          fc_->font_list(config_, pattern.get(), objects.get()),
+          fc_->font_set_destroy);
+    }();
 
     std::vector<SourceFont> list;
     std::set<std::pair<std::string, std::string>> seen;
-    for (const FcPattern* font : patterns(fonts)) {
+    for (const FcPattern* font : patterns(fonts.get())) {
       std::optional<FontLocation> found = location(font);
       const std::string family = string(font, family_object);
       const std::string style = string(font, style_object);
@@ -278,9 +289,6 @@ class FontconfigSource final : public FontSource {
       }
       list.push_back(
           {std::move(*found), family, style, face, spacing >= spacing_mono});
-    }
-    if (fonts != nullptr) {
-      fc_->font_set_destroy(fonts);
     }
     std::ranges::sort(list, [](const SourceFont& a, const SourceFont& b) {
       return std::tie(a.family, a.style) < std::tie(b.family, b.style);

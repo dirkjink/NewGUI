@@ -62,21 +62,35 @@ struct CodePoint {
   std::size_t offset;
 };
 
+// A HarfBuzz object, released by its destroy function.
+template <auto Destroy>
+struct HbRelease {
+  template <typename T>
+  void operator()(T* object) const {
+    Destroy(object);
+  }
+};
+using HbBlob = std::unique_ptr<hb_blob_t, HbRelease<&hb_blob_destroy>>;
+using HbBuffer = std::unique_ptr<hb_buffer_t, HbRelease<&hb_buffer_destroy>>;
+using HbFace = std::unique_ptr<hb_face_t, HbRelease<&hb_face_destroy>>;
+using HbFont = std::unique_ptr<hb_font_t, HbRelease<&hb_font_destroy>>;
+using HbSet = std::unique_ptr<hb_set_t, HbRelease<&hb_set_destroy>>;
+
 // The UTF-8 decoding HarfBuzz does: the code points of \a text, invalid
 // bytes as U+FFFD.
 std::vector<CodePoint> decoded_code_points(std::string_view text) {
   std::vector<CodePoint> code_points;
-  hb_buffer_t* buffer = hb_buffer_create();
-  hb_buffer_add_utf8(buffer, text.data(), static_cast<int>(text.size()), 0,
-                     static_cast<int>(text.size()));
+  const HbBuffer buffer(hb_buffer_create());
+  hb_buffer_add_utf8(buffer.get(), text.data(), static_cast<int>(text.size()),
+                     0, static_cast<int>(text.size()));
   unsigned int count = 0;
-  const hb_glyph_info_t* infos = hb_buffer_get_glyph_infos(buffer, &count);
+  const hb_glyph_info_t* infos =
+      hb_buffer_get_glyph_infos(buffer.get(), &count);
   code_points.reserve(count);
   for (const hb_glyph_info_t& info : std::span(infos, count)) {
     code_points.push_back(
         {static_cast<char32_t>(info.codepoint), info.cluster});
   }
-  hb_buffer_destroy(buffer);
   return code_points;
 }
 
@@ -400,9 +414,9 @@ FontFaceFlags face_of(hb_font_t* font) {
 
 // Whether a face is monospaced: isFixedPitch of its post table.
 bool is_fixed_pitch(hb_face_t* face) {
-  hb_blob_t* post = hb_face_reference_table(face, HB_TAG('p', 'o', 's', 't'));
+  const HbBlob post(hb_face_reference_table(face, HB_TAG('p', 'o', 's', 't')));
   unsigned int length = 0;
-  const char* bytes = hb_blob_get_data(post, &length);
+  const char* bytes = hb_blob_get_data(post.get(), &length);
   const std::span<const char> data(bytes, length);
   bool fixed = false;
   if (data.size() >= 16) {
@@ -412,7 +426,6 @@ bool is_fixed_pitch(hb_face_t* face) {
     };
     fixed = (at(12) << 24 | at(13) << 16 | at(14) << 8 | at(15)) != 0;
   }
-  hb_blob_destroy(post);
   return fixed;
 }
 
@@ -423,42 +436,36 @@ bool is_fixed_pitch(hb_face_t* face) {
 struct FontTextSystem::Font {
   FontFile file;
   FontFamilyStyle look;
-  hb_blob_t* blob = nullptr;
-  hb_face_t* face = nullptr;
-  hb_font_t* font = nullptr;
+  // Destroyed in reverse order: the font, the face, the blob.
+  HbBlob blob;
+  HbFace face;
+  HbFont font;
   float units_per_em = 1000;
 
-  Font() = default;
-  ~Font() {
-    hb_font_destroy(font);
-    hb_face_destroy(face);
-    hb_blob_destroy(blob);
-  }
-  Font(const Font&) = delete;
-  Font& operator=(const Font&) = delete;
-  Font(Font&&) = delete;
-  Font& operator=(Font&&) = delete;
-
-  // HarfBuzz's objects over \a font_blob (taken over); false if it is no
-  // font.
-  bool open(hb_blob_t* font_blob, unsigned int index) {
-    blob = font_blob;
-    face = hb_face_create(blob, index);
-    const unsigned int units = hb_face_get_upem(face);
-    if (hb_face_get_glyph_count(face) == 0 || units == 0) {
+  // HarfBuzz's objects over face \a index of \a font_blob, which it takes
+  // over; false if it is no font there.
+  bool open(HbBlob font_blob, unsigned int index) {
+    blob = std::move(font_blob);
+    if (blob == nullptr || index >= hb_face_count(blob.get())) {
+      return false;
+    }
+    face.reset(hb_face_create(blob.get(), index));
+    const unsigned int units = hb_face_get_upem(face.get());
+    if (hb_face_get_glyph_count(face.get()) == 0 || units == 0) {
       return false;
     }
     units_per_em = static_cast<float>(units);
-    font = hb_font_create(face);
-    hb_font_set_scale(font, static_cast<int>(units), static_cast<int>(units));
-    hb_font_make_immutable(font);
+    font.reset(hb_font_create(face.get()));
+    hb_font_set_scale(font.get(), static_cast<int>(units),
+                      static_cast<int>(units));
+    hb_font_make_immutable(font.get());
     return true;
   }
 
   [[nodiscard]] bool has(char32_t code_point) const {
     hb_codepoint_t glyph = 0;
     return ignorable(code_point) ||
-           (hb_font_get_nominal_glyph(font, code_point, &glyph) != 0);
+           (hb_font_get_nominal_glyph(font.get(), code_point, &glyph) != 0);
   }
 };
 
@@ -522,11 +529,11 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
     font->file = {
         .id = entry.id, .role = entry.role, .data = std::as_bytes(bytes)};
     font->look = styles[i];
-    if (!font->open(
-            hb_blob_create(ngui::details::byte_pointer<char>(bytes.data()),
-                           static_cast<unsigned int>(bytes.size()),
-                           HB_MEMORY_MODE_READONLY, nullptr, nullptr),
-            0)) {
+    if (!font->open(HbBlob(hb_blob_create(
+                        ngui::details::byte_pointer<char>(bytes.data()),
+                        static_cast<unsigned int>(bytes.size()),
+                        HB_MEMORY_MODE_READONLY, nullptr, nullptr)),
+                    0)) {
       return failure(ErrorCode::bad_data, "a bundled font cannot be read");
     }
     system->fonts_.push_back(std::move(font));
@@ -666,14 +673,15 @@ FontTextSystem::Known& FontTextSystem::known_locked(
 // its name table, unless a font has them.
 std::expected<FontFamilyStyle, Error> FontTextSystem::add(
     std::unique_ptr<Font> font) const {
-  std::string family = face_name(font->face, HB_OT_NAME_ID_TYPOGRAPHIC_FAMILY);
+  std::string family =
+      face_name(font->face.get(), HB_OT_NAME_ID_TYPOGRAPHIC_FAMILY);
   if (family.empty()) {
-    family = face_name(font->face, HB_OT_NAME_ID_FONT_FAMILY);
+    family = face_name(font->face.get(), HB_OT_NAME_ID_FONT_FAMILY);
   }
   std::string style =
-      face_name(font->face, HB_OT_NAME_ID_TYPOGRAPHIC_SUBFAMILY);
+      face_name(font->face.get(), HB_OT_NAME_ID_TYPOGRAPHIC_SUBFAMILY);
   if (style.empty()) {
-    style = face_name(font->face, HB_OT_NAME_ID_FONT_SUBFAMILY);
+    style = face_name(font->face.get(), HB_OT_NAME_ID_FONT_SUBFAMILY);
   }
   if (family.empty()) {
     return failure(ErrorCode::bad_data, "the font has no family name");
@@ -681,8 +689,8 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
   if (style.empty()) {
     style = "Regular";
   }
-  const FontFaceFlags face = face_of(font->font);
-  const bool fixed = is_fixed_pitch(font->face);
+  const FontFaceFlags face = face_of(font->font.get());
+  const bool fixed = is_fixed_pitch(font->face.get());
 
   (void)styles();
   const std::scoped_lock lock(lock_);
@@ -693,7 +701,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
   }
   const gfx::FontId id = next_id_++;
   unsigned int length = 0;
-  const char* data = hb_blob_get_data(font->blob, &length);
+  const char* data = hb_blob_get_data(font->blob.get(), &length);
   font->file = {.id = id,
                 .role = FontRole::plain,
                 .data = std::as_bytes(std::span(data, length)),
@@ -719,19 +727,15 @@ const FontTextSystem::Font* FontTextSystem::load_locked(Known& known) const {
   }
 
   // HarfBuzz maps the file (and reads UTF-8 paths under Windows too)
-  hb_blob_t* blob =
-      hb_blob_create_from_file_or_fail(known.location.path.c_str());
   auto font = std::make_unique<Font>();
-  if (blob == nullptr || known.location.face_index >= hb_face_count(blob) ||
-      !font->open(blob, known.location.face_index)) {
-    if (font->blob == nullptr) {
-      hb_blob_destroy(blob);
-    }
+  if (!font->open(
+          HbBlob(hb_blob_create_from_file_or_fail(known.location.path.c_str())),
+          known.location.face_index)) {
     known.failed = true;
     return nullptr;
   }
   unsigned int length = 0;
-  const char* data = hb_blob_get_data(blob, &length);
+  const char* data = hb_blob_get_data(font->blob.get(), &length);
   font->file = {.id = known.id,
                 .role = FontRole::plain,
                 .data = std::as_bytes(std::span(data, length)),
@@ -741,14 +745,14 @@ const FontTextSystem::Font* FontTextSystem::load_locked(Known& known) const {
   } else {
     // found as a fallback: named after its name table
     std::string family =
-        face_name(font->face, HB_OT_NAME_ID_TYPOGRAPHIC_FAMILY);
+        face_name(font->face.get(), HB_OT_NAME_ID_TYPOGRAPHIC_FAMILY);
     if (family.empty()) {
-      family = face_name(font->face, HB_OT_NAME_ID_FONT_FAMILY);
+      family = face_name(font->face.get(), HB_OT_NAME_ID_FONT_FAMILY);
     }
     std::string style =
-        face_name(font->face, HB_OT_NAME_ID_TYPOGRAPHIC_SUBFAMILY);
+        face_name(font->face.get(), HB_OT_NAME_ID_TYPOGRAPHIC_SUBFAMILY);
     if (style.empty()) {
-      style = face_name(font->face, HB_OT_NAME_ID_FONT_SUBFAMILY);
+      style = face_name(font->face.get(), HB_OT_NAME_ID_FONT_SUBFAMILY);
     }
     font->look = {.family = std::move(family),
                   .style = std::move(style),
@@ -914,12 +918,12 @@ std::optional<gfx::Path> FontTextSystem::glyph_outline(gfx::FontId id,
                                                        std::uint32_t glyph,
                                                        float size_px) const {
   const Font* font = find_font(id);
-  if (font == nullptr || glyph >= hb_face_get_glyph_count(font->face) ||
+  if (font == nullptr || glyph >= hb_face_get_glyph_count(font->face.get()) ||
       !(size_px > 0)) {
     return std::nullopt;
   }
   OutlineDrawing drawing{.path = {}, .scale = size_px / font->units_per_em};
-  hb_font_draw_glyph(font->font, glyph, outline_funcs(), &drawing);
+  hb_font_draw_glyph(font->font.get(), glyph, outline_funcs(), &drawing);
   return std::move(drawing.path);
 }
 
@@ -944,10 +948,10 @@ gfx::Rect FontTextSystem::do_font_bounds(const FontSpec& spec) const {
 
   // "head": xMin, yMin, xMax, yMax as big-endian int16 at byte 36 (the
   // font units, y up)
-  hb_blob_t* head =
-      hb_face_reference_table(font->face, HB_TAG('h', 'e', 'a', 'd'));
+  const HbBlob head(
+      hb_face_reference_table(font->face.get(), HB_TAG('h', 'e', 'a', 'd')));
   unsigned int length = 0;
-  const char* bytes = hb_blob_get_data(head, &length);
+  const char* bytes = hb_blob_get_data(head.get(), &length);
   const std::span<const char> data(bytes, length);
   gfx::Rect bounds = TextSystem::do_font_bounds(spec);
   if (data.size() >= 44) {
@@ -961,7 +965,6 @@ gfx::Rect FontTextSystem::do_font_bounds(const FontSpec& spec) const {
     bounds = {value(36) * scale, -value(42) * scale, value(40) * scale,
               -value(38) * scale};
   }
-  hb_blob_destroy(head);
   return bounds;
 }
 
@@ -1042,7 +1045,7 @@ FontHeight FontTextSystem::height(FontRole role) const {
 FontHeight FontTextSystem::do_height(const FontSpec& spec) const {
   const Font& face = font(spec.font);
   hb_font_extents_t extents{};
-  hb_font_get_h_extents(face.font, &extents);
+  hb_font_get_h_extents(face.font.get(), &extents);
   const float scale = spec.size / face.units_per_em;
   return {.ascent = static_cast<float>(extents.ascender) * scale,
           .descent = -static_cast<float>(extents.descender) * scale,
@@ -1164,22 +1167,23 @@ void FontTextSystem::shape_range(ShapedText* shaped,
   }
 
   for (const Piece& piece : pieces) {
-    hb_buffer_t* buffer = hb_buffer_create();
-    hb_buffer_add_utf8(buffer, text.data(), static_cast<int>(text.size()),
+    const HbBuffer buffer(hb_buffer_create());
+    hb_buffer_add_utf8(buffer.get(), text.data(), static_cast<int>(text.size()),
                        static_cast<unsigned int>(piece.begin),
                        static_cast<int>(piece.end - piece.begin));
     hb_buffer_set_direction(
-        buffer, right_to_left ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
-    hb_buffer_guess_segment_properties(buffer);
-    hb_shape(piece.font->font, buffer, by_character ? unjoined.data() : nullptr,
+        buffer.get(), right_to_left ? HB_DIRECTION_RTL : HB_DIRECTION_LTR);
+    hb_buffer_guess_segment_properties(buffer.get());
+    hb_shape(piece.font->font.get(), buffer.get(),
+             by_character ? unjoined.data() : nullptr,
              by_character ? static_cast<unsigned int>(unjoined.size()) : 0);
 
     unsigned int count = 0;
     const hb_glyph_info_t* info_list =
-        hb_buffer_get_glyph_infos(buffer, &count);
+        hb_buffer_get_glyph_infos(buffer.get(), &count);
     const std::span<const hb_glyph_info_t> infos(info_list, count);
     const hb_glyph_position_t* position_list =
-        hb_buffer_get_glyph_positions(buffer, &count);
+        hb_buffer_get_glyph_positions(buffer.get(), &count);
     const std::span<const hb_glyph_position_t> positions(position_list, count);
     const float scale = shaped->size_px / piece.font->units_per_em;
     float x = 0;  // in pixels
@@ -1194,7 +1198,6 @@ void FontTextSystem::shape_range(ShapedText* shaped,
       x += whole_pixels ? std::round(advance) : advance;
     }
     *pen += x;
-    hb_buffer_destroy(buffer);
     fonts->push_back({piece.font->file.id, shaped->glyphs.size()});
   }
 }
@@ -1273,10 +1276,10 @@ std::string FontTextSystem::do_truncate(std::string_view text, float width,
       font = &primary;
     }
     hb_codepoint_t glyph = 0;
-    (void)hb_font_get_nominal_glyph(font->font, code_point.value, &glyph);
-    escapements.push_back(
-        static_cast<float>(hb_font_get_glyph_h_advance(font->font, glyph)) /
-        font->units_per_em);
+    (void)hb_font_get_nominal_glyph(font->font.get(), code_point.value, &glyph);
+    escapements.push_back(static_cast<float>(hb_font_get_glyph_h_advance(
+                              font->font.get(), glyph)) /
+                          font->units_per_em);
   }
   return details::truncate_string(text, mode, width, escapements, spec.size,
                                   do_string_width("\xE2\x80\xA6", spec));
@@ -1352,33 +1355,29 @@ std::optional<std::vector<CodePointRange>> FontTextSystem::code_points(
   if (found == nullptr) {
     return std::nullopt;
   }
-  hb_set_t* set = hb_set_create();
-  hb_face_collect_unicodes(found->face, set);
+  const HbSet set(hb_set_create());
+  hb_face_collect_unicodes(found->face.get(), set.get());
   std::vector<CodePointRange> ranges;
   hb_codepoint_t first = HB_SET_VALUE_INVALID;
   hb_codepoint_t last = HB_SET_VALUE_INVALID;
-  while (hb_set_next_range(set, &first, &last) != 0) {
+  while (hb_set_next_range(set.get(), &first, &last) != 0) {
     ranges.push_back(
         {static_cast<char32_t>(first), static_cast<char32_t>(last)});
   }
-  hb_set_destroy(set);
   return ranges;
 }
 
 std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
     const std::filesystem::path& file, std::uint32_t face_index) const {
   // HarfBuzz maps the file (and reads UTF-8 paths under Windows too)
-  hb_blob_t* blob = hb_blob_create_from_file_or_fail(
-      ngui::details::byte_pointer<char>(file.u8string().c_str()));
+  HbBlob blob(hb_blob_create_from_file_or_fail(
+      ngui::details::byte_pointer<char>(file.u8string().c_str())));
   if (blob == nullptr) {
     // NewGUI: io_error for a file that cannot be read, as everywhere (ADR-138)
     return failure(ErrorCode::io_error, "the font file cannot be read");
   }
   auto font = std::make_unique<Font>();
-  if (face_index >= hb_face_count(blob) || !font->open(blob, face_index)) {
-    if (font->blob == nullptr) {
-      hb_blob_destroy(blob);
-    }
+  if (!font->open(std::move(blob), face_index)) {
     return failure(ErrorCode::bad_data, "no font at this index of the file");
   }
   font->file.face_index = face_index;
@@ -1396,16 +1395,13 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
   // read before the blob takes the copy over: arguments come in any order
   const char* bytes = ngui::details::byte_pointer<char>(copy->data());
   const auto length = static_cast<unsigned int>(copy->size());
-  hb_blob_t* blob = hb_blob_create(
+  HbBlob blob(hb_blob_create(
       bytes, length, HB_MEMORY_MODE_READONLY, copy.release(), [](void* owned) {
         const std::unique_ptr<std::vector<std::byte>> taken(
             static_cast<std::vector<std::byte>*>(owned));
-      });
+      }));
   auto font = std::make_unique<Font>();
-  if (face_index >= hb_face_count(blob) || !font->open(blob, face_index)) {
-    if (font->blob == nullptr) {
-      hb_blob_destroy(blob);
-    }
+  if (!font->open(std::move(blob), face_index)) {
     return failure(ErrorCode::bad_data, "no font at this index of the bytes");
   }
   font->file.face_index = face_index;
