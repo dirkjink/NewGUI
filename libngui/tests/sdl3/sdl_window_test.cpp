@@ -723,14 +723,16 @@ TEST(SdlWindowTest, TypedTextOutlivesTheWorkThatRunsBeforeItIsDelivered) {
   }
   const bool arrived =
       record->wait_for_entry("looper:" + std::to_string(msg_key_down), 1);
+  window.reset();
+  (void)target.send_message(msg_quit_requested);
+  (void)target.wait_for_looper_quit(5s);
+  // The looper notes a message before its action runs: the bytes are read
+  // once the looper has quit, when the action for the key is done.
   std::vector<std::string> bytes;
   {
     const std::scoped_lock guard(typed->lock);
     bytes = typed->bytes;
   }
-  window.reset();
-  (void)target.send_message(msg_quit_requested);
-  (void)target.wait_for_looper_quit(5s);
 
   // Then
   EXPECT_TRUE(written);
