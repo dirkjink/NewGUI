@@ -281,6 +281,7 @@ target_sources(libngui
         libngui/widgets/text_view_accessibility.cpp
         libngui/widgets/text_view_navigation.cpp
         libngui/widgets/text_view_run_array.cpp
+        libngui/widgets/text_view_settings.cpp
         libngui/widgets/tool_tip.cpp
         libngui/text/truncate_string.cpp
         libngui/layout/two_dimensional_layout.cpp
