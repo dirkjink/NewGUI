@@ -530,9 +530,9 @@ class CounterWindow : public Window {
          {"Application Kit", 0},
          {"BLooper", 1},
          {"BMessage", 1}});
-    for (const auto& [className, level] : outline) {
+    for (const auto& [class_name, level] : outline) {
       classes->add_item(
-          std::make_unique<widgets::StringItem>(className, level));
+          std::make_unique<widgets::StringItem>(class_name, level));
     }
     classes->collapse(classes->full_list_item_at(8));
     classes->set_invocation_message(std::make_unique<Message>(msg_chosen));

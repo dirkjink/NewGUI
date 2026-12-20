@@ -79,8 +79,8 @@ struct DbusNotifications::Impl {
         const std::scoped_lock guard(lock);
         sending.swap(queue);
       }
-      for (const auto& [spec, desktopEntry] : sending) {
-        notify(spec, desktopEntry);
+      for (const auto& [spec, desktop_entry] : sending) {
+        notify(spec, desktop_entry);
       }
       // waits a little for the server's signals (and show() meanwhile)
       if (dbus.read_write(connection, 50) == 0U) {

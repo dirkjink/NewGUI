@@ -564,8 +564,8 @@ void on_drop(const Xlib& x, const XClientMessageEvent& message,
       const bool utf8 =
           atom == atoms.utf8_string || name.find("utf-8") != std::string::npos;
       bool known = false;
-      for (auto& [other, otherMime] : target.pending) {
-        if (otherMime != mime) {
+      for (auto& [other, other_mime] : target.pending) {
+        if (other_mime != mime) {
           continue;
         }
         known = true;

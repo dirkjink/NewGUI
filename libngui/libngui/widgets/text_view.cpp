@@ -660,11 +660,11 @@ void TextView::draw(look::DrawContext& context) {
       get_text_region(from, to, &region);
       for (std::int32_t i = 0; i < region.count_rects(); i++) {
         const gfx::Rect rect = region.rect_at(i).to_rect();
-        const auto [firstLine, lastLine] = lines_under(rect);
+        const auto [first_line, last_line] = lines_under(rect);
         context.canvas.save();
         context.canvas.clip_rect(rect);
         context.canvas.fill_rect(rect, gfx::Paint{.color = color});
-        layout_.draw(context.canvas, origin, text, firstLine, lastLine);
+        layout_.draw(context.canvas, origin, text, first_line, last_line);
         context.canvas.restore();
       }
     };
@@ -703,16 +703,16 @@ void TextView::draw(look::DrawContext& context) {
     get_text_region(sel_start_, sel_end_, &region);
     for (std::int32_t i = 0; i < region.count_rects(); i++) {
       const gfx::Rect rect = region.rect_at(i).to_rect();
-      const auto [firstLine, lastLine] = lines_under(rect);
+      const auto [first_line, last_line] = lines_under(rect);
       context.canvas.save();
       context.canvas.clip_rect(rect);
       if (fill.has_value()) {
         context.canvas.fill_rect(rect, gfx::Paint{.color = *fill});
-        layout_.draw(context.canvas, origin, text, firstLine, lastLine);
+        layout_.draw(context.canvas, origin, text, first_line, last_line);
       } else {
         context.canvas.fill_rect(rect,
                                  gfx::Paint{.color = inverted(background)});
-        layout_.draw(context.canvas, origin, text, firstLine, lastLine,
+        layout_.draw(context.canvas, origin, text, first_line, last_line,
                      inverted);
       }
       context.canvas.restore();

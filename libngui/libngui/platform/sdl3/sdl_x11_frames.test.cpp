@@ -284,7 +284,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
     // When
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (input.size() < 2 && std::chrono::steady_clock::now() < deadline) {
-      const auto [xWindow, shaped, pixels] = app.on_main([] {
+      const auto [x_window, shaped, pixels] = app.on_main([] {
         SDL_Window* sdl = window_titled("Shaped");
         if (sdl == nullptr) {
           return std::tuple<::Window, bool, int>{0, true, 0};
@@ -302,11 +302,11 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
       sdl_shape = shaped;
       width = pixels;
       input.clear();
-      if (xWindow != 0) {
+      if (x_window != 0) {
         int count = 0;
         int ordering = 0;
         XRectangle* rectangles = XShapeGetRectangles(
-            display, xWindow, ShapeInput, &count, &ordering);
+            display, x_window, ShapeInput, &count, &ordering);
         if (rectangles != nullptr) {
           std::ranges::copy(
               std::span(rectangles, static_cast<std::size_t>(count)),
