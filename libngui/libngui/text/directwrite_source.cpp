@@ -23,6 +23,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <libngui/private/wide_text.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -43,6 +45,9 @@ namespace ngui::text {
 #ifdef _WIN32
 
 namespace {
+
+using ngui::details::to_utf8;
+using ngui::details::to_wide;
 
 // Holds a COM interface and releases it.
 template <typename T>
@@ -100,32 +105,6 @@ class Com {
  private:
   T* pointer_ = nullptr;
 };
-
-std::wstring to_wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(length), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
-}
-
-std::string to_utf8(std::wstring_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                                         static_cast<int>(text.size()), nullptr,
-                                         0, nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(length), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), utf8.data(), length,
-                            nullptr, nullptr);
-  return utf8;
-}
 
 // The English name in \a names, else the first.
 std::string english_name(IDWriteLocalizedStrings* names) {

@@ -24,6 +24,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <libngui/private/wide_text.hpp>
+
 #include <windows.h>
 #endif
 
@@ -48,24 +50,6 @@ std::vector<std::string> split(std::string_view list) {
 std::string environment(const char* name) {
   return ngui::details::environment_variable(name).value_or(std::string());
 }
-
-#ifdef _WIN32
-
-std::string to_utf8(std::wstring_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                                         static_cast<int>(text.size()), nullptr,
-                                         0, nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(length), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), utf8.data(), length,
-                            nullptr, nullptr);
-  return utf8;
-}
-
-#endif
 
 }  // namespace
 
@@ -144,8 +128,8 @@ std::vector<std::string> details::system_languages() {
         std::vector<std::string> names;
         for (std::size_t at = 0; at < buffer.size() && buffer[at] != L'\0';) {
           const std::size_t end = buffer.find(L'\0', at);
-          names.push_back(
-              to_utf8(std::wstring_view(buffer).substr(at, end - at)));
+          names.push_back(ngui::details::to_utf8(
+              std::wstring_view(buffer).substr(at, end - at)));
           at = end + 1;
         }
         languages = details::with_fallbacks(names);

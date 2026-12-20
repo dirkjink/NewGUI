@@ -11,6 +11,7 @@
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/platform_event.hpp>
+#include <libngui/private/wide_text.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -37,31 +38,8 @@ namespace ngui::platform::details {
 
 namespace {
 
-std::wstring to_wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(std::max(length, 0)), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
-}
-
-std::string to_utf8(std::wstring_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                                         static_cast<int>(text.size()), nullptr,
-                                         0, nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(std::max(length, 0)), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), utf8.data(), length,
-                            nullptr, nullptr);
-  return utf8;
-}
+using ngui::details::to_utf8;
+using ngui::details::to_wide;
 
 std::string_view as_text(const std::vector<std::byte>& bytes) {
   return {ngui::details::byte_pointer<char>(bytes.data()), bytes.size()};

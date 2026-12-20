@@ -8,6 +8,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/wide_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -34,28 +35,12 @@ namespace ngui::print {
 
 namespace {
 
-std::wstring to_wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(length), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
-}
+using ngui::details::to_utf8;
+using ngui::details::to_wide;
 
-std::string to_utf8(const wchar_t* text) {
-  if (text == nullptr || *text == L'\0') {
-    return {};
-  }
-  const int length =
-      WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(std::max(length - 1, 0)), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text, -1, utf8.data(), length, nullptr,
-                            nullptr);
-  return utf8;
+// \a text as a view; empty for nullptr.
+std::wstring_view wide_view(const wchar_t* text) {
+  return text != nullptr ? std::wstring_view(text) : std::wstring_view();
 }
 
 std::wstring default_printer_name() {
@@ -180,7 +165,7 @@ std::vector<PrinterInfo> details::gdi_printers() {
     if (infos[i].pPrinterName == nullptr) {
       continue;
     }
-    printers.push_back({to_utf8(infos[i].pPrinterName),
+    printers.push_back({to_utf8(wide_view(infos[i].pPrinterName)),
                         {},
                         default_printer == infos[i].pPrinterName,
                         false});
@@ -258,8 +243,8 @@ std::expected<void, Error> details::gdi_print(
 }
 
 std::int32_t details::gdi_resolution(std::string_view printer) {
-  const std::wstring name = to_wide(
-      printer.empty() ? to_utf8(default_printer_name().c_str()) : printer);
+  const std::wstring name =
+      to_wide(printer.empty() ? to_utf8(default_printer_name()) : printer);
   const InformationContext dc(
       CreateICW(nullptr, name.c_str(), nullptr, nullptr));
   if (dc == nullptr) {

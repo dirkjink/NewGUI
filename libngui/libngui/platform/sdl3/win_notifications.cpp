@@ -6,6 +6,8 @@
 
 #include <libngui/platform/sdl3/private/win_notifications.hpp>
 
+#include <libngui/private/wide_text.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -33,21 +35,11 @@ namespace ngui::platform::details {
 
 namespace {
 
+using ngui::details::to_wide;
+
 constexpr UINT show_message = WM_APP + 2;
 constexpr UINT icon_id = 1;
 constexpr const wchar_t* class_name = L"NGUINotifications";
-
-std::wstring to_wide(std::string_view text) {
-  if (text.empty()) {
-    return {};
-  }
-  const int length = MultiByteToWideChar(
-      CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-  std::wstring wide(static_cast<std::size_t>(std::max(length, 0)), L'\0');
-  (void)MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                            static_cast<int>(text.size()), wide.data(), length);
-  return wide;
-}
 
 // \a text within \a limit characters, without cutting a surrogate pair.
 std::wstring limited(std::wstring text, std::size_t limit) {

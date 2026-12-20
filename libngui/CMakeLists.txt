@@ -522,6 +522,7 @@ target_sources(libngui
         libngui/text/private/truncate_string.hpp
         libngui/private/utf8_path.hpp
         libngui/private/utf8_text.hpp
+        libngui/private/wide_text.hpp
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
         libngui/private/view_text.hpp

@@ -51,6 +51,8 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <libngui/private/wide_text.hpp>
+
 #include <vector>
 
 #include <windows.h>
@@ -127,18 +129,6 @@ std::wstring windows_name(std::string_view name) {
   return wide;
 }
 
-std::string to_utf8(const wchar_t* text, int length) {
-  if (length <= 0) {
-    return {};
-  }
-  const int size = WideCharToMultiByte(CP_UTF8, 0, text, length, nullptr, 0,
-                                       nullptr, nullptr);
-  std::string utf8(static_cast<std::size_t>(size), '\0');
-  (void)WideCharToMultiByte(CP_UTF8, 0, text, length, utf8.data(), size,
-                            nullptr, nullptr);
-  return utf8;
-}
-
 // Whether Windows has the locale \a name: one of EnumSystemLocalesEx()
 // (IsValidLocaleName() accepts any well-formed tag, and Windows makes up a
 // locale for it).
@@ -188,7 +178,10 @@ struct SystemLocale {
     std::array<wchar_t, 64> buffer{};
     const int length = GetLocaleInfoEx(api_name(), type, buffer.data(),
                                        static_cast<int>(buffer.size()));
-    return length > 1 ? to_utf8(buffer.data(), length - 1) : std::string();
+    return length > 1
+               ? ngui::details::to_utf8(std::wstring_view(
+                     buffer.data(), static_cast<std::size_t>(length - 1)))
+               : std::string();
   }
 };
 
@@ -605,7 +598,8 @@ std::string DateFormat::format(std::time_t time, DateFormatStyle style,
       style == DateFormatStyle::short_form ? DATE_SHORTDATE : DATE_LONGDATE,
       &system, nullptr, buffer.data(), static_cast<int>(buffer.size()),
       nullptr);
-  return length > 1 ? to_utf8(buffer.data(), length - 1)
+  return length > 1 ? ngui::details::to_utf8(std::wstring_view(
+                          buffer.data(), static_cast<std::size_t>(length - 1)))
                     : c_date(broken, style);
 #else
   if (!locale.valid()) {
@@ -645,7 +639,8 @@ std::string TimeFormat::format(std::time_t time, TimeFormatStyle style,
       locale.api_name(),
       style == TimeFormatStyle::short_form ? TIME_NOSECONDS : 0, &system,
       nullptr, buffer.data(), static_cast<int>(buffer.size()));
-  return length > 1 ? to_utf8(buffer.data(), length - 1)
+  return length > 1 ? ngui::details::to_utf8(std::wstring_view(
+                          buffer.data(), static_cast<std::size_t>(length - 1)))
                     : c_time(broken, style);
 #else
   if (!locale.valid()) {
