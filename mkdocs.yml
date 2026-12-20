@@ -47,6 +47,7 @@ nav:
   - Project documents:
       - Feature overview: feature-overview.md
       - Project structure at a glance: project-structure.md
+      - The 20 largest code files: largest-code-files.md
       - Threading model: threading-model.md
       - "Feature toggles: build options and environment variables": feature-toggles.md
       - Canvas layer specification: canvas-core-profile-specification.md
