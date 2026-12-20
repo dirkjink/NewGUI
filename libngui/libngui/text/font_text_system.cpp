@@ -16,6 +16,7 @@
 #include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/private/embedded_fonts.hpp>
+#include <libngui/text/private/harfbuzz_holders.hpp>
 #include <libngui/text/private/truncate_string.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -50,6 +51,12 @@ namespace ngui::text {
 
 namespace {
 
+using details::HbBlob;
+using details::HbBuffer;
+using details::HbFace;
+using details::HbFont;
+using details::HbSet;
+
 // The bundled fonts: Noto Sans, Bold and Mono (ids 1 to 3), then the BeOS
 // look's Liberation Sans, Bold and Mono (ids 4 to 6). The fonts loaded later
 // get the identifiers after them (FontTextSystem::next_id_).
@@ -61,20 +68,6 @@ struct CodePoint {
   char32_t value;
   std::size_t offset;
 };
-
-// A HarfBuzz object, released by its destroy function.
-template <auto Destroy>
-struct HbRelease {
-  template <typename T>
-  void operator()(T* object) const {
-    Destroy(object);
-  }
-};
-using HbBlob = std::unique_ptr<hb_blob_t, HbRelease<&hb_blob_destroy>>;
-using HbBuffer = std::unique_ptr<hb_buffer_t, HbRelease<&hb_buffer_destroy>>;
-using HbFace = std::unique_ptr<hb_face_t, HbRelease<&hb_face_destroy>>;
-using HbFont = std::unique_ptr<hb_font_t, HbRelease<&hb_font_destroy>>;
-using HbSet = std::unique_ptr<hb_set_t, HbRelease<&hb_set_destroy>>;
 
 // The UTF-8 decoding HarfBuzz does: the code points of \a text, invalid
 // bytes as U+FFFD.

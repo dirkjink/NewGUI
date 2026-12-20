@@ -500,6 +500,7 @@ target_sources(libngui
         libngui/private/environment.hpp
         libngui/private/frame_trace.hpp
         libngui/private/function_symbol.hpp
+        libngui/text/private/harfbuzz_holders.hpp
         libngui/look/private/hsl.hpp
         libngui/private/looper_port.hpp
         libngui/widgets/private/menu_field_bar.hpp

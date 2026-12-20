@@ -12,6 +12,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
+#include <libngui/text/private/harfbuzz_holders.hpp>
 
 #include <expected>
 #include <memory>
@@ -22,6 +23,7 @@
 #include <hb.h>
 
 #include <algorithm>
+#include <array>
 #include <climits>
 #include <cstdint>
 #include <cstring>
@@ -133,13 +135,13 @@ std::string path_of(CTFontDescriptorRef descriptor) {
   if (!value || CFGetTypeID(value.get()) != CFURLGetTypeID()) {
     return {};
   }
-  char path[PATH_MAX] = {};
-  if (!CFURLGetFileSystemRepresentation(static_cast<CFURLRef>(value.get()),
-                                        true, reinterpret_cast<UInt8*>(path),
-                                        sizeof path)) {
+  std::array<char, PATH_MAX> path{};
+  if (!CFURLGetFileSystemRepresentation(
+          static_cast<CFURLRef>(value.get()), true,
+          reinterpret_cast<UInt8*>(path.data()), path.size())) {
     return {};
   }
-  return path;
+  return path.data();
 }
 
 // The PostScript name of \a face, as HarfBuzz reads it from its name table.
@@ -174,10 +176,8 @@ bool is_drawable(hb_face_t* face) {
        {HB_TAG('g', 'l', 'y', 'f'), HB_TAG('C', 'F', 'F', ' '),
         HB_TAG('C', 'F', 'F', '2'), HB_TAG('s', 'b', 'i', 'x'),
         HB_TAG('C', 'B', 'D', 'T')}) {
-    hb_blob_t* table = hb_face_reference_table(face, tag);
-    const bool present = hb_blob_get_length(table) > 0;
-    hb_blob_destroy(table);
-    if (present) {
+    const details::HbBlob table(hb_face_reference_table(face, tag));
+    if (hb_blob_get_length(table.get()) > 0) {
       return true;
     }
   }
@@ -187,23 +187,21 @@ bool is_drawable(hb_face_t* face) {
 // The faces of the file at \a path; none for a file HarfBuzz cannot read.
 FileFaces read_faces(const std::string& path) {
   FileFaces faces;
-  hb_blob_t* blob = hb_blob_create_from_file_or_fail(path.c_str());
+  const details::HbBlob blob(hb_blob_create_from_file_or_fail(path.c_str()));
   if (blob == nullptr) {
     return faces;
   }
-  const unsigned int count = hb_face_count(blob);
+  const unsigned int count = hb_face_count(blob.get());
   for (unsigned int index = 0; index < count; index++) {
-    hb_face_t* face = hb_face_create(blob, index);
-    faces.drawable.push_back(is_drawable(face));
+    const details::HbFace face(hb_face_create(blob.get(), index));
+    faces.drawable.push_back(is_drawable(face.get()));
     if (count > 1) {
-      const std::string name = postscript_name(face);
+      const std::string name = postscript_name(face.get());
       if (!name.empty()) {
         faces.by_name.emplace(name, index);
       }
     }
-    hb_face_destroy(face);
   }
-  hb_blob_destroy(blob);
   return faces;
 }
 
@@ -242,7 +240,7 @@ class CoreTextSource final : public FontSource {
         (code_point >= 0xd800 && code_point <= 0xdfff)) {
       return std::nullopt;
     }
-    UniChar characters[2] = {};
+    std::array<UniChar, 2> characters{};
     CFIndex length = 1;
     if (code_point >= 0x10000) {
       const char32_t value = code_point - 0x10000;
@@ -252,8 +250,8 @@ class CoreTextSource final : public FontSource {
     } else {
       characters[0] = static_cast<UniChar>(code_point);
     }
-    const Cf<CFStringRef> text(
-        CFStringCreateWithCharacters(kCFAllocatorDefault, characters, length));
+    const Cf<CFStringRef> text(CFStringCreateWithCharacters(
+        kCFAllocatorDefault, characters.data(), length));
     const Cf<CTFontRef> base = base_font(like);
     if (!text || !base) {
       return std::nullopt;
@@ -272,7 +270,7 @@ class CoreTextSource final : public FontSource {
       return std::nullopt;
     }
     std::optional<FontLocation> found;
-    switch (check(font.get(), characters, length, found)) {
+    switch (check(font.get(), characters.data(), length, found)) {
       case Verdict::usable:
         return found;
       case Verdict::missing:
@@ -289,7 +287,7 @@ class CoreTextSource final : public FontSource {
     const std::string undrawable = to_utf8(undrawable_name.get());
     Cf<CTFontDescriptorRef> before;
     {
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       if (const auto known = replacements_.find(undrawable);
           known != replacements_.end()) {
         CFRetain(known->second.get());
@@ -299,21 +297,21 @@ class CoreTextSource final : public FontSource {
     if (before) {
       const Cf<CTFontRef> again(
           CTFontCreateWithFontDescriptor(before.get(), base_size, nullptr));
-      if (again &&
-          check(again.get(), characters, length, found) == Verdict::usable) {
+      if (again && check(again.get(), characters.data(), length, found) ==
+                       Verdict::usable) {
         return found;
       }
     }
 
     // else the next one in macOS's cascade for the user's language
-    const void* languages[] = {language_.get()};
+    std::array<const void*, 1> languages{language_.get()};
     const Cf<CFArrayRef> language_list(
-        language_ ? CFArrayCreate(kCFAllocatorDefault, languages, 1,
+        language_ ? CFArrayCreate(kCFAllocatorDefault, languages.data(), 1,
                                   &kCFTypeArrayCallBacks)
                   : nullptr);
     const Cf<CFArrayRef> cascade(CTFontCopyDefaultCascadeListForLanguages(
         base.get(), language_list.get()));
-    found = first_usable(cascade.get(), characters, length, undrawable);
+    found = first_usable(cascade.get(), characters.data(), length, undrawable);
     if (found.has_value()) {
       return found;
     }
@@ -334,7 +332,7 @@ class CoreTextSource final : public FontSource {
         wanted ? CTFontDescriptorCreateMatchingFontDescriptors(wanted.get(),
                                                                mandatory.get())
                : nullptr);
-    return first_usable(matching.get(), characters, length, undrawable);
+    return first_usable(matching.get(), characters.data(), length, undrawable);
   }
 
   [[nodiscard]] std::vector<SourceFont> list() const override {
@@ -469,8 +467,9 @@ class CoreTextSource final : public FontSource {
   // and face in \a location if it is usable.
   Verdict check(CTFontRef font, const UniChar* characters, CFIndex length,
                 std::optional<FontLocation>& location) const {
-    CGGlyph glyphs[2] = {};
-    if (!CTFontGetGlyphsForCharacters(font, characters, glyphs, length) ||
+    std::array<CGGlyph, 2> glyphs{};
+    if (!CTFontGetGlyphsForCharacters(font, characters, glyphs.data(),
+                                      length) ||
         glyphs[0] == 0) {
       return Verdict::missing;
     }
@@ -515,7 +514,7 @@ class CoreTextSource final : public FontSource {
         continue;
       }
       CFRetain(descriptor);
-      std::scoped_lock lock(lock_);
+      const std::scoped_lock lock(lock_);
       replacements_.insert_or_assign(undrawable,
                                      Cf<CTFontDescriptorRef>(descriptor));
       return found;
@@ -532,7 +531,7 @@ class CoreTextSource final : public FontSource {
       return std::nullopt;
     }
     const std::string name = string_attribute(descriptor, kCTFontNameAttribute);
-    std::scoped_lock lock(lock_);
+    const std::scoped_lock lock(lock_);
     auto known = faces_.find(path);
     if (known == faces_.end()) {
       known = faces_.emplace(path, read_faces(path)).first;
