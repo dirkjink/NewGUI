@@ -178,7 +178,9 @@ class LIBNGUI_EXPORT LayoutItem {
 
   Layout* layout_ = nullptr;
   void* layout_data_ = nullptr;
-  // its view, taken out of the target on removal
+  // Its view while the view is in no target: handed over to Layout::add_view()
+  // or take_view(), or taken out of the target when the item was removed.
+  // Adding the item gives it to the target.
   std::unique_ptr<View> removed_view_;
 };
 

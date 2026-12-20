@@ -134,8 +134,9 @@ class AlertIconView : public View {
     set_view_color(look::ColorRole::panel_background);
   }
 
-  // Haiku's SetBitmap(); \a type_icon: the system icon \a name, which is
-  // drawn anew for a window scale other than 1.
+  // Haiku's SetBitmap(); \a type_icon: the name of the system icon \a icon
+  // is, which is drawn anew for a window scale other than 1; empty for an
+  // icon of the program's.
   // The icon it replaces if that was not the type's; the type's is
   // destroyed.
   std::unique_ptr<gfx::Bitmap> set_bitmap(std::unique_ptr<gfx::Bitmap> icon,

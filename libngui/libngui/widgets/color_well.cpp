@@ -50,7 +50,7 @@ constexpr float picker_border = 1;
 constexpr float picker_inset = 6;
 constexpr float picker_gap = 4;
 
-// \a color's components as bytes.
+// \a component, from 0 to 1, as a byte (clamped).
 std::uint8_t byte(float component) {
   return static_cast<std::uint8_t>(
       std::lround(std::clamp(component, 0.0F, 1.0F) * 255));
