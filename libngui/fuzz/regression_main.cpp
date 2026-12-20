@@ -43,7 +43,6 @@ bool replay(const std::filesystem::path& path) {
     return false;
   }
   // libFuzzer's interface takes unsigned bytes; the file is read as char.
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   LLVMFuzzerTestOneInput(
       ngui::details::byte_pointer<std::uint8_t>(bytes.data()), bytes.size());
   return true;

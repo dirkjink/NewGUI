@@ -43,14 +43,14 @@ inline void fuzz_check(bool passed, const char* expression, const char* file,
 /// The body is a static member function of a class in an anonymous namespace,
 /// which the definition after the namespace may name: the target keeps
 /// internal linkage without a `static` function (misc-use-anonymous-namespace).
-#define LIBNGUI_FUZZ_TARGET(Name)                                         \
-  namespace {                                                             \
-  struct NguiFuzz##Name {                                                 \
-    static void run(std::span<const std::uint8_t> data);                  \
-  };                                                                      \
-  const ::ngui::test::FuzzTargetRegistration kNguiFuzzRegistration##Name( \
-      #Name, &NguiFuzz##Name::run);                                       \
-  }                                                                       \
+#define LIBNGUI_FUZZ_TARGET(Name)                                           \
+  namespace {                                                               \
+  struct NguiFuzz##Name {                                                   \
+    static void run(std::span<const std::uint8_t> data);                    \
+  };                                                                        \
+  const ::ngui::test::FuzzTargetRegistration ngui_fuzz_registration_##Name( \
+      #Name, &NguiFuzz##Name::run);                                         \
+  }                                                                         \
   void NguiFuzz##Name::run(std::span<const std::uint8_t> data)
 
 /// Checks an invariant inside a fuzz target.
