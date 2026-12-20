@@ -53,7 +53,7 @@ void set_style_from_mode(text::FontModeFlags mode, const text::Font* from_font,
   }
 
   if (from_color != nullptr && to_color != nullptr &&
-      (mode.raw() == 0 || mode == text::font_all)) {
+      (mode.is_empty() || mode == text::font_all)) {
     *to_color = *from_color;
   }
 }
