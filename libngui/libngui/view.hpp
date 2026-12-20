@@ -143,7 +143,10 @@ enum class MouseTransit : std::uint8_t {
 /// Events a view asks for beyond those over it (Haiku's B_POINTER_EVENTS,
 /// B_KEYBOARD_EVENTS).
 enum class EventMask : std::uint32_t {
-  pointer = 1U << 0,  ///< All mouse events until the buttons are up.
+  /// All mouse events: until the buttons are up when asked for with
+  /// View::set_mouse_event_mask(), while the view is in its window when asked
+  /// for with View::set_event_mask().
+  pointer = 1U << 0,
   keyboard = 1U << 1  ///< All key events, also without the focus.
 };
 LIBNGUI_FLAG_ENUM(EventMask)
@@ -169,8 +172,10 @@ struct SnapshotOptions {
   float scale = 0;
   /// The backend that renders, by name; empty for the window's (CPU raster).
   std::string backend;
-  /// Window::snapshot(): with the window's open menus and tooltips over it (the
-  /// cursor never).
+  /// A snapshot or recording of the whole window (Window::snapshot(),
+  /// Window::record()): with every popup that is open over it, its menus,
+  /// tooltips, drag image and the views of Window::open_popup() (the cursor
+  /// never). Without effect for a view's snapshot or recording.
   bool include_popups = false;
 };
 
@@ -663,8 +668,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// the window's thread; invalid_argument without a window.
   /// \param options The area (in its coordinates), scale and backend; by
   /// default its bounds at the window's scale and backend.
-  /// \return The rendered bitmap, or ErrorCode::invalid_argument without a
-  /// window.
+  /// \return The rendered bitmap, or the error of rendering it:
+  /// ErrorCode::invalid_argument without a window, for an area that is empty
+  /// or not finite, and for a view that left its window during the pending
+  /// layout and drawing; the error of gfx::BackendRegistry for a backend it
+  /// cannot make; ErrorCode::not_supported for a backend without offscreen
+  /// surfaces or CPU pixels; ErrorCode::out_of_range for a bitmap too large.
   [[nodiscard]] std::expected<gfx::Bitmap, Error> snapshot(
       const SnapshotOptions& options = {});
   /// The view and its children recorded anew as a DisplayList, for an export
@@ -674,8 +683,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// the window's thread; invalid_argument without a window.
   /// \param options The area to record, in its coordinates; by default its
   /// bounds.
-  /// \return The recorded DisplayList, or ErrorCode::invalid_argument without
-  /// a window.
+  /// \return The recorded DisplayList, or the error of recording it:
+  /// ErrorCode::invalid_argument in the cases of snapshot(); the error of
+  /// gfx::BackendRegistry for a backend it cannot make.
   [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record(
       const SnapshotOptions& options = {});
 
