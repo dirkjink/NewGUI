@@ -8,8 +8,6 @@
 /// \file
 /// \brief Color: sRGB components in [0, 1], not premultiplied.
 
-#include <libngui/export.hpp>
-
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -25,7 +23,7 @@ namespace ngui::gfx {
 ///
 /// Trivial and trivially copyable, as the DisplayList requires
 /// (specification 5): `Color{r, g, b, a}`.
-struct LIBNGUI_EXPORT Color {
+struct Color {
   float r;  ///< Red.
   float g;  ///< Green.
   float b;  ///< Blue.

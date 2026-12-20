@@ -270,7 +270,7 @@ class LIBNGUI_EXPORT TextLayout {
 
   // A grapheme cluster of a line with right-to-left runs, where it is on
   // the screen.
-  struct LIBNGUI_EXPORT Cluster {
+  struct Cluster {
     std::size_t start = 0;
     std::size_t end = 0;
     float left = 0;
