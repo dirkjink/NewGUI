@@ -1640,7 +1640,15 @@ void TextView::undo(Clipboard* clipboard) {
 }
 
 UndoState TextView::undo_state(bool* is_redo) const {
-  return undo_ == nullptr ? UndoState::unavailable : undo_->state(is_redo);
+  if (undo_ == nullptr) {
+    // NewGUI: the out-parameter is written in every case; Haiku left it
+    // alone while undoing was off.
+    if (is_redo != nullptr) {
+      *is_redo = false;
+    }
+    return UndoState::unavailable;
+  }
+  return undo_->state(is_redo);
 }
 
 void TextView::set_does_undo(bool undo) {

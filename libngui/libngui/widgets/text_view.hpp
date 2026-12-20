@@ -335,7 +335,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// the clipboard cannot be written, as cut() keeps the text then.
   virtual void undo(Clipboard* clipboard);
   /// What undo() would undo; \a is_redo tells whether it would redo.
-  /// \param is_redo Receives whether undo() would redo; may be nullptr.
+  /// \param is_redo Receives whether undo() would redo, false while undoing is
+  /// off; may be nullptr.
   /// \return What undo() would undo; unavailable if nothing, or if undoing is
   /// off.
   [[nodiscard]] UndoState undo_state(bool* is_redo) const;

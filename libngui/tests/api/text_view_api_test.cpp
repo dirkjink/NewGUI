@@ -281,7 +281,8 @@ TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
   //   clear() of "b", cut() of "c" and undo(); does_undo() before and
   //   after; set_does_undo(false) twice and set_does_undo(true) again.
   // Success criteria: does_undo() is true by default and false after;
-  //   undo_state() is unavailable; undo() changes nothing ("a" stays);
+  //   undo_state() is unavailable and writes false to an is_redo preset
+  //   to true; undo() changes nothing ("a" stays);
   //   switching it on again records anew (does_undo() true, state still
   //   unavailable until the next change).
   // Why it matters: Applications switch undo off for views whose changes
@@ -304,13 +305,15 @@ TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
   view.undo(&clipboard);
   const std::string after_undo(view.text());
   const bool off = view.does_undo();
-  const widgets::UndoState off_state = view.undo_state(nullptr);
+  bool off_redo = true;
+  const widgets::UndoState off_state = view.undo_state(&off_redo);
   view.set_does_undo(true);
 
   // Then
   EXPECT_TRUE(by_default);
   EXPECT_FALSE(off);
   EXPECT_EQ(off_state, widgets::UndoState::unavailable);
+  EXPECT_FALSE(off_redo);
   EXPECT_EQ(after_undo, "a");
   EXPECT_TRUE(view.does_undo());
   EXPECT_EQ(view.undo_state(nullptr), widgets::UndoState::unavailable);
