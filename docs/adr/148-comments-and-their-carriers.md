@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-19  
+**Last updated:** 2026-12-20  
 **Deciders:** Maintainer  
 **Related:** ADR-138 (the failure contract the ownership terms rest on), ADR-134 (the migration that renamed
 identifiers and left prose behind), ADR-137 (`[[nodiscard]]` as a carrier), ADR-019 (loopers are detached),
@@ -76,8 +77,9 @@ three labels of a test's rationale block. Two more mark reasoning that has no ot
 
 - **Threads (CODE-29):** NewGUI uses `std::thread`. Before LLVM 20, libc++ offers `std::jthread` only with
   `-fexperimental-library`, and Xcode 16 brings such a libc++; looper threads are detached by design (ADR-019),
-  and the two joined workers (the system clock's timer, the test driver) join in their owner's destructor.
-  Revisit with the lower bound of Xcode.
+  and the joined workers join in their owner's destructor: the system clock's timer, the remote-control server,
+  the accent and notification listeners of D-Bus and Windows, and the test driver's runner. Revisit with the
+  lower bound of Xcode.
 - **clang-tidy (QA-4):** the job "Preset tidy" runs on Linux and lints what a Linux build compiles. Sources that
   only Windows or macOS compile (nine Windows files, thirteen Objective-C++ files) and the native branches of
   shared sources are outside it. They are covered by the warnings-as-errors builds of their platforms and by
