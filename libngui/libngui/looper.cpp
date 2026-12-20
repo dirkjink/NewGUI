@@ -35,12 +35,16 @@ namespace ngui {
 
 namespace {
 
-// The properties of every looper (Haiku's sLooperPropInfo, without
-// "Handlers": its messengers cannot be flattened for remote control).
+// The extra_data of the entries of looper_properties: what
+// resolve_specifier() does with a match.
 constexpr std::uint32_t process_internally = 1;
 constexpr std::uint32_t handler_by_index = 2;
+// The index of the entry that counts the handlers in looper_properties, which
+// message_received() answers: it has to follow the order of the table.
 constexpr std::int32_t count_handlers_entry = 1;
 
+// The properties of every looper (Haiku's sLooperPropInfo, without
+// "Handlers": its messengers cannot be flattened for remote control).
 const std::vector<PropertyInfoEntry> looper_properties = {
     {.name = "Handler",
      .commands = {},
@@ -302,6 +306,10 @@ Handler* Looper::filtered_target(Message* message, Handler* target) {
   // another looper drops the message. NewGUI: so does one that a filter
   // removed from this looper or destroyed, which is why a target is looked
   // up among the handlers by its address and not asked for its looper.
+  // NewGUI: at most 64 rounds, which Haiku does not bound: the filters of two
+  // handlers that hand a message to each other would go round without end.
+  // After the last round the message goes to the target the last filter
+  // chose, without that target's own filters.
   target = apply_filters(common_filters_, message, target, nullptr);
   for (int round = 0; target != nullptr && round < 64; round++) {
     if (!has_handler(target)) {

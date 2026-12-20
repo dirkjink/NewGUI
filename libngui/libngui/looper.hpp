@@ -65,7 +65,7 @@ namespace ngui {
 ///
 /// \code
 /// Messenger looper = *Looper::run(std::make_unique<MyLooper>());
-/// looper.send_message(msg_quit_requested);
+/// (void)looper.send_message(msg_quit_requested);  // fails if it is gone
 /// if (!looper.wait_for_looper_quit()) {
 ///   // called on the looper's own thread
 /// }

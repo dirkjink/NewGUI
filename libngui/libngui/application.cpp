@@ -913,8 +913,9 @@ details::PlatformUse::~PlatformUse() {
   if (platform_ == nullptr) {
     return;
   }
-  // signaled under the lock: the application may go on as soon as it
-  // has the lock again
+  // signaled under the lock: as soon as run() has the lock again it may
+  // return, main() may end, and the static objects go, platform_released()
+  // among them; notified after the unlock, it could be destroyed already
   const std::scoped_lock lock(application_lock());
   if (--platform_uses() == 0) {
     platform_released().notify_all();

@@ -46,8 +46,9 @@ namespace ngui::details {
 // Quits a looper without asking quit_requested() (Haiku's _QUIT_).
 inline constexpr std::uint32_t quit_now = four_char_code("_QIT");
 
-// Runs a function on the looper's thread (its "work" pointer, a
-// std::function<void()>) and replies; for run_on_looper().
+// Runs the work of run_on_looper() on the looper's thread and replies. The
+// message carries only the work's number ("work", int64), which the looper
+// looks up, so that a request that times out can take its work back.
 inline constexpr std::uint32_t msg_run_on_looper = four_char_code("_RUN");
 
 // The queue of a looper. push() from any thread, pop() only on the looper
