@@ -7,7 +7,7 @@
  * Ported from Haiku: src/kits/interface/SeparatorView.cpp (commit
  * b1d497bb69), without archiving. NewGUI: half-open rectangles and pixel
  * counts (Haiku's sizes plus 1); the label measured and drawn with the
- * bold font of the text system, upright also on a vertical line (Haiku
+ * view's font, bold by default, upright also on a vertical line (Haiku
  * turns it by 90 degrees; the Canvas's quarter-turn glyph runs could, not
  * used yet); with no view color the parent shows through
  * (Haiku: transparent, then filled with the parent's color).

@@ -12,7 +12,8 @@
  *   is the parent's view color (Haiku: AdoptParentColors(), low color), and
  *   the view fills nothing itself.
  * - Text is measured with TextSystem::get_default() and drawn with the
- *   DrawContext's text system, plain font role.
+ *   DrawContext's text system, in the view's font (the plain role until
+ *   View::set_font()).
  *
  * Authors (Haiku):
  *      Marc Flerackers (mflerackers@androme.be)
