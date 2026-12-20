@@ -693,13 +693,19 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// is ready at once, also in its message filters. On the main thread of a
   /// running application the call waits for the window, doing the platform's
   /// work for the main thread meanwhile (the window may need it), and the
-  /// result is ready then. From another window's thread, waiting for the future
-  /// deadlocks if \a window waits for that one at the same time.
+  /// result is ready then. From any other thread a thread of the library waits
+  /// for the window, and the future is that thread's: its destructor waits
+  /// until the window answered, as std::async()'s does, so dropping it unread
+  /// waits as well. From another window's thread, waiting for the future, or
+  /// destroying it, deadlocks if \a window waits for that one at the same
+  /// time. The same holds for the member forms called from another thread and
+  /// for the Messenger forms of capture_frame() and record().
   /// \param window A messenger to the window.
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the bitmap; ErrorCode::not_found if the window is
-  /// gone, else the errors of rendering.
+  /// gone, ErrorCode::out_of_memory if the system refuses the thread that
+  /// waits for it, else the errors of rendering.
   static std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const Messenger& window, const SnapshotOptions& options = {});
   /// The frame shown last, as it is (level b); not_found before the first. From
@@ -711,7 +717,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// thread at once, as snapshot().
   /// \param window A messenger to the window.
   /// \return A future of the bitmap; ErrorCode::not_found if the window is
-  /// gone or has shown no frame yet.
+  /// gone or has shown no frame yet, ErrorCode::out_of_memory as snapshot().
   static std::future<std::expected<gfx::Bitmap, Error>> capture_frame(
       const Messenger& window);
   /// The window recorded anew as a DisplayList, for an export
@@ -732,7 +738,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the list; ErrorCode::not_found if the window is
-  /// gone, else the errors of recording.
+  /// gone, ErrorCode::out_of_memory as snapshot(), else the errors of
+  /// recording.
   static std::future<std::expected<gfx::DisplayListRef, Error>> record(
       const Messenger& window, const SnapshotOptions& options = {});
 
