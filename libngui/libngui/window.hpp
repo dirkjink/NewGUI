@@ -411,7 +411,9 @@ class LIBNGUI_EXPORT Window : public Looper {
 
   // The window
 
-  /// Makes it visible; nested with hide(), as in Haiku.
+  /// Undoes one hide(), and makes the window visible when none is left; a new
+  /// window counts as hidden once. NewGUI: on a window that is shown it does
+  /// nothing; Haiku counted on, so that the next Hide() did not hide it.
   void show();
   /// Hides it.
   void hide();
