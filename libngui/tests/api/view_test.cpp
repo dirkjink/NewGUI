@@ -65,6 +65,9 @@ class Probe : public View {
 
   void draw(look::DrawContext& context) override {
     draws++;
+    if (counted_draws != nullptr) {
+      (*counted_draws)++;
+    }
     context.canvas.fill_rect({1, 1, 3, 3}, gfx::Paint{.color = {1, 0, 0, 1}});
   }
 
@@ -83,6 +86,8 @@ class Probe : public View {
   }
 
   int draws = 0;
+  // the draws counted outside, where they outlive the view
+  int* counted_draws = nullptr;
   bool* destroyed = nullptr;
   std::vector<std::string> events;
 };
@@ -102,7 +107,9 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   // and the destruction of a parent with children.
   // Success criteria: The order of the children follows the insertions;
   // removing gives the child back as std::unique_ptr without a parent;
-  // find_view() searches depth first; destroying the parent destroys its
+  // find_view() searches depth first (of two views of one name, the one in
+  // the first child's subtree is found, though it lies deeper); destroying
+  // the parent destroys its
   // children; adding before a view that is no child fails.
   // Why it matters: The view tree is the backbone of a window; its
   // ownership is explicit (CONVENTION.md, section N2.3) where Haiku deletes
@@ -118,6 +125,13 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
       root->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "b"), c);
   auto* deep = dynamic_cast<Probe*>(
       b->add_child(std::make_unique<Probe>(gfx::Rect{1, 1, 2, 2}, "deep")));
+  // one "twin" below a's child, one right below b: depth first finds the
+  // deeper one, which comes first; breadth first would find b's
+  View* const inner =
+      a->add_child(std::make_unique<View>(gfx::Rect{0, 0, 5, 5}, "inner"));
+  View* const deeper_twin =
+      inner->add_child(std::make_unique<View>(gfx::Rect{0, 0, 1, 1}, "twin"));
+  b->add_child(std::make_unique<View>(gfx::Rect{0, 0, 1, 1}, "twin"));
   bool deep_destroyed = false;
   deep->destroyed = &deep_destroyed;
   View outsider({0, 0, 1, 1}, "outsider");
@@ -132,6 +146,7 @@ TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   EXPECT_EQ(c->previous_sibling(), b);
   EXPECT_EQ(a->previous_sibling(), nullptr);
   EXPECT_EQ(root->find_view("deep"), deep);
+  EXPECT_EQ(root->find_view("twin"), deeper_twin);
   EXPECT_EQ(root->find_view("root"), root.get());
   EXPECT_EQ(root->find_view("none"), nullptr);
   EXPECT_EQ(deep->parent(), b);
@@ -220,6 +235,7 @@ class RemovesWhenAttached : public View {
         all_attached_calls_(all_attached_calls) {}
 
   void attached_to_window() override {
+    attached++;
     std::unique_ptr<View>* const keeps = keeps_;
     View* const victim = parent()->find_view(victim_);
     if (victim == nullptr) {
@@ -233,6 +249,8 @@ class RemovesWhenAttached : public View {
   }
 
   void all_attached() override { (*all_attached_calls_)++; }
+
+  int attached = 0;
 
  private:
   std::string victim_;
@@ -390,8 +408,9 @@ TEST(ViewTest, AnAttachHookMayRemoveAnEarlierSibling) {
   int all_attached_calls = 0;
   auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
   parent->add_child(std::make_unique<AttachCounter>("S"));
-  parent->add_child(std::make_unique<RemovesWhenAttached>("C", "S", nullptr,
-                                                          &all_attached_calls));
+  auto* c = dynamic_cast<RemovesWhenAttached*>(
+      parent->add_child(std::make_unique<RemovesWhenAttached>(
+          "C", "S", nullptr, &all_attached_calls)));
   auto* t = dynamic_cast<AttachCounter*>(
       parent->add_child(std::make_unique<AttachCounter>("T")));
 
@@ -400,6 +419,7 @@ TEST(ViewTest, AnAttachHookMayRemoveAnEarlierSibling) {
 
   // Then
   EXPECT_EQ(added->count_children(), 2);
+  EXPECT_EQ(c->attached, 1);
   EXPECT_EQ(all_attached_calls, 1);
   EXPECT_EQ(t->attached, 1);
   EXPECT_EQ(t->all_attached_calls, 1);
@@ -987,6 +1007,8 @@ TEST(ViewTest, ADrawHookMayChangeTheSiblingsThatFollow) {
   auto* victim = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "victim")));
   victim->destroyed = &victim_destroyed;
+  int victim_draws = 0;
+  victim->counted_draws = &victim_draws;
   auto* last = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "last")));
 
@@ -996,6 +1018,7 @@ TEST(ViewTest, ADrawHookMayChangeTheSiblingsThatFollow) {
   // Then
   EXPECT_EQ(first->draws, 1);
   EXPECT_TRUE(victim_destroyed);
+  EXPECT_EQ(victim_draws, 0);
   EXPECT_EQ(last->draws, 1);
   EXPECT_EQ(parent.count_children(), 11);
 }

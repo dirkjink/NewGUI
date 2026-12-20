@@ -310,11 +310,13 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // file (start_recording()) while the driver types "Ada" as the name, a
   // password with "ë" and Backspace, "4242" as the card number (a view
   // marked private), clicks the check box and chooses "Large" in the
-  // size menu (a popup), with a second of the clock between steps. Then
+  // size menu (a popup), with a second of the clock after the name and
+  // after the password. Then
   // the form is opened anew and the recording loaded and replayed.
   // Success criteria: The file begins with one window "Login" and the look
-  // "be"; its first events are the window's frame and scale; nothing in
-  // it is the password or the card number, their keys are masked; the
+  // "be"; its first events are the window's frame and scale (1); no key
+  // of the password or of the card number, down or up, has one of their
+  // characters, and their keys are masked; the
   // name's keys are in it; the events carry the clock's seconds; a popup
   // event goes to popup 0; only the user may read the file (mode 0600, on
   // Windows an access list with the user alone that inherits nothing).
@@ -378,6 +380,19 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   EXPECT_EQ(loaded->events[0].window, 0);
   EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
   EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 300.0F);
+  EXPECT_EQ(loaded->events[1].message.get_float("be:scale", 0), 1.0F);
+  // per event, down and up: the driver types one key per character, so the
+  // whole text never stands in the file even unmasked
+  bool typed_in_plain = false;
+  for (const remote::RecordedEvent& event : loaded->events) {
+    for (std::int32_t i = 0;
+         const auto key = event.message.find_string("bytes", i); i++) {
+      typed_in_plain = typed_in_plain ||
+                       key->find_first_of("s3crt42") != std::string::npos ||
+                       key->find("\xC3\xAB") != std::string::npos;
+    }
+  }
+  EXPECT_FALSE(typed_in_plain);
   EXPECT_FALSE(contains(bytes, "s3cr"));
   EXPECT_FALSE(contains(bytes, "\xC3\xAB"));
   EXPECT_FALSE(contains(bytes, "4242"));
@@ -867,6 +882,8 @@ TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   const Message two = remote::details::mask_typing(key_of(bullet + bullet));
   const Message mixed = remote::details::mask_typing(key_of("\x08" + bullet));
   const Message backspace = remote::details::mask_typing(key_of("\x08"));
+  const Message backspace_up =
+      remote::details::mask_typing(key_of("\x08", msg_key_up));
 
   // Then
   EXPECT_EQ(one.get_string("bytes", ""), bullet);
@@ -879,6 +896,8 @@ TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   EXPECT_EQ(mixed.get_int32("key", -1), 0);
   EXPECT_EQ(backspace.get_string("bytes", ""), "\x08");
   EXPECT_EQ(backspace.get_int32("key", -1), code);
+  EXPECT_EQ(backspace_up.get_string("bytes", ""), "\x08");
+  EXPECT_EQ(backspace_up.get_int32("key", -1), code);
 }
 
 TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
@@ -1215,6 +1234,9 @@ TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
   EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 200);
   EXPECT_EQ(loaded->events[1].message.get_float("height", 0), 100);
+  // the window's own scale, which the recorder reads (1 for a window
+  // without a platform window), not one the call gave
+  EXPECT_EQ(loaded->events[1].message.get_float("be:scale", 0), 1.0F);
   EXPECT_EQ(loaded->events[2].window, 0);
   EXPECT_EQ(loaded->events[2].message.what, msg_mouse_down);
 }

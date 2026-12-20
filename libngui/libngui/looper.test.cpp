@@ -909,11 +909,12 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // Success criteria: In a release build none of them changes anything:
   //   lock() returns false, post_message() returns invalid_argument, the
   //   filters and the handler are not added, the preferred and the next
-  //   handler stay, the messenger to the handler is invalid and set_to()
-  //   returns invalid_argument, and the looper still answers a message after
-  //   quit(). The messenger to the looper itself is valid: a looper is its
-  //   own handler all its life.
-  //   In a debug build lock() from another thread fails its assertion.
+  //   handler, both set to a handler of the looper before it ran, stay, the
+  //   messenger to the handler is invalid and set_to() returns
+  //   invalid_argument, and the looper still answers a message after quit().
+  //   The messenger to the looper itself is valid: a looper is its own handler
+  //   all its life. In a debug build lock() from another thread fails its
+  //   assertion.
   // Why it matters: These belong to the looper's thread (ADR-019). In a
   //   release build some of them asserted and carried on, a data race with
   //   the looper's dispatch; a programming error is now ignored the same way
@@ -925,6 +926,12 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   Looper* const looper = owned.get();
   Handler added("added");
   owned->add_handler(&added);
+  // set before it runs, so that the calls with nullptr below would change
+  // them; "added" first leads nowhere, as its link back to the looper would
+  // close a circle
+  owned->set_preferred_handler(&added);
+  added.set_next_handler(nullptr);
+  owned->set_next_handler(&added);
   const Messenger messenger = *Looper::run(std::move(owned));
   Handler* const next = looper->next_handler();
 
@@ -962,7 +969,9 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   EXPECT_EQ(handler.looper(), nullptr);
   EXPECT_EQ(own_filter, nullptr);
   EXPECT_TRUE(looper->filter_list().empty());
-  EXPECT_EQ(looper->next_handler(), next);
+  EXPECT_EQ(next, &added);
+  EXPECT_EQ(looper->next_handler(), &added);
+  EXPECT_EQ(looper->preferred_handler(), &added);
   ASSERT_TRUE(messenger.send_message(marker).has_value());
   EXPECT_TRUE(record->wait_for(1));
 #else
