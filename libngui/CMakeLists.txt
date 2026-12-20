@@ -327,6 +327,7 @@ target_sources(libngui
         libngui/look/be/be_look.cpp
         libngui/look/flat/flat_control_look.cpp
         libngui/look/flat/flat_control_look_button.cpp
+        libngui/look/flat/flat_control_look_menu.cpp
         libngui/look/flat/flat_decorator.cpp
         libngui/look/flat/flat_look.cpp
         libngui/look/haiku/haiku_control_look.cpp
