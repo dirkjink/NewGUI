@@ -46,7 +46,7 @@ class FixedTextSystem : public text::TextSystem {
     shaped.size_px = 12;
     for (std::size_t i = 0; i < text.size(); i++) {
       shaped.glyphs.push_back(static_cast<std::uint32_t>(text[i]));
-      shaped.positions.emplace_back(7.0F * static_cast<float>(i), 0);
+      shaped.positions.emplace_back(7.0F * static_cast<float>(i), 0.0F);
     }
     shaped.advance = 7.0F * static_cast<float>(text.size());
     return shaped;
