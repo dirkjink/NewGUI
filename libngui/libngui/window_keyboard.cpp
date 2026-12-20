@@ -8,49 +8,18 @@
 // keyboard navigation, shortcuts, the key menu bar and the system menu bar. The
 // other parts are in window.cpp and the other window_*.cpp files.
 
-#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
-#include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
-#include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/int_rect.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/rrect.hpp>
-#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_item.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/material.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/look/window_decorator.hpp>
 #include <libngui/message.hpp>
-#include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/private/application_private.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/cursor_state.hpp>
-#include <libngui/private/drag_data.hpp>
-#include <libngui/private/frame_trace.hpp>
-#include <libngui/private/looper_port.hpp>
-#include <libngui/private/scripting_support.hpp>
-#include <libngui/private/view_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
-#include <libngui/property_info.hpp>
 #include <libngui/remote/private/recorder.hpp>
-#include <libngui/standard_cursor.hpp>
-#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -63,27 +32,16 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
-#include <array>
-#include <atomic>
 #include <bit>
 #include <cassert>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <expected>
-#include <format>
 #include <functional>
-#include <future>
-#include <limits>
 #include <memory>
-#include <mutex>
-#include <optional>
-#include <ranges>
-#include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
