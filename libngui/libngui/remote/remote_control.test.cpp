@@ -880,10 +880,10 @@ TEST(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
   // with ngui::infinite_timeout; on a thread.
   // Success criteria: Within 10 s the client connects and gets the answer
   // (one window).
-  // Why it matters: Finding 9 of the defect analysis of 2026-12-19: no
-  // limit became -1 ms for the socket functions, to which a negative time
-  // is none at all: connect() and send() gave timed_out at once and
-  // closed the connection of an application that was about to answer.
+  // Why it matters: Finding 9 of the defect analysis 2026-12-19T12-40-14: no
+  // limit became -1 ms for the socket functions, to which a negative time is
+  // none at all: connect() and send() gave timed_out at once and closed the
+  // connection of an application that was about to answer.
   //
   // Given
   const TestEnvironment environment;

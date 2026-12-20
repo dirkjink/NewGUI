@@ -802,10 +802,10 @@ TEST(ViewTest, ALayoutHookMayChangeTheSiblingsThatFollow) {
   // eight views.
   // Success criteria: "first" and "last" are laid out once, "victim" not
   // at all; the parent has eleven children.
-  // Why it matters: Finding 2 of the defect analysis of 2026-12-19: the
-  // layout pass went through the children in a range-for over the list
-  // that layout_changed() may change (a heap use after free when the list
-  // grew, a destroyed view when it shrank).
+  // Why it matters: Finding 2 of the defect analysis 2026-12-19T12-40-14: the
+  // layout pass went through the children in a range-for over the list that
+  // layout_changed() may change (a heap use after free when the list grew, a
+  // destroyed view when it shrank).
   //
   // Given
   View parent("parent");

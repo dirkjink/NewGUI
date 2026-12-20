@@ -1390,8 +1390,8 @@ void Window::set_title(std::string_view title) {
     }
   }
   // the window's own copy from here on: \a title may be a view into the
-  // old title, which the assignment above changed (finding 14 of the defect
-  // analysis of 2026-12-19)
+  // old title, which the assignment above changed
+  // (WindowMiscTest.ATitleMayBePartOfTheOldOne)
   if (platform_window_ != nullptr) {
     platform_window_->set_title(title_);
   }
@@ -1840,8 +1840,8 @@ bool Window::pulse(View* view) {
   }
   // NewGUI: a pulse() may take views out of the window and destroy them,
   // the pulsing one too (a display that ran out): each one still in the
-  // window when its turn comes pulses (finding 1 of the defect analysis of
-  // 2026-12-19).
+  // window when its turn comes pulses
+  // (WindowPlacementTest.AViewMayEndItselfInItsPulse).
   visit_views_that_stay(std::move(pulsing), [](View* node) {
     if (node->flags().has(ViewFlag::pulse_needed)) {
       node->pulse();
@@ -5408,8 +5408,8 @@ void Window::post_shortcut_message(const Shortcut& shortcut) {
     // NewGUI: the target is the handler of the window that has its token.
     // One that left the window gets nothing, and it may be destroyed by
     // now: a view takes its shortcuts with it, another handler does not
-    // (open question 18 of the defect analysis of 2026-12-19; Haiku
-    // follows the pointer it kept).
+    // (WindowMiscTest.AShortcutOutlivesItsTargetHandler; Haiku follows the
+    // pointer it kept).
     for (std::int32_t i = 0; i < count_handlers() && target == nullptr; i++) {
       Handler* const candidate = handler_at(i);
       if (candidate->token_ == shortcut.target_token) {

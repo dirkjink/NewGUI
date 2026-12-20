@@ -75,9 +75,9 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   //   value for channel -1, ADR-139; 0 and 1 read). Limits move values into
   //   them, up and down. The control's value is clipped to the current
   //   channel's maximum; with one channel the current channel becomes 0 and the
-  //   control's value that channel's (finding 11 of the defect analysis of
-  //   2026-12-19: it stayed that of the channel that went); without channels
-  //   set_value() does nothing. Labels go to channels 1 and 2 only.
+  //   control's value that channel's (finding 11 of the defect analysis
+  //   2026-12-19T12-40-14: it stayed that of the channel that went); without
+  //   channels set_value() does nothing. Labels go to channels 1 and 2 only.
   // Why it matters: Haiku's BChannelControl is driven by mixer code with
   //   varying channel counts; out-of-range calls must neither crash nor
   //   touch other channels.
@@ -343,9 +343,10 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   //   invoke_channel() adds the values from its channel on and whether each
   //   changed: all without a mask, only those the mask names with one. A
   //   count beyond the channels, however large, means all to the end
-  //   (finding 10 of the defect analysis of 2026-12-19: the sum of channel
-  //   and count overflowed). A channel beyond the sliders is out_of_range;
-  //   without a message there is nothing to send (invalid_argument).
+  //   (finding 10 of the defect analysis 2026-12-19T12-40-14: the sum of
+  //   channel and count overflowed). A channel beyond the sliders is
+  //   out_of_range; without a message there is nothing to send
+  //   (invalid_argument).
   // Why it matters: Haiku's mixer reads "be:channel_value" and
   //   "be:channel_changed" to apply a drag to the right channels.
   //

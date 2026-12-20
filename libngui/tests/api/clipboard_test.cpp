@@ -108,10 +108,10 @@ TEST(ClipboardTest, OfTwoConditionalCommitsAtOnceOneSucceeds) {
   // then both commit(true) at the same moment, then both unlock.
   // Success criteria: In every round exactly one commit succeeds and the
   // other fails with conflict; system_count() grows by one per round.
-  // Why it matters: Finding 5 of the defect analysis of 2026-12-19: the
-  // count was compared in one critical section and the content published
-  // in another, so both commits could pass the check and the second
-  // overwrote the first without a conflict (a lost update).
+  // Why it matters: Finding 5 of the defect analysis 2026-12-19T12-40-14: the
+  // count was compared in one critical section and the content published in
+  // another, so both commits could pass the check and the second overwrote the
+  // first without a conflict (a lost update).
   //
   // Given
   constexpr int rounds = 2000;

@@ -259,10 +259,10 @@ TEST(WindowMiscTest, AShortcutOutlivesItsTargetHandler) {
   // Success criteria: The first Command+T reaches the handler; the second
   // sends nothing and reads no destroyed handler (the sanitizer build
   // would stop there).
-  // Why it matters: Open question 18 of the defect analysis of
-  // 2026-12-19: the shortcut kept the pointer to a handler that
-  // remove_handler() had released; the next key read the destroyed object
-  // (a heap use after free). Only views took their shortcuts with them.
+  // Why it matters: Open question 18 of the defect analysis
+  // 2026-12-19T12-40-14: the shortcut kept the pointer to a handler that
+  // remove_handler() had released; the next key read the destroyed object (a
+  // heap use after free). Only views took their shortcuts with them.
   //
   // Given
   const TestEnvironment environment;
@@ -307,9 +307,9 @@ TEST(WindowMiscTest, ATitleMayBePartOfTheOldOne) {
   // set_title() with the last two characters of its own title().
   // Success criteria: The window's title and the platform window's are
   // both "BC".
-  // Why it matters: Finding 14 of the defect analysis of 2026-12-19: the
-  // window took the new title over and then gave the platform the
-  // caller's view, which now showed the moved characters ("C").
+  // Why it matters: Finding 14 of the defect analysis 2026-12-19T12-40-14: the
+  // window took the new title over and then gave the platform the caller's
+  // view, which now showed the moved characters ("C").
   //
   // Given
   const TestEnvironment environment;

@@ -940,10 +940,10 @@ TEST(MessageTest, ANameMayBeAViewIntoTheMessage) {
   // the name.
   // Success criteria: The field keeps its name and holds the two new
   // strings; after remove_data() the message is empty.
-  // Why it matters: Finding 4 of the defect analysis of 2026-12-19: both
-  // destroyed the field's value and then read the name from it (a heap
-  // use after free); a view found in a message is valid until the message
-  // changes, so it is a valid argument of the call that changes it.
+  // Why it matters: Finding 4 of the defect analysis 2026-12-19T12-40-14: both
+  // destroyed the field's value and then read the name from it (a heap use
+  // after free); a view found in a message is valid until the message changes,
+  // so it is a valid argument of the call that changes it.
   //
   // Given
   const std::string text(64, 'n');

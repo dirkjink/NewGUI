@@ -213,8 +213,8 @@ std::expected<void, Error> ChannelControl::invoke_channel(
   (void)invoke_message.add_int32("be:current_channel", current_channel_);
 
   // against what is left from the channel on: the sum of channel and count
-  // overflows for a huge count (finding 10 of the defect analysis of
-  // 2026-12-19)
+  // overflows for a huge count
+  // (ChannelControlTest.InvokedMessagesCarryTheChannels)
   if (channel_count < 0 || channel_count > count_channels() - from_channel) {
     channel_count = count_channels() - from_channel;
   }
@@ -288,7 +288,9 @@ std::expected<void, Error> ChannelControl::set_channel_count(
   }
   // NewGUI: the control's value is the current channel's whenever there is
   // one: also when the channel that was current went, and when channels
-  // come after there were none (defect analyses of 2026-12-19); without
+  // come after there were none
+  // (ChannelControlTest.ChannelsAndLimitsOutOfRangeAreRefused,
+  // ChannelControlTest.TheValueFollowsTheChannelsThroughNone); without
   // channels it stays
   if (count > 0) {
     Control::set_value(

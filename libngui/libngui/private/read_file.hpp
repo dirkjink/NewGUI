@@ -27,12 +27,12 @@ namespace ngui::details {
 // into the stream's badbit. Iterators over the buffer
 // (std::istreambuf_iterator) let the buffer's exception out instead:
 // libstdc++ throws from basic_filebuf::underflow() when read() fails, e.g.
-// with EISDIR for a directory, which opens for reading on Linux (finding 8
-// of the defect analysis of 2026-12-19). What is no regular file is refused
-// before it is opened: a directory, which some standard libraries open and
-// read nothing from (it would be an empty file); a device such as
-// /dev/zero, which never ends; a FIFO, which blocks until someone writes
-// to it.
+// with EISDIR for a directory, which opens for reading on Linux
+// (RecordingTest.TheFileIsFramesThatMayBeCutOff,
+// CatalogTest.BrokenFilesAreRejected). What is no regular file is refused
+// before it is opened: a directory, which some standard libraries open and read
+// nothing from (it would be an empty file); a device such as /dev/zero, which
+// never ends; a FIFO, which blocks until someone writes to it.
 inline std::optional<std::vector<char>> read_file(
     const std::filesystem::path& path,
     std::size_t limit = std::numeric_limits<std::size_t>::max()) {

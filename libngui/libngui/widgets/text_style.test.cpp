@@ -120,7 +120,7 @@ TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
   //   all three and differ in color only.
   // Why it matters: The font panel of an editor shows only what the whole
   //   selection shares (Haiku's _BStyleBuffer_::ContinuousGetStyle()).
-  //   Finding 16 of the defect analysis of 2026-12-19: the face stayed in
+  //   Finding 16 of the defect analysis 2026-12-19T12-40-14: the face stayed in
   //   the mode whatever the faces (as in Haiku), so a selection of bold and
   //   regular text counted as one face.
   //

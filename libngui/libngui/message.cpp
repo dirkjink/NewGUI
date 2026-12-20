@@ -851,7 +851,7 @@ std::expected<void, Error> Message::send_reply(const Message& reply) {
       delivery_ != nullptr ? delivery_->reply.get() : nullptr;
   // answered already comes first: an answered token waits no more, and
   // without a reply address it would look like nobody to reply to
-  // (finding 13 of the defect analysis of 2026-12-19)
+  // (MessengerTest.SynchronousSendWaitsForTheReply)
   if (token != nullptr && token->is_answered()) {
     return failure(ErrorCode::invalid_argument,
                    "the message was answered already");
@@ -987,7 +987,7 @@ std::expected<void, Error> Message::remove_data(std::string_view name,
   field->items.erase(field->items.begin() + index);
   if (field->items.empty()) {
     // by its place: \a name may be a view into the item that just went
-    // (finding 4 of the defect analysis of 2026-12-19)
+    // (MessageTest.ANameMayBeAViewIntoTheMessage)
     std::erase_if(fields_, [field](const Field& candidate) {
       return &candidate == field;
     });
@@ -1309,7 +1309,7 @@ std::expected<void, Error> Message::set_strings(
   }
   // NewGUI: the field stays and gets the new items; removed and added
   // anew, its old strings went first, and \a name may be a view into one
-  // of them (finding 4 of the defect analysis of 2026-12-19)
+  // of them (MessageTest.ANameMayBeAViewIntoTheMessage)
   if (strings.empty()) {
     std::erase_if(fields_, [field](const Field& candidate) {
       return &candidate == field;

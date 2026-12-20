@@ -561,9 +561,9 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   // that cannot be read is io_error, and so is a directory.
   // Why it matters: A recording of a crash ends in the middle of a frame;
   // a damaged file must not replay something else. Finding 8 of the
-  // defect analysis of 2026-12-19: a directory opens for reading on
-  // Linux, and the read error left load() as an exception of the file
-  // buffer ("ngui-replay --dump ." ended in std::terminate).
+  // defect analysis 2026-12-19T12-40-14: a directory opens for reading on
+  // Linux, and the read error left load() as an exception of the file buffer
+  // ("ngui-replay --dump ." ended in std::terminate).
   //
   // Given
   remote::Recording recording;
@@ -634,10 +634,10 @@ TEST(RecordingTest, ASaveWritesAFileOfItsOwn) {
   // Success criteria: The save succeeds and the file loads as the
   // recording; the old file's content, kept under a further hard link, is
   // as it was; no ".part" name is left.
-  // Why it matters: Finding 6 of the defect analysis of 2026-12-19:
-  // save() opened "<file>.part" as it was and cut it off, so that a name
-  // left there wrote through to the file it named: the old recording was
-  // gone before the save had succeeded, against save()'s promise.
+  // Why it matters: Finding 6 of the defect analysis 2026-12-19T12-40-14:
+  // save() opened "<file>.part" as it was and cut it off, so that a name left
+  // there wrote through to the file it named: the old recording was gone before
+  // the save had succeeded, against save()'s promise.
   //
   // Given
   const remote::Recording recording{
@@ -686,11 +686,11 @@ TEST(RecordingTest, ASaveReplacesASymbolicLinkAtItsPartName) {
   // Success criteria: The save succeeds and the file loads as the
   // recording; the other file is as it was; no ".part" name is left, and
   // the file is no symbolic link.
-  // Why it matters: Finding 6 of the defect analysis of 2026-12-19:
-  // save() followed a link left at "<file>.part", wrote the recording into
-  // the file it named and then renamed the link over the file: a file the
-  // save was never given was overwritten, and the recording's name pointed
-  // at it. Symbolic links need a privilege on Windows, hence POSIX only.
+  // Why it matters: Finding 6 of the defect analysis 2026-12-19T12-40-14:
+  // save() followed a link left at "<file>.part", wrote the recording into the
+  // file it named and then renamed the link over the file: a file the save was
+  // never given was overwritten, and the recording's name pointed at it.
+  // Symbolic links need a privilege on Windows, hence POSIX only.
   //
   // Given
   const remote::Recording recording{

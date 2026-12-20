@@ -1218,8 +1218,8 @@ void TextView::on_caret_blink() {
 
 void TextView::set_text(std::string_view text, const TextRunArray* runs) {
   // NewGUI: a copy of text that lies in the view's own (set_text(text()),
-  // or a part of it): the old text goes before the new one comes (finding
-  // 15 of the defect analysis of 2026-12-19)
+  // or a part of it): the old text goes before the new one comes
+  // (TextViewTest.TheTextMayBeSetFromItself)
   std::string kept;
   if (!text.empty() && std::less_equal<>()(text_.data(), text.data()) &&
       std::less<>()(text.data(), std::to_address(text_.end()))) {

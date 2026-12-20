@@ -251,10 +251,10 @@ TEST(ClockTest, AnActionMayCancelTimersWhenItIsDestroyed) {
   // timer pending. All on a thread of its own.
   // Success criteria: Everything ends within 10 s; cancel() returns true,
   // and each time the other timer is gone as well (next_timer() is empty).
-  // Why it matters: Finding 3 of the defect analysis of 2026-12-19: the
+  // Why it matters: Finding 3 of the defect analysis 2026-12-19T12-40-14: the
   // clocks destroyed actions while holding their lock, so that such a
-  // destructor locked the same std::mutex again: the thread that
-  // canceled, advanced or ended the clock blocked for ever.
+  // destructor locked the same std::mutex again: the thread that canceled,
+  // advanced or ended the clock blocked for ever.
   //
   // Given
   auto outcome = std::make_shared<std::promise<OwnedTimersOutcome>>();

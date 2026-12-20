@@ -160,9 +160,9 @@ std::expected<void, Error> PdfDocument::close() {
   const sk_sp<SkData> bytes = data_->stream.detachAsData();
   // The stream is the caller's and may throw for a failure (exceptions());
   // that is close()'s io_error like any other, and the destructor, which
-  // closes too, lets nothing out (finding 7 of the defect analysis of
-  // 2026-12-19). What a stream buffer of the caller throws is not known:
-  // all of it.
+  // closes too, lets nothing out
+  // (PdfDocumentTest.AStreamThatThrowsIsAnErrorOfClose). What a stream buffer
+  // of the caller throws is not known: all of it.
   try {
     data_->out->write(static_cast<const char*>(bytes->data()),
                       static_cast<std::streamsize>(bytes->size()));
