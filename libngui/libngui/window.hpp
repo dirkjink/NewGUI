@@ -289,17 +289,21 @@ class LIBNGUI_EXPORT Window : public Looper {
 
   // Views
 
-  /// Adds \a child to the root view.
-  /// \param child The view to add; the root view takes ownership.
+  /// View::add_child() of the root view, which states what happens to a
+  /// child that is refused or that an attach hook takes out again.
+  /// \param child The view to add, taken over by the root view.
   /// \param before The child of the root view to insert it before; nullptr
   /// appends it.
-  /// \return The added view, owned by the root view; nullptr if \a child is
-  /// nullptr or \a before is not a child of the root view.
+  /// \return The added view, owned by the root view; nullptr in the cases of
+  /// View::add_child(): \a child is nullptr, \a before is not a child of the
+  /// root view, or an attach hook took the child out again (it then belongs to
+  /// whoever took it).
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
-  /// Takes a child of the root view back.
+  /// View::remove_child() of the root view: takes a child of it back.
   /// \param child The child to remove.
   /// \return The removed view, now owned by the caller; nullptr if \a child is
-  /// not a child of the root view.
+  /// not a child of the root view, or is none any more after its detach hooks
+  /// ran (View::remove_child()).
   [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
   /// The children of the root view.
   /// \return The number of direct children of the root view.
@@ -335,8 +339,12 @@ class LIBNGUI_EXPORT Window : public Looper {
 
   /// The look of this cycle: taken at the start of each layout and drawing
   /// cycle (rule L10), the window's own (set_control_look()) or
-  /// LookRegistry::default_look(), and kept until the next one.
-  /// \return The look, valid until the next layout or drawing cycle.
+  /// LookRegistry::default_look(), and kept until the next one. The window's
+  /// look also changes between two cycles: set_control_look(), a new current
+  /// look of the application and new system colors take a look at once.
+  /// \return The look, not owned by the caller; valid until the next layout
+  /// or drawing cycle or until the window's look changes, whichever comes
+  /// first. View::look() refers to this bound.
   const look::ControlLook& look() const;
   /// Gives the window a look of its own that overrides the current one (18.5),
   /// e.g. for a live preview; an empty \a id goes back to the current one. Lays
@@ -368,8 +376,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The root view's layout, or nullptr.
   /// \return The layout, owned by the root view; nullptr if it has none.
   layout::Layout* get_layout() const;
-  /// Adds \a child to the root view's layout.
-  /// \param child The layout item to add; the layout takes ownership.
+  /// Adds \a child to the root view's layout (View::add_child()).
+  /// \param child The layout item to add, taken over by the layout; destroyed
+  /// without a layout or when the layout refuses it.
   /// \return The added item, owned by the layout; nullptr without a layout or
   /// if the layout refuses it.
   layout::LayoutItem* add_child(std::unique_ptr<layout::LayoutItem> child);
