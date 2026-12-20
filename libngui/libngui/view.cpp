@@ -237,6 +237,14 @@ View* View::attach_child(std::unique_ptr<View> child, View* before) {
   return added;
 }
 
+// Invariant: every path that takes a child out of this view and leaves this
+// view alive ends with the virtual invalidate_layout(), called after the
+// child's parent was cleared and while the child still lives (here, or in the
+// nested remove_child() of a detach hook that took it out first). It is the
+// only word a widget gets of a child that a program takes out through the
+// child interface: Separator, GroupBox and ScrollView clear their pointers to
+// a label view or a target in their invalidate_layout() overrides, and a
+// condition on that last call leaves those pointers dangling.
 std::unique_ptr<View> View::remove_child(View* child) {
   const auto is_child = [child](const std::unique_ptr<View>& candidate) {
     return candidate.get() == child;

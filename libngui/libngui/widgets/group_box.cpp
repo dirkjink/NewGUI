@@ -342,10 +342,9 @@ layout::Layout* GroupBox::set_layout(std::unique_ptr<layout::Layout> layout) {
 }
 
 void GroupBox::invalidate_layout(bool descendants) {
-  // View::remove_child() ends with this call, the removed view then still
-  // alive and without a parent. It is the only word a view gets of a child
-  // that a program takes out through the child interface, and label_view_
-  // must not outlive that.
+  // A label view that a program took out through the child interface is no
+  // child any more, and label_view_ must not outlive that (the invariant at
+  // View::remove_child(), which ends with this call).
   if (label_view_ != nullptr && label_view_->parent() != this) {
     label_view_ = nullptr;
     layout_data_.valid = false;

@@ -506,10 +506,9 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
 View* ScrollView::target() const { return target_; }
 
 void ScrollView::invalidate_layout(bool descendants) {
-  // View::remove_child() ends with this call, the removed view then still
-  // alive and without a parent. It is the only word a view gets of a child
-  // that a program takes out through the child interface, and target_ must
-  // not outlive that.
+  // A target that a program took out through the child interface is no
+  // child any more, and target_ must not outlive that (the invariant at
+  // View::remove_child(), which ends with this call).
   if (target_ != nullptr && target_->parent() != this) {
     release_target();
   }
