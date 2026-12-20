@@ -935,6 +935,10 @@ enum : std::uint32_t {
   window_by_name,
   application_itself
 };
+// The indices of the entries of application_properties that
+// message_received() answers: they have to follow the order of the table.
+constexpr std::int32_t name_entry = 2;
+constexpr std::int32_t count_windows_entry = 3;
 
 const std::vector<PropertyInfoEntry> application_properties = {
     {.name = "Window",
@@ -976,12 +980,12 @@ void Application::message_received(Message* message) {
       Message reply(msg_reply);
       // the result first: the reply is passed by value, and compilers
       // evaluate arguments in different orders
-      if (match == 2) {
+      if (match == name_entry) {
         const auto added = reply.add_string("result", signature_);
         details::send_scripting_reply(*message, std::move(reply), added);
         return;
       }
-      if (match == 3) {
+      if (match == count_windows_entry) {
         const auto added = reply.add_int32("result", count_windows());
         details::send_scripting_reply(*message, std::move(reply), added);
         return;
