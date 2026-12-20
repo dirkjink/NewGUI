@@ -546,14 +546,19 @@ class LIBNGUI_EXPORT TextView : public View {
   /// happens for an empty range.
   void highlight(std::int32_t start_offset, std::int32_t end_offset);
 
-  /// Where the text goes; the insets follow.
+  /// Where the text goes, kept as insets against the bounds: an inset that
+  /// would be negative is 0, and a rectangle equal to the bounds of an
+  /// editable or selectable view gets the default insets. Once set_insets()
+  /// was called its insets stay, and the call places the text by them, not
+  /// by \a rect (as in Haiku).
   /// \param rect The text rectangle, in the view's coordinates; without
   /// wrapping it reaches to the bounds' right and bottom edges.
   void set_text_rect(gfx::Rect rect);
   /// Where the text is.
   /// \return The text rectangle, in the view's coordinates.
   [[nodiscard]] gfx::Rect text_rect() const;
-  /// The space between the bounds and the text.
+  /// The space between the bounds and the text. These insets stay: a later
+  /// set_text_rect() no longer changes them.
   /// \param left The space left of the text, in logical pixels.
   /// \param top The space above the text, in logical pixels.
   /// \param right The space right of the text, in logical pixels.
@@ -696,9 +701,11 @@ class LIBNGUI_EXPORT TextView : public View {
   // Accessibility
 
   /// Role multiline_text_input, password_input if it hides typing, label if it
-  /// can be neither edited nor selected; its text as value (never a password),
-  /// its selection in its text runs, read_only; set_text_selection if
-  /// selectable; set_value and replace_selected_text if editable.
+  /// can be neither edited nor selected. A label gives its text as the name if
+  /// it has none, and nothing else. The other two roles give the text as value
+  /// (never a password), the selection in the text runs, read_only if not
+  /// editable; set_text_selection if selectable; set_value and
+  /// replace_selected_text if editable.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
   /// Its text runs (get_accessible_text()), not for a label.
@@ -805,11 +812,13 @@ class LIBNGUI_EXPORT TextView : public View {
   friend class AbstractSpinner;
 
   // What mouse_down() starts and mouse_moved() follows (Haiku's
-  // TextTrackState). No default member initializers: with them a nested
-  // struct does not count as default constructible while TextView is
-  // incomplete, and Clang 19 and 20 with libstdc++ rejected
-  // std::optional<TrackState>::emplace() for that. mouse_down() assigns one
-  // made with all its members.
+  // TextTrackState). mouse_down() assigns one made with all its members.
+  // Workaround (Clang 19 and 20 with libstdc++; C++ core issue 1397): no
+  // default member initializers. With them the nested struct does not count
+  // as default constructible while TextView is incomplete, and Clang then
+  // rejects std::optional<TrackState>::emplace() (GCC accepts it). Whether
+  // that is allowed is the open core issue, not a defect of one version; the
+  // initializers can come back once every supported Clang compiles them.
   struct TrackState {
     std::int32_t click_offset;
     bool shift_down;
