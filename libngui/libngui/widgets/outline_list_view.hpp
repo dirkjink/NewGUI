@@ -244,7 +244,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
 
   /// Sorts the tree, as full_list_sort_items(). Unlike ListView::sort_items()
   /// it keeps the selection: the selected items stay selected, at their new
-  /// indices (sort_items_under() says when one is not).
+  /// indices (sort_items_under() says when one is not and when the change is
+  /// notified).
   /// \param compare Compares two items: less than 0 if the first comes first.
   /// An empty one is a programming error, here and in the two functions that
   /// follow: it asserts and nothing happens (ADR-138).
@@ -255,8 +256,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   void full_list_sort_items(const ListItemCompare& compare);
   /// Sorts the subitems of \a super_item (all items without one), only its
   /// direct subitems if \a one_level_only. The selected items stay selected;
-  /// one that the sort moves below a collapsed item is hidden and deselected,
-  /// and then the selection is notified (hook, then message).
+  /// one that the sort moves below a collapsed item is hidden and deselected.
+  /// If that happens or a selected item gets another index, the selection is
+  /// notified once, as the last step (hook, then message; Haiku did not).
   /// \param super_item The item whose subitems are sorted; nullptr for all
   /// items. An item not in the outline does nothing.
   /// \param one_level_only true to sort only the direct subitems, false to sort
@@ -379,7 +381,10 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   [[nodiscard]] std::int32_t subtree_end(std::int32_t full_list_index) const;
   void sort_range(std::int32_t begin, std::int32_t end, bool one_level_only,
                   const ListItemCompare& compare);
-  void restructure();
+  [[nodiscard]] std::vector<std::int32_t> selected_visible_indices() const;
+  // \a selected_before: the selected visible indices before a change; the
+  // selection is notified if they differ afterwards
+  void restructure(const std::vector<std::int32_t>* selected_before = nullptr);
   void order_visible_items();
   [[nodiscard]] std::unique_ptr<ListItem> take_item(
       ListItem* item, std::int32_t full_list_index);

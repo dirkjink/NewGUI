@@ -477,11 +477,15 @@ void OutlineListView::sort_items_under(ListItem* super_item,
     end = subtree_end(super_index);
   }
 
+  // NewGUI: the selection changed if the visible indices of the selected
+  // items change, as for a swap; Haiku did not notify
+  const std::vector<std::int32_t> selected_before = selected_visible_indices();
+
   sort_range(begin, end, one_level_only, compare);
 
   // NewGUI: with levels that skip, an item can end up below a collapsed
   // one, so the structure is worked out anew
-  restructure();
+  restructure(&selected_before);
 }
 
 std::int32_t OutlineListView::count_items_under(ListItem* super_item,
@@ -778,15 +782,15 @@ std::int32_t OutlineListView::to_full_list_index(std::int32_t index) const {
 }
 
 bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
-  if (first == second) {
-    return true;
-  }
-
   if (first < 0 || first >= count_items()) {
     return false;
   }
   if (second < 0 || second >= count_items()) {
     return false;
+  }
+  // an index out of range is refused first, as ListView's swap refuses it
+  if (first == second) {
+    return true;
   }
 
   const std::int32_t first_index = std::min(first, second);
@@ -929,7 +933,18 @@ void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
   }
 }
 
-void OutlineListView::restructure() {
+std::vector<std::int32_t> OutlineListView::selected_visible_indices() const {
+  std::vector<std::int32_t> indices;
+  for (std::size_t i = 0; i < list_.size(); i++) {
+    if (list_[i]->is_selected()) {
+      indices.push_back(static_cast<std::int32_t>(i));
+    }
+  }
+  return indices;
+}
+
+void OutlineListView::restructure(
+    const std::vector<std::int32_t>* selected_before) {
   // which items have subitems
   for (std::size_t i = 0; i < full_list_.size(); i++) {
     full_list_[i]->has_subitems_ =
@@ -984,7 +999,9 @@ void OutlineListView::restructure() {
   recalc_item_tops(0);
   update_selection_range();
   anchor_index_ = first_selected_;
-  if (selection_lost) {
+  const bool moved = selected_before != nullptr &&
+                     selected_visible_indices() != *selected_before;
+  if (selection_lost || moved) {
     notify_selection();
   }
 

@@ -859,6 +859,52 @@ TEST(OutlineListViewTest, ASwapThatMovesTheSelectionNotifiesOnce) {
             (std::vector<std::string>{"Kits", "Interface", "Docs", "Apps"}));
 }
 
+TEST(OutlineListViewTest, ASortThatMovesTheSelectionNotifiesOnce) {
+  // What is tested: An outline of Kits with the subitem Interface, of Apps
+  //   and of Docs, Apps selected (index 2): sort_items() by name, which
+  //   moves Apps to the top; then the same sort again; then swap_items() of
+  //   an index with itself, in range and out of range.
+  // Success criteria: The first sort notifies once, hook then message, and
+  //   Apps stays selected, at 0; the second sort moves nothing and notifies
+  //   nothing. swap_items(1, 1) succeeds, swap_items(7, 7) fails, as
+  //   ListView's does.
+  // Why it matters: The outline's sort keeps the selected items selected at
+  //   their new indices; without a notification a program that keeps the
+  //   selected index from the selection message acts on another item (as
+  //   for a swap, ADR-140).
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  NotifyingOutline list;
+  (void)list.add_list(items_of({"Kits", "Apps", "Docs"}));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
+  list.select(2);
+  list.events.clear();
+  const auto by_name = [](const widgets::ListItem* a,
+                          const widgets::ListItem* b) {
+    return text_of(a).compare(text_of(b));
+  };
+
+  // When
+  list.sort_items(by_name);
+  const std::vector<std::string> sorted = std::exchange(list.events, {});
+  const std::int32_t selected = list.current_selection();
+  list.sort_items(by_name);
+  const bool same_in_range = list.swap_items(1, 1);
+  const bool same_out_of_range = list.swap_items(7, 7);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(sorted, (std::vector<std::string>{"hook", "message"}));
+  EXPECT_EQ(selected, 0);
+  EXPECT_TRUE(list.events.empty());
+  EXPECT_EQ(visible(list),
+            (std::vector<std::string>{"Apps", "Docs", "Kits", "Interface"}));
+  EXPECT_TRUE(same_in_range);
+  EXPECT_FALSE(same_out_of_range);
+}
+
 // An outline view that records both counts whenever its selection changes
 // and selects its first item while nothing is selected.
 class ReselectingOutline : public widgets::OutlineListView {
