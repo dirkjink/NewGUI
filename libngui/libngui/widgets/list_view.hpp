@@ -162,13 +162,16 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \return true if they were added, false if one of them is nullptr (then
   /// none is added and all are destroyed).
   virtual bool add_list(std::vector<std::unique_ptr<ListItem>> items);
-  /// Takes item \a index out and gives it back.
+  /// Takes item \a index out and gives it back. A selected item is deselected
+  /// first and the change notified (hook, then message) while it is still in
+  /// the list, as in Haiku: the indices of that selection message are those
+  /// before the removal.
   /// \param index The item's index, from 0.
   /// \return The item, now owned by the caller and deselected; nullptr if
   /// \a index is out of range or selection_changed() took the item out.
   [[nodiscard]] virtual std::unique_ptr<ListItem> remove_item(
       std::int32_t index);
-  /// Takes \a item out and gives it back.
+  /// Takes \a item out and gives it back, as remove_item(std::int32_t) does.
   /// \param item The item to take out; nullptr or an item not in the list does
   /// nothing.
   /// \return \a item, now owned by the caller and deselected; nullptr if it is
@@ -243,7 +246,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// All items in order (Haiku's Items(), the array of the list).
   /// \return The items, owned by the list; valid until the list changes.
   [[nodiscard]] std::span<const std::unique_ptr<ListItem>> items() const;
-  /// Destroys all items.
+  /// Destroys all items. Deselects them first and notifies if one was
+  /// selected (hook, then message, before the items leave).
   virtual void make_empty();
   /// Whether it has no items.
   /// \return true if the list has no items, false otherwise.
@@ -355,14 +359,16 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Deselects item \a index.
   /// \param index The item's index, from 0.
   void deselect(std::int32_t index);
-  /// Hook: the selection changed. It may change the list; remove_item() then
-  /// still takes out the item it was called for (nullptr if the hook took it
-  /// out). Should the hook select an item that is leaving (remove_item(),
-  /// remove_items(), make_empty()), it still leaves, deselected, and the hook
-  /// is called once more. The hook may take the list out of its window but
-  /// must not destroy it: the list sends its selection message and goes on
-  /// after the hook. A list that is to go when an item is chosen is ended
-  /// from the handler of that message.
+  /// Hook: the selection changed. remove_item(), remove_items(), make_empty()
+  /// and sort_items() call it before they change the list, as Haiku does (an
+  /// exception to the last step of ADR-140); the others after. It may change
+  /// the list; remove_item() then still takes out the item it was called for
+  /// (nullptr if the hook took it out). Should the hook select an item that is
+  /// leaving (remove_item(), remove_items(), make_empty()), it still leaves,
+  /// deselected, and the hook is called once more. The hook may take the list
+  /// out of its window but must not destroy it: the list sends its selection
+  /// message and goes on after the hook. A list that is to go when an item is
+  /// chosen is ended from the handler of that message.
   virtual void selection_changed();
   /// Hook: the mouse was pressed on item \a index at \a where (\a was_selected:
   /// it was selected before) and moved 5 pixels away. A list that drags its
@@ -375,9 +381,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   virtual bool initiate_drag(gfx::Point where, std::int32_t index,
                              bool was_selected);
 
-  /// Sorts the items by \a compare (less than 0: the first comes first);
-  /// deselects all. Items that selection_changed() selects when it is told
-  /// so stay selected through the sort.
+  /// Sorts the items by \a compare (less than 0: the first comes first).
+  /// Deselects all items first and notifies if one was selected (hook, then
+  /// message, before the sort). Items that selection_changed() selects when
+  /// it is told so stay selected through the sort.
   /// \param compare Compares two items: less than 0 if the first comes first.
   /// Equal items keep their order. Any callable (NewGUI: Haiku's SortItems()
   /// takes a function pointer, so no lambda with captures). An empty one is a
