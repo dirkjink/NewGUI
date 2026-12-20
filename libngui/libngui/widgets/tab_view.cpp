@@ -960,6 +960,12 @@ void TabView::set_tab_width(ButtonWidth width) {
 ButtonWidth TabView::tab_width() const { return tab_width_setting_; }
 
 void TabView::set_tab_height(float height) {
+  // NewGUI: a size outside its domain is normalized (ADR-138): no finite
+  // number keeps the old height, a negative one is 0.
+  if (!std::isfinite(height)) {
+    return;
+  }
+  height = std::max(height, 0.0F);
   if (tab_height_set_ && tab_height_ == height) {
     return;
   }

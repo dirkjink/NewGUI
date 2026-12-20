@@ -286,6 +286,8 @@ class LIBNGUI_EXPORT TabView : public View {
 
   /// How high the tabs are (Haiku's measure: the bottom row of the tabs).
   /// \param height The height in logical pixels; overrides the look's height.
+  /// A negative height is 0; NaN and an infinite one keep the old height
+  /// (ADR-138).
   virtual void set_tab_height(float height);
   /// How high the tabs are: what set_tab_height() set, or else the look's
   /// height (control_height(), a pixel count, one more) or Haiku's from the
