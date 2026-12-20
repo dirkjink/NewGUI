@@ -131,6 +131,24 @@ Display* open_display() {
   return window;
 }
 
+// Waits until the window \a messenger has shown a frame and its X window
+// \a window is viewable, so that it is drawn and takes the mouse; false
+// after 5 s.
+bool wait_until_shown(Display* display, ::Window window,
+                      const Messenger& messenger) {
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (std::chrono::steady_clock::now() < deadline) {
+    XWindowAttributes attributes{};
+    if (XGetWindowAttributes(display, window, &attributes) != 0 &&
+        attributes.map_state == IsViewable &&
+        ngui::Window::capture_frame(messenger).get().has_value()) {
+      return true;
+    }
+    std::this_thread::sleep_for(10ms);
+  }
+  return false;
+}
+
 // A window "Drops" whose view keeps what is dropped on it.
 // The serial of the cursor shown now (0 if XFixes cannot tell): the same
 // cursor, the same serial.
@@ -830,7 +848,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   }
   auto owned = std::make_unique<DragWindow>();
   owned->show();
-  (void)Looper::run(std::move(owned));
+  const Messenger drags = *Looper::run(std::move(owned));
   ::Window window = 0;
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (window == 0 && std::chrono::steady_clock::now() < deadline) {
@@ -852,8 +870,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
     }
   }
   ASSERT_NE(window, 0U);
-  // the window drawn and taking the mouse
-  std::this_thread::sleep_for(200ms);
+  ASSERT_TRUE(wait_until_shown(display, window, drags));
   int start_x = 0;
   int start_y = 0;
   ::Window child = 0;
@@ -955,11 +972,10 @@ TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
   }
   auto owned = std::make_unique<DragWindow>(gfx::Rect{0, 0, 200, 120});
   owned->show();
-  (void)Looper::run(std::move(owned));
+  const Messenger drags = *Looper::run(std::move(owned));
   const ::Window window = window_of(app, "Drags");
   ASSERT_NE(window, 0U);
-  // the window drawn and taking the mouse
-  std::this_thread::sleep_for(200ms);
+  ASSERT_TRUE(wait_until_shown(display, window, drags));
   int start_x = 0;
   int start_y = 0;
   ::Window child = 0;
@@ -1182,11 +1198,10 @@ TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
   }
   auto owned = std::make_unique<DragWindow>();
   owned->show();
-  (void)Looper::run(std::move(owned));
+  const Messenger drags = *Looper::run(std::move(owned));
   const ::Window window = window_of(app, "Drags");
   ASSERT_NE(window, 0U);
-  // the window drawn and taking the mouse
-  std::this_thread::sleep_for(200ms);
+  ASSERT_TRUE(wait_until_shown(display, window, drags));
   int start_x = 0;
   int start_y = 0;
   ::Window child = 0;
@@ -1270,16 +1285,16 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
   auto drops = std::make_unique<DropWindow>(lock, dropped, done,
                                             gfx::Rect{600, 200, 800, 320});
   drops->show();
-  (void)Looper::run(std::move(drops));
+  const Messenger drops_messenger = *Looper::run(std::move(drops));
   auto drags = std::make_unique<DragWindow>();
   drags->show();
-  (void)Looper::run(std::move(drags));
+  const Messenger drags_messenger = *Looper::run(std::move(drags));
   const ::Window drops_window = window_of(app, "Drops");
   const ::Window drags_window = window_of(app, "Drags");
   ASSERT_NE(drops_window, 0U);
   ASSERT_NE(drags_window, 0U);
-  // the windows drawn and taking the mouse
-  std::this_thread::sleep_for(200ms);
+  ASSERT_TRUE(wait_until_shown(display, drops_window, drops_messenger));
+  ASSERT_TRUE(wait_until_shown(display, drags_window, drags_messenger));
   XWindowAttributes attributes{};
   ASSERT_NE(XGetWindowAttributes(display, drops_window, &attributes), 0);
   const long before = attributes.all_event_masks;
