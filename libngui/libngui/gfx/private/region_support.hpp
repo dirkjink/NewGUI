@@ -12,7 +12,9 @@
  *   mi_region_op_band(), mi_non_overlap_band(), mi_remaining_bands(),
  *   RegionOpCursor); XOffsetRegion is left out;
  * - types: the band functions return bool, false for a failed allocation,
- *   and x_rect_in_region() returns the scoped enum RectInRegion.
+ *   x_rect_in_region() returns the scoped enum RectInRegion, and the four set
+ *   operations return nothing (X11's int carried no meaning: no caller read
+ *   it, and x_xor_region() returned 0 for success and failure alike).
  */
 /* $Xorg: region.h,v 1.4 2001/02/09 02:03:40 xorgcvs Exp $ */
 /************************************************************************
@@ -75,18 +77,18 @@ class Region::Support {
   // Union, intersection and difference: the destination (new_reg, reg_d)
   // must be neither of the two sources, which may be one and the same
   // region; see mi_region_op() in region_support.cpp.
-  static int x_union_region(const Region* reg1, const Region* reg2,
-                            Region* new_reg);
+  static void x_union_region(const Region* reg1, const Region* reg2,
+                             Region* new_reg);
 
-  static int x_intersect_region(const Region* reg1, const Region* reg2,
-                                Region* new_reg);
+  static void x_intersect_region(const Region* reg1, const Region* reg2,
+                                 Region* new_reg);
 
-  static int x_subtract_region(const Region* reg_m, const Region* reg_s,
-                               Region* reg_d);
+  static void x_subtract_region(const Region* reg_m, const Region* reg_s,
+                                Region* reg_d);
 
   // Symmetric difference; works on regions of its own, so dr may be one of
   // the sources.
-  static int x_xor_region(const Region* sra, const Region* srb, Region* dr);
+  static void x_xor_region(const Region* sra, const Region* srb, Region* dr);
 
   static bool x_point_in_region(const Region* region, int x, int y);
 
@@ -106,25 +108,25 @@ class Region::Support {
   static Region* create_region();
   static void destroy_region(Region* r);
 
-  static void mi_set_extents(Region* p_reg);
-  static bool mi_intersect_o(Region* p_reg, details::ClippingRect* r1,
+  static void mi_set_extents(Region* reg);
+  static bool mi_intersect_o(Region* reg, details::ClippingRect* r1,
                              details::ClippingRect* r1_end,
                              details::ClippingRect* r2,
                              details::ClippingRect* r2_end, int top,
                              int bottom);
   static void mi_region_copy(Region* dstrgn, const Region* rgn);
-  static int mi_coalesce(Region* p_reg, int prev_start, int cur_start);
-  static bool mi_union_non_o(Region* p_reg, details::ClippingRect* r,
+  static int mi_coalesce(Region* reg, int prev_start, int cur_start);
+  static bool mi_union_non_o(Region* reg, details::ClippingRect* r,
                              details::ClippingRect* r_end, int top, int bottom);
-  static bool mi_union_o(Region* p_reg, details::ClippingRect* r1,
+  static bool mi_union_o(Region* reg, details::ClippingRect* r1,
                          details::ClippingRect* r1_end,
                          details::ClippingRect* r2,
                          details::ClippingRect* r2_end, int top, int bottom);
-  static bool mi_subtract_o(Region* p_reg, details::ClippingRect* r1,
+  static bool mi_subtract_o(Region* reg, details::ClippingRect* r1,
                             details::ClippingRect* r1_end,
                             details::ClippingRect* r2,
                             details::ClippingRect* r2_end, int top, int bottom);
-  static bool mi_subtract_non_o1(Region* p_reg, details::ClippingRect* r,
+  static bool mi_subtract_non_o1(Region* reg, details::ClippingRect* r,
                                  details::ClippingRect* r_end, int top,
                                  int bottom);
 
@@ -133,13 +135,13 @@ class Region::Support {
   // (NonOverlapProc). false: a rectangle could not be added, because
   // make_room() ran out of memory and left the region empty; mi_region_op()
   // stops.
-  using OverlapProc = bool (*)(Region* p_reg, details::ClippingRect* r1,
+  using OverlapProc = bool (*)(Region* reg, details::ClippingRect* r1,
                                details::ClippingRect* r1_end,
                                details::ClippingRect* r2,
                                details::ClippingRect* r2_end, int top,
                                int bottom);
 
-  using NonOverlapProc = bool (*)(Region* p_reg, details::ClippingRect* r,
+  using NonOverlapProc = bool (*)(Region* reg, details::ClippingRect* r,
                                   details::ClippingRect* r_end, int top,
                                   int bottom);
 

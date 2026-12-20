@@ -204,15 +204,15 @@ namespace {
 
 // Whether the boxes of two bands of num_rects boxes each have the same left
 // and right edges
-bool bands_line_up(const details::ClippingRect* p_prev_box,
-                   const details::ClippingRect* p_cur_box, int num_rects) {
+bool bands_line_up(const details::ClippingRect* prev_box,
+                   const details::ClippingRect* cur_box, int num_rects) {
   while (num_rects != 0) {
-    if ((p_prev_box->left != p_cur_box->left) ||
-        (p_prev_box->right != p_cur_box->right)) {
+    if ((prev_box->left != cur_box->left) ||
+        (prev_box->right != cur_box->right)) {
       return false;
     }
-    p_prev_box++;
-    p_cur_box++;
+    prev_box++;
+    cur_box++;
     num_rects -= 1;
   }
   return true;
@@ -313,56 +313,56 @@ void Region::Support::destroy_region(Region* r) { delete r; }
 // Resets the bounds_ of a region to what they should be. Called by
 // x_subtract_region() and x_intersect_region() b/c they can't figure it out
 // along the way or do so easily, as x_union_region() can.
-void Region::Support::mi_set_extents(Region* p_reg) {
-  details::ClippingRect* p_box = nullptr;
-  details::ClippingRect* p_box_end = nullptr;
-  details::ClippingRect* p_extents = nullptr;
+void Region::Support::mi_set_extents(Region* reg) {
+  details::ClippingRect* box = nullptr;
+  details::ClippingRect* box_end = nullptr;
+  details::ClippingRect* extents = nullptr;
 
-  if (p_reg->count_ == 0) {
-    p_reg->bounds_.left = 0;
-    p_reg->bounds_.top = 0;
-    p_reg->bounds_.right = 0;
-    p_reg->bounds_.bottom = 0;
+  if (reg->count_ == 0) {
+    reg->bounds_.left = 0;
+    reg->bounds_.top = 0;
+    reg->bounds_.right = 0;
+    reg->bounds_.bottom = 0;
     return;
   }
 
-  p_extents = &p_reg->bounds_;
-  p_box = p_reg->data_;
-  p_box_end = &p_box[p_reg->count_ - 1];
+  extents = &reg->bounds_;
+  box = reg->data_;
+  box_end = &box[reg->count_ - 1];
 
   /*
-   * Since p_box is the first rectangle in the region, it must have the
-   * smallest top and since p_box_end is the last rectangle in the region,
+   * Since box is the first rectangle in the region, it must have the
+   * smallest top and since box_end is the last rectangle in the region,
    * it must have the largest bottom, because of banding. Initialize left and
-   * right from  p_box and p_box_end, resp., as good things to initialize them
+   * right from  box and box_end, resp., as good things to initialize them
    * to...
    */
-  p_extents->left = p_box->left;
-  p_extents->top = p_box->top;
-  p_extents->right = p_box_end->right;
-  p_extents->bottom = p_box_end->bottom;
+  extents->left = box->left;
+  extents->top = box->top;
+  extents->right = box_end->right;
+  extents->bottom = box_end->bottom;
 
-  assert(p_extents->top < p_extents->bottom);
-  while (p_box <= p_box_end) {
-    p_extents->left = std::min(p_box->left, p_extents->left);
-    p_extents->right = std::max(p_box->right, p_extents->right);
-    p_box++;
+  assert(extents->top < extents->bottom);
+  while (box <= box_end) {
+    extents->left = std::min(box->left, extents->left);
+    extents->right = std::max(box->right, extents->right);
+    box++;
   }
-  assert(p_extents->left < p_extents->right);
+  assert(extents->left < extents->right);
 }
 
 // Handles an overlapping band for x_intersect_region(): rectangles may be
 // added to the region.
-bool Region::Support::mi_intersect_o(Region* p_reg, details::ClippingRect* r1,
+bool Region::Support::mi_intersect_o(Region* reg, details::ClippingRect* r1,
                                      details::ClippingRect* r1_end,
                                      details::ClippingRect* r2,
                                      details::ClippingRect* r2_end, int top,
                                      int bottom) {
   int left = 0;
   int right = 0;
-  details::ClippingRect* p_next_rect = nullptr;
+  details::ClippingRect* next_rect = nullptr;
 
-  p_next_rect = &p_reg->data_[p_reg->count_];
+  next_rect = &reg->data_[reg->count_];
 
   while ((r1 != r1_end) && (r2 != r2_end)) {
     left = std::max(r1->left, r2->left);
@@ -378,7 +378,7 @@ bool Region::Support::mi_intersect_o(Region* p_reg, details::ClippingRect* r1,
     if (left < right) {
       assert(top < bottom);
 
-      if (!append_rect(p_reg, p_next_rect, left, top, right, bottom)) {
+      if (!append_rect(reg, next_rect, left, top, right, bottom)) {
         return false;
       }
     }
@@ -400,7 +400,7 @@ bool Region::Support::mi_intersect_o(Region* p_reg, details::ClippingRect* r1,
   return true;
 }
 
-int Region::Support::x_intersect_region(
+void Region::Support::x_intersect_region(
     const Region* reg1, const Region* reg2, /* source regions */
     Region* new_reg)                        /* destination Region* */
 {
@@ -418,7 +418,6 @@ int Region::Support::x_intersect_region(
    * to examine fewer rectangles.
    */
   mi_set_extents(new_reg);
-  return 1;
 }
 
 void Region::Support::mi_region_copy(Region* dstrgn, const Region* rgn)
@@ -430,25 +429,24 @@ void Region::Support::mi_region_copy(Region* dstrgn, const Region* rgn)
 // Attempts to merge the boxes in the current band with those in the
 // previous one. Used only by mi_region_op. Returns the new index for the
 // previous band. If coalescing takes place, rectangles in the previous band
-// will have their bottom fields altered and p_reg->count_ will be decreased.
+// will have their bottom fields altered and reg->count_ will be decreased.
 int Region::Support::mi_coalesce(
-    Region* p_reg,  /* Region* to coalesce */
+    Region* reg,    /* Region* to coalesce */
     int prev_start, /* Index of start of previous band */
     int cur_start)  /* Index of start of current band */
 {
-  details::ClippingRect* p_prev_box =
-      nullptr;                                /* Current box in previous band */
-  details::ClippingRect* p_cur_box = nullptr; /* Current box in current band */
-  details::ClippingRect* p_reg_end = nullptr; /* End of region */
-  int cur_num_rects = 0;                      /* Number of rectangles in current
-                                               * band */
-  int prev_num_rects = 0; /* Number of rectangles in previous
-                           * band */
-  int band_y1 = 0;        /* Y1 coordinate for current band */
+  details::ClippingRect* prev_box = nullptr; /* Current box in previous band */
+  details::ClippingRect* cur_box = nullptr;  /* Current box in current band */
+  details::ClippingRect* reg_end = nullptr;  /* End of region */
+  int cur_num_rects = 0;                     /* Number of rectangles in current
+                                              * band */
+  int prev_num_rects = 0;                    /* Number of rectangles in previous
+                                              * band */
+  int band_y1 = 0; /* Y1 coordinate for current band */
 
-  p_reg_end = &p_reg->data_[p_reg->count_];
+  reg_end = &reg->data_[reg->count_];
 
-  p_prev_box = &p_reg->data_[prev_start];
+  prev_box = &reg->data_[prev_start];
   prev_num_rects = cur_start - prev_start;
 
   /*
@@ -456,38 +454,37 @@ int Region::Support::mi_coalesce(
    * this because multiple bands could have been added in mi_region_op
    * at the end when one region has been exhausted.
    */
-  p_cur_box = &p_reg->data_[cur_start];
-  band_y1 = p_cur_box->top;
-  for (cur_num_rects = 0;
-       (p_cur_box != p_reg_end) && (p_cur_box->top == band_y1);
+  cur_box = &reg->data_[cur_start];
+  band_y1 = cur_box->top;
+  for (cur_num_rects = 0; (cur_box != reg_end) && (cur_box->top == band_y1);
        cur_num_rects++) {
-    p_cur_box++;
+    cur_box++;
   }
 
-  if (p_cur_box != p_reg_end) {
+  if (cur_box != reg_end) {
     /*
      * If more than one band was added, we have to find the start
      * of the last band added so the next coalescing job can start
      * at the right place... (given when multiple bands are added,
      * this may be pointless -- see above).
      */
-    p_reg_end--;
-    while (p_reg_end[-1].top == p_reg_end->top) {
-      p_reg_end--;
+    reg_end--;
+    while (reg_end[-1].top == reg_end->top) {
+      reg_end--;
     }
-    cur_start = static_cast<int>(p_reg_end - p_reg->data_);
-    p_reg_end = p_reg->data_ + p_reg->count_;
+    cur_start = static_cast<int>(reg_end - reg->data_);
+    reg_end = reg->data_ + reg->count_;
   }
 
   if ((cur_num_rects != prev_num_rects) || (cur_num_rects == 0)) {
     return (cur_start);
   }
-  p_cur_box -= cur_num_rects;
+  cur_box -= cur_num_rects;
   /*
    * The bands may only be coalesced if the bottom of the previous
    * matches the top scanline of the current.
    */
-  if (p_prev_box->bottom != p_cur_box->top) {
+  if (prev_box->bottom != cur_box->top) {
     return (cur_start);
   }
   /*
@@ -496,14 +493,14 @@ int Region::Support::mi_coalesce(
    * cover the most area possible. I.e. two boxes in a band must
    * have some horizontal space between them.
    */
-  if (!bands_line_up(p_prev_box, p_cur_box, prev_num_rects)) {
+  if (!bands_line_up(prev_box, cur_box, prev_num_rects)) {
     /*
      * The bands don't line up so they can't be coalesced.
      */
     return (cur_start);
   }
 
-  p_reg->count_ -= cur_num_rects;
+  reg->count_ -= cur_num_rects;
 
   /*
    * The bands may be merged, so set the bottom y of each box
@@ -511,9 +508,9 @@ int Region::Support::mi_coalesce(
    * the current band.
    */
   while (cur_num_rects != 0) {
-    p_prev_box->bottom = p_cur_box->bottom;
-    p_prev_box++;
-    p_cur_box++;
+    prev_box->bottom = cur_box->bottom;
+    prev_box++;
+    cur_box++;
     cur_num_rects -= 1;
   }
 
@@ -527,11 +524,11 @@ int Region::Support::mi_coalesce(
    * coalescing can be done on them since it's all been done
    * already... cur_start is already in the right place.
    */
-  if (p_cur_box == p_reg_end) {
+  if (cur_box == reg_end) {
     cur_start = prev_start;
   } else {
-    while (p_cur_box != p_reg_end) {
-      *p_prev_box++ = *p_cur_box++;
+    while (cur_box != reg_end) {
+      *prev_box++ = *cur_box++;
     }
   }
   return (cur_start);
@@ -793,16 +790,16 @@ void Region::Support::mi_region_op(
 // Handles a non-overlapping band for the union operation. Just adds the
 // rectangles into the region. Doesn't have to check for subsumption or
 // anything.
-bool Region::Support::mi_union_non_o(Region* p_reg, details::ClippingRect* r,
+bool Region::Support::mi_union_non_o(Region* reg, details::ClippingRect* r,
                                      details::ClippingRect* r_end, int top,
                                      int bottom) {
-  details::ClippingRect* p_next_rect = &p_reg->data_[p_reg->count_];
+  details::ClippingRect* next_rect = &reg->data_[reg->count_];
 
   assert(top < bottom);
 
   while (r != r_end) {
     assert(r->left < r->right);
-    if (!append_rect(p_reg, p_next_rect, r->left, top, r->right, bottom)) {
+    if (!append_rect(reg, next_rect, r->left, top, r->right, bottom)) {
       return false;
     }
     r++;
@@ -812,21 +809,21 @@ bool Region::Support::mi_union_non_o(Region* p_reg, details::ClippingRect* r,
 
 // Handles an overlapping band for the union operation. Picks the left-most
 // rectangle each time and merges it into the region.
-bool Region::Support::mi_union_o(Region* p_reg, details::ClippingRect* r1,
+bool Region::Support::mi_union_o(Region* reg, details::ClippingRect* r1,
                                  details::ClippingRect* r1_end,
                                  details::ClippingRect* r2,
                                  details::ClippingRect* r2_end, int top,
                                  int bottom) {
-  details::ClippingRect* p_next_rect = &p_reg->data_[p_reg->count_];
+  details::ClippingRect* next_rect = &reg->data_[reg->count_];
 
   assert(top < bottom);
   while ((r1 != r1_end) && (r2 != r2_end)) {
     if (r1->left < r2->left) {
-      if (!merge_rect(p_reg, p_next_rect, r1, top, bottom)) {
+      if (!merge_rect(reg, next_rect, r1, top, bottom)) {
         return false;
       }
     } else {
-      if (!merge_rect(p_reg, p_next_rect, r2, top, bottom)) {
+      if (!merge_rect(reg, next_rect, r2, top, bottom)) {
         return false;
       }
     }
@@ -834,13 +831,13 @@ bool Region::Support::mi_union_o(Region* p_reg, details::ClippingRect* r1,
 
   if (r1 != r1_end) {
     while (r1 != r1_end) {
-      if (!merge_rect(p_reg, p_next_rect, r1, top, bottom)) {
+      if (!merge_rect(reg, next_rect, r1, top, bottom)) {
         return false;
       }
     }
   } else {
     while (r2 != r2_end) {
-      if (!merge_rect(p_reg, p_next_rect, r2, top, bottom)) {
+      if (!merge_rect(reg, next_rect, r2, top, bottom)) {
         return false;
       }
     }
@@ -848,9 +845,9 @@ bool Region::Support::mi_union_o(Region* p_reg, details::ClippingRect* r1,
   return true;
 }
 
-int Region::Support::x_union_region(const Region* reg1,
-                                    const Region* reg2, /* source regions     */
-                                    Region* new_reg) /* destination Region* */
+void Region::Support::x_union_region(const Region* reg1,
+                                     const Region* reg2, /* source regions */
+                                     Region* new_reg) /* destination Region* */
 {
   /* checks all the simple cases */
 
@@ -859,7 +856,7 @@ int Region::Support::x_union_region(const Region* reg1,
    */
   if ((reg1 == reg2) || ((reg1->count_) == 0)) {
     mi_region_copy(new_reg, reg2);
-    return 1;
+    return;
   }
 
   /*
@@ -867,7 +864,7 @@ int Region::Support::x_union_region(const Region* reg1,
    */
   if ((reg2->count_) == 0) {
     mi_region_copy(new_reg, reg1);
-    return 1;
+    return;
   }
 
   /*
@@ -878,7 +875,7 @@ int Region::Support::x_union_region(const Region* reg1,
       (reg1->bounds_.right >= reg2->bounds_.right) &&
       (reg1->bounds_.bottom >= reg2->bounds_.bottom)) {
     mi_region_copy(new_reg, reg1);
-    return 1;
+    return;
   }
 
   /*
@@ -889,13 +886,13 @@ int Region::Support::x_union_region(const Region* reg1,
       (reg2->bounds_.right >= reg1->bounds_.right) &&
       (reg2->bounds_.bottom >= reg1->bounds_.bottom)) {
     mi_region_copy(new_reg, reg2);
-    return 1;
+    return;
   }
 
   mi_region_op(new_reg, reg1, reg2, mi_union_o, mi_union_non_o, mi_union_non_o);
   // NewGUI: out of memory, the region stays empty
   if (new_reg->data_ == nullptr) {
-    return 0;
+    return;
   }
 
   new_reg->bounds_.left = std::min(reg1->bounds_.left, reg2->bounds_.left);
@@ -903,25 +900,22 @@ int Region::Support::x_union_region(const Region* reg1,
   new_reg->bounds_.right = std::max(reg1->bounds_.right, reg2->bounds_.right);
   new_reg->bounds_.bottom =
       std::max(reg1->bounds_.bottom, reg2->bounds_.bottom);
-
-  return 1;
 }
 
 // Deals with a non-overlapping band for subtraction. Any parts from region
 // 2 we discard. Anything from region 1 we add to the region.
-bool Region::Support::mi_subtract_non_o1(Region* p_reg,
-                                         details::ClippingRect* r,
+bool Region::Support::mi_subtract_non_o1(Region* reg, details::ClippingRect* r,
                                          details::ClippingRect* r_end, int top,
                                          int bottom) {
-  details::ClippingRect* p_next_rect = nullptr;
+  details::ClippingRect* next_rect = nullptr;
 
-  p_next_rect = &p_reg->data_[p_reg->count_];
+  next_rect = &reg->data_[reg->count_];
 
   assert(top < bottom);
 
   while (r != r_end) {
     assert(r->left < r->right);
-    if (!append_rect(p_reg, p_next_rect, r->left, top, r->right, bottom)) {
+    if (!append_rect(reg, next_rect, r->left, top, r->right, bottom)) {
       return false;
     }
 
@@ -932,18 +926,18 @@ bool Region::Support::mi_subtract_non_o1(Region* p_reg,
 
 // Overlapping band subtraction. left is the left-most point not yet
 // checked.
-bool Region::Support::mi_subtract_o(Region* p_reg, details::ClippingRect* r1,
+bool Region::Support::mi_subtract_o(Region* reg, details::ClippingRect* r1,
                                     details::ClippingRect* r1_end,
                                     details::ClippingRect* r2,
                                     details::ClippingRect* r2_end, int top,
                                     int bottom) {
-  details::ClippingRect* p_next_rect = nullptr;
+  details::ClippingRect* next_rect = nullptr;
   int left = 0;
 
   left = r1->left;
 
   assert(top < bottom);
-  p_next_rect = &p_reg->data_[p_reg->count_];
+  next_rect = &reg->data_[reg->count_];
 
   while ((r1 != r1_end) && (r2 != r2_end)) {
     if (r2->right <= left) {
@@ -962,7 +956,7 @@ bool Region::Support::mi_subtract_o(Region* p_reg, details::ClippingRect* r1,
        * part of minuend to region and skip to next subtrahend.
        */
       assert(left < r2->left);
-      if (!append_rect(p_reg, p_next_rect, left, top, r2->left, bottom)) {
+      if (!append_rect(reg, next_rect, left, top, r2->left, bottom)) {
         return false;
       }
       pass_subtrahend(r1, r1_end, r2, left);
@@ -971,7 +965,7 @@ bool Region::Support::mi_subtract_o(Region* p_reg, details::ClippingRect* r1,
        * Minuend used up: add any remaining piece before advancing.
        */
       if (r1->right > left &&
-          !append_rect(p_reg, p_next_rect, left, top, r1->right, bottom)) {
+          !append_rect(reg, next_rect, left, top, r1->right, bottom)) {
         return false;
       }
       next_minuend(r1, r1_end, left);
@@ -983,7 +977,7 @@ bool Region::Support::mi_subtract_o(Region* p_reg, details::ClippingRect* r1,
    */
   while (r1 != r1_end) {
     assert(left < r1->right);
-    if (!append_rect(p_reg, p_next_rect, left, top, r1->right, bottom)) {
+    if (!append_rect(reg, next_rect, left, top, r1->right, bottom)) {
       return false;
     }
 
@@ -994,13 +988,13 @@ bool Region::Support::mi_subtract_o(Region* p_reg, details::ClippingRect* r1,
 
 // Subtracts reg_s from reg_m and leaves the result in reg_d, which is
 // overwritten. S stands for subtrahend, M for minuend and D for difference.
-int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
-                                       Region* reg_d) {
+void Region::Support::x_subtract_region(const Region* reg_m,
+                                        const Region* reg_s, Region* reg_d) {
   /* check for trivial reject */
   if (((reg_m->count_) == 0) || ((reg_s->count_) == 0) ||
       (!extents_overlap(reg_m->bounds_, reg_s->bounds_))) {
     mi_region_copy(reg_d, reg_m);
-    return 1;
+    return;
   }
 
   mi_region_op(reg_d, reg_m, reg_s, mi_subtract_o, mi_subtract_non_o1, nullptr);
@@ -1011,44 +1005,42 @@ int Region::Support::x_subtract_region(const Region* reg_m, const Region* reg_s,
    * to examine fewer rectangles.
    */
   mi_set_extents(reg_d);
-  return 1;
 }
 
-int Region::Support::x_xor_region(const Region* sra, const Region* srb,
-                                  Region* dr) {
+void Region::Support::x_xor_region(const Region* sra, const Region* srb,
+                                   Region* dr) {
   Region* tra = create_region();
   Region* trb = create_region();
   if (tra == nullptr || trb == nullptr) {
     destroy_region(tra);
     destroy_region(trb);
-    return 0;
+    return;
   }
-  (void)x_subtract_region(sra, srb, tra);
-  (void)x_subtract_region(srb, sra, trb);
+  x_subtract_region(sra, srb, tra);
+  x_subtract_region(srb, sra, trb);
   // NewGUI: out of memory in a part, the region is left empty rather than
   // with only the other part
   if (tra->data_ == nullptr || trb->data_ == nullptr) {
     dr->make_empty();
   } else {
-    (void)x_union_region(tra, trb, dr);
+    x_union_region(tra, trb, dr);
   }
   destroy_region(tra);
   destroy_region(trb);
-  return 0;
 }
 
-bool Region::Support::x_point_in_region(const Region* p_region, int x, int y) {
+bool Region::Support::x_point_in_region(const Region* region, int x, int y) {
   // a linear search, as in Haiku (the rectangles are in bands sorted by y)
   int i = 0;
 
-  if (p_region->count_ == 0) {
+  if (region->count_ == 0) {
     return false;
   }
-  if (!box_contains(p_region->bounds_, x, y)) {
+  if (!box_contains(region->bounds_, x, y)) {
     return false;
   }
-  for (i = 0; i < p_region->count_; i++) {
-    if (box_contains(p_region->data_[i], x, y)) {
+  for (i = 0; i < region->count_; i++) {
+    if (box_contains(region->data_[i], x, y)) {
       return true;
     }
   }
