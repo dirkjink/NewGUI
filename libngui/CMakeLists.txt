@@ -285,6 +285,7 @@ target_sources(libngui
         libngui/view.cpp
         libngui/view_drawing.cpp
         libngui/view_geometry.cpp
+        libngui/view_layout.cpp
         libngui/layout/view_layout_item.cpp
         libngui/window.cpp
         libngui/window_accessibility.cpp
