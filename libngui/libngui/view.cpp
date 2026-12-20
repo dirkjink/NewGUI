@@ -538,9 +538,7 @@ widgets::ScrollBar* View::scroll_bar(layout::Orientation direction) const {
   return nullptr;
 }
 
-void View::targeted_by_scroll_view(widgets::ScrollView* /* scroll_view*/) {
-  // hook method
-}
+void View::targeted_by_scroll_view(widgets::ScrollView* /* scroll_view*/) {}
 
 namespace {
 
@@ -1045,7 +1043,7 @@ void View::set_font_size(float size) {
 }
 
 text::FontHeight View::font_height() const {
-  // without a font of its own the plain role, as the look measures
+  // without a font of its own its font role, as the look measures
   const text::TextSystem& text = text::TextSystem::get_default();
   return font_.has_value() ? text.height(font_->spec())
                            : text.height(font_role_);
@@ -1660,7 +1658,10 @@ void View::clear_view_cursor() {
 
 const Cursor* View::view_cursor() const { return cursor_.get(); }
 
-// Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
+// Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69), the
+// tool tip members: set_tool_tip(), tool_tip(), and show_tool_tip(),
+// hide_tool_tip() and get_tool_tip_at() after the accessibility and record
+// and replay members, which are NewGUI's own.
 
 void View::set_tool_tip(std::string_view text) {
   if (text.empty()) {
@@ -1783,10 +1784,10 @@ bool View::get_tool_tip_at(gfx::Point /* point*/,
 }
 
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69), the
-// layout part. NewGUI: the view owns its layout (unique_ptr); the layout
-// data are members instead of a BView::LayoutData; a top-level view tells
-// its window to lay out before the next frame instead of posting
-// B_LAYOUT_WINDOW.
+// layout part, from set_layout() to drop_layout(). NewGUI: the view owns its
+// layout (unique_ptr); the layout data are members instead of a
+// BView::LayoutData; a top-level view tells its window to lay out before the
+// next frame instead of posting B_LAYOUT_WINDOW.
 
 layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
   flags_ |= ViewFlag::supports_layout;
@@ -2017,9 +2018,7 @@ void View::relayout() {
   }
 }
 
-void View::layout_invalidated(bool /* descendants*/) {
-  // hook method
-}
+void View::layout_invalidated(bool /* descendants*/) {}
 
 void View::do_layout() {
   if (layout_) {
@@ -2027,9 +2026,7 @@ void View::do_layout() {
   }
 }
 
-void View::layout_changed() {
-  // hook method
-}
+void View::layout_changed() {}
 
 void View::layout_tree(bool force, layout::LayoutContext* context) {
   if (needs_relayout_ || !layout_valid_ || force) {
