@@ -195,7 +195,12 @@ struct ListRecord {
 
 /// One operation of a DisplayList, as the iterator of DisplayList::ops() yields
 /// it. The accessors for a record or its trailing arrays may only be used for
-/// the opcodes they belong to.
+/// the opcodes they belong to, and nothing checks it: for another opcode an
+/// accessor reads the payload as the wrong record, and the trailing arrays take
+/// their length from it, beyond the operation and, for the last one, beyond the
+/// list (undefined behavior). An opcode the list does not know, which
+/// DisplayList::deserialize() keeps, has no record accessor at all. Whoever
+/// walks a list reads code() before any accessor.
 ///
 /// An Op is a view: it owns nothing and points into the list it comes from. The
 /// Op and everything its accessors return, a record, a span or the text, are
