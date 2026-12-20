@@ -20,7 +20,7 @@ namespace ngui::gfx {
 
 std::expected<LinearGradient, Error> LinearGradient::create(
     Point p0, Point p1, std::span<const GradientStop> stops) {
-  if (stops.size() < 2 || stops.size() > 4) {
+  if (stops.size() < 2 || stops.size() > max_stops) {
     return failure(ErrorCode::invalid_argument, "a gradient has 2 to 4 stops");
   }
 
@@ -47,7 +47,7 @@ std::span<const GradientStop> LinearGradient::used_stops() const {
 }
 
 bool LinearGradient::is_valid() const {
-  if (count < 2 || count > 4 || !p0.is_finite() || !p1.is_finite()) {
+  if (count < 2 || count > max_stops || !p0.is_finite() || !p1.is_finite()) {
     return false;
   }
 

@@ -63,12 +63,16 @@ namespace {
 using compat::Point;
 using compat::Rect;
 
+// Haiku's delays: 0.75 s before a tip shows, 0.05 s before it hides.
+constexpr std::int64_t default_show_delay_micros = 750'000;
+constexpr std::int64_t default_hide_delay_micros = 50'000;
+
 std::atomic<std::int64_t>& show_delay_micros() {
-  static std::atomic<std::int64_t> value{750000};
+  static std::atomic<std::int64_t> value{default_show_delay_micros};
   return value;
 }
 std::atomic<std::int64_t>& hide_delay_micros() {
-  static std::atomic<std::int64_t> value{50000};
+  static std::atomic<std::int64_t> value{default_hide_delay_micros};
   return value;
 }
 

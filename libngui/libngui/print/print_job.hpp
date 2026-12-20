@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <span>
 #include <string>
@@ -91,8 +92,12 @@ struct PrintSettings {
   std::int32_t copies = 1;
   /// The first page to print, from 1 (first_page()).
   std::int32_t first_page = 1;
-  /// The last page to print (last_page()); the largest int32 for all.
-  std::int32_t last_page = 0x7fffffff;
+  /// last_page for all pages: the largest int32.
+  static constexpr std::int32_t all_pages =
+      std::numeric_limits<std::int32_t>::max();
+
+  /// The last page to print (last_page()); #all_pages for all.
+  std::int32_t last_page = all_pages;
   /// For a printer that writes files (the PDF printer): the file. On Windows a
   /// GDI printer writes its job into it instead of printing (DOCINFO's
   /// lpszOutput), which lets one that writes files, such as "Microsoft Print to

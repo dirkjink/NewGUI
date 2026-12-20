@@ -1009,12 +1009,19 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
       bind_buffer == nullptr || pixel_store == nullptr) {
     return failure(ErrorCode::not_supported, "OpenGL lacks glReadPixels()");
   }
+  // the values of OpenGL's header, which SDL's offscreen builds lack
+  constexpr unsigned gl_framebuffer = 0x8D40;
+  constexpr unsigned gl_pixel_pack_buffer = 0x88EB;
+  constexpr unsigned gl_pack_row_length = 0x0D02;
+  constexpr unsigned gl_pack_alignment = 0x0D05;
+  constexpr unsigned gl_rgba = 0x1908;
+  constexpr unsigned gl_unsigned_byte = 0x1401;
   // the state the backend may have left: the default framebuffer, no
   // pixel buffer, tight rows
-  bind_framebuffer(0x8D40, 0);  // GL_FRAMEBUFFER
-  bind_buffer(0x88EB, 0);       // GL_PIXEL_PACK_BUFFER
-  pixel_store(0x0D02, 0);       // GL_PACK_ROW_LENGTH
-  pixel_store(0x0D05, 4);       // GL_PACK_ALIGNMENT
+  bind_framebuffer(gl_framebuffer, 0);
+  bind_buffer(gl_pixel_pack_buffer, 0);
+  pixel_store(gl_pack_row_length, 0);
+  pixel_store(gl_pack_alignment, 4);
   finish();
 
   const gfx::Size device = state.gpu_surface->device_size();
@@ -1024,8 +1031,8 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
   const auto stride = static_cast<std::size_t>(shown.width) * 4;
   std::vector<std::byte> bottom_up(stride *
                                    static_cast<std::size_t>(shown.height));
-  read(0, 0, shown.width, shown.height, 0x1908, 0x1401,
-       bottom_up.data());  // RGBA, bytes
+  read(0, 0, shown.width, shown.height, gl_rgba, gl_unsigned_byte,
+       bottom_up.data());
   shown.rgba.resize(bottom_up.size());
   for (std::int32_t y = 0; y < shown.height; y++) {
     std::copy_n(bottom_up.begin() + static_cast<std::ptrdiff_t>(stride) *

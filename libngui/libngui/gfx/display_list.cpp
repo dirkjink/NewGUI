@@ -98,8 +98,9 @@ bool is_finite(const RRect& rrect) {
 }
 
 bool is_valid(const PaintRecord& record) {
-  if (record.cap > 2 || record.join > 2 || record.antialias > 1 ||
-      record.has_gradient > 1) {
+  if (record.cap > static_cast<std::uint8_t>(Paint::Cap::square) ||
+      record.join > static_cast<std::uint8_t>(Paint::Join::bevel) ||
+      record.antialias > 1 || record.has_gradient > 1) {
     return false;
   }
   if (record.has_gradient == 0) {
@@ -211,7 +212,9 @@ bool is_valid_path_payload(OpCode code, std::span<const std::byte> payload) {
       (static_cast<std::uint64_t>(record.verb_count) + 3) & ~3ULL;
   if (record.verb_count == 0 || record.reserved[0] != 0 ||
       record.reserved[1] != 0 || record.reserved[2] != 0 ||
-      record.fill_rule > (code == OpCode::fill_path ? 1U : 0U) ||
+      record.fill_rule > static_cast<std::uint8_t>(code == OpCode::fill_path
+                                                       ? FillRule::even_odd
+                                                       : FillRule::non_zero) ||
       payload.size() !=
           sizeof(PathRecord) + verb_bytes +
               static_cast<std::uint64_t>(record.point_count) * 8 ||

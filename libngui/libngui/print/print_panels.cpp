@@ -263,8 +263,8 @@ class PrintJobPanel final : public PrintPanel {
     auto copies = std::make_unique<widgets::TextField>(
         "copies", "Copies:", std::to_string(settings_.copies), nullptr);
     copies_ = copies.get();
-    const bool everything =
-        settings_.first_page <= 1 && settings_.last_page == 0x7fffffff;
+    const bool everything = settings_.first_page <= 1 &&
+                            settings_.last_page == PrintSettings::all_pages;
     auto all = std::make_unique<widgets::RadioButton>(
         "all", "All pages", std::make_unique<Message>(range_chosen));
     auto range = std::make_unique<widgets::RadioButton>(
@@ -326,11 +326,12 @@ class PrintJobPanel final : public PrintPanel {
     settings.copies = std::clamp(integer(copies_->text()).value_or(1), 1,
                                  details::max_copies);
     settings.first_page = 1;
-    settings.last_page = 0x7fffffff;
+    settings.last_page = PrintSettings::all_pages;
     if (range_->value() == widgets::control_on) {
       settings.first_page = std::max(integer(from_->text()).value_or(1), 1);
-      settings.last_page = std::max(integer(to_->text()).value_or(0x7fffffff),
-                                    settings.first_page);
+      settings.last_page =
+          std::max(integer(to_->text()).value_or(PrintSettings::all_pages),
+                   settings.first_page);
     }
     return settings;
   }

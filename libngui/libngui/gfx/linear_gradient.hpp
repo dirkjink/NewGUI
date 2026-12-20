@@ -14,6 +14,7 @@
 #include <libngui/gfx/point.hpp>
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <span>
@@ -54,11 +55,14 @@ constexpr float haiku_gradient_offset(std::uint8_t offset) {
 /// create() checks the stops. The aggregate itself accepts anything, so that
 /// the DisplayList can hold it as plain data; is_valid() tells.
 struct LIBNGUI_EXPORT LinearGradient {
+  /// The most stops a gradient has.
+  static constexpr std::size_t max_stops = 4;
+
   Point p0;  ///< Start, in Canvas coordinates before translation.
   Point p1;  ///< End, in Canvas coordinates before translation.
   /// The stops; only the first #count are used.
-  std::array<GradientStop, 4> stops;
-  std::uint8_t count;  ///< Number of stops, 2 to 4.
+  std::array<GradientStop, max_stops> stops;
+  std::uint8_t count;  ///< Number of stops, 2 to #max_stops.
 
   /// The gradient from \a p0 to \a p1 with \a stops;
   /// ErrorCode::invalid_argument unless is_valid() would hold.

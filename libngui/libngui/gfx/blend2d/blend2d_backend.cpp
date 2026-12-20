@@ -249,7 +249,9 @@ BLGradient make_gradient(const PaintRecord& paint, Map map) {
   const BLPoint p1 = map(record.p1);
   BLGradient gradient(BLLinearGradientValues(p0.x, p0.y, p1.x, p1.y));
   const std::span<const GradientStop> stops =
-      std::span(record.stops).first(std::min<std::size_t>(record.count, 4));
+      std::span(record.stops)
+          .first(
+              std::min<std::size_t>(record.count, LinearGradient::max_stops));
   for (std::size_t i = 0; i < stops.size(); i++) {
     const GradientStop& stop = stops[i];
     if (i > 0) {
@@ -655,8 +657,10 @@ void Blend2DBackend::Data::draw_path(const Op& op, const Transform& transform) {
   under(transform);
   if (op.code() == OpCode::fill_path) {
     set_fill(record.paint);
-    (void)context.setFillRule(record.fill_rule == 1 ? BL_FILL_RULE_EVEN_ODD
-                                                    : BL_FILL_RULE_NON_ZERO);
+    (void)context.setFillRule(static_cast<FillRule>(record.fill_rule) ==
+                                      FillRule::even_odd
+                                  ? BL_FILL_RULE_EVEN_ODD
+                                  : BL_FILL_RULE_NON_ZERO);
     (void)context.fillPath(path);
   } else {
     set_stroke(record.paint);

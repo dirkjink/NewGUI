@@ -261,7 +261,8 @@ std::string TextWriter::paint_text(const PaintRecord& paint) {
                         point_text(gradient.p1));
     for (const GradientStop& stop :
          std::span(gradient.stops)
-             .first(std::min<std::size_t>(gradient.count, 4))) {
+             .first(std::min<std::size_t>(gradient.count,
+                                          LinearGradient::max_stops))) {
       text += std::format(" stop={}:{}", details::dump_number(stop.offset),
                           color_text(stop.color));
     }
@@ -408,7 +409,9 @@ void TextWriter::append_path(const Op& op, std::string& text) {
     }
   }
   if (op.code() == OpCode::fill_path) {
-    text += record.fill_rule == 0 ? " rule=nonzero" : " rule=evenodd";
+    text += static_cast<FillRule>(record.fill_rule) == FillRule::non_zero
+                ? " rule=nonzero"
+                : " rule=evenodd";
   }
   text += " " + paint_text(record.paint);
 }
@@ -637,8 +640,9 @@ void JsonWriter::write_path(const Op& op) {
   }
   out_ += ']';
   if (op.code() == OpCode::fill_path) {
-    out_ +=
-        record.fill_rule == 0 ? R"(,"rule":"nonzero")" : R"(,"rule":"evenodd")";
+    out_ += static_cast<FillRule>(record.fill_rule) == FillRule::non_zero
+                ? R"(,"rule":"nonzero")"
+                : R"(,"rule":"evenodd")";
   }
   out_ += ",\"paint\":" + paint_json(record.paint);
 }
@@ -679,7 +683,8 @@ std::string JsonWriter::paint_json(const PaintRecord& paint) {
     const char* separator = "";
     for (const GradientStop& stop :
          std::span(gradient.stops)
-             .first(std::min<std::size_t>(gradient.count, 4))) {
+             .first(std::min<std::size_t>(gradient.count,
+                                          LinearGradient::max_stops))) {
       text += std::format(R"({}{{"offset":{},"color":{}}})", separator,
                           json_number(stop.offset), color_json(stop.color));
       separator = ",";

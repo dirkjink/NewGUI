@@ -405,7 +405,8 @@ std::string Writer::gradient_id(const GradientRecord& gradient) {
                      number_text(gradient.p1.y) + "\">";
   for (const GradientStop& stop :
        std::span(gradient.stops)
-           .first(std::min<std::size_t>(gradient.count, 4))) {
+           .first(std::min<std::size_t>(gradient.count,
+                                        LinearGradient::max_stops))) {
     body += "<stop offset=\"" + number_text(stop.offset) + "\" stop-color=\"" +
             hex_color(stop.color) + "\"";
     if (stop.color.a < 1) {

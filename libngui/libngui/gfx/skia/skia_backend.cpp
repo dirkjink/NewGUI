@@ -364,9 +364,10 @@ SkPaint to_sk_paint(const PaintRecord& record, const SkMatrix* shader_matrix) {
   paint.setStrokeJoin(to_sk_join(static_cast<Paint::Join>(record.join)));
   if (record.has_gradient != 0) {
     const GradientRecord& gradient = record.gradient;
-    const std::uint32_t count = std::min<std::uint32_t>(gradient.count, 4);
-    std::array<SkColor4f, 4> colors{};
-    std::array<float, 4> positions{};
+    const std::uint32_t count =
+        std::min<std::uint32_t>(gradient.count, LinearGradient::max_stops);
+    std::array<SkColor4f, LinearGradient::max_stops> colors{};
+    std::array<float, LinearGradient::max_stops> positions{};
     const std::span<const GradientStop> stops =
         std::span(gradient.stops).first(count);
     std::ranges::transform(stops, colors.begin(), [](const GradientStop& stop) {
@@ -657,9 +658,10 @@ void SkiaBackend::Data::draw_path(SkCanvas* canvas, const Op& op,
   // Extended profile: Skia draws paths natively.
   const auto& record = op.as<PathRecord>();
   const bool fill = op.code() == OpCode::fill_path;
-  const SkPath path =
-      path_of(op, fill && record.fill_rule == 1 ? SkPathFillType::kEvenOdd
-                                                : SkPathFillType::kWinding);
+  const SkPath path = path_of(
+      op, fill && static_cast<FillRule>(record.fill_rule) == FillRule::even_odd
+              ? SkPathFillType::kEvenOdd
+              : SkPathFillType::kWinding);
   SkPaint paint = to_sk_paint(record.paint, nullptr);
   paint.setStyle(fill ? SkPaint::kFill_Style : SkPaint::kStroke_Style);
   under_matrix(canvas, matrix, [&] { canvas->drawPath(path, paint); });
