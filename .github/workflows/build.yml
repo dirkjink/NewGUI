@@ -1005,6 +1005,24 @@ jobs:
       - name: Check where SDL is used
         run: python3 .github/scripts/check-sdl-boundary.py
 
+  # The public headers mark their results [[nodiscard]] (ADR-137);
+  # clang-tidy's modernize-use-nodiscard skips the classes with a mutable
+  # member. Reads the sources only, no build needed.
+  nodiscard:
+    name: Nodiscard on results
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the results of the public headers
+        run: python3 .github/scripts/check-nodiscard.py
+
   # The required status check for "main": succeeds only if every job above
   # succeeded (a skipped or canceled one fails it too), except the dependency
   # scan and Skia on Windows, which run alongside. For a pull request that
@@ -1030,6 +1048,7 @@ jobs:
       - layout
       - test-rationale
       - sdl-boundary
+      - nodiscard
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

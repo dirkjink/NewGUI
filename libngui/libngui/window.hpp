@@ -687,7 +687,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the bitmap, or of the error of rendering it.
-  std::future<std::expected<gfx::Bitmap, Error>> snapshot(
+  [[nodiscard]] std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const SnapshotOptions& options = {});
   /// snapshot() of the window \a window; not_found if it is gone, or if it
   /// was not handed to Looper::run() yet (it answers no message then; its
@@ -708,20 +708,20 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \return A future of the bitmap; ErrorCode::not_found if the window is
   /// gone, ErrorCode::out_of_memory if the system refuses the thread that
   /// waits for it, else the errors of rendering.
-  static std::future<std::expected<gfx::Bitmap, Error>> snapshot(
+  [[nodiscard]] static std::future<std::expected<gfx::Bitmap, Error>> snapshot(
       const Messenger& window, const SnapshotOptions& options = {});
   /// The frame shown last, as it is (level b); not_found before the first. From
   /// any thread, under the conditions of the member form of snapshot().
   /// \return A future of the bitmap; ErrorCode::not_found before the first
   /// frame.
-  std::future<std::expected<gfx::Bitmap, Error>> capture_frame();
+  [[nodiscard]] std::future<std::expected<gfx::Bitmap, Error>> capture_frame();
   /// capture_frame() of the window \a window; on its own thread and on the main
   /// thread at once, as snapshot().
   /// \param window A messenger to the window.
   /// \return A future of the bitmap; ErrorCode::not_found if the window is
   /// gone or has shown no frame yet, ErrorCode::out_of_memory as snapshot().
-  static std::future<std::expected<gfx::Bitmap, Error>> capture_frame(
-      const Messenger& window);
+  [[nodiscard]] static std::future<std::expected<gfx::Bitmap, Error>>
+  capture_frame(const Messenger& window);
   /// The window recorded anew as a DisplayList, for an export
   /// (gfx::export_svg(), gfx::export_pdf(), printing; specification 19): its
   /// current views after pending layout and drawing (S1) on the panel
@@ -732,7 +732,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param options The area, scale and backend; the defaults give all of the
   /// window at its scale.
   /// \return A future of the list, or of the error of recording it.
-  std::future<std::expected<gfx::DisplayListRef, Error>> record(
+  [[nodiscard]] std::future<std::expected<gfx::DisplayListRef, Error>> record(
       const SnapshotOptions& options = {});
   /// record() of the window \a window; not_found if it is gone. On its own
   /// thread and on the main thread at once, as snapshot().
@@ -742,8 +742,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \return A future of the list; ErrorCode::not_found if the window is
   /// gone, ErrorCode::out_of_memory as snapshot(), else the errors of
   /// recording.
-  static std::future<std::expected<gfx::DisplayListRef, Error>> record(
-      const Messenger& window, const SnapshotOptions& options = {});
+  [[nodiscard]] static std::future<std::expected<gfx::DisplayListRef, Error>>
+  record(const Messenger& window, const SnapshotOptions& options = {});
 
   // Keyboard shortcuts
 

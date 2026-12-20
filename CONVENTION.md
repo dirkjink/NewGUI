@@ -305,7 +305,10 @@ later. They apply to all code, ported code included.
    differences.
 9. **`[[nodiscard]]`** on every result that reports failure or hands over
    ownership: `std::expected`, `std::unique_ptr`, lookups (ADR-137). A
-   result ignored on purpose is cast to `(void)`.
+   result ignored on purpose is cast to `(void)`. The job `nodiscard` checks
+   the public headers (`.github/scripts/check-nodiscard.py`), since
+   clang-tidy's `modernize-use-nodiscard` skips classes with a `mutable`
+   member.
 10. **Failure:** a runtime condition returns `std::expected`; a programming
     error (wrong thread, `nullptr` where an object is required, a handler of
     another looper) asserts and is ignored; a value outside its domain is
