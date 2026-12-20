@@ -220,10 +220,16 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
   if (details::PlatformEventMark::take(*current_)) {
     remote::details::record_platform_event(*this, target(*current_), *current_);
   }
-  Handler* handler = filtered_target(current_.get(), target(*current_));
-  // a scripting message goes to the handler its specifiers name
-  if (handler != nullptr && current_->has_specifiers()) {
-    handler = resolve_specifier(handler, current_.get());
+  Handler* handler = target(*current_);
+  // NewGUI: the quit at the application's end asks nobody (ADR-004), so no
+  // filter sees it either: one that skips what it does not know would keep
+  // the looper running.
+  if (current_->what != details::quit_now || handler != this) {
+    handler = filtered_target(current_.get(), handler);
+    // a scripting message goes to the handler its specifiers name
+    if (handler != nullptr && current_->has_specifiers()) {
+      handler = resolve_specifier(handler, current_.get());
+    }
   }
   // A message for a handler that left the looper is dropped; its waiting
   // sender gets msg_no_reply.
@@ -249,9 +255,13 @@ Handler* Looper::target(const Message& message) {
   return handler != handlers_.end() ? *handler : nullptr;
 }
 
+bool Looper::has_handler(const Handler* handler) const {
+  return std::ranges::find(handlers_, handler) != handlers_.end();
+}
+
 Handler* Looper::apply_filters(
     const std::vector<std::unique_ptr<MessageFilter>>& filters,
-    Message* message, Handler* target) {
+    Message* message, Handler* target, const Handler* owner) const {
   // By index, with the size read again each time, as Haiku: a filter may
   // add or remove filters of this list, itself included, while it runs.
   // NOLINTNEXTLINE(modernize-loop-convert): a filter may add filters
@@ -266,6 +276,13 @@ Handler* Looper::apply_filters(
     if (filter->filter(message, &target) == FilterResult::skip) {
       return nullptr;
     }
+    // NewGUI: the filter may have removed the handler whose filters these
+    // are, or destroyed it and the list with it: the rest of them does not
+    // run, and the message is dropped unless the filter chose another
+    // target.
+    if (owner != nullptr && !has_handler(owner)) {
+      return target != owner ? target : nullptr;
+    }
   }
   return target;
 }
@@ -273,19 +290,21 @@ Handler* Looper::apply_filters(
 Handler* Looper::filtered_target(Message* message, Handler* target) {
   // As Haiku's _TopLevelFilter(): the common filters, then the filters of
   // the target, again for each new target a filter chooses. A target in
-  // another looper drops the message.
-  target = apply_filters(common_filters_, message, target);
+  // another looper drops the message. NewGUI: so does one that a filter
+  // removed from this looper or destroyed, which is why a target is looked
+  // up among the handlers by its address and not asked for its looper.
+  target = apply_filters(common_filters_, message, target, nullptr);
   for (int round = 0; target != nullptr && round < 64; round++) {
-    if (target->looper_ != this) {
+    if (!has_handler(target)) {
       return nullptr;
     }
-    Handler* next = apply_filters(target->filters_, message, target);
+    Handler* next = apply_filters(target->filters_, message, target, target);
     if (next == target) {
       return target;
     }
     target = next;
   }
-  return target != nullptr && target->looper_ == this ? target : nullptr;
+  return target != nullptr && has_handler(target) ? target : nullptr;
 }
 
 void Looper::dispatch_nested(std::unique_ptr<Message> message,
@@ -372,7 +391,10 @@ void Looper::dispatch_message(Message* message, Handler* handler) {
   }
   if (message->what == msg_quit_requested && handler == this) {
     const bool quit = quit_requested();
-    if (message->is_source_waiting()) {
+    // NewGUI: the hook may have taken the message
+    // (detach_current_message()), to answer it later or not at all; then it
+    // is no longer the looper's to read, and who took it answers.
+    if (current_.get() == message && message->is_source_waiting()) {
       Message reply(msg_reply);
       (void)reply.add_bool("result", quit);
       (void)message->send_reply(reply);
@@ -507,9 +529,10 @@ void Looper::add_handler(Handler* handler) {
     return;
   }
   handler->looper_ = this;
-  if (handler->next_handler_ == nullptr) {
-    handler->next_handler_ = this;
-  }
+  // NewGUI: whatever it passed on to before: outside a looper nothing keeps
+  // that link valid, and the handler it names may be gone (Haiku allowed no
+  // link outside a looper).
+  handler->next_handler_ = this;
   handlers_.push_back(handler);
 }
 
@@ -529,9 +552,12 @@ std::expected<void, Error> Looper::remove_handler(Handler* handler) {
     preferred_ = nullptr;
   }
   // Handlers that passed on to the removed one now pass on to the looper.
+  // NewGUI: the looper is among its handlers, and it is the end of the
+  // chain then: as its own next handler it would pass an unhandled message
+  // on to itself without end.
   for (Handler* other : handlers_) {
     if (other->next_handler_ == handler) {
-      other->next_handler_ = this;
+      other->next_handler_ = other == this ? nullptr : this;
     }
   }
   return {};

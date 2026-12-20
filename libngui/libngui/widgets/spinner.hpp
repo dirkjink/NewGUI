@@ -87,22 +87,26 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   /// The smallest value.
   /// \return The lower limit, inclusive.
   [[nodiscard]] std::int32_t min_value() const;
-  /// Sets it; the value is clipped to the range.
+  /// Sets it; the value is clipped to the range. The limits stay ordered: a
+  /// minimum above max_value() raises the maximum to it (NewGUI; unlike
+  /// set_range(), a single limit cannot be told from the first of two calls
+  /// that give a new range, so it is taken).
   /// \param min The new lower limit, inclusive.
   virtual void set_min_value(std::int32_t min);
   /// The largest value.
   /// \return The upper limit, inclusive.
   [[nodiscard]] std::int32_t max_value() const;
-  /// Sets it; the value is clipped to the range.
+  /// Sets it; the value is clipped to the range. The limits stay ordered: a
+  /// maximum below min_value() lowers the minimum to it.
   /// \param max The new upper limit, inclusive.
   virtual void set_max_value(std::int32_t max);
   /// Both limits (NewGUI, ADR-141: two out-parameters before, API
   /// consistency finding 78).
   /// \return min_value() and max_value().
   [[nodiscard]] Range<std::int32_t> range() const;
-  /// Sets both limits; a minimum above the maximum is a programming error,
-  /// asserted and ignored (ADR-141).
-  /// \param min The new lower limit, inclusive; set first.
+  /// Sets both limits, then clips the value once; a minimum above the maximum
+  /// is a programming error, asserted and ignored (ADR-141).
+  /// \param min The new lower limit, inclusive.
   /// \param max The new upper limit, inclusive; not below \a min.
   virtual void set_range(std::int32_t min, std::int32_t max);
 
@@ -124,8 +128,9 @@ class LIBNGUI_EXPORT Spinner : public AbstractSpinner {
   void init_object();
   // set_value() and invoke() if the value changed
   void set_value_by_user(std::int32_t value);
-  // set_value()'s work; true if the value changed
-  bool update_value(std::int32_t value);
+  // set_value()'s work; if the value changed, invoke() for \a by_user and
+  // then value_changed(), after which the spinner may be gone
+  void update_value(std::int32_t value, bool by_user);
 
   std::int32_t min_value_ = 0;
   std::int32_t max_value_ = 0;

@@ -39,7 +39,6 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -50,6 +49,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <valarray>
 #include <vector>
 
 namespace ngui::widgets {
@@ -77,11 +77,35 @@ constexpr gfx::Size horizontal_thumb{15, 12};
 
 constexpr std::size_t max_channels = 32;
 
-// NewGUI: the channels the constructors make, at most max_channels; the
-// masks of a drag hold that many (Haiku took any count).
+// NewGUI: the channels the constructors make, at most max_channels (Haiku
+// took any count).
 std::int32_t slider_channels(std::int32_t channels) {
   return std::clamp(channels, std::int32_t{0},
                     static_cast<std::int32_t>(max_channels));
+}
+
+// For each of \a count channels whether it changed: only \a channel did.
+// As many flags as there are channels, since a subclass may have more than
+// max_channels (max_channel_count()).
+std::valarray<bool> only_changed(std::int32_t count, std::int32_t channel) {
+  if (channel < 0 || channel >= count) {
+    // no such channel: none changed
+    std::valarray<bool> none(false,
+                             static_cast<std::size_t>(std::max(count, 0)));
+    return none;
+  }
+  std::valarray<bool> changed(false, static_cast<std::size_t>(count));
+  changed[static_cast<std::size_t>(channel)] = true;
+  return changed;
+}
+
+// \a changed as invoke_channel() takes it; nothing for no flags, whose
+// first element must not be asked for.
+std::span<const bool> as_mask(const std::valarray<bool>& changed) {
+  if (changed.size() == 0) {
+    return {};
+  }
+  return {std::begin(changed), changed.size()};
 }
 
 }  // namespace
@@ -246,7 +270,10 @@ void ChannelSlider::mouse_down(gfx::Point where) {
 }
 
 void ChannelSlider::mouse_up(gfx::Point where) {
-  if (is_enabled() && is_tracking()) {
+  // NewGUI: the drag ends also for sliders that were disabled meanwhile,
+  // with the message for the values it changed until then (Haiku ignored
+  // the release, and the drag went on when they were enabled again)
+  if (is_tracking()) {
     finish_change();
     set_tracking(false);
     all_channels_ = false;
@@ -316,12 +343,8 @@ void ChannelSlider::key_down(std::string_view bytes) {
   (void)set_value_for(channel, static_cast<std::int32_t>(value));
   invalidate();
   // as a drag of that channel alone, which ends at once
-  std::array<bool, max_channels> mask{};
-  mask.at(at) = true;
-  (void)invoke_channel(
-      nullptr, 0, count_channels(),
-      std::span<const bool>(mask.data(),
-                            static_cast<std::size_t>(count_channels())));
+  const std::valarray<bool> changed = only_changed(count_channels(), channel);
+  (void)invoke_channel(nullptr, 0, count_channels(), as_mask(changed));
 }
 
 void ChannelSlider::frame_resized(float width, float height) {
@@ -611,13 +634,9 @@ std::expected<void, Error> ChannelSlider::perform_accessible_item_action(
   invalidate();
 
   // as a drag of that channel alone
-  std::array<bool, max_channels> mask{};
-  mask.at(at) = true;
+  const std::valarray<bool> changed = only_changed(count_channels(), index);
   // as Slider: the change stands also without a message to send
-  (void)invoke_channel(
-      nullptr, 0, count_channels(),
-      std::span<const bool>(mask.data(),
-                            static_cast<std::size_t>(count_channels())));
+  (void)invoke_channel(nullptr, 0, count_channels(), as_mask(changed));
   return {};
 }
 
@@ -634,13 +653,12 @@ void ChannelSlider::init_data() {
 void ChannelSlider::finish_change(bool update) {
   if (changing_) {
     const std::int32_t num_channels = count_channels();
-    std::array<bool, max_channels> in_mask{};
-    std::span<const bool> mask;
+    // without flags: all channels changed
+    std::valarray<bool> changed;
     if (!all_channels_ && drag_channel_ >= 0) {
-      in_mask.at(static_cast<std::size_t>(drag_channel_)) = true;
-      mask = std::span<const bool>(in_mask.data(),
-                                   static_cast<std::size_t>(num_channels));
+      changed = only_changed(num_channels, drag_channel_);
     }
+    const std::span<const bool> mask = as_mask(changed);
 
     (void)invoke_channel(update ? modification_message() : nullptr, 0,
                          num_channels, mask);

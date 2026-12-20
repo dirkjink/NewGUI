@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/inbox.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -385,6 +386,104 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   EXPECT_TRUE(reduced.has_value());
   EXPECT_EQ(slider.count_channels(), 1);
   EXPECT_EQ(moved, 50);
+}
+
+TEST(ChannelSliderTest, ADragEndsWhenTheSlidersAreDisabledMeanwhile) {
+  // What is tested: The horizontal sliders of three channels outside a
+  // window (grooves from x 10.5, range 179; lanes from y 20, 11 apart),
+  // sending msg_changed to an inbox: channel 1 pressed halfway along, the
+  // sliders disabled, the mouse released; enabled again, the mouse moved
+  // to the right end of the groove.
+  // Success criteria: The press sets all channels to 50. The release ends
+  // the drag although the sliders are disabled, and sends the message with
+  // the values 50 once. The move without a press changes nothing.
+  // Why it matters: The release was ignored while the sliders were
+  // disabled and the drag went on: once they were enabled again, the
+  // values followed the mouse without a button pressed.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const Inbox inbox;
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix",
+                                std::make_unique<Message>(msg_changed), 3);
+  slider.set_target(inbox.messenger());
+  const float lane_one = 20 + 11 + 6;
+
+  // When
+  slider.mouse_down({10.5F + 89.5F, lane_one});
+  const std::optional<std::int32_t> pressed = slider.value_for(1);
+  slider.set_enabled(false);
+  slider.mouse_up({10.5F + 89.5F, lane_one});
+  slider.set_enabled(true);
+  slider.mouse_moved({10.5F + 179, lane_one}, MouseTransit::inside, nullptr);
+  const std::optional<std::int32_t> moved = slider.value_for(1);
+  const std::vector<Message> messages = inbox.messages();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(pressed, 50);
+  EXPECT_EQ(moved, 50);
+  ASSERT_EQ(messages.size(), 1U);
+  EXPECT_EQ(messages[0].what, msg_changed);
+  EXPECT_EQ(messages[0].find_int32("be:channel_value", 1).value_or(-1), 50);
+}
+
+// Sliders whose subclass allows 40 channels.
+class FortyChannels : public widgets::ChannelSlider {
+ public:
+  using ChannelSlider::ChannelSlider;
+
+  [[nodiscard]] std::int32_t max_channel_count() const override { return 40; }
+};
+
+TEST(ChannelSliderTest, ASubclassMayHaveMoreThanThirtyTwoChannels) {
+  // What is tested: Sliders of a subclass whose max_channel_count() is
+  // 40, with 40 channels and a message for an inbox: channel 35 stepped
+  // up by assistive technology; channel 36 made the current one and
+  // stepped up with the Right key.
+  // Success criteria: Both steps set their channel to 1 and send the
+  // message with 40 values, of which only the stepped channel is marked
+  // as changed.
+  // Why it matters: The flags of the changed channels were an array of
+  // 32: with more channels the step of channel 35 threw
+  // std::out_of_range, and every message read flags past the end of the
+  // array.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const Inbox inbox;
+  FortyChannels slider({0, 0, 600, 70}, "many", "Many",
+                       std::make_unique<Message>(msg_changed), 3);
+  slider.set_target(inbox.messenger());
+  ASSERT_TRUE(slider.set_channel_count(40).has_value());
+  const auto changed = [](const Message& message) {
+    std::vector<std::int32_t> channels;
+    for (std::int32_t i = 0; i < 40; i++) {
+      if (message.find_bool("be:channel_changed", i).value_or(false)) {
+        channels.push_back(i);
+      }
+    }
+    return channels;
+  };
+
+  // When
+  const auto stepped = slider.perform_accessible_item_action(
+      35, accessibility::AccessibleAction::increment, Message());
+  ASSERT_TRUE(slider.set_current_channel(36).has_value());
+  slider.key_down(std::string(1, keys::right_arrow));
+  const std::vector<Message> messages = inbox.messages();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stepped.has_value());
+  EXPECT_EQ(slider.value_for(35), 1);
+  EXPECT_EQ(slider.value_for(36), 1);
+  ASSERT_EQ(messages.size(), 2U);
+  EXPECT_EQ(changed(messages[0]), (std::vector<std::int32_t>{35}));
+  EXPECT_EQ(changed(messages[1]), (std::vector<std::int32_t>{36}));
+  EXPECT_TRUE(messages[1].find_int32("be:channel_value", 39).has_value());
 }
 
 TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {

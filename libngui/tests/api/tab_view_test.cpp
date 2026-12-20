@@ -775,6 +775,85 @@ TEST(TabViewTest, ALayoutedTabViewShowsItsPagesAsCards) {
   EXPECT_EQ(preferred, layout_preferred);
 }
 
+TEST(TabViewTest, ALayoutedTabWithoutAViewHasACardOfItsOwn) {
+  // What is tested: A tab view made for layouts: a tab without a view
+  //   added, then the tabs with the views "One" and "Two"; each tab
+  //   selected in turn; the first tab given the view "Late" and selected
+  //   again; a fourth tab without a view added and removed, then the
+  //   first tab removed.
+  // Success criteria: Every tab has one card at its own index: three
+  //   cards for three tabs, and selecting a tab shows its view, or an
+  //   empty card for the tab without one. view_for_tab() gives the views.
+  //   The late view takes the place of the empty card. A removed tab takes
+  //   its card along, and its view out of the cards.
+  // Why it matters: A tab without a view added no card: the tabs behind
+  //   it asked for a card index the layout refused, which destroyed their
+  //   page while the tab went on pointing to it (a heap use after free,
+  //   at the latest when the tab view went).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::TabView tabs("tabs");
+  auto* cards =
+      dynamic_cast<layout::CardLayout*>(tabs.container_view()->get_layout());
+  ASSERT_NE(cards, nullptr);
+  const auto shown = [cards]() -> std::string {
+    layout::LayoutItem* item = cards->visible_item();
+    if (item == nullptr) {
+      return "no card";
+    }
+    const View* view = item->view();
+    return view != nullptr ? view->name() : "empty";
+  };
+
+  // When
+  tabs.add_tab(nullptr);
+  tabs.add_tab(std::make_unique<View>("One", ViewFlag::will_draw));
+  tabs.add_tab(std::make_unique<View>("Two", ViewFlag::will_draw));
+  const std::int32_t three_cards = cards->count_items();
+  std::vector<std::string> pages;
+  for (const std::int32_t index : {1, 0, 2}) {
+    tabs.select(index);
+    pages.push_back(shown());
+  }
+  const std::string second =
+      tabs.view_for_tab(1) != nullptr ? tabs.view_for_tab(1)->name() : "none";
+  const std::string third =
+      tabs.view_for_tab(2) != nullptr ? tabs.view_for_tab(2)->name() : "none";
+  const std::unique_ptr<View> none =
+      tabs.tab_at(0)->set_view(std::make_unique<View>("Late"));
+  const std::int32_t still_three = cards->count_items();
+  tabs.select(0);
+  const std::string late = shown();
+  tabs.add_tab(nullptr);
+  const std::int32_t four_cards = cards->count_items();
+  const std::unique_ptr<widgets::Tab> empty = tabs.remove_tab(3);
+  const std::int32_t three_again = cards->count_items();
+  const std::unique_ptr<widgets::Tab> first = tabs.remove_tab(0);
+  const std::int32_t two_cards = cards->count_items();
+  const bool taken_out =
+      first->view() != nullptr && first->view()->parent() == nullptr;
+  tabs.select(1);
+  const std::string last = shown();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(three_cards, 3);
+  EXPECT_EQ(pages, (std::vector<std::string>{"One", "empty", "Two"}));
+  EXPECT_EQ(second, "One");
+  EXPECT_EQ(third, "Two");
+  EXPECT_EQ(none, nullptr);
+  EXPECT_EQ(still_three, 3);
+  EXPECT_EQ(late, "Late");
+  EXPECT_EQ(four_cards, 4);
+  EXPECT_EQ(empty->view(), nullptr);
+  EXPECT_EQ(three_again, 3);
+  EXPECT_EQ(two_cards, 2);
+  EXPECT_TRUE(taken_out);
+  EXPECT_EQ(last, "Two");
+}
+
 TEST(TabViewTest, WithoutALayoutTheSizesAddTheTabsAndTheBorder) {
   // What is tested: min_size(), max_size() and preferred_size() of a tab
   //   view without a layout, with three tabs (as_usual) in a look with
@@ -929,6 +1008,55 @@ TEST(TabViewTest, ClicksAndTheBackAndForwardButtonsSelect) {
   EXPECT_EQ(again, 2);
   EXPECT_EQ(backs, (std::vector<std::int32_t>{1, 0, 0}));
   EXPECT_EQ(forwards, (std::vector<std::int32_t>{1, 2, 2}));
+}
+
+TEST(TabViewTest, TheUserCannotSelectADisabledTab) {
+  // What is tested: In a running window, the focused tab view with its
+  //   second tab disabled and the first selected: a click on the second
+  //   tab; the forward mouse button, then the back button; Right and
+  //   Enter, which focus the second tab; then select(1) called.
+  // Success criteria: The click changes nothing. Forward goes past the
+  //   disabled tab to the third, back to the first again. The keys focus
+  //   the disabled tab, but Enter does not select it. select() does.
+  // Why it matters: Assistive technology was refused a disabled tab while
+  //   the mouse and the keys selected it; a disabled tab has one meaning
+  //   for every way the user has, and the program still decides.
+  //
+  // Given
+  ControlWindow window("Tabs", {100, 100, 420, 300}, build_tabs);
+  const gfx::Rect second =
+      window.with<widgets::TabView>("tabs", [](widgets::TabView& tabs) {
+        tabs.make_focus(true);
+        tabs.tab_at(1)->set_enabled(false);
+        return tabs.tab_frame(1);
+      });
+  const gfx::Point on_second{second.x0 + 5, second.y0 + 5};
+  const gfx::Point beside{295, 5};
+  constexpr std::int32_t back = 1 << 3;
+  constexpr std::int32_t forward = 1 << 4;
+
+  // When
+  window.click(on_second);
+  const std::int32_t clicked = state(window).first;
+  window.click(beside, forward);
+  const std::int32_t went_forward = state(window).first;
+  window.click(beside, back);
+  const std::int32_t went_back = state(window).first;
+  window.key(keys::right_arrow);
+  window.key(keys::enter);
+  const auto entered = state(window);
+  const std::int32_t by_program =
+      window.with<widgets::TabView>("tabs", [](widgets::TabView& tabs) {
+        tabs.select(1);
+        return tabs.selection();
+      });
+
+  // Then
+  EXPECT_EQ(clicked, 0);
+  EXPECT_EQ(went_forward, 2);
+  EXPECT_EQ(went_back, 0);
+  EXPECT_EQ(entered, (std::pair{0, 1}));
+  EXPECT_EQ(by_program, 1);
 }
 
 TEST(TabViewTest, ANewLookSetsTheTabHeightUnlessItWasSet) {

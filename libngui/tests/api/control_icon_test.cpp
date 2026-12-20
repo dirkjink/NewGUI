@@ -294,4 +294,36 @@ TEST(ControlIconTest, SingleBitmapsComeAndGo) {
   EXPECT_EQ(control.icon_bitmap(IconState::inactive), nullptr);
 }
 
+TEST(ControlIconTest, AnIconStateOutsideTheEnumerationIsRefused) {
+  // What is tested: set_icon_bitmap() and icon_bitmap() of a control with
+  //   an icon state that is no enumerator (7, by a cast).
+  // Success criteria: In a release build the bitmap is not set
+  //   (invalid_argument), there is no such bitmap, and the bitmaps of the
+  //   states that exist stay. In a debug build each call asserts.
+  // Why it matters: The state indexed an array of three with at(), so
+  //   std::out_of_range crossed the API; ADR-138 makes an enumerator
+  //   outside its enumeration a programming error, asserted and ignored.
+  //
+  // Given
+  PlainControl control;
+  const std::unique_ptr<gfx::Bitmap> sample = make_sample();
+  ASSERT_TRUE(
+      control.set_icon_bitmap(sample.get(), IconState::active).has_value());
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto no_state = static_cast<IconState>(7);
+
+  // When / Then
+#ifdef NDEBUG
+  const auto refused = control.set_icon_bitmap(sample.get(), no_state);
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(control.icon_bitmap(no_state), nullptr);
+  EXPECT_NE(control.icon_bitmap(IconState::active), nullptr);
+#else
+  EXPECT_DEATH((void)control.set_icon_bitmap(sample.get(), no_state),
+               "icon state outside");
+  EXPECT_DEATH((void)control.icon_bitmap(no_state), "icon state outside");
+#endif
+}
+
 }  // namespace

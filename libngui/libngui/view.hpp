@@ -233,6 +233,17 @@ struct MouseState {
 /// valid until the call that removes or replaces the object, which that
 /// member names, and at the latest until the view is destroyed.
 ///
+/// Hooks and the tree: a hook that the tree is walked with
+/// (attached_to_window(), all_attached(), detached_from_window(),
+/// all_detached(), draw(), draw_after_children(), frame_moved(),
+/// frame_resized(), layout_invalidated(), do_layout(), layout_changed()) may
+/// add, remove and destroy views, its own view included. The walk goes on with
+/// the views that are still there: a view that such a hook destroyed is not
+/// touched again, one that it took out gets no further hook of that walk
+/// (but all_detached(), if it was leaving its window), and a child added to
+/// a view whose children are being drawn or laid out is not visited before
+/// the next frame.
+///
 /// Differences to Haiku:
 /// - Rectangles are half-open (specification 4.1): a view of frame
 ///   {0, 0, 100, 50} is 100 × 50 pixels.
@@ -241,7 +252,10 @@ struct MouseState {
 /// - draw() gets a DrawContext instead of an update rectangle and draws on
 ///   its Canvas; there is no BView drawing state (high color, pen ...).
 /// - frame_moved() and frame_resized() are called when the frame changes,
-///   not later through messages. When a layout places the view, a hook
+///   not later through messages. A change of both (a layout that places the
+///   view, the resizing mode, the scripting property "Frame") applies
+///   position and size first and then calls frame_moved(), then
+///   frame_resized(). When a layout places the view, a hook
 ///   may add or remove items of that layout; the layout then lays out
 ///   anew, up to three times (a hook that keeps changing the items
 ///   leaves the rest of them where they were).
@@ -288,12 +302,15 @@ class LIBNGUI_EXPORT View : public Handler {
   /// it. nullptr if \a child is nullptr or \a before is not a child. A child
   /// that is refused is destroyed, not handed back (ADR-138, \ref ownership):
   /// a pointer the caller kept to it is dangling then, so test the result
-  /// before using such a pointer.
+  /// before using such a pointer. In a window the attach hooks of \a child
+  /// run before this returns; nullptr also if one of them took the child out
+  /// again, which then belongs to whoever took it.
   /// \param child The view to add, taken over; destroyed when \a before is
   /// not a child.
   /// \param before The child to insert it before; nullptr appends it.
   /// \return The added view, owned by this view until remove_child() gives it
-  /// back or this view is destroyed; nullptr when the call was refused.
+  /// back or this view is destroyed; nullptr when the call was refused or an
+  /// attach hook took the child out again.
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
   /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none
   /// or the layout refuses the item. An item that is refused is destroyed, not
@@ -305,11 +322,22 @@ class LIBNGUI_EXPORT View : public Handler {
   layout::LayoutItem* add_child(std::unique_ptr<layout::LayoutItem> child);
   /// Takes \a child out and gives it back; nullptr if it is not a child. Its
   /// items in layouts of this view are removed and destroyed.
+  ///
+  /// A widget that was given the child for a role goes on without it: the
+  /// target of a ScrollView, the label view of a GroupBox or a Separator
+  /// (they learn of it in invalidate_layout(), which this call ends with).
+  /// The parts a widget builds itself and hands out through an accessor
+  /// (such as the scroll bars of a ScrollView, the text view of a TextField
+  /// or a spinner, the text fields of a ColorControl, the views of a
+  /// ColumnListView, the menu bar of a MenuField) must stay its children:
+  /// the widget goes on using them, and taking one out is a programming
+  /// error it does not check.
   /// \param child The child to remove.
   /// \return The removed view, now owned by the caller; nullptr if \a child is
-  /// not a child.
+  /// not a child, or is none any more after its detach hooks ran.
   [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
-  /// remove_child() on the parent.
+  /// remove_child() on the parent, with what it says about children a widget
+  /// was given and parts it built.
   /// \return This view, now owned by the caller; nullptr without a parent.
   [[nodiscard]] std::unique_ptr<View> remove_self();
   /// The parent, nullptr for a root.
@@ -539,7 +567,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// The background filled before draw(); std::nullopt for none
   /// (B_TRANSPARENT_COLOR). default_view_color (white) by default.
   /// \param color The background color; std::nullopt for a transparent
-  /// background. Replaces a UI color set before.
+  /// background. Replaces a UI color set before. Its components are clamped
+  /// to `[0, 1]` (gfx::Color::normalized()); a color with a component that is
+  /// not a number changes nothing.
   void set_view_color(std::optional<gfx::Color> color);
   /// The background, std::nullopt if transparent; a UI color in the colors of
   /// the frame being drawn (or the application's).
@@ -551,7 +581,7 @@ class LIBNGUI_EXPORT View : public Handler {
   /// change (msg_colors_updated).
   /// \param which The palette's color role for the background.
   /// \param tint The tint applied to it (tint_color()); look::no_tint keeps
-  /// the color as it is.
+  /// the color as it is. A tint that is not a number changes nothing.
   void set_view_color(look::ColorRole which, float tint = look::no_tint);
   /// The UI color of the background and its tint, std::nullopt if it is none
   /// (set_view_color()).
@@ -796,7 +826,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Whether what is typed into it, or into a view in it, is kept out of
   /// recordings (rule T5): its characters are recorded as bullets "\u2022" (and
   /// replayed so), its keys without their codes. For a credit card number, say;
-  /// text views that hide typing (passwords) are private anyway.
+  /// text views that hide typing (passwords) are private anyway. Keys it only
+  /// hears (EventMask::keyboard) while another view has the focus are kept
+  /// out as well.
   /// \param is_private true to keep its typing out of recordings, false to
   /// record it normally again.
   void set_input_private(bool is_private);
@@ -1089,6 +1121,7 @@ class LIBNGUI_EXPORT View : public Handler {
   friend class layout::Layout;
   friend class layout::LayoutItem;
   friend class layout::AbstractLayout;
+  friend class layout::LayoutUtils;
   friend class layout::details::ViewLayoutItem;
 
   View* attach_child(std::unique_ptr<View> child, View* before);
@@ -1108,12 +1141,28 @@ class LIBNGUI_EXPORT View : public Handler {
                                                            Message& reply);
   void scroll_by_wheel(Message* message);
 
+  // Moves the frame by \a dx, \a dy without calling frame_moved(); false if
+  // it stays where it is.
+  bool shift_frame(float dx, float dy);
+  // Changes the size by \a dw, \a dh, down to 0 at most, and lets the
+  // children follow or lays them out, without calling frame_resized(); false
+  // if the size stays, or if a hook of the children or of the layout
+  // destroyed the view.
+  bool grow_frame(float dw, float dh);
+  // Gives the view \a frame, in its parent's coordinates: position and size
+  // first, then frame_moved() and frame_resized() for what changed. For the
+  // callers that place a view (its parent's resizing, a layout, scripting):
+  // they must not use the view, or a layout item of it, afterwards.
+  void move_and_resize_to(gfx::Rect frame);
   void parent_resized(float dw, float dh);
   static gfx::Rect followed(gfx::Rect frame, ResizingMode mode, float dw,
                             float dh);
   void draw_view_bitmap(gfx::Canvas& canvas) const;
   void attach(Window* window);
   void detach();
+  // Makes the window forget the view and its subtree, without their detach
+  // hooks: for a view that is destroyed in one of its own detach hooks.
+  void forget_window();
   void damage(const gfx::Rect& rect);
   gfx::DisplayListRef record_own(const DrawEnvironment& environment);
   gfx::DisplayListRef record_children_over(const DrawEnvironment& environment);
@@ -1156,6 +1205,9 @@ class LIBNGUI_EXPORT View : public Handler {
   gfx::DisplayListRef list_after_children_;
   std::shared_ptr<widgets::ToolTip> tool_tip_;
   bool input_private_ = false;
+  // detach() runs: a detach hook that takes the view out of its parent does
+  // not detach it a second time.
+  bool detaching_ = false;
   std::string accessible_name_;
   accessibility::AccessibleLive live_region_ =
       accessibility::AccessibleLive::off;

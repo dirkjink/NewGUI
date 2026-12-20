@@ -785,6 +785,42 @@ TEST(MenuTrackingTest, AssistiveTechnologyClicksItemsOfOpenMenus) {
                                                "0"}));
 }
 
+TEST(MenuTrackingTest, AssistiveTechnologyClicksNoItemOutsideTheOpenMenus) {
+  // What is tested: A window with a menu "palette" (the item Plain, 9) as
+  // a plain view, while the window's sticky pop-up menu is open: assistive
+  // technology clicks Plain; then Escape.
+  // Success criteria: The click is refused with "the menu is not open";
+  // the pop-up menu stays open, Plain's message is not sent, and Escape
+  // ends the pop-up menu without a choice.
+  // Why it matters: A menu may be a view of a window like any other. Its
+  // item was handed to the tracking of the menus that happened to be open,
+  // which ended them with an item that is none of theirs.
+  //
+  // Given
+  Session session({800, 600}, {0, 0, 300, 300}, bar_of(300, {}), keyed_popup());
+  widgets::Menu* palette = nullptr;
+  session.run([&palette](TrackWindow& window) {
+    auto menu = std::make_unique<widgets::Menu>("palette");
+    menu->add_item(item("Plain", 9));
+    palette = dynamic_cast<widgets::Menu*>(window.add_child(std::move(menu)));
+  });
+  std::string clicked;
+
+  // When
+  session.go({50, 150});
+  session.run([&](TrackWindow&) {
+    clicked = outcome(palette->perform_accessible_item_action(
+        0, accessibility::AccessibleAction::click, Message()));
+  });
+  const std::size_t open = session.popups().size();
+  session.key(keys::escape);
+
+  // Then
+  EXPECT_EQ(clicked, "the menu is not open");
+  EXPECT_EQ(open, 1U);
+  EXPECT_EQ(session.log().all(), std::vector<std::string>{"done none"});
+}
+
 TEST(MenuTrackingTest, AMenuInTheOverflowOpensThere) {
   // What is tested: A bar 100 wide with Alpha, Beta, Gamma (disabled) and
   // Delta, of which none fits: Beta's item marked, Gamma's enabled and
@@ -1126,6 +1162,60 @@ TEST(MenuTrackingTest, MenusChangedWhileOpenStayUsable) {
   EXPECT_EQ(still_open, 1U);
   EXPECT_GT(fifth, 17);
   EXPECT_LT(fifth, 120);
+}
+
+TEST(MenuTrackingTest, ItemsAddedToAnOpenMenuAreLaidOutWithTheOthers) {
+  // What is tested: The bar's menu M, whose first item has a shortcut and
+  // whose second a submenu, opened with a click; two items with shortcuts
+  // added at its end while it is open; then the menu closed and opened
+  // again.
+  // Success criteria: The menu stays open, and with the new items it is as
+  // wide as it is when opened again, when all four items are laid out anew.
+  // Why it matters: Applications add items to a menu while it is open. The
+  // new items were laid out from the frame of the item before them, which
+  // held the room for the shortcuts already: the menu grew by that room
+  // with each item added, until it was opened the next time.
+  //
+  // Given
+  const auto with_shortcut = [](std::string_view label, char key) {
+    return std::make_unique<widgets::MenuItem>(
+        label, std::make_unique<Message>(1), key);
+  };
+  auto menu = std::make_unique<widgets::Menu>("M");
+  menu->add_item(with_shortcut("First", 'F'));
+  menu->add_item(numbered("Sub", "Item", 2));
+  std::vector<std::unique_ptr<widgets::Menu>> menus;
+  menus.push_back(std::move(menu));
+  Session session({800, 600}, {0, 0, 300, 300}, bar_of(300, std::move(menus)),
+                  std::make_unique<widgets::PopUpMenu>("popup"));
+  const auto menu_m = [](TrackWindow& window) {
+    auto* bar = dynamic_cast<widgets::Menu*>(window.find_view("bar"));
+    return bar->item_at(0)->submenu();
+  };
+  const auto width_of_m = [&] {
+    float width = -1;
+    session.run(
+        [&](TrackWindow& window) { width = menu_m(window)->bounds().width(); });
+    return width;
+  };
+
+  // When
+  session.click(session.middle_of({"M"}));
+  session.run([&](TrackWindow& window) {
+    menu_m(window)->add_item(with_shortcut("Second", 'S'));
+    menu_m(window)->add_item(with_shortcut("Third", 'T'));
+  });
+  const float while_open = width_of_m();
+  const std::size_t open = session.popups().size();
+  session.key(keys::escape);
+  session.click(session.middle_of({"M"}));
+  const float opened_again = width_of_m();
+  session.key(keys::escape);
+
+  // Then
+  EXPECT_EQ(open, 1U);
+  EXPECT_GT(opened_again, 0);
+  EXPECT_EQ(while_open, opened_again);
 }
 
 TEST(MenuTrackingTest, AFieldOpensItsMenuAtAChoiceInASubmenu) {

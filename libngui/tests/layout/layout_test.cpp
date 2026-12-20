@@ -16,6 +16,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/space_layout_item.hpp>
 #include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
@@ -285,6 +286,54 @@ TEST(LayoutTest, RemovingTheLastItemTakesTheViewAlong) {
                                       "removed 0", "added 0", "removed 0"}));
 }
 
+// A view that, when it is attached to a window, takes \a placeholder out of
+// its parent and destroys it.
+class ReplacesPlaceholderWhenAttached : public View {
+ public:
+  ReplacesPlaceholderWhenAttached() : View("late") {}
+
+  void attached_to_window() override {
+    if (placeholder != nullptr) {
+      (void)std::exchange(placeholder, nullptr)->remove_self();
+    }
+  }
+
+  View* placeholder = nullptr;
+};
+
+TEST(LayoutTest, AnAttachHookThatRemovesAnItemLeavesAPlaceForTheNewOne) {
+  // What is tested: A layout of a view in a window that holds one view, a
+  // placeholder; a view is added with add_view() that removes the
+  // placeholder from the layout in attached_to_window().
+  // Success criteria: The new view's item is returned and is the only
+  // item of the layout; the new view is the only child of the owner.
+  // Why it matters: add_view() makes the view a child of the target, which
+  // runs its attach hooks, between checking the index and inserting the
+  // item. With an item gone, the checked index lay past the end of the
+  // list, and inserting there is undefined (a write outside the list).
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "attach");
+  View* owner = window.add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 200, 100}, "owner"));
+  StackLayout* stack = stack_of(*owner);
+  auto late = std::make_unique<ReplacesPlaceholderWhenAttached>();
+  View* late_view = late.get();
+  late->placeholder =
+      stack->add_view(std::make_unique<View>("placeholder"))->view();
+
+  // When
+  layout::LayoutItem* item = stack->add_view(std::move(late));
+
+  // Then
+  ASSERT_NE(item, nullptr);
+  EXPECT_EQ(item->view(), late_view);
+  EXPECT_EQ(stack->count_items(), 1);
+  EXPECT_EQ(stack->item_at(0), item);
+  EXPECT_EQ(owner->count_children(), 1);
+  EXPECT_EQ(late_view->parent(), owner);
+}
+
 TEST(LayoutTest, LayoutPlacesTheItemsOnlyWhenNeeded) {
   // What is tested: A view of 100 × 50 with a child of at most 40 × 20 and
   // glue, laid out twice, then after a new explicit alignment of the
@@ -511,6 +560,61 @@ TEST(LayoutTest, NestedLayoutsShareTheTarget) {
   EXPECT_EQ(nested->target_view(), nullptr);
   EXPECT_EQ(nested->count_items(), 0);
   EXPECT_EQ(view->parent(), &owner);
+}
+
+// A view with frame events that takes the item \a victim out of \a layout
+// and destroys it when its size first changes.
+class RemovesItemOnResize : public View {
+ public:
+  RemovesItemOnResize() : View("remover", ViewFlag::frame_events) {}
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    if (layout != nullptr && victim != nullptr) {
+      (void)layout->remove_item(std::exchange(victim, nullptr));
+    }
+  }
+
+  layout::Layout* layout = nullptr;
+  layout::LayoutItem* victim = nullptr;
+};
+
+TEST(LayoutTest, ANestedLayoutRemovedByAFrameHookIsNotLaidOut) {
+  // What is tested: A view of 100 × 50 whose layout holds two nested
+  // layouts without owner, each with a view. The view of the first one,
+  // when the layout pass first resizes it, removes the second nested
+  // layout from the outer layout and destroys it.
+  // Success criteria: The outer layout has one item left and is laid out
+  // anew for it, twice in all; the first nested layout is laid out once
+  // and its view fills the owner; the view of the destroyed layout stays
+  // a child of the owner.
+  // Why it matters: The pass goes through the nested layouts in a copy of
+  // their list, which guards against the list changing, not against a
+  // layout in it being destroyed; the pass then read the state of the
+  // destroyed layout (a use after free).
+  //
+  // Given
+  View owner({0, 0, 100, 50}, "owner");
+  StackLayout* stack = stack_of(owner);
+  auto* first = dynamic_cast<StackLayout*>(
+      stack->add_item(std::make_unique<StackLayout>()));
+  auto* second = dynamic_cast<StackLayout*>(
+      stack->add_item(std::make_unique<StackLayout>()));
+  auto* remover = dynamic_cast<RemovesItemOnResize*>(
+      first->add_view(std::make_unique<RemovesItemOnResize>())->view());
+  View* orphan = second->add_view(std::make_unique<View>("orphan"))->view();
+  remover->layout = stack;
+  remover->victim = second;
+
+  // When
+  owner.layout(false);
+
+  // Then
+  EXPECT_EQ(stack->count_items(), 1);
+  EXPECT_EQ(stack->item_at(0), first);
+  EXPECT_EQ(stack->layouts, 2);
+  EXPECT_EQ(first->layouts, 1);
+  EXPECT_EQ(remover->frame(), (gfx::Rect{0, 0, 100, 50}));
+  EXPECT_EQ(orphan->parent(), &owner);
 }
 
 TEST(LayoutTest, EveryKindOfItemInvalidatesWhenItChanges) {

@@ -147,9 +147,17 @@ class LIBNGUI_EXPORT Separator : public View {
   /// The label string, empty if there is none.
   /// \return The label string; empty if there is none.
   [[nodiscard]] const std::string& label() const;
-  /// The label view, or nullptr.
-  /// \return The label view, owned by the separator; nullptr if there is none.
+  /// The label view, or nullptr. It is a child and may also leave as one,
+  /// with remove_child() or remove_self(): the separator then has no label
+  /// view.
+  /// \return The label view, owned by the separator, valid until set_label()
+  /// replaces it or it is taken out as a child; nullptr if there is none.
   [[nodiscard]] View* label_view() const;
+
+  /// As View's; a label view that left through remove_child() or
+  /// remove_self() is noticed here and is the label view no longer.
+  /// \param descendants Whether the descendants' layouts are invalidated too.
+  void invalidate_layout(bool descendants = false) override;
 
   // Accessibility
   /// With a label string: role label, named by it; otherwise not exposed (a

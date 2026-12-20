@@ -31,6 +31,7 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -178,6 +179,44 @@ TEST(LooperTest, QuitRequestedMayRefuse) {
   EXPECT_FALSE(looper.is_valid());
 }
 
+TEST(LooperTest, QuitRequestedMayTakeTheMessage) {
+  // What is tested: msg_quit_requested sent synchronously to a looper whose
+  // quit_requested() detaches the current message, destroys it and says
+  // no the first time; then a marker.
+  // Success criteria: The sender gets msg_no_reply, the answer of a message
+  // that went unanswered; the looper keeps running and receives the marker.
+  // Why it matters: detach_current_message() hands the message to its
+  // caller, for instance to answer once the user was asked. The looper
+  // went on to read the message it no longer had (a heap use after free);
+  // who takes the message answers it.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingLooper* const running = owned.get();
+  owned->on_quit_requested = [running, asked = 0]() mutable {
+    if (++asked > 1) {
+      return true;
+    }
+    const std::unique_ptr<Message> taken = running->detach_current_message();
+    return false;
+  };
+  const Messenger looper = *Looper::run(std::move(owned));
+  Message reply;
+
+  // When
+  ASSERT_TRUE(
+      looper.send_message(Message(msg_quit_requested), &reply).has_value());
+  ASSERT_TRUE(looper.send_message(marker).has_value());
+  const bool arrived =
+      record->wait_for_entry("looper:" + std::to_string(marker), 1);
+  quit_and_wait(looper);
+
+  // Then
+  EXPECT_EQ(reply.what, msg_no_reply);
+  EXPECT_TRUE(arrived);
+}
+
 TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   // What is tested: Four threads send 1,000 messages each to one looper.
   // Success criteria: All 4,000 arrive, those of each sender in its order.
@@ -299,6 +338,43 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   EXPECT_FALSE(messenger.is_valid());
   const std::scoped_lock guard(record->lock);
   EXPECT_TRUE(record->destroyed);
+}
+
+TEST(LooperTest, TheQuitOfTheApplicationsEndPassesNoFilter) {
+  // What is tested: A running looper with a common filter and a filter of
+  // its own that both skip every message they see: a marker sent, then
+  // details::quit_now (internal: what the end of Application::run() sends
+  // to every looper that still runs).
+  // Success criteria: The marker reaches no handler; the filters saw it,
+  // but not the quit, and the looper ends.
+  // Why it matters: At its end the application quits the loopers without
+  // asking them (ADR-004). A filter that swallows what it does not know,
+  // as one that blocks a window's input does, kept the looper running: the
+  // application waited ten seconds and returned with the thread alive.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto seen = std::make_shared<std::vector<std::uint32_t>>();
+  const auto skip_all = [seen](Message* message, Handler**, MessageFilter*) {
+    seen->push_back(message->what);
+    return FilterResult::skip;
+  };
+  auto owned = std::make_unique<RecordingLooper>(record);
+  (void)owned->add_common_filter(
+      std::make_unique<MessageFilter>(std::nullopt, skip_all));
+  (void)owned->add_filter(
+      std::make_unique<MessageFilter>(std::nullopt, skip_all));
+  const Messenger looper = *Looper::run(std::move(owned));
+
+  // When
+  ASSERT_TRUE(looper.send_message(marker).has_value());
+  ASSERT_TRUE(looper.send_message(details::quit_now).has_value());
+  const bool ended = looper.wait_for_looper_quit(5s).has_value();
+
+  // Then
+  EXPECT_TRUE(ended);
+  EXPECT_EQ(*seen, std::vector<std::uint32_t>{marker});
+  EXPECT_TRUE(record->all_received().empty());
 }
 
 // An application that quits on the marker, without asking its windows.
@@ -493,6 +569,110 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   EXPECT_EQ(posted.error().code, ErrorCode::invalid_argument);
 }
 
+TEST(LooperTest, AddHandlerMakesTheLooperTheNextHandler) {
+  // What is tested: Two handlers in no looper, the first passing on to the
+  // second; the second destroyed, then the first added to a looper that
+  // runs afterwards; a marker sent to the first, which handles nothing.
+  // Success criteria: After add_handler() the next handler of the first is
+  // the looper, and the marker arrives there after the first.
+  // Why it matters: Outside a looper nothing takes a destroyed handler out
+  // of the chain. add_handler() kept such a link, and the looper passed
+  // the unhandled message on to the destroyed handler (a heap use after
+  // free); the documentation says that the looper becomes the next handler.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingLooper* const running = owned.get();
+  RecordingHandler first("first", record);
+  first.pass_on = true;
+  auto second = std::make_unique<Handler>("second");
+  first.set_next_handler(second.get());
+  second.reset();
+
+  // When
+  running->add_handler(&first);
+  const Handler* const next = first.next_handler();
+  ASSERT_EQ(next, running);
+  const Messenger to_first(&first);
+  const Messenger looper = *Looper::run(std::move(owned));
+  ASSERT_TRUE(to_first.send_message(marker).has_value());
+  const bool arrived =
+      record->wait_for_entry("looper:" + std::to_string(marker), 1);
+  quit_and_wait(looper);
+
+  // Then
+  EXPECT_TRUE(arrived);
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"first:" + std::to_string(marker),
+                                      "looper:" + std::to_string(marker)}));
+}
+
+TEST(LooperTest, ALooperWhoseNextHandlerLeavesIsTheEndOfTheChain) {
+  // What is tested: A looper that does not run, with a handler that passes
+  // on to nobody and is made the looper's next handler; the handler is
+  // removed, then the looper gets a message that nothing handles.
+  // Success criteria: After remove_handler() the looper has no next handler,
+  // and the message returns from the looper's message_received().
+  // Why it matters: remove_handler() makes the handlers that passed on to
+  // the one that leaves pass on to the looper. The looper is a handler of
+  // itself, so it became its own next handler: the first unhandled message
+  // went round without end (a stack overflow, or a looper that never
+  // returns from the message).
+  //
+  // Given
+  Looper looper("plain");
+  Handler handler("handler");
+  looper.add_handler(&handler);
+  handler.set_next_handler(nullptr);
+  looper.set_next_handler(&handler);
+  Message unhandled(marker);
+
+  // When
+  const auto removed = looper.remove_handler(&handler);
+  Handler* const next = looper.next_handler();
+  ASSERT_EQ(next, nullptr);
+  looper.message_received(&unhandled);
+
+  // Then
+  EXPECT_TRUE(removed.has_value());
+  EXPECT_EQ(looper.next_handler(), nullptr);
+}
+
+TEST(LooperTest, ANextHandlerThatClosesACircleIsAProgrammingError) {
+  // What is tested: On a looper that does not run, with the handlers
+  // "first" and "second" (second passes on to first, first to the looper):
+  // set_next_handler() of the looper with "second", and of "first" with
+  // itself.
+  // Success criteria: With assertions each stops the program; without,
+  // both are ignored: the looper keeps no next handler and "first" keeps
+  // the looper (ADR-138).
+  // Why it matters: A message that nothing handles goes along the next
+  // handlers until one has none. A link back into the chain makes that a
+  // walk without end; add_handler() lets every handler pass on to the
+  // looper, so the looper's own link closes a circle with any of them.
+  //
+  // Given
+  Looper looper("plain");
+  Handler first("first");
+  Handler second("second");
+  looper.add_handler(&first);
+  looper.add_handler(&second);
+  second.set_next_handler(&first);
+
+  // When / Then
+#ifdef NDEBUG
+  looper.set_next_handler(&second);
+  first.set_next_handler(&first);
+  EXPECT_EQ(looper.next_handler(), nullptr);
+  EXPECT_EQ(first.next_handler(), &looper);
+  EXPECT_EQ(second.next_handler(), &first);
+#else
+  EXPECT_DEATH(looper.set_next_handler(&second), "closes a circle");
+  EXPECT_DEATH(first.set_next_handler(&first), "closes a circle");
+#endif
+}
+
 TEST(LooperTest, AFilterOfNullptrIsAProgrammingError) {
   // What is tested: add_common_filter(nullptr).
   // Success criteria: With assertions it stops the program; without, it
@@ -564,6 +744,89 @@ TEST(LooperTest, FiltersThatLoseTheTargetAndBadSpecifiersDropTheMessage) {
   EXPECT_EQ(record->all_received(),
             std::vector<std::string>{"looper:" + std::to_string(marker)});
   EXPECT_NE(reply.get_int32("error", 0), 0);
+}
+
+TEST(LooperTest, AFilterThatRemovesItsHandlerDropsTheMessage) {
+  // What is tested: A running looper with a handler whose own filter for
+  // 'GONE' removes that handler from the looper and lets the message go
+  // on; 'GONE' sent to the handler, then a marker to the looper.
+  // Success criteria: The handler, which left the looper, does not receive
+  // 'GONE'; the marker arrives.
+  // Why it matters: A message for a handler that left the looper is
+  // dropped. That was checked before the handler's filters ran and after
+  // they chose another target, but not when they kept the target: the
+  // handler was called outside its looper.
+  //
+  // Given
+  constexpr std::uint32_t gone = four_char_code("GONE");
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingLooper* const running = owned.get();
+  RecordingHandler handler("handler", record);
+  running->add_handler(&handler);
+  handler.add_filter(std::make_unique<MessageFilter>(
+      gone, [running, &handler](Message*, Handler**, MessageFilter*) {
+        (void)running->remove_handler(&handler);
+        return FilterResult::dispatch;
+      }));
+  const Messenger to_handler(&handler);
+  const Messenger looper = *Looper::run(std::move(owned));
+
+  // When
+  ASSERT_TRUE(to_handler.send_message(gone).has_value());
+  ASSERT_TRUE(looper.send_message(marker).has_value());
+  ASSERT_TRUE(record->wait_for_entry("looper:" + std::to_string(marker), 1));
+  quit_and_wait(looper);
+
+  // Then
+  EXPECT_EQ(record->all_received(),
+            std::vector<std::string>{"looper:" + std::to_string(marker)});
+  EXPECT_EQ(handler.looper(), nullptr);
+}
+
+TEST(LooperTest, AFilterThatDestroysItsHandlerDropsTheMessage) {
+  // What is tested: A running looper with a handler whose own filter for
+  // 'GONE' destroys that handler, and with it the filter itself, and lets
+  // the message go on; a second filter of the handler behind it; 'GONE'
+  // sent to the handler, then a marker to the looper.
+  // Success criteria: Nothing receives 'GONE', the second filter does not
+  // run, and the marker arrives.
+  // Why it matters: A handler that is destroyed leaves its looper, and a
+  // filter may be the one that destroys it, as a view's filter that closes
+  // its view. The looper went on with the destroyed handler's filter list
+  // and then called the handler (a heap use after free).
+  //
+  // Given
+  constexpr std::uint32_t gone = four_char_code("GONE");
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  auto handler = std::make_unique<RecordingHandler>("handler", record);
+  owned->add_handler(handler.get());
+  handler->add_filter(std::make_unique<MessageFilter>(
+      gone, [slot = &handler](Message*, Handler**, MessageFilter*) {
+        // the filter and this function go with the handler: nothing of
+        // theirs is touched afterwards
+        slot->reset();
+        return FilterResult::dispatch;
+      }));
+  handler->add_filter(std::make_unique<MessageFilter>(
+      gone, [record](Message*, Handler**, MessageFilter*) {
+        record->add("second filter");
+        return FilterResult::dispatch;
+      }));
+  const Messenger to_handler(handler.get());
+  const Messenger looper = *Looper::run(std::move(owned));
+
+  // When
+  ASSERT_TRUE(to_handler.send_message(gone).has_value());
+  ASSERT_TRUE(looper.send_message(marker).has_value());
+  ASSERT_TRUE(record->wait_for_entry("looper:" + std::to_string(marker), 1));
+  quit_and_wait(looper);
+
+  // Then
+  EXPECT_EQ(record->all_received(),
+            std::vector<std::string>{"looper:" + std::to_string(marker)});
+  EXPECT_EQ(handler, nullptr);
 }
 
 TEST(LooperTest,

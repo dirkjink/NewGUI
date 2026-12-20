@@ -390,6 +390,7 @@ constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_remove_shortcut = four_char_code("RMSC");
 constexpr std::uint32_t move_file = four_char_code("MVFL");
 constexpr std::uint32_t drop_bar_when_ended = four_char_code("DRPB");
+constexpr std::uint32_t drop_bar_when_beginning = four_char_code("DRPS");
 constexpr std::uint32_t disable_submenus = four_char_code("DSSM");
 constexpr std::uint32_t remove_bar = four_char_code("RMBR");
 
@@ -402,9 +403,9 @@ constexpr std::uint32_t remove_bar = four_char_code("RMBR");
 // frame of the last popup, its menu hooks, the selected items from the bar
 // down and the focus view's name. msg_remove_shortcut removes Command+K.
 // move_file takes "File" out of the bar and adds it again after "Edit";
-// after drop_bar_when_ended, menus_ended() removes and destroys the bar.
-// disable_submenus disables "Recent" and "Edit". remove_bar removes and
-// destroys the bar.
+// after drop_bar_when_ended, menus_ended() removes and destroys the bar, after
+// drop_bar_when_beginning menus_beginning() does. disable_submenus disables
+// "Recent" and "Edit". remove_bar removes and destroys the bar.
 class MenuWindow : public Window {
  public:
   explicit MenuWindow(bool shortcuts) : Window({0, 0, 400, 300}, "menus") {
@@ -440,7 +441,13 @@ class MenuWindow : public Window {
     }
   }
 
-  void menus_beginning() override { beginnings_++; }
+  void menus_beginning() override {
+    beginnings_++;
+    if (drop_bar_at_beginning_ && bar_ != nullptr) {
+      (void)remove_child(bar_);
+      bar_ = nullptr;
+    }
+  }
 
   void menus_ended() override {
     ends_++;
@@ -467,6 +474,10 @@ class MenuWindow : public Window {
     }
     if (message->what == drop_bar_when_ended) {
       drop_bar_ = true;
+      return;
+    }
+    if (message->what == drop_bar_when_beginning) {
+      drop_bar_at_beginning_ = true;
       return;
     }
     if (message->what == remove_bar) {
@@ -523,6 +534,7 @@ class MenuWindow : public Window {
   int beginnings_ = 0;
   int ends_ = 0;
   bool drop_bar_ = false;
+  bool drop_bar_at_beginning_ = false;
 };
 
 // The state a MenuWindow answers.
@@ -670,6 +682,42 @@ TEST(MenuBarTest, MenusEndedMayDestroyTheBar) {
   EXPECT_EQ(released.popups, 0);
   EXPECT_FALSE(released.bar);
   EXPECT_FALSE(released.tracking);
+}
+
+TEST(MenuBarTest, MenusBeginningMayDestroyTheBar) {
+  // What is tested: Two windows whose menus_beginning() removes and
+  // destroys the menu bar: in one the mouse pressed on "File" and
+  // released, in the other the menus opened with the keyboard
+  // (Command+Escape).
+  // Success criteria: In both no menu opens (no popup, nothing tracks), the
+  // bar is gone, menus_beginning() and menus_ended() are called once each,
+  // and the window goes on handling messages.
+  // Why it matters: menus_beginning() is the window's hook, and building
+  // the menus anew there is as natural as in menus_ended(). The bar's
+  // tracking, which calls it, went on with the destroyed bar (a heap use
+  // after free); a hook that opens no menu still gets its menus_ended().
+  //
+  // Given
+  RunningMenus pressed_menus;
+  pressed_menus.send(drop_bar_when_beginning);
+  RunningMenus keyed_menus;
+  keyed_menus.send(drop_bar_when_beginning);
+
+  // When
+  pressed_menus.mouse(msg_mouse_down, {10, 8}, 1);
+  pressed_menus.mouse(msg_mouse_up, {10, 8}, 0);
+  const MenuState pressed = pressed_menus.ask();
+  keyed_menus.key(keys::escape, Modifier::command);
+  const MenuState keyed = keyed_menus.ask();
+
+  // Then
+  for (const MenuState& state : {pressed, keyed}) {
+    EXPECT_EQ(state.popups, 0);
+    EXPECT_FALSE(state.tracking);
+    EXPECT_FALSE(state.bar);
+    EXPECT_EQ(state.beginnings, 1);
+    EXPECT_EQ(state.ends, 1);
+  }
 }
 
 TEST(MenuBarTest, MenusEndedMayRemoveTheBarThatIsBeingRemoved) {

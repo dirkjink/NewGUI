@@ -64,8 +64,9 @@ void ViewLayoutItem::set_visible(bool visible) {
 gfx::Rect ViewLayoutItem::frame() { return view_->frame(); }
 
 void ViewLayoutItem::set_frame(gfx::Rect frame) {
-  view_->move_to(frame.left_top());
-  view_->resize_to(frame.width(), frame.height());
+  // Nothing after this call: a frame hook of the view may take it out of
+  // its parent, which destroys this item.
+  view_->move_and_resize_to(frame);
 }
 
 bool ViewLayoutItem::has_height_for_width() {

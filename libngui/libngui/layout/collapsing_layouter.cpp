@@ -26,21 +26,25 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <utility>
 #include <vector>
 
 namespace ngui::layout::details {
 
 class CollapsingLayouter::ProxyLayoutInfo : public LayoutInfo {
  public:
-  ProxyLayoutInfo(std::unique_ptr<LayoutInfo> target,
-                  std::int32_t element_count)
+  explicit ProxyLayoutInfo(std::int32_t element_count)
       : elements_(static_cast<std::size_t>(element_count), -1),
-        target_(std::move(target)),
         element_count_(element_count) {}
 
+  // NewGUI: the info of the wrapped layouter is made when it is laid out,
+  // by the layouter that fills it. Made with this info, it belonged to the
+  // layouter of that time: a constraint added since to an element without
+  // one replaces that layouter by one with more elements or of another
+  // kind (the heights for a width are added to a clone after its info was
+  // made), which then wrote into an info that was not its own or missing.
   void layout_target(Layouter* layouter, float size) {
-    if (layouter != nullptr) {
+    target_ = layouter != nullptr ? layouter->create_layout_info() : nullptr;
+    if (target_ != nullptr) {
       layouter->layout(*target_, size);
     }
   }
@@ -183,11 +187,7 @@ float CollapsingLayouter::preferred_size() {
 }
 
 std::unique_ptr<LayoutInfo> CollapsingLayouter::create_layout_info() {
-  validate_layouter();
-
-  std::unique_ptr<LayoutInfo> info =
-      layouter_ ? layouter_->create_layout_info() : nullptr;
-  return std::make_unique<ProxyLayoutInfo>(std::move(info), element_count_);
+  return std::make_unique<ProxyLayoutInfo>(element_count_);
 }
 
 void CollapsingLayouter::layout(LayoutInfo& layout_info, float size) {

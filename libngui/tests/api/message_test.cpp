@@ -965,6 +965,33 @@ TEST(MessageTest, ANameMayBeAViewIntoTheMessage) {
   EXPECT_EQ(removed.count_names(TypeCode::any), 0);
 }
 
+TEST(MessageTest, AddStringsTakesANameThatIsAViewIntoTheMessage) {
+  // What is tested: A message whose string field "name" holds the string
+  // "name": add_strings() of two strings with the view find_string() gave
+  // as the name.
+  // Success criteria: The call succeeds and the one field holds "name",
+  // "one" and "two".
+  // Why it matters: A short string lies within the field's items. Adding
+  // the first string moved the items, and the second string was then
+  // looked up by a name read from the freed items (a heap use after free).
+  // A view found in a message is a valid argument of the call that changes
+  // it, as for set_strings() and remove_data().
+  //
+  // Given
+  const std::vector<std::string> two = {"one", "two"};
+  Message message;
+  (void)message.add_string("name", "name");
+
+  // When
+  const auto added = message.add_strings(*message.find_string("name"), two);
+
+  // Then
+  EXPECT_TRUE(added.has_value());
+  EXPECT_EQ(message.count_names(TypeCode::any), 1);
+  EXPECT_EQ(message.get_strings("name"),
+            (std::vector<std::string>{"name", "one", "two"}));
+}
+
 TEST(MessageTest, AlignmentsAndMessengersHaveTheWholeFamily) {
   // What is tested: Alignment and messenger fields: Add twice, Find,
   // Replace by index, Get; messages compared that hold messengers to the

@@ -59,4 +59,28 @@ TEST(PaintTest, IsValidRejectsBadInput) {
       (Paint{.gradient = LinearGradient{{0, 0}, {1, 0}, {}, 1}}).is_valid());
 }
 
+TEST(PaintTest, CapsAndJoinsOutsideTheirEnumerationAreInvalid) {
+  // What is tested: is_valid() of paints whose cap or join is a value no
+  // enumerator has (only a cast makes one), and of every enumerator.
+  // Success criteria: The enumerators are valid; the cast values are not.
+  // Why it matters: The Canvas discards operations whose Paint is invalid
+  // (specification 6.2); a list recorded with such a cap or join was one
+  // that deserialize() refuses, and the backends switch over the values.
+  //
+  // Given
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto no_cap = static_cast<Paint::Cap>(3);
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto no_join = static_cast<Paint::Join>(3);
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto far_join = static_cast<Paint::Join>(255);
+
+  // When / Then
+  EXPECT_TRUE((Paint{.cap = Paint::Cap::square}).is_valid());
+  EXPECT_TRUE((Paint{.join = Paint::Join::bevel}).is_valid());
+  EXPECT_FALSE((Paint{.cap = no_cap}).is_valid());
+  EXPECT_FALSE((Paint{.join = no_join}).is_valid());
+  EXPECT_FALSE((Paint{.join = far_join}).is_valid());
+}
+
 }  // namespace

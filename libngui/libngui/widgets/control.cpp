@@ -32,6 +32,7 @@
 #include <libngui/widgets/private/control_icon.hpp>
 #include <libngui/window.hpp>  // IWYU pragma: keep, Window* as Handler*
 
+#include <cassert>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -175,16 +176,19 @@ std::expected<void, Error> Control::set_icon_bitmap(const gfx::Bitmap* bitmap,
                                                     IconState which,
                                                     bool disabled) {
   if (icon_ == nullptr) {
-    if (bitmap == nullptr) {
+    // nothing to remove; a state that is no enumerator goes on to be refused
+    if (bitmap == nullptr && details::ControlIcon::has_state(which)) {
       return {};
     }
     icon_ = std::make_unique<details::ControlIcon>();
   }
-  if (auto set = icon_->set_bitmap(bitmap, which, disabled); !set.has_value()) {
-    return set;
-  }
+  const auto set = icon_->set_bitmap(bitmap, which, disabled);
+  // also after a refused bitmap: an icon without a bitmap is no icon
   if (icon_->is_empty()) {
     icon_.reset();
+  }
+  if (!set.has_value()) {
+    return set;
   }
   invalidate_layout();
   invalidate();
@@ -192,6 +196,9 @@ std::expected<void, Error> Control::set_icon_bitmap(const gfx::Bitmap* bitmap,
 }
 
 const gfx::Bitmap* Control::icon_bitmap(IconState which, bool disabled) const {
+  // asserted also while there is no icon
+  assert(details::ControlIcon::has_state(which) &&
+         "an icon state outside the enumeration");
   return icon_ != nullptr ? icon_->bitmap(which, disabled) : nullptr;
 }
 

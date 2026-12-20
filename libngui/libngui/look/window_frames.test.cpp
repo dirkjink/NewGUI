@@ -290,6 +290,40 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
   EXPECT_EQ(bordered->tab_rect(), (gfx::Rect{0, 0, 0, 0}));
 }
 
+TEST(WindowFramesTest, ANewDecoratorIsLaidOutWithItsOwnButtons) {
+  // What is tested: The decorators of the looks "be", "haiku" and "flat"
+  // as make_decorator() gives them, before a window tells them anything;
+  // and each again after a title was set and taken back, which lays it out
+  // anew in the same state.
+  // Success criteria: The new decorator has the tab, the buttons and the
+  // bounds of the one laid out anew.
+  // Why it matters: The first layout ran in the constructor of the base
+  // class, where a decorator's own button sizes (the BeDecorator's offset
+  // of 5 and size of the tab's height - 7) are not used yet; a decorator
+  // asked before the window's setters answered with the base geometry.
+  //
+  // Given
+  const FixedTextSystem text;
+
+  for (const char* id : {"be", "haiku", "flat"}) {
+    SCOPED_TRACE(id);
+    // When
+    const std::unique_ptr<look::details::Decorator> fresh =
+        look::details::make_decorator(id, text);
+    const std::unique_ptr<look::details::Decorator> again =
+        look::details::make_decorator(id, text);
+    ASSERT_TRUE(fresh != nullptr && again != nullptr);
+    again->set_title("x");
+    again->set_title("");
+
+    // Then
+    EXPECT_EQ(fresh->tab_rect(), again->tab_rect());
+    EXPECT_EQ(fresh->close_rect(), again->close_rect());
+    EXPECT_EQ(fresh->zoom_rect(), again->zoom_rect());
+    EXPECT_EQ(fresh->bounds(), again->bounds());
+  }
+}
+
 TEST(WindowFramesTest, AWindowGetsTheFrameOfItsLook) {
   // What is tested: An application on the headless platform (which has
   // transparent windows) asks for the frames of the look; a titled window

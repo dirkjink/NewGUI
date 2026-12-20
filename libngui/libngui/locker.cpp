@@ -50,7 +50,7 @@ std::expected<void, Error> Locker::lock_with_timeout(
 }
 
 void Locker::unlock() {
-  std::unique_lock guard(mutex_);
+  const std::scoped_lock guard(mutex_);
   const bool owned = owner_ == std::this_thread::get_id() && count_ > 0;
   assert(owned && "Locker::unlock() from a thread that does not hold the lock");
   if (!owned) {
@@ -60,7 +60,8 @@ void Locker::unlock() {
     return;
   }
   owner_ = std::thread::id();
-  guard.unlock();
+  // While the mutex is held: once it is released, another thread may lock,
+  // unlock and destroy the locker, and the condition variable with it.
   free_.notify_one();
 }
 

@@ -102,7 +102,8 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// Starts dragging the channel under it.
   /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
-  /// Ends the drag and invokes.
+  /// Ends the drag and invokes, also when the sliders were disabled since the
+  /// drag began.
   /// \param where The mouse position, in its coordinates.
   void mouse_up(gfx::Point where) override;
   /// Follows the drag.
@@ -151,7 +152,8 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// \param orientation Horizontal or vertical; the same as now changes
   /// nothing.
   void set_orientation(layout::Orientation orientation);
-  /// 32.
+  /// 32. A subclass may return another number: the sliders work with as
+  /// many channels as set_channel_count() then takes.
   /// \return Always 32.
   [[nodiscard]] std::int32_t max_channel_count() const override;
   /// false.

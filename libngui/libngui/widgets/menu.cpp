@@ -1114,16 +1114,18 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
   }
 }
 
-void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
+void Menu::compute_column_layout(std::int32_t /* index*/, bool /* best_fit*/,
                                  bool move_items,
                                  const gfx::Rect* override_frame,
                                  gfx::Rect& frame) {
   ShortcutSymbols symbols;
   bool submenu = false;
 
-  if (index > 0) {
-    frame = item_at(index - 1)->bounds_;
-  } else if (override_frame != nullptr) {
+  // NewGUI: always all items, as the row layout. Haiku went on from the
+  // frame of the item before the index, which holds the room for the
+  // shortcuts and the submenu arrow already: a menu grew with each item
+  // added while it was shown, and forgot the submenus of the items before.
+  if (override_frame != nullptr) {
     frame = {0, 0, override_frame->x1, -1};
   } else {
     frame = {0, 0, 0, -1};
@@ -1136,7 +1138,7 @@ void Menu::compute_column_layout(std::int32_t index, bool /* best_fit*/,
 
   // Loop over all items to set their top, bottom and left coordinates,
   // all while computing the width of the menu
-  for (; index < count_items(); index++) {
+  for (std::int32_t index = 0; index < count_items(); index++) {
     MenuItem* item = item_at(index);
 
     float width = 0.0F;
@@ -1900,10 +1902,10 @@ std::expected<void, Error> Menu::perform_accessible_item_action(
     return failure(ErrorCode::not_supported, "the item is disabled");
   }
   Window* window = root_window();
-  if (window == nullptr || window->menu_tracking_ == nullptr) {
+  if (window == nullptr || window->menu_tracking_ == nullptr ||
+      !window->menu_tracking_->choose(item)) {
     return failure(ErrorCode::not_supported, "the menu is not open");
   }
-  window->menu_tracking_->choose(item);
   return {};
 }
 

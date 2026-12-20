@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -50,7 +51,8 @@ namespace ngui::text {
 namespace {
 
 // The bundled fonts: Noto Sans, Bold and Mono (ids 1 to 3), then the BeOS
-// look's Liberation Sans, Bold and Mono (ids 4 to 6).
+// look's Liberation Sans, Bold and Mono (ids 4 to 6). The fonts loaded later
+// get the identifiers after them (FontTextSystem::next_id_).
 constexpr std::size_t noto_fonts = 3;
 constexpr std::size_t bundled_fonts = 6;
 
@@ -92,7 +94,7 @@ bool ignorable(char32_t c) {
          (c >= 0x1d173 && c <= 0x1d17a) || (c >= 0xe0000 && c <= 0xe0fff);
 }
 
-// The styles of the bundled fonts 1 to 3.
+// The styles of the bundled fonts, 1 to bundled_fonts.
 std::vector<FontFamilyStyle> bundled_styles() {
   return {{.family = "Noto Sans",
            .style = "Regular",
@@ -162,25 +164,51 @@ bool has_right_to_left(std::string_view text) {
   return false;
 }
 
-// The bidirectional algorithm (UAX #9, SheenBidi) over a text in UTF-8:
-// its first paragraph from an offset, and lines of it.
-class Bidi {
+// The bidirectional types (UAX #9, SheenBidi) of a text in UTF-8, found once
+// for all of its paragraphs. The text must outlive this object.
+class BidiText {
  public:
-  Bidi(std::string_view text, std::size_t paragraph_start)
+  explicit BidiText(std::string_view text)
       : sequence_{SBStringEncodingUTF8, text.data(), text.size()},
         algorithm_(SBAlgorithmCreate(&sequence_)),
-        paragraph_(algorithm_ != nullptr && paragraph_start < text.size()
-                       ? SBAlgorithmCreateParagraph(
-                             algorithm_, paragraph_start,
-                             text.size() - paragraph_start, SBLevelDefaultLTR)
-                       : nullptr) {}
+        size_(text.size()) {}
+
+  ~BidiText() {
+    if (algorithm_ != nullptr) {
+      SBAlgorithmRelease(algorithm_);
+    }
+  }
+
+  BidiText(const BidiText&) = delete;
+  BidiText& operator=(const BidiText&) = delete;
+  BidiText(BidiText&&) = delete;
+  BidiText& operator=(BidiText&&) = delete;
+
+  // The paragraph that begins at \a start, for its owner to release; nullptr
+  // if there is none.
+  [[nodiscard]] SBParagraphRef create_paragraph(std::size_t start) const {
+    return algorithm_ != nullptr && start < size_
+               ? SBAlgorithmCreateParagraph(algorithm_, start, size_ - start,
+                                            SBLevelDefaultLTR)
+               : nullptr;
+  }
+
+ private:
+  SBCodepointSequence sequence_;
+  SBAlgorithmRef algorithm_;
+  std::size_t size_;
+};
+
+// The bidirectional algorithm over the first paragraph of a BidiText from
+// an offset, and lines of it.
+class Bidi {
+ public:
+  Bidi(const BidiText& text, std::size_t paragraph_start)
+      : paragraph_(text.create_paragraph(paragraph_start)) {}
 
   ~Bidi() {
     if (paragraph_ != nullptr) {
       SBParagraphRelease(paragraph_);
-    }
-    if (algorithm_ != nullptr) {
-      SBAlgorithmRelease(algorithm_);
     }
   }
 
@@ -225,10 +253,67 @@ class Bidi {
   }
 
  private:
-  SBCodepointSequence sequence_;
-  SBAlgorithmRef algorithm_;
   SBParagraphRef paragraph_;
 };
+
+// \a paragraph as SheenBidi reads it as one paragraph. UAX #9 ends a
+// paragraph at the information separators U+001C to U+001E too (class B),
+// a layout only where a line must end (UAX #14 breaks no line after them),
+// so they stand inside the paragraphs it asks about. SheenBidi analyzed the
+// text up to the first of them only, and a line past it had no order. Here
+// they become U+001F, their neighbor of class S: a segment separator, which
+// takes the paragraph's level as they do (rule L1) and ends nothing. The
+// offsets stay. \a storage holds a changed copy.
+std::string_view as_one_paragraph(std::string_view paragraph,
+                                  std::string& storage) {
+  const auto ends_paragraph = [](char c) { return c >= 0x1c && c <= 0x1e; };
+  if (std::ranges::none_of(paragraph, ends_paragraph)) {
+    return paragraph;
+  }
+  storage.assign(paragraph);
+  std::ranges::replace_if(storage, ends_paragraph, '\x1f');
+  return storage;
+}
+
+// The paragraph that visual_runs() or paragraph_direction() was asked about
+// last on this thread, with its analysis. A layout asks for each line of a
+// paragraph in turn, and the analysis of the whole paragraph is the same for
+// all of them; made anew for every line, the cost of a long paragraph with
+// right-to-left text grew with the square of its length. The paragraph is
+// kept as a copy and compared by its bytes: at the same address the caller
+// may have another text by now.
+class AnalyzedParagraph {
+ public:
+  [[nodiscard]] bool holds(std::string_view paragraph) const {
+    return bidi_ != nullptr && text_ == paragraph;
+  }
+
+  // The analysis of \a paragraph, made if it is not the one held.
+  [[nodiscard]] const Bidi& of(std::string_view paragraph) {
+    if (!holds(paragraph)) {
+      bidi_.reset();
+      types_.reset();
+      separated_.clear();
+      text_.assign(paragraph);
+      types_ = std::make_unique<BidiText>(as_one_paragraph(text_, separated_));
+      bidi_ = std::make_unique<Bidi>(*types_, 0);
+    }
+    return *bidi_;
+  }
+
+ private:
+  // the paragraph, and what as_one_paragraph() made of it, if it differs;
+  // declared before what reads them
+  std::string text_;
+  std::string separated_;
+  std::unique_ptr<BidiText> types_;
+  std::unique_ptr<Bidi> bidi_;
+};
+
+AnalyzedParagraph& analyzed_paragraph() {
+  thread_local AnalyzedParagraph value;
+  return value;
+}
 
 void init_unibreak() {
   static std::once_flag initialized;
@@ -426,6 +511,9 @@ std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
        {.id = 6,
         .role = FontRole::fixed,
         .bytes = embedded::liberation_mono_regular}});
+  static_assert(std::size(bundled) == bundled_fonts);
+  assert(system->next_id_ == bundled_fonts + 1 &&
+         "the identifiers of loaded fonts begin after the bundled ones");
   const std::vector<FontFamilyStyle> styles = bundled_styles();
   for (std::size_t i = 0; i < std::size(bundled); i++) {
     const Bundled& entry = bundled.at(i);
@@ -982,9 +1070,11 @@ ShapedText FontTextSystem::do_shape(std::string_view text,
   if (!has_right_to_left(text)) {
     runs.push_back({0, text.size(), TextDirection::left_to_right});
   } else {
+    // the types of the whole text once, not again for each paragraph
+    const BidiText types(text);
     std::size_t paragraph = 0;
     while (paragraph < text.size()) {
-      const Bidi bidi(text, paragraph);
+      const Bidi bidi(types, paragraph);
       const std::size_t end = bidi.paragraph_end();
       if (end <= paragraph) {
         runs.push_back({paragraph, text.size(), TextDirection::left_to_right});
@@ -1131,9 +1221,10 @@ void FontTextSystem::set_font_runs(ShapedText* shaped,
 std::vector<DirectionRun> FontTextSystem::visual_runs(
     std::string_view paragraph, std::size_t line_start,
     std::size_t line_end) const {
-  if (has_right_to_left(paragraph)) {
-    const Bidi bidi(paragraph, 0);
-    if (std::vector<DirectionRun> runs = bidi.line(line_start, line_end);
+  AnalyzedParagraph& analyzed = analyzed_paragraph();
+  if (analyzed.holds(paragraph) || has_right_to_left(paragraph)) {
+    if (std::vector<DirectionRun> runs =
+            analyzed.of(paragraph).line(line_start, line_end);
         !runs.empty()) {
       return runs;
     }
@@ -1145,7 +1236,9 @@ std::vector<DirectionRun> FontTextSystem::visual_runs(
 
 TextDirection FontTextSystem::paragraph_direction(
     std::string_view paragraph) const {
-  if (has_right_to_left(paragraph) && Bidi(paragraph, 0).right_to_left()) {
+  AnalyzedParagraph& analyzed = analyzed_paragraph();
+  if ((analyzed.holds(paragraph) || has_right_to_left(paragraph)) &&
+      analyzed.of(paragraph).right_to_left()) {
     return TextDirection::right_to_left;
   }
   return TextDirection::left_to_right;

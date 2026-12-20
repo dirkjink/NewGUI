@@ -227,7 +227,8 @@ void ScrollView::frame_resized(float new_width, float new_height) {
         text::TextSystem::get_default().font_size(text::FontRole::plain);
     if (horizontal_scroll_bar_ != nullptr) {
       float delta = size.w - bounds.width();
-      const float proportion = bounds.width() / size.w;
+      // NewGUI: a target without an extent shows whole (0 / 0 is NaN)
+      const float proportion = size.w > 0 ? bounds.width() / size.w : 1.0F;
       delta = std::max<float>(delta, 0);
 
       horizontal_scroll_bar_->set_range(0, delta);
@@ -236,7 +237,7 @@ void ScrollView::frame_resized(float new_width, float new_height) {
     }
     if (vertical_scroll_bar_ != nullptr) {
       float delta = size.h - bounds.height();
-      const float proportion = bounds.height() / size.h;
+      const float proportion = size.h > 0 ? bounds.height() / size.h : 1.0F;
       delta = std::max<float>(delta, 0);
 
       vertical_scroll_bar_->set_range(0, delta);
@@ -454,23 +455,24 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
 
   std::unique_ptr<View> old;
   if (target_ != nullptr) {
-    target_->targeted_by_scroll_view(nullptr);
+    // we are not supposed to delete the view; invalidate_layout() lets go
+    // of it as it leaves
     old = remove_child(target_);
-    // we are not supposed to delete the view
   }
 
-  target_ = target.get();
+  // target_ names a child: it is set once the new target is one
+  View* const new_target = target.get();
   if (horizontal_scroll_bar_ != nullptr) {
-    horizontal_scroll_bar_->set_target(target_);
+    horizontal_scroll_bar_->set_target(new_target);
   }
   if (vertical_scroll_bar_ != nullptr) {
-    vertical_scroll_bar_->set_target(target_);
+    vertical_scroll_bar_->set_target(new_target);
   }
 
   if (target != nullptr) {
     const float border_size = border_size_of(border_);
-    target_->move_to({borders_.has(look::Border::left) ? border_size : 0,
-                      borders_.has(look::Border::top) ? border_size : 0});
+    new_target->move_to({borders_.has(look::Border::left) ? border_size : 0,
+                         borders_.has(look::Border::top) ? border_size : 0});
 
     // Haiku's _InnerFrame()
     Rect inner_frame = to_brect(bounds());
@@ -488,9 +490,9 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
       }
     }
     // NewGUI: as large as the inner frame (Haiku: one pixel smaller)
-    target_->resize_to(inner_frame.width() + 1, inner_frame.height() + 1);
-    target_->targeted_by_scroll_view(this);
-    add_child(std::move(target), child_at(0));
+    new_target->resize_to(inner_frame.width() + 1, inner_frame.height() + 1);
+    new_target->targeted_by_scroll_view(this);
+    target_ = add_child(std::move(target), child_at(0));
     // This way, we are making sure that the target will
     // be added top most in the list (which is important
     // for unarchiving)
@@ -502,6 +504,30 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
 }
 
 View* ScrollView::target() const { return target_; }
+
+void ScrollView::invalidate_layout(bool descendants) {
+  // View::remove_child() ends with this call, the removed view then still
+  // alive and without a parent. It is the only word a view gets of a child
+  // that a program takes out through the child interface, and target_ must
+  // not outlive that.
+  if (target_ != nullptr && target_->parent() != this) {
+    release_target();
+  }
+  View::invalidate_layout(descendants);
+}
+
+// The target left the scroll view: neither it nor the bars refer to the
+// other side any more.
+void ScrollView::release_target() {
+  View* const released = std::exchange(target_, nullptr);
+  for (widgets::ScrollBar* bar :
+       {horizontal_scroll_bar_, vertical_scroll_bar_}) {
+    if (bar != nullptr && bar->target() == released) {
+      bar->set_target(static_cast<View*>(nullptr));
+    }
+  }
+  released->targeted_by_scroll_view(nullptr);
+}
 
 void ScrollView::layout_invalidated(bool /* descendants*/) {}
 
@@ -640,7 +666,9 @@ void ScrollView::update_overlay() {
 
 void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
                       bool vertical) {
-  target_ = target.get();
+  // target_ names a child: it is set once the target is one
+  View* const new_target = target.get();
+  target_ = nullptr;
   horizontal_scroll_bar_ = nullptr;
   vertical_scroll_bar_ = nullptr;
   highlighted_ = false;
@@ -651,37 +679,38 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
   if (horizontal) {
     horizontal_scroll_bar_ = dynamic_cast<widgets::ScrollBar*>(
         add_child(std::make_unique<widgets::ScrollBar>(
-            gfx::Rect{0, 0, 15, 15}, "_HSB_", target_, 0.0F, 1000.0F,
+            gfx::Rect{0, 0, 15, 15}, "_HSB_", new_target, 0.0F, 1000.0F,
             layout::Orientation::horizontal)));
   }
 
   if (vertical) {
     vertical_scroll_bar_ = dynamic_cast<widgets::ScrollBar*>(
         add_child(std::make_unique<widgets::ScrollBar>(
-            gfx::Rect{0, 0, 15, 15}, "_VSB_", target_, 0.0F, 1000.0F,
+            gfx::Rect{0, 0, 15, 15}, "_VSB_", new_target, 0.0F, 1000.0F,
             layout::Orientation::vertical)));
   }
 
   if (!flags().has(ViewFlag::supports_layout)) {
-    const Rect frame = compute_frame(
-        target_ != nullptr ? to_brect(target_->frame()) : Rect(0, 0, 16, 16),
-        horizontal_scroll_bar_, vertical_scroll_bar_, border_,
-        look::all_borders);
+    const Rect frame =
+        compute_frame(new_target != nullptr ? to_brect(new_target->frame())
+                                            : Rect(0, 0, 16, 16),
+                      horizontal_scroll_bar_, vertical_scroll_bar_, border_,
+                      look::all_borders);
     place_view(this, frame);
   }
 
   Rect target_frame;
-  if (target_ != nullptr) {
+  if (new_target != nullptr) {
     // layout target and add it
-    target_->targeted_by_scroll_view(this);
-    target_->move_to({0, 0});
+    new_target->targeted_by_scroll_view(this);
+    new_target->move_to({0, 0});
 
     if (border_ != BorderStyle::none) {
-      target_->move_by(border_size_of(border_), border_size_of(border_));
+      new_target->move_by(border_size_of(border_), border_size_of(border_));
     }
 
-    add_child(std::move(target));
-    target_frame = to_brect(target_->frame());
+    target_ = add_child(std::move(target));
+    target_frame = to_brect(new_target->frame());
   } else {
     // no target specified
     target_frame = to_brect(bounds());

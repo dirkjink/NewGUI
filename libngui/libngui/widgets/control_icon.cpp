@@ -20,6 +20,7 @@
 #include <libngui/interface_defs.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -177,6 +178,17 @@ void derive_row(std::span<const std::uint8_t> f_row,
 
 }  // namespace
 
+bool ControlIcon::has_state(IconState which) {
+  switch (which) {
+    case IconState::inactive:
+    case IconState::active:
+    case IconState::partially_active:
+      return true;
+  }
+  // a value outside the enumeration, only possible through a cast
+  return false;
+}
+
 std::unique_ptr<gfx::Bitmap>& ControlIcon::slot(IconState which,
                                                 bool disabled) {
   auto& list = disabled ? disabled_ : enabled_;
@@ -212,6 +224,13 @@ std::expected<void, Error> ControlIcon::set_to(const gfx::Bitmap& bitmap,
 std::expected<void, Error> ControlIcon::set_bitmap(const gfx::Bitmap* bitmap,
                                                    IconState which,
                                                    bool disabled) {
+  // a programming error: asserted and refused (ADR-138), instead of the
+  // exception of the array
+  const bool known = has_state(which);
+  assert(known && "an icon state outside the enumeration");
+  if (!known) {
+    return failure(ErrorCode::invalid_argument, "no such icon state");
+  }
   if (bitmap == nullptr) {
     slot(which, disabled).reset();
     return {};
@@ -225,6 +244,12 @@ std::expected<void, Error> ControlIcon::set_bitmap(const gfx::Bitmap* bitmap,
 }
 
 const gfx::Bitmap* ControlIcon::bitmap(IconState which, bool disabled) const {
+  // a programming error: asserted, and there is no such bitmap (ADR-138)
+  const bool known = has_state(which);
+  assert(known && "an icon state outside the enumeration");
+  if (!known) {
+    return nullptr;
+  }
   const auto& list = disabled ? disabled_ : enabled_;
   return list.at(static_cast<std::size_t>(which)).get();
 }

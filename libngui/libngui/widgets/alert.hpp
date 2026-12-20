@@ -135,7 +135,10 @@ class LIBNGUI_EXPORT Alert : public Window {
 
   /// Shows \a alert (in front of the window whose thread calls) and returns at
   /// once; when a button is pressed, \a invoker's message goes out with its
-  /// index in "which". invalid_argument without buttons.
+  /// index in "which". invalid_argument without buttons. An alert that ends
+  /// without a button pressed, quit through its messenger or with the
+  /// application, reports nothing, as in Haiku: a report always names a button
+  /// the user pressed.
   /// \param alert The alert to show; it runs on its own thread from now on.
   /// \param invoker Sends its message, with the button's index in "which", when
   /// a button is pressed; nullptr for none.
@@ -147,7 +150,8 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// The same with a callback; \a done runs on the alert's thread, so send a
   /// message to reach a window.
   /// \param alert The alert to show; it runs on its own thread from now on.
-  /// \param done Called once with the pressed button's index, from 0.
+  /// \param done Called once with the pressed button's index, from 0; not
+  /// called if the alert ends without a button pressed.
   /// \return The messenger of the alert's looper; ErrorCode::invalid_argument
   /// if \a alert is nullptr or has no buttons, or the error of starting its
   /// looper.

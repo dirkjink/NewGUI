@@ -8,9 +8,13 @@
 // undo and redo, settings and the clipboard, as an application calls them.
 
 #include "support/bytes.hpp"
+#include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
@@ -20,25 +24,31 @@
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/text_view.hpp>
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
 namespace {
 
 using namespace ngui;
+using namespace std::chrono_literals;
 
 // The fixed text system (7 pixels a byte, lines of 14) while it lives.
 class FixedText {
@@ -800,6 +810,72 @@ TEST(TextViewApiTest, AssistiveTechnologyIsToldWhatItCannotDo) {
   EXPECT_EQ(label_info.name, "Your name");
 }
 
+// The fixed text system with a grapheme of Unicode: a combining acute accent
+// (U+0301) belongs to the character before it.
+class CombiningText : public test::FixedTextSystem {
+ public:
+  [[nodiscard]] std::vector<text::TextBoundaryFlags> boundaries(
+      std::string_view text) const override {
+    std::vector<text::TextBoundaryFlags> flags =
+        FixedTextSystem::boundaries(text);
+    for (std::size_t i = 0; i + 1 < text.size(); i++) {
+      if (text.substr(i, 2) == "\xCC\x81") {
+        flags[i] = text::TextBoundaryFlags{};
+      }
+    }
+    return flags;
+  }
+};
+
+TEST(TextViewApiTest, ACharacterOfManyBytesIsReportedInPieces) {
+  // What is tested: With a text system that keeps a combining accent with
+  //   the character before it: "e" followed by 200 combining acute accents
+  //   (U+0301, two bytes each) and "z" in a text view that does not wrap,
+  //   which is one grapheme of 401 bytes and one of 1. Its text runs for
+  //   assistive technology, and the byte offsets of the run's characters.
+  // Success criteria: One run whose value is the whole text and whose
+  //   character lengths add up to the value's bytes: the long grapheme is
+  //   given as pieces of at most 255 bytes that end between code points
+  //   (255 and 146), then the "z" (1), with a position and a width each.
+  //   The characters begin at the bytes 0, 255 and 401; the place after the
+  //   last is byte 402.
+  // Why it matters: A character's length is one byte wide. The long
+  //   grapheme was reported with 255 bytes while the value carried all 401,
+  //   so a screen reader looked up every character after it at the wrong
+  //   bytes of the value.
+  //
+  // Given
+  CombiningText combining;
+  text::TextSystem::set_default(&combining);
+  std::string text = "e";
+  for (int i = 0; i < 200; i++) {
+    text += "\xCC\x81";
+  }
+  text += "z";
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_word_wrap(false);
+  view.set_text(text);
+
+  // When
+  std::vector<accessibility::AccessibleItem> runs;
+  view.get_accessible_text(&runs, nullptr);
+  std::vector<std::int32_t> offsets;
+  for (std::int32_t character = 0; character <= 3; character++) {
+    offsets.push_back(
+        view.accessible_text_offset({.item = 0, .character = character}));
+  }
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  ASSERT_EQ(runs.size(), 1U);
+  EXPECT_EQ(runs[0].info.value, text);
+  EXPECT_EQ(runs[0].info.character_lengths,
+            (std::vector<std::uint8_t>{255, 146, 1}));
+  EXPECT_EQ(runs[0].info.character_positions.size(), 3U);
+  EXPECT_EQ(runs[0].info.character_widths.size(), 3U);
+  EXPECT_EQ(offsets, (std::vector<std::int32_t>{0, 255, 401, 402}));
+}
+
 TEST(TextViewApiTest, AViewMadeForALayoutTakesItsFontAndColor) {
   // What is tested: The layout constructor with an initial font (the bold
   //   role font) and color (blue); "abc" set; get_font_and_color() of it.
@@ -848,6 +924,193 @@ TEST(TextViewApiTest, UndoWithNothingToUndoChangesNothing) {
   EXPECT_EQ(view.text(), "abc");
   EXPECT_EQ(state, widgets::UndoState::unavailable);
   EXPECT_FALSE(is_redo);
+}
+
+TEST(TextViewApiTest, UndoRightAfterItIsSwitchedOnChangesNothing) {
+  // What is tested: A text view without undo and with "abcdef", "bc"
+  //   selected: set_does_undo(true), then undo() at once.
+  // Success criteria: The text stays "abcdef" and "bc" stays selected; the
+  //   state is unavailable and no redo.
+  // Why it matters: The record that stands for "nothing to undo" kept the
+  //   selection of the moment undo was switched on, and undo() inserted it
+  //   a second time ("abcbcdef").
+  //
+  // Given
+  const FixedText fixed;
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_does_undo(false);
+  view.set_text("abcdef");
+  view.select(1, 3);
+
+  // When
+  view.set_does_undo(true);
+  view.undo(nullptr);
+  bool is_redo = true;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+
+  // Then
+  EXPECT_EQ(view.text(), "abcdef");
+  EXPECT_EQ(selection(view), (std::pair{1, 3}));
+  EXPECT_EQ(state, widgets::UndoState::unavailable);
+  EXPECT_FALSE(is_redo);
+}
+
+TEST(TextViewApiTest, AKeyAfterAnUndoneStepBeginsAStepOfItsOwn) {
+  // What is tested: "0123456789" with the caret at 5: Delete, undo(),
+  //   Backspace, undo(), undo(). The same text in a second view: Delete,
+  //   undo(), "x" typed, undo(), undo().
+  // Success criteria: After the undone Delete, Backspace removes the "4"
+  //   ("012356789"); its undo brings the whole text back and is no redo,
+  //   the next one redoes it ("012356789"). The typed "x" likewise:
+  //   "01234x56789", the whole text, "01234x56789".
+  // Why it matters: Only Delete began a new step after an undo. Backspace
+  //   and a typed character went into the undone step, whose next undo ran
+  //   as a redo: the first sequence ended with "012345789", the "6" that
+  //   nobody had touched gone for good.
+  //
+  // Given
+  const FixedText fixed;
+  const std::string del(1, keys::del);
+  const std::string backspace(1, keys::backspace);
+  widgets::TextView erased({0, 0, 200, 100}, "erased", {0, 0, 200, 100});
+  erased.set_text("0123456789");
+  erased.select(5, 5);
+  widgets::TextView typed({0, 0, 200, 100}, "typed", {0, 0, 200, 100});
+  typed.set_text("0123456789");
+  typed.select(5, 5);
+
+  // When
+  erased.key_down(del);
+  erased.undo(nullptr);
+  erased.key_down(backspace);
+  const std::string after_backspace(erased.text());
+  bool backspace_is_redo = true;
+  (void)erased.undo_state(&backspace_is_redo);
+  erased.undo(nullptr);
+  const std::string backspace_undone(erased.text());
+  erased.undo(nullptr);
+  const std::string backspace_redone(erased.text());
+  typed.key_down(del);
+  typed.undo(nullptr);
+  typed.key_down("x");
+  const std::string after_typing(typed.text());
+  bool typing_is_redo = true;
+  (void)typed.undo_state(&typing_is_redo);
+  typed.undo(nullptr);
+  const std::string typing_undone(typed.text());
+  typed.undo(nullptr);
+  const std::string typing_redone(typed.text());
+
+  // Then
+  EXPECT_EQ(after_backspace, "012356789");
+  EXPECT_FALSE(backspace_is_redo);
+  EXPECT_EQ(backspace_undone, "0123456789");
+  EXPECT_EQ(backspace_redone, "012356789");
+  EXPECT_EQ(after_typing, "01234x56789");
+  EXPECT_FALSE(typing_is_redo);
+  EXPECT_EQ(typing_undone, "0123456789");
+  EXPECT_EQ(typing_redone, "01234x56789");
+}
+
+TEST(TextViewApiTest, UndoRestoresATextLongerThanTheLimit) {
+  // What is tested: Text views with set_max_bytes(5) and the text
+  //   "0123456789" (set_text() is not limited). In one, all is selected and
+  //   "x" typed, then undo() twice; in one, "23456789" is cut to a clipboard
+  //   of the test's own, then undo(); in one, all is selected and "XYZ"
+  //   pasted, then undo().
+  // Success criteria: The typing leaves "x", the cut "01", the paste "XYZ".
+  //   Each undo brings all ten bytes back; the second undo of the typing
+  //   redoes it ("x").
+  // Why it matters: Undo put the text back through the same limit as
+  //   typing, which refused it: the view was empty after the undo and the
+  //   text lost.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-undo-limit");
+  const std::string_view digits = "0123456789";
+  widgets::TextView typed({0, 0, 200, 100}, "typed", {0, 0, 200, 100});
+  typed.set_max_bytes(5);
+  typed.set_text(digits);
+  typed.select_all();
+  widgets::TextView cut({0, 0, 200, 100}, "cut", {0, 0, 200, 100});
+  cut.set_max_bytes(5);
+  cut.set_text(digits);
+  cut.select(2, 10);
+  widgets::TextView source({0, 0, 200, 100}, "source", {0, 0, 200, 100});
+  source.set_text("XYZ");
+  source.select_all();
+  widgets::TextView pasted({0, 0, 200, 100}, "pasted", {0, 0, 200, 100});
+  pasted.set_max_bytes(5);
+  pasted.set_text(digits);
+  pasted.select_all();
+
+  // When
+  typed.key_down("x");
+  const std::string after_typing(typed.text());
+  typed.undo(nullptr);
+  const std::string typing_undone(typed.text());
+  typed.undo(nullptr);
+  const std::string typing_redone(typed.text());
+  cut.cut(&clipboard);
+  const std::string after_cut(cut.text());
+  cut.undo(&clipboard);
+  source.copy(&clipboard);
+  pasted.paste(&clipboard);
+  const std::string after_paste(pasted.text());
+  pasted.undo(&clipboard);
+
+  // Then
+  EXPECT_EQ(after_typing, "x");
+  EXPECT_EQ(typing_undone, digits);
+  EXPECT_EQ(typing_redone, "x");
+  EXPECT_EQ(after_cut, "01");
+  EXPECT_EQ(cut.text(), digits);
+  EXPECT_EQ(after_paste, "XYZ");
+  EXPECT_EQ(pasted.text(), digits);
+}
+
+TEST(TextViewApiTest, UndoTakesTheIndentOfANewLineOutToo) {
+  // What is tested: With set_autoindent(true): Enter at the end of "  ab",
+  //   then undo() twice. In a second view with set_max_bytes(5), where the
+  //   line break fits and the indent does not: Enter at the end of "  ab",
+  //   then undo().
+  // Success criteria: Enter gives "  ab\n  "; undo takes the line break and
+  //   the indent out ("  ab"), the second undo puts both back. In the
+  //   limited view Enter gives "  ab\n" (no indent), and undo "  ab".
+  // Why it matters: The undo step counted the typed line break only; undo
+  //   left the indent behind ("  ab  ").
+  //
+  // Given
+  const FixedText fixed;
+  const std::string enter(1, keys::enter);
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_autoindent(true);
+  view.set_text("  ab");
+  view.select(4, 4);
+  widgets::TextView limited({0, 0, 200, 100}, "limited", {0, 0, 200, 100});
+  limited.set_autoindent(true);
+  limited.set_max_bytes(5);
+  limited.set_text("  ab");
+  limited.select(4, 4);
+
+  // When
+  view.key_down(enter);
+  const std::string indented(view.text());
+  view.undo(nullptr);
+  const std::string undone(view.text());
+  view.undo(nullptr);
+  const std::string redone(view.text());
+  limited.key_down(enter);
+  const std::string without_indent(limited.text());
+  limited.undo(nullptr);
+
+  // Then
+  EXPECT_EQ(indented, "  ab\n  ");
+  EXPECT_EQ(undone, "  ab");
+  EXPECT_EQ(redone, "  ab\n  ");
+  EXPECT_EQ(without_indent, "  ab\n");
+  EXPECT_EQ(limited.text(), "  ab");
 }
 
 TEST(TextViewApiTest, StyledCutAndPasteAreRedoneWithTheirStyles) {
@@ -1280,6 +1543,237 @@ TEST(TextViewApiTest, ACutIsRedoneOnlyWithAClipboard) {
   EXPECT_DEATH(view.copy(nullptr), "copy\\(nullptr\\)");
   EXPECT_DEATH(view.paste(nullptr), "paste\\(nullptr\\)");
 #endif
+}
+
+TEST(TextViewApiTest, CopyAndCutWithoutASelectionChangeNothing) {
+  // What is tested: A clipboard of the test's own holding "keep"; a text
+  //   view with "abcdef" whose "ab" was clear()ed (a step to undo), the
+  //   caret at 2 and nothing selected: copy(), cut() and clear(); then
+  //   undo().
+  // Success criteria: The clipboard still holds "keep", the text stays
+  //   "cdef", the recorded step is still the clear, and undo() brings "ab"
+  //   back.
+  // Why it matters: Copy without a selection emptied the clipboard, so
+  //   Command+C at a bare caret lost what the user had copied; cut() and
+  //   clear() of nothing replaced the step undo() would have taken back.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-api-empty-selection");
+  widgets::TextView other({0, 0, 200, 100}, "other", {0, 0, 200, 100});
+  other.set_text("keep");
+  other.select_all();
+  other.copy(&clipboard);
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("abcdef");
+  view.select(0, 2);
+  view.clear();
+  view.select(2, 2);
+
+  // When
+  view.copy(&clipboard);
+  const std::string after_copy = clipboard_text(clipboard);
+  view.cut(&clipboard);
+  const std::string after_cut = clipboard_text(clipboard);
+  view.clear();
+  const std::string text(view.text());
+  const widgets::UndoState state = view.undo_state(nullptr);
+  view.undo(&clipboard);
+
+  // Then
+  EXPECT_EQ(after_copy, "keep");
+  EXPECT_EQ(after_cut, "keep");
+  EXPECT_EQ(text, "cdef");
+  EXPECT_EQ(state, widgets::UndoState::clear);
+  EXPECT_EQ(view.text(), "abcdef");
+}
+
+// A platform whose window system refuses the clipboard.
+class RefusingPlatform : public test::FakePlatform {
+ public:
+  std::expected<void, Error> set_clipboard(
+      const platform::extension::ClipboardData& /*data*/) override {
+    return failure(ErrorCode::io_error, "the window system refused");
+  }
+  [[nodiscard]] std::expected<platform::extension::ClipboardData, Error>
+  clipboard() const override {
+    return platform::extension::ClipboardData{};
+  }
+};
+
+TEST(TextViewApiTest, ACutThatCannotReachTheClipboardKeepsTheText) {
+  // What is tested: On a platform whose window system refuses the
+  //   clipboard: "Hello world" whose "Hello " was clear()ed and undone (a
+  //   step to redo), then "world" selected and cut() to the system
+  //   clipboard. Then "Hello " cut to a clipboard of the test's own and
+  //   undone, and the cut redone with the system clipboard.
+  // Success criteria: The refused cut leaves "Hello world" with "world"
+  //   selected, and the recorded step is still the clear to redo. The cut
+  //   to the working clipboard is redone only where the clipboard takes it:
+  //   with the refusing one the text stays "Hello world" and the step stays
+  //   a cut to redo.
+  // Why it matters: cut() erased the selection although the commit had
+  //   failed: the text was neither in the view nor on the clipboard.
+  //
+  // Given
+  const FixedText fixed;
+  Application app("application/x-vnd.ngui-text-view-api-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  ASSERT_TRUE(app.use_platform(std::make_unique<RefusingPlatform>()));
+  std::thread runner([&app] { (void)app.run(); });
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (platform::extension::current() == nullptr &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  Clipboard working("text-view-api-refused-cut");
+  widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("Hello world");
+  view.select(0, 6);
+  view.clear();
+  view.undo(nullptr);
+  view.select(6, 11);
+
+  // When
+  view.cut(&Clipboard::system());
+  const std::string after_cut(view.text());
+  const auto selected = selection(view);
+  bool is_redo = false;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+  view.select(0, 6);
+  view.cut(&working);
+  view.undo(&working);
+  view.undo(&Clipboard::system());
+  const std::string after_redo(view.text());
+  bool cut_is_redo = false;
+  const widgets::UndoState cut_state = view.undo_state(&cut_is_redo);
+
+  (void)app_messenger().send_message(msg_quit_requested);
+  runner.join();
+
+  // Then
+  EXPECT_EQ(after_cut, "Hello world");
+  EXPECT_EQ(selected, (std::pair{6, 11}));
+  EXPECT_EQ(state, widgets::UndoState::clear);
+  EXPECT_TRUE(is_redo);
+  EXPECT_EQ(after_redo, "Hello world");
+  EXPECT_EQ(cut_state, widgets::UndoState::cut);
+  EXPECT_TRUE(cut_is_redo);
+}
+
+// A text view whose delete_text() hook replaces the whole text once after
+// replace_on_next_deletion(): an application that answers a deletion with
+// set_text().
+class Replacing : public widgets::TextView {
+ public:
+  using TextView::TextView;
+
+  void replace_on_next_deletion() { armed_ = true; }
+
+ protected:
+  void delete_text(std::int32_t from_offset, std::int32_t to_offset) override {
+    TextView::delete_text(from_offset, to_offset);
+    if (armed_) {
+      armed_ = false;
+      set_text("fresh");
+    }
+  }
+
+ private:
+  bool armed_ = false;
+};
+
+TEST(TextViewApiTest, AHookMayReplaceTheTextWhileAStepIsUndone) {
+  // What is tested: A text view whose delete_text() hook calls set_text()
+  //   once: "abc" with "d" typed at its end, then undo(), which deletes the
+  //   "d" through the hook.
+  // Success criteria: The text is what the hook set ("fresh"), nothing of
+  //   the undone step is put into it, and there is nothing to undo
+  //   (unavailable, no redo).
+  // Why it matters: set_text() replaces the recorded step. The step that
+  //   was replaying was destroyed under its own feet and went on reading
+  //   its text and offsets from freed memory.
+  //
+  // Given
+  const FixedText fixed;
+  Replacing view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+  view.set_text("abc");
+  view.select(3, 3);
+  view.key_down("d");
+  const std::string typed(view.text());
+
+  // When
+  view.replace_on_next_deletion();
+  view.undo(nullptr);
+  bool is_redo = true;
+  const widgets::UndoState state = view.undo_state(&is_redo);
+
+  // Then
+  EXPECT_EQ(typed, "abcd");
+  EXPECT_EQ(view.text(), "fresh");
+  EXPECT_EQ(state, widgets::UndoState::unavailable);
+  EXPECT_FALSE(is_redo);
+}
+
+// An input method's message with the text it composes, or the one that
+// stops the composition for no text.
+Message composition(std::string_view text) {
+  Message message(msg_input_method_event);
+  if (text.empty()) {
+    (void)message.add_int32("be:opcode", input_method_stopped);
+  } else {
+    (void)message.add_int32("be:opcode", input_method_changed);
+    (void)message.add_string("be:string", text);
+    (void)message.add_bool("be:confirmed", false);
+    (void)message.add_int32("be:selection", 0);
+  }
+  return message;
+}
+
+TEST(TextViewApiTest, AHookMayReplaceTheTextWhileAnInputMethodComposes) {
+  // What is tested: Text views whose delete_text() hook calls set_text()
+  //   once, each with "ab" and an input method composing "xy" at the start.
+  //   In one the composition changes to "xyz", which deletes "xy" through
+  //   the hook; then "q" is composed and the composition stopped. In the
+  //   other a letter is typed, which takes the composition out through the
+  //   hook.
+  // Success criteria: The first view holds what the hook set ("fresh"); the
+  //   next composition goes in at the caret ("qfresh") and leaves when it
+  //   stops ("fresh"). The second view holds "fresh" with the typed letter
+  //   at the caret ("mfresh").
+  // Why it matters: set_text() ends the composition and frees its state;
+  //   the view went on writing into that state after the hook returned.
+  //
+  // Given
+  const FixedText fixed;
+  Replacing changed({0, 0, 200, 100}, "changed", {0, 0, 200, 100});
+  changed.set_text("ab");
+  Replacing typed({0, 0, 200, 100}, "typed", {0, 0, 200, 100});
+  typed.set_text("ab");
+  Message composing = composition("xy");
+  Message longer = composition("xyz");
+  Message next = composition("q");
+  Message stopped = composition("");
+
+  // When
+  changed.message_received(&composing);
+  const std::string composed(changed.text());
+  changed.replace_on_next_deletion();
+  changed.message_received(&longer);
+  const std::string replaced(changed.text());
+  changed.message_received(&next);
+  const std::string composed_again(changed.text());
+  changed.message_received(&stopped);
+  typed.message_received(&composing);
+  typed.replace_on_next_deletion();
+  typed.key_down("m");
+
+  // Then
+  EXPECT_EQ(composed, "xyab");
+  EXPECT_EQ(replaced, "fresh");
+  EXPECT_EQ(composed_again, "qfresh");
+  EXPECT_EQ(changed.text(), "fresh");
+  EXPECT_EQ(typed.text(), "mfresh");
 }
 
 }  // namespace

@@ -36,9 +36,10 @@ inline constexpr std::uint32_t window_state_request = four_char_code("_RWS");
 // The version of the frames.
 inline constexpr std::int32_t recording_format = 1;
 
-// Begins recording into \a path with \a start; the windows are numbered
-// from their serials now. invalid_argument while recording, io_error if the
-// file cannot be written.
+// Begins recording into \a path with \a start, whose windows it replaces by
+// the windows of the process as they are now, numbered from their serials
+// (one reading of the window list gives both). invalid_argument while
+// recording, io_error if the file cannot be written.
 [[nodiscard]] std::expected<void, Error> start_recorder(
     const std::filesystem::path& path, const RecordingStart& start);
 // Ends the recording and closes its file; the first error writing it met
@@ -47,11 +48,15 @@ inline constexpr std::int32_t recording_format = 1;
 bool is_recording();
 
 // Records the platform's event \a message, which \a looper dispatches to
-// \a target, on the looper's thread.
+// \a target, on the looper's thread. Before the first event of a window of
+// the start comes its frame and scale, if record_window_state() has not
+// recorded them yet.
 void record_platform_event(Looper& looper, const Handler* target,
                            const Message& message);
 // Records the frame and scale of \a window as its events msg_window_moved and
-// msg_window_resized, on its thread.
+// msg_window_resized, on its thread: once for each window of the start, as
+// the first that the recording holds of it. A second call for the window
+// records nothing, nor does one for a window made since the start.
 void record_window_state(Window& window, const gfx::Rect& frame, float scale);
 
 // \a event with what it types masked (rule T5). A key: each character of

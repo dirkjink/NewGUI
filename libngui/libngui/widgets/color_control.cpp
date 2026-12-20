@@ -44,6 +44,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <climits>
 #include <cmath>
 #include <cstdint>
@@ -62,6 +63,9 @@ namespace {
 
 constexpr std::uint32_t msg_color_entered = four_char_code("_CCE");
 constexpr float min_cell_size = 6.0F;
+// NewGUI: the largest cell, so that the preferred size stays finite and
+// far below what a window can be (64 columns of it are 65536 pixels)
+constexpr float max_cell_size = 1024.0F;
 constexpr float selector_pen_size = 2.0F;
 constexpr float selector_size = 4.0F;
 constexpr float selector_h_spacing = 2.0F;
@@ -71,6 +75,20 @@ constexpr float bevel_spacing = 2.0F;
 constexpr std::uint32_t ramp_count = 4;
 
 using Rgb = std::array<std::uint8_t, 3>;
+
+// Whether \a layout is an enumerator; a cast can make one that is not.
+bool is_layout(ColorControlLayout layout) {
+  switch (layout) {
+    case ColorControlLayout::cells4x64:
+    case ColorControlLayout::cells8x32:
+    case ColorControlLayout::cells16x16:
+    case ColorControlLayout::cells32x8:
+    case ColorControlLayout::cells64x4:
+      return true;
+  }
+  // a value outside the enumeration, only possible through a cast
+  return false;
+}
 
 // Haiku's kSystemPalette (headers/private/interface/Palette.h).
 constexpr std::array<Rgb, 256> system_palette = {{
@@ -260,6 +278,14 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
   // main screen's color space was B_CMAP8)
   palette_mode_ = false;
 
+  // a layout that is no enumerator is a programming error (ADR-138):
+  // asserted, and the control is made with the default layout instead of
+  // dividing by its number of columns
+  const bool known = is_layout(layout);
+  assert(known && "a ColorControl with a layout outside the enumeration");
+  if (!known) {
+    layout = ColorControlLayout::cells32x8;
+  }
   columns_ = static_cast<std::int32_t>(layout);
   rows_ = 256 / columns_;
 
@@ -612,9 +638,12 @@ gfx::Rect ColorControl::ramp_frame(std::uint8_t ramp_index) const {
 }
 
 void ColorControl::apply_cell_size(float size) {
-  cell_size_ = std::max(
-      min_cell_size,
-      std::ceil(size * text::Font::plain().size() / default_font_size));
+  // in this order: NaN fails the comparison of std::max() and gives the
+  // minimum
+  cell_size_ = std::min(
+      max_cell_size,
+      std::max(min_cell_size, std::ceil(size * text::Font::plain().size() /
+                                        default_font_size)));
 }
 
 float ColorControl::text_rect_offset() {
@@ -659,6 +688,10 @@ void ColorControl::choose_palette_cell(gfx::Point where) {
 }
 
 void ColorControl::set_cell_size(float size) {
+  // NewGUI: NaN keeps the size (ADR-138)
+  if (std::isnan(size)) {
+    return;
+  }
   apply_cell_size(size);
   resize_to_preferred();
 }
@@ -666,6 +699,13 @@ void ColorControl::set_cell_size(float size) {
 float ColorControl::cell_size() const { return cell_size_; }
 
 void ColorControl::set_layout(ColorControlLayout layout) {
+  // a layout that is no enumerator is a programming error (ADR-138):
+  // asserted and ignored, instead of a division by its number of columns
+  const bool known = is_layout(layout);
+  assert(known && "set_layout() with a layout outside the enumeration");
+  if (!known) {
+    return;
+  }
   columns_ = static_cast<std::int32_t>(layout);
   rows_ = 256 / columns_;
 
@@ -696,7 +736,9 @@ void ColorControl::set_palette_mode(bool palette) {
 bool ColorControl::is_palette_mode() const { return palette_mode_; }
 
 void ColorControl::key_down(std::string_view bytes) {
-  if (is_focus() && !palette_mode_ && bytes.size() == 1) {
+  // NewGUI: a disabled control takes no input, by key as little as by
+  // mouse; Haiku stepped the color and invoked
+  if (is_enabled() && is_focus() && !palette_mode_ && bytes.size() == 1) {
     Rgb color = from_value(value());
 
     const bool go_faster = is_fast_key_repeat(window());

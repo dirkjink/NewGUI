@@ -110,7 +110,8 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
   /// \param text The new label; empty for none.
   void set_label(std::string_view text) override;
   /// Marks the item with \a value.
-  /// \param value The new value; the item with this value is marked.
+  /// \param value The new value; the first option with this value is marked.
+  /// A menu item without a value is no option and is passed over.
   void set_value(std::int32_t value) override;
   /// Also the menu field.
   /// \param state true to enable the control and the menu field, false to

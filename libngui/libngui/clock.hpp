@@ -156,6 +156,14 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
   /// A clock at \a start.
   /// \param start The clock's first time, in microseconds since its epoch.
   explicit ManualClock(Time start = Time::zero());
+  /// Drops the pending actions: each ends while the clock has no timers and
+  /// holds no lock, so that what it owns may still cancel timers of this
+  /// clock.
+  ~ManualClock() override;
+  ManualClock(const ManualClock&) = delete;
+  ManualClock& operator=(const ManualClock&) = delete;
+  ManualClock(ManualClock&&) = delete;
+  ManualClock& operator=(ManualClock&&) = delete;
 
   /// The time the clock was advanced to.
   /// \return The time the clock was advanced to, in microseconds since its
@@ -178,7 +186,8 @@ class LIBNGUI_EXPORT ManualClock final : public Clock {
 
   /// Moves time forward by \a duration. Each due action runs with now() at its
   /// own time, so that actions it schedules in turn are due when they should
-  /// be.
+  /// be. The clock stops at the largest Time: an advance beyond it ends
+  /// there.
   /// \param duration How far to advance; not negative, which is a programming
   /// error: asserted, then taken as 0 (API consistency finding 61).
   void advance(Time duration);

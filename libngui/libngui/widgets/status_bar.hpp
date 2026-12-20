@@ -64,7 +64,8 @@ class LIBNGUI_EXPORT StatusBar : public View {
   virtual void set_bar_color(gfx::Color color);
   /// The height of the bar.
   /// \param height The bar's height, in logical pixels; without a layout the
-  /// status bar takes its new preferred height.
+  /// status bar takes its new preferred height. A height that is no finite
+  /// number keeps the height.
   virtual void set_bar_height(float height);
 
   /// The text after the label.
@@ -80,7 +81,7 @@ class LIBNGUI_EXPORT StatusBar : public View {
 
   /// Adds \a delta to the value; the texts stay for std::nullopt.
   /// \param delta What to add to the value; the sum is kept in 0 ..
-  /// max_value().
+  /// max_value(), NaN keeps the value.
   /// \param text The new text; std::nullopt keeps the current one.
   /// \param trailing_text The new trailing text; std::nullopt keeps the
   /// current one.
@@ -93,7 +94,7 @@ class LIBNGUI_EXPORT StatusBar : public View {
   virtual void reset(std::string_view label = {},
                      std::string_view trailing_label = {});
   /// Sets the value (kept in 0 .. max_value()) and the texts.
-  /// \param value The new value.
+  /// \param value The new value; NaN keeps the value, the texts are set.
   /// \param text The new text; empty for none.
   /// \param trailing_text The new trailing text; empty for none.
   virtual void set_to(float value, std::string_view text = {},

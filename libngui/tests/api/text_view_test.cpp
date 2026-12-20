@@ -27,6 +27,7 @@
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
@@ -836,6 +837,102 @@ TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
   EXPECT_EQ(text.ask().text, "lloninih world");
 }
 
+// An input method's message with the text it composes, or the one that
+// stops the composition for no text.
+Message composition(std::string_view text) {
+  Message message(msg_input_method_event);
+  if (text.empty()) {
+    (void)message.add_int32("be:opcode", input_method_stopped);
+  } else {
+    (void)message.add_int32("be:opcode", input_method_changed);
+    (void)message.add_string("be:string", text);
+    (void)message.add_bool("be:confirmed", false);
+    (void)message.add_int32("be:selection", 0);
+    (void)message.add_int32("be:selection",
+                            static_cast<std::int32_t>(text.size()));
+  }
+  return message;
+}
+
+TEST(TextViewTest, AViewMadeReadOnlyEndsTheComposition) {
+  // What is tested: "abcd" with the caret at 2, where an input method
+  // composes "xy"; make_editable(false); then make_editable(true) and the
+  // input method's stop.
+  // Success criteria: Making the view read-only ends the composition and
+  // keeps its text, as losing the focus does: the text is "abxycd", and the
+  // stop that comes later takes nothing out.
+  // Why it matters: A read-only view ignores the input method's messages,
+  // so the composition could neither change nor end: its text stayed marked
+  // as composed, and once the view was editable again the next message of
+  // the input method deleted it.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+  view.set_text("abcd");
+  view.select(2, 2);
+  Message composing = composition("xy");
+  Message stopped = composition("");
+
+  // When
+  view.message_received(&composing);
+  view.make_editable(false);
+  const std::string read_only(view.text());
+  view.make_editable(true);
+  view.message_received(&stopped);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(read_only, "abxycd");
+  EXPECT_EQ(view.text(), "abxycd");
+}
+
+TEST(TextViewTest, ATextFieldLeavesEnterToAnInputMethodThatComposes) {
+  // What is tested: A text field with "ab" and the caret at its end, where
+  // an input method composes "xy": Enter while it composes; then the
+  // composition stops and Enter is pressed again.
+  // Success criteria: The first Enter belongs to the input method: the
+  // field does not select its text (the caret stays after "xy"). After the
+  // composition, Enter is the field's again and selects all of "ab".
+  // Why it matters: Enter commonly confirms a composition. The field took
+  // it first, invoked with the uncommitted text and selected it, while the
+  // text view behind it leaves the input method's keys alone.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  const widgets::TextField field({0, 0, 200, 30}, "field", "", "ab", nullptr);
+  widgets::TextView* view = field.text_view();
+  view->select(2, 2);
+  const std::string enter(1, keys::enter);
+  Message composing = composition("xy");
+  Message stopped = composition("");
+  const auto selection = [view] {
+    std::int32_t start = -1;
+    std::int32_t end = -1;
+    view->get_selection(&start, &end);
+    return std::pair{start, end};
+  };
+
+  // When
+  view->message_received(&composing);
+  view->key_down(enter);
+  const std::string while_composing(view->text());
+  const auto kept = selection();
+  view->message_received(&stopped);
+  view->key_down(enter);
+  const auto selected = selection();
+  const std::string after(view->text());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(while_composing, "abxy");
+  EXPECT_EQ(kept, (std::pair{4, 4}));
+  EXPECT_EQ(after, "ab");
+  EXPECT_EQ(selected, (std::pair{0, 2}));
+}
+
 TEST(TextViewTest, NavigationKeysMoveAndSelect) {
   // What is tested: In "one two three\nfour five\nsix\n" (lines of 14,
   // 10 and 4 bytes, then an empty one): Command+End, Command+Home; End,
@@ -1179,6 +1276,61 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   EXPECT_EQ(replaced_start, 5);
   EXPECT_EQ(replaced_end, 5);
   EXPECT_EQ(replaced.text(), "hello");
+}
+
+TEST(TextViewTest, ComposedTextIsTypedUnderTheLimits) {
+  // What is tested: Text an input method composes: "xyzw" at the end of
+  // "abc" in a view with set_max_bytes(5), then the first byte erased
+  // (which ends the composition and keeps its text); "ab\xC3\xA9" ("\xC3\xA9"
+  // two bytes) in an empty view with at most 3; "axbx" with
+  // disallow_char('x') in an empty view, changed to "axbxc", then a text
+  // inserted (which ends the composition), then the input method's stop.
+  // Success criteria: The composition shows what could be typed: "abcxy"
+  // (the room left, two bytes), and "bcxy" stays when it ends; "ab" (the
+  // cut before the two-byte character, not inside it); "ab", then "abc"
+  // in place of it, and "-abc" stays after the insertion and the stop.
+  // Why it matters: Composed text is typed text. It went into the view
+  // past max_bytes() and disallow_char(), and stayed there whenever the
+  // composition was ended by a deletion, an insertion, a click or the loss
+  // of the focus.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  text::TextSystem::set_default(&fixed);
+  widgets::TextView full({0, 0, 200, 50}, "full", {0, 0, 200, 50});
+  full.set_text("abc");
+  full.set_max_bytes(5);
+  full.select(3, 3);
+  widgets::TextView wide({0, 0, 200, 50}, "wide", {0, 0, 200, 50});
+  wide.set_max_bytes(3);
+  widgets::TextView filtered({0, 0, 200, 50}, "filtered", {0, 0, 200, 50});
+  filtered.disallow_char('x');
+  Message too_long = composition("xyzw");
+  Message two_bytes = composition("ab\xC3\xA9");
+  Message disallowed = composition("axbx");
+  Message disallowed_longer = composition("axbxc");
+  Message stopped = composition("");
+
+  // When
+  full.message_received(&too_long);
+  const std::string full_composed(full.text());
+  full.erase(0, 1);
+  wide.message_received(&two_bytes);
+  filtered.message_received(&disallowed);
+  const std::string filtered_composed(filtered.text());
+  filtered.message_received(&disallowed_longer);
+  const std::string filtered_changed(filtered.text());
+  filtered.insert(0, "-");
+  filtered.message_received(&stopped);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(full_composed, "abcxy");
+  EXPECT_EQ(full.text(), "bcxy");
+  EXPECT_EQ(wide.text(), "ab");
+  EXPECT_EQ(filtered_composed, "ab");
+  EXPECT_EQ(filtered_changed, "abc");
+  EXPECT_EQ(filtered.text(), "-abc");
 }
 
 TEST(TextViewTest, DisallowedCharactersAreCodePoints) {

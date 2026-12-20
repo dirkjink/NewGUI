@@ -59,17 +59,18 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <expected>
 #include <format>
 #include <functional>
 #include <future>
 #include <limits>
-#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -77,6 +78,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -166,9 +168,6 @@ constexpr std::string_view drag_track_where = "where";
 constexpr std::string_view drag_track_message = "message";
 // Point: the mouse in the drag's image, the offset of Message::drop_point()
 constexpr std::string_view drag_track_offset = "offset";
-// int64: the drag's number, under which drag_replies() keeps where the
-// replies to a drop go; not in the message of a drag that ends (end_drag())
-constexpr std::string_view drag_track_number = "drag";
 // int32: drag_over, drag_dropped or drag_gone; a message without it counts
 // as drag_over
 constexpr std::string_view drag_track_phase = "phase";
@@ -179,19 +178,16 @@ constexpr std::int32_t drag_dropped = 1;
 // gone from it, or ended without a drop
 constexpr std::int32_t drag_gone = 2;
 
-// Where the replies to a running drag go, by the drag's number
-// (drag_track_number): a Message carries no messenger.
-std::mutex& drag_replies_lock() {
-  static std::mutex value;
-  return value;
-}
-std::map<std::int64_t, Messenger>& drag_replies() {
-  static std::map<std::int64_t, Messenger> value;
-  return value;
-}
-std::int64_t& next_drag() {
-  static std::int64_t value = 1;
-  return value;
+// A number for a drag, by which its window tells the drag it runs from one
+// that a hook started in its place. Where the replies to a drop go travels
+// with the message of the drop, as its reply address
+// (Message::return_address()): it ends with that message, also when the
+// window it was sent to quits before it gets there. NewGUI kept it in a list
+// of the process by this number before, which the window of the drop
+// cleared; a drop that was never delivered left its entry there for good.
+std::int64_t next_drag_number() {
+  static std::atomic<std::int64_t> value = 1;
+  return value++;
 }
 
 // The window of the application in front at \a screen, if any.
@@ -490,7 +486,7 @@ struct Window::Drag {
   Message message;
   Messenger reply_to;
   gfx::Point offset{};      // the mouse in the image
-  std::int64_t number = 0;  // its reply_to in drag_replies
+  std::int64_t number = 0;  // next_drag_number()
   View* image = nullptr;    // its popup, if it has one
   Messenger over;           // the window the mouse is over
 };
@@ -539,6 +535,22 @@ struct Window::FrameTracking {
     return "unknown";
   }
 };
+
+namespace {
+
+// Tells on stderr why the platform made no window. A constructor and
+// open_popup() cannot return the error, and the window goes on without a
+// platform window, as it does without a platform: it still records and
+// renders, but nobody sees it, and without this line nobody learns why.
+void report_no_platform_window(std::string_view title, std::string_view what,
+                               const Error& error) {
+  std::fputs(std::format("ngui: window \"{}\": no platform window{}: {}\n",
+                         title, what, error.message)
+                 .c_str(),
+             stderr);
+}
+
+}  // namespace
 
 Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
                WindowFlags flags)
@@ -600,6 +612,8 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       if (WindowRecord* own = registry.find(Messenger(this))) {
         own->platform_window = platform_window_.get();
       }
+    } else {
+      report_no_platform_window(title_, "", window.error());
     }
     if (decorator_ != nullptr) {
       frame_changed();
@@ -685,7 +699,13 @@ void Window::close_popups() {
   while (menu_tracking_ != nullptr) {
     menu_tracking_->cancel_tracking();
   }
-  tool_tip_.reset();
+  // NewGUI: retired, not destroyed. The tip's detached_from_window() may
+  // show a tip again; in a new popup of the closing window its surface
+  // would be closed below with the tip's view in it, which the tip would
+  // go on pointing at.
+  if (tool_tip_ != nullptr) {
+    tool_tip_->retire();
+  }
   idle_runner_.reset();
   // a drag from here ends; its image is one of the popups
   end_drag();
@@ -817,9 +837,10 @@ void Window::look_changed() {
   }
   root_->invalidate_layout(true);
   for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-  // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    View* const root = popups_[i]->root.get();
+  // a layout hook may open or close popups (next_popup())
+  std::vector<std::int32_t> visited;
+  while (const PopupSurface* popup = next_popup(visited)) {
+    View* const root = popup->root.get();
     root->invalidate_layout(true);
     // View::layout_invalidated() may have closed this popup
     if (popup_of(root) != nullptr) {
@@ -832,6 +853,16 @@ widgets::Button* Window::default_button() const { return default_button_; }
 
 void Window::set_default_button(widgets::Button* button) {
   // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69).
+  // NewGUI: a button of no window or of another one is a programming error,
+  // asserted and ignored (ADR-138). The window forgets its default button
+  // when that leaves it; a button that never was in it would stay, also
+  // once it is destroyed.
+  assert((button == nullptr || button->window() == this) &&
+         "Window::set_default_button() with a button that is not in this "
+         "window");
+  if (button != nullptr && button->window() != this) {
+    return;
+  }
   if (default_button_ == button) {
     return;
   }
@@ -899,6 +930,12 @@ void Window::resize_to_preferred() {
 
 void Window::set_size_limits(float min_width, float max_width, float min_height,
                              float max_height) {
+  // NewGUI: a limit that is NaN keeps its value (ADR-138); every comparison
+  // below would let it through
+  min_width = std::isnan(min_width) ? min_size_.w : min_width;
+  max_width = std::isnan(max_width) ? max_size_.w : max_width;
+  min_height = std::isnan(min_height) ? min_size_.h : min_height;
+  max_height = std::isnan(max_height) ? max_size_.h : max_height;
   if (min_width > max_width || min_height > max_height) {
     return;
   }
@@ -997,6 +1034,13 @@ gfx::Rect Window::bounds() const {
 }
 
 void Window::move_to(gfx::Point where) {
+  // NewGUI: a coordinate that is no finite number keeps its value (ADR-138)
+  if (!std::isfinite(where.x)) {
+    where.x = frame_.x0;
+  }
+  if (!std::isfinite(where.y)) {
+    where.y = frame_.y0;
+  }
   if (platform_window_ != nullptr) {
     const gfx::Point offset = content_offset();
     platform_window_->move_to({where.x - offset.x, where.y - offset.y});
@@ -1011,9 +1055,13 @@ void Window::move_to(gfx::Point where) {
 }
 
 void Window::resize_to(float width, float height) {
-  // what the app_server does: the size stays within the limits
-  width = std::clamp(width, min_size_.w, max_size_.w);
-  height = std::clamp(height, min_size_.h, max_size_.h);
+  // what the app_server does: the size stays within the limits. NewGUI: a
+  // size that is NaN keeps its value (ADR-138); the limits would let it
+  // through, and the root view would never have a size again
+  width = std::clamp(std::isnan(width) ? frame_.width() : width, min_size_.w,
+                     max_size_.w);
+  height = std::clamp(std::isnan(height) ? frame_.height() : height,
+                      min_size_.h, max_size_.h);
   if (decorator_ != nullptr) {
     const gfx::Point before = content_offset();
     decorator_->set_content_size({width, height});
@@ -1901,9 +1949,10 @@ void Window::on_minimize(const Message& message) {
 // once none does.
 void Window::on_pulse() {
   bool needed = pulse(root_.get());
-  // NOLINTNEXTLINE(modernize-loop-convert): a pulse may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    needed = pulse(popups_[i]->root.get()) || needed;
+  // a pulse may open or close popups (next_popup())
+  std::vector<std::int32_t> visited;
+  while (const PopupSurface* popup = next_popup(visited)) {
+    needed = pulse(popup->root.get()) || needed;
   }
   if (!needed) {
     pulse_runner_.reset();
@@ -1962,24 +2011,44 @@ void Window::on_window_resized(const Message& message) {
 }
 
 // msg_colors_updated (Haiku's B_COLORS_UPDATED), the application's colors
-// changed: the views hear it and draw anew, the frame NewGUI draws too.
-void Window::on_colors_updated(Message* message) {
+// changed: the views hear it and draw anew, the frame NewGUI draws too. Then
+// it goes on to \a handler, unless a view took the message.
+void Window::on_colors_updated(Message* message, Handler* handler) {
   take_look();
-  // a view may take views out of the window as it hears it
-  const auto tell = [message](View* view) { view->message_received(message); };
-  visit_views_that_stay(views_below(root_.get()), tell);
-  // by index: the views may open or close popups
-  // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
-  }
+  const bool still_dispatched = tell_views(message);
   if (decorator_ != nullptr) {
     frame_changed();
   }
+  if (still_dispatched) {
+    Looper::dispatch_message(message, handler);
+  }
+}
+
+// Lets the views of the window and of its popups hear \a message; false if
+// one of them took it (Looper::detach_current_message()), so that the caller
+// does not use it any more.
+bool Window::tell_views(Message* message) {
+  // The message is the taker's then, who may destroy it at once: the views
+  // after it hear a copy. Such a message comes seldom (the colors or the
+  // look changed), so the copy does not count.
+  const details::DispatchedMessage dispatched(this, message);
+  Message copy = *message;
+  // a view may take views out of the window as it hears it
+  const auto tell = [&dispatched, &copy, message](View* view) {
+    view->message_received(dispatched.taken() ? &copy : message);
+  };
+  visit_views_that_stay(views_below(root_.get()), tell);
+  // the views may open or close popups (next_popup())
+  std::vector<std::int32_t> visited;
+  while (const PopupSurface* popup = next_popup(visited)) {
+    visit_views_that_stay(views_below(popup->root.get()), tell);
+  }
+  return !dispatched.taken();
 }
 
 // msg_look_changed: the window and its views take the application's look.
-void Window::on_look_changed(Message* message) {
+// Then it goes on to \a handler, unless a view took the message.
+void Window::on_look_changed(Message* message, Handler* handler) {
   // a window with a look of its own keeps it (18.5)
   if (own_look_ == nullptr) {
     look_changed();
@@ -1989,14 +2058,9 @@ void Window::on_look_changed(Message* message) {
     root_->invalidate_layout(true);
     for_each_view(root_.get(), [](View* view) { view->invalidate(); });
   }
-  // the views hear it: a text view takes the new role fonts; one may take
-  // views out of the window as it hears it
-  const auto tell = [message](View* view) { view->message_received(message); };
-  visit_views_that_stay(views_below(root_.get()), tell);
-  // by index: the views may open or close popups
-  // NOLINTNEXTLINE(modernize-loop-convert): a view may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    visit_views_that_stay(views_below(popups_[i]->root.get()), tell);
+  // the views hear it: a text view takes the new role fonts
+  if (tell_views(message)) {
+    Looper::dispatch_message(message, handler);
   }
 }
 
@@ -2136,7 +2200,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       drop_event(message);
       return;
     case msg_drag_track:
-      drag_track(message);
+      drag_track(message, message->return_address());
       return;
     case widgets::details::tool_tip_close:
       if (tool_tip_ != nullptr) {
@@ -2163,8 +2227,8 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case msg_colors_updated:
       // the views first, then the window's message_received(), as Haiku's
       // BWindow does
-      on_colors_updated(message);
-      break;
+      on_colors_updated(message, handler);
+      return;
     case msg_blending_changed:
       // the application blends otherwise (specification 24.1): every
       // surface anew, all of it drawn
@@ -2177,16 +2241,17 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       return;
     case msg_look_changed:
       // the views first, then the window's message_received()
-      on_look_changed(message);
-      break;
-    case msg_command_key_changed:
+      on_look_changed(message, handler);
+      return;
+    case msg_command_key_changed: {
       // the menus show the key's symbol: measured and drawn anew, open
       // ones too
       root_->invalidate_layout(true);
       for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-      // NOLINTNEXTLINE(modernize-loop-convert): a layout hook may open a popup
-      for (std::size_t i = 0; i < popups_.size(); i++) {
-        View* const root = popups_[i]->root.get();
+      // a layout hook may open or close popups (next_popup())
+      std::vector<std::int32_t> visited;
+      while (const PopupSurface* popup = next_popup(visited)) {
+        View* const root = popup->root.get();
         root->invalidate_layout(true);
         // View::layout_invalidated() may have closed this popup
         if (popup_of(root) != nullptr) {
@@ -2194,6 +2259,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
         }
       }
       return;
+    }
     case accessibility::accessible_action:
       accessible_action(message);
       return;
@@ -2325,6 +2391,26 @@ Window::PopupSurface* Window::popup_of(const View* root) const {
   return nullptr;
 }
 
+// The first open popup that is not among \a visited, which it joins;
+// nullptr once every open popup is there. For a walk over the popups whose
+// steps run hooks of the views, which may open and close popups:
+// `while (PopupSurface* popup = next_popup(visited))` comes to every popup
+// that is open when its turn comes, once, also to those opened meanwhile. A
+// walk by index left out the popup behind one that closed. The popups are
+// told apart by their handler tokens, which no other handler of the process
+// gets, not by their addresses, which a new popup may get again.
+Window::PopupSurface* Window::next_popup(
+    std::vector<std::int32_t>& visited) const {
+  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+    const std::int32_t token = static_cast<const Handler&>(*popup).token_;
+    if (std::ranges::find(visited, token) == visited.end()) {
+      visited.push_back(token);
+      return popup.get();
+    }
+  }
+  return nullptr;
+}
+
 bool Window::in_popup(const View* view) const {
   if (view == nullptr) {
     return false;
@@ -2426,6 +2512,8 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
         popup->set_input_shape(frame);
         popup->set_material(frame, palette_.is_dark());
         popup->platform_window->show();
+      } else {
+        report_no_platform_window(title_, " for a popup", window.error());
       }
     }
   }
@@ -2970,11 +3058,7 @@ void Window::start_drag(const Message& message,
   drag_->message = message;
   drag_->reply_to = std::move(reply_to);
   drag_->offset = offset;
-  {
-    const std::scoped_lock lock(drag_replies_lock());
-    drag_->number = next_drag()++;
-    drag_replies()[drag_->number] = drag_->reply_to;
-  }
+  drag_->number = next_drag_number();
   const gfx::Point mouse =
       last_mouse_.value_or(gfx::Point{frame_.x0, frame_.y0});
   if (image != nullptr && image->is_valid()) {
@@ -3007,23 +3091,24 @@ void Window::drag_to(gfx::Point screen, bool drop) {
   }
   const Messenger self(this);
   const Messenger over = window_at(screen);
-  const auto send = [this, &self](const Messenger& window, Message& track) {
+  // \a reply_to: where the replies to a drop go, none for the other phases
+  const auto send = [this, &self](const Messenger& window, Message& track,
+                                  const Messenger& reply_to) {
     // this window at once, in order with its own events
     if (window == self) {
-      drag_track(&track);
+      drag_track(&track, reply_to);
     } else {
-      (void)window.send_message(track);
+      (void)window.send_message(track, reply_to);
     }
   };
   Message track(msg_drag_track);
   (void)track.add_point(drag_track_where, screen);
   (void)track.add_message(drag_track_message, drag_->message);
   (void)track.add_point(drag_track_offset, drag_->offset);
-  (void)track.add_int64(drag_track_number, drag_->number);
   if (drag_->over.is_valid() && !(drag_->over == over)) {
     Message gone(track);
     (void)gone.add_int32(drag_track_phase, drag_gone);
-    send(drag_->over, gone);
+    send(drag_->over, gone, Messenger());
     if (ended()) {
       return;
     }
@@ -3042,17 +3127,17 @@ void Window::drag_to(gfx::Point screen, bool drop) {
   }
   (void)track.add_int32(drag_track_phase, drop ? drag_dropped : drag_over);
   if (over.is_valid()) {
-    send(over, track);
+    // copied: what the views of this window hear of the drop may end the
+    // drag while the message is under way
+    const Messenger reply_to = drop ? drag_->reply_to : Messenger();
+    send(over, track, reply_to);
     if (ended()) {
       return;
     }
   }
   if (drop) {
-    // the drop's window takes its reply_to when it gets the drop, which
-    // may be after this
-    if (over.is_valid()) {
-      drag_->number = 0;
-    }
+    // the window of the drop has heard of it, or will: it is not told
+    // that the drag is gone
     drag_->over = Messenger();
     end_drag();
   }
@@ -3066,10 +3151,6 @@ void Window::end_drag() {
   if (drag == nullptr) {
     return;
   }
-  if (drag->number != 0) {
-    const std::scoped_lock lock(drag_replies_lock());
-    drag_replies().erase(drag->number);
-  }
   if (drag->image != nullptr) {
     (void)close_popup_surface(drag->image);
   }
@@ -3080,18 +3161,22 @@ void Window::end_drag() {
                          last_mouse_.value_or(gfx::Point{0, 0}));
     (void)gone.add_message(drag_track_message, drag->message);
     if (drag->over == Messenger(this)) {
-      drag_track(&gone);
+      drag_track(&gone, Messenger());
     } else {
       (void)drag->over.send_message(gone);
     }
   }
 }
 
-// A drag of the application over this window (msg_drag_track).
-void Window::drag_track(Message* track) {
+// A drag of the application over this window (msg_drag_track); the replies
+// to a drop go to \a reply_to.
+void Window::drag_track(Message* track, const Messenger& reply_to) {
   const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
   const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
   const std::int32_t phase = track->get_int32(drag_track_phase, drag_over);
+  // read before the views' hooks below, which may take \a track
+  // (detach_current_message()) and destroy it
+  const gfx::Point drop_offset = track->get_point(drag_track_offset, {0, 0});
   Message drag;
   if (auto found = track->find_message(drag_track_message); found.has_value()) {
     drag = std::move(*found);
@@ -3118,17 +3203,7 @@ void Window::drag_track(Message* track) {
   // Haiku's drop: to the view under the mouse, its parents and the window
   // if it does not handle it; replies to the drag's replyTo.
   drag.drop_point_ = screen;
-  drag.drop_offset_ = track->get_point(drag_track_offset, {0, 0});
-  Messenger reply_to;
-  {
-    const std::scoped_lock lock(drag_replies_lock());
-    const auto found =
-        drag_replies().find(track->get_int64(drag_track_number, 0));
-    if (found != drag_replies().end()) {
-      reply_to = found->second;
-      drag_replies().erase(found);
-    }
-  }
+  drag.drop_offset_ = drop_offset;
   if (reply_to.is_valid()) {
     drag.delivery_ = std::make_unique<details::MessageDelivery>();
     drag.delivery_->reply = std::make_unique<details::ReplyToken>(
@@ -3175,8 +3250,9 @@ void Window::view_cursor_changed(const View* view) {
 }
 
 // While menus are open, their tracking gets every mouse event.
-void Window::mouse_to_menus(const Message& message, gfx::Point screen,
-                            bool exited) {
+void Window::mouse_to_menus(std::uint32_t what,
+                            std::optional<std::uint32_t> pressed,
+                            gfx::Point screen, bool exited) {
   // but a leave: it says where the mouse is not. The window system
   // sends it as the mouse goes on from a surface (a menu's popup to its
   // submenu's, to the window), and the next surface tells where the
@@ -3188,14 +3264,13 @@ void Window::mouse_to_menus(const Message& message, gfx::Point screen,
     return;
   }
   // the application's cursor over menus (their views have none)
-  if (message.what == msg_mouse_moved) {
+  if (what == msg_mouse_moved) {
     update_cursor(nullptr);
   }
-  const auto buttons = static_cast<std::uint32_t>(message.get_int32(
-      "buttons",
-      message.what == msg_mouse_up ? 0 : static_cast<std::int32_t>(buttons_)));
+  const std::uint32_t buttons =
+      pressed.value_or(what == msg_mouse_up ? 0 : buttons_);
   buttons_ = buttons;
-  menu_tracking_->track_mouse(message.what, screen, buttons);
+  menu_tracking_->track_mouse(what, screen, buttons);
 }
 
 // Whether \a root is the root of the window's or a popup's surface.
@@ -3209,9 +3284,9 @@ bool Window::is_surface_root(const View* root) const {
 
 // The press to the view that captures the mouse or else the one under it,
 // and to the listeners.
-void Window::mouse_down_to_views(const Message& message, View* under,
+void Window::mouse_down_to_views(std::uint32_t buttons, View* under,
                                  gfx::Point screen) {
-  buttons_ = static_cast<std::uint32_t>(message.get_int32("buttons", 1));
+  buttons_ = buttons;
   View* target = capture_ != nullptr ? capture_ : under;
   if (target != nullptr) {
     target->mouse_down(target->convert_from_screen(screen));
@@ -3224,9 +3299,9 @@ void Window::mouse_down_to_views(const Message& message, View* under,
 
 // The release to the view that captures the mouse or else the one under
 // it, and to the listeners; the capture ends with the last button.
-void Window::mouse_up_to_views(const Message& message, View* under,
+void Window::mouse_up_to_views(std::uint32_t buttons, View* under,
                                gfx::Point screen) {
-  buttons_ = static_cast<std::uint32_t>(message.get_int32("buttons", 0));
+  buttons_ = buttons;
   View* target = capture_ != nullptr ? capture_ : under;
   if (buttons_ == 0) {
     capture_ = nullptr;
@@ -3290,26 +3365,45 @@ void Window::mouse_moved_over(View* under, gfx::Point screen) {
   }
 }
 
+namespace {
+
+// The mouse buttons \a message names as held down; none if it names none.
+std::optional<std::uint32_t> buttons_of(const Message& message) {
+  const std::expected<std::int32_t, Error> buttons =
+      message.find_int32("buttons");
+  if (!buttons.has_value()) {
+    return std::nullopt;
+  }
+  return static_cast<std::uint32_t>(*buttons);
+}
+
+}  // namespace
+
 void Window::mouse_event(Message* message, View* root) {
+  // NewGUI: what the event needs is read here, before the first hook. A
+  // hook may take the current message (detach_current_message()), which is
+  // its own then, and destroy it: \a message is not read further down.
+  const std::uint32_t what = message->what;
+  const bool has_where = message->has_point("where");
+  const gfx::Point where = message->get_point("where", {-1, -1});
+  const bool exited = message->get_bool("be:exited", false);
+  const std::optional<std::uint32_t> buttons = buttons_of(*message);
   // NewGUI: the position on the screen, so that a view of another surface
   // (the window, a popup) gets it in its own coordinates.
-  const gfx::Point where = message->get_point("where", {-1, -1});
   const gfx::Point origin = surface_origin(root);
   const gfx::Point screen = {where.x + origin.x, where.y + origin.y};
-  const bool exited = message->get_bool("be:exited", false);
-  if (message->what == msg_mouse_moved && message->has_point("where") &&
-      root == root_.get()) {
+  if (what == msg_mouse_moved && has_where && root == root_.get()) {
     track_rect(screen);
   }
-  if (message->has_point("where")) {
+  if (has_where) {
     last_mouse_ = screen;
   }
-  if (message->what == msg_mouse_moved) {
+  if (what == msg_mouse_moved) {
     details::CursorState::get_default().mouse_moved();
   }
 
   if (menu_tracking_ != nullptr) {
-    mouse_to_menus(*message, screen, exited);
+    mouse_to_menus(what, buttons, screen, exited);
     return;
   }
 
@@ -3318,12 +3412,12 @@ void Window::mouse_event(Message* message, View* root) {
 
   // While something is dragged (drag_message()), the drag gets the moves;
   // the release drops it, then goes on to the views as usual.
-  if (drag_ != nullptr && message->has_point("where")) {
-    if (message->what == msg_mouse_moved) {
+  if (drag_ != nullptr && has_where) {
+    if (what == msg_mouse_moved) {
       drag_to(screen, false);
       return;
     }
-    if (message->what == msg_mouse_up) {
+    if (what == msg_mouse_up) {
       drag_to(screen, true);
       // NewGUI: the release may have come to the drag image, whose
       // popup closed with the drag (defect analysis of 2026-11-30,
@@ -3340,19 +3434,19 @@ void Window::mouse_event(Message* message, View* root) {
   // The hooks may remove views (NewGUI): then the view under the mouse is
   // looked up anew, in a root that is still there.
   const std::uint64_t detached = views_detached_;
-  if (message->what == msg_mouse_moved) {
+  if (what == msg_mouse_moved) {
     mouse_moved_for_tool_tip(screen);
     // the cursor of the view under the mouse, also while another one
     // gets the events (Haiku's Window::MouseMoved())
     update_cursor(under);
   }
 
-  switch (message->what) {
+  switch (what) {
     case msg_mouse_down:
-      mouse_down_to_views(*message, under, screen);
+      mouse_down_to_views(buttons.value_or(1), under, screen);
       break;
     case msg_mouse_up:
-      mouse_up_to_views(*message, under, screen);
+      mouse_up_to_views(buttons.value_or(0), under, screen);
       break;
     case msg_mouse_moved:
       check_tool_tip_owner(under);
@@ -3398,30 +3492,35 @@ bool Window::focus_context_menu() {
 }
 
 void Window::key_event(Message* message) {
-  const std::string_view bytes = message->get_string("bytes", "");
+  // NewGUI: what the key needs is read here, before the first hook, and the
+  // typed text is copied. A hook may take the current message
+  // (detach_current_message()), which is its own then, and destroy it:
+  // \a message is not read further down, also not for the views that hear
+  // the key after the focus view.
+  const std::uint32_t what = message->what;
+  const std::string bytes(message->get_string("bytes", ""));
+  const auto modifiers = ModifierFlags::from_raw(
+      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const std::int32_t key_code = message->get_int32("key", 0);
   // A key hides a tooltip that is not sticky (Haiku's ToolTipView::KeyDown()).
-  if (message->what == msg_key_down && tool_tip_ != nullptr) {
+  if (what == msg_key_down && tool_tip_ != nullptr) {
     tool_tip_->key_down();
   }
   // While menus are open, their tracking gets the keys first.
-  if (menu_tracking_ != nullptr &&
-      menu_tracking_->track_key(message->what, bytes)) {
+  if (menu_tracking_ != nullptr && menu_tracking_->track_key(what, bytes)) {
     return;
   }
   // Then the window's own keys (Haiku's _HandleKeyDown()).
-  if (message->what == msg_key_down && handle_key_down(message)) {
+  if (what == msg_key_down && handle_key_down(bytes, modifiers)) {
     return;
   }
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
   // NewGUI: the Menu key, or Shift+F10, opens the context menu of the
   // focus view or of a parent (Windows and the Linux desktops do so)
-  const std::int32_t key_code = message->get_int32("key", 0);
-  if (message->what == msg_key_down && focus_ != nullptr &&
+  if (what == msg_key_down && focus_ != nullptr &&
       opens_context_menu(key_code, modifiers) && focus_context_menu()) {
     return;
   }
-  if (message->what == msg_key_down && bytes == "\t" &&
+  if (what == msg_key_down && bytes == "\t" &&
       modifiers.has(Modifier::option)) {
     // Option+Tab navigates even out of views that use Tab themselves.
     keyboard_navigation();
@@ -3434,33 +3533,33 @@ void Window::key_event(Message* message) {
       bytes[0] == keys::enter &&
       !modifiers.has_any(Modifier::shift | Modifier::command |
                          Modifier::control | Modifier::option)) {
-    if (message->what == msg_key_down) {
+    if (what == msg_key_down) {
       default_button_->key_down(bytes);
     } else {
       default_button_->key_up(bytes);
     }
     return;
   }
-  key_to_views(*message, bytes);
+  key_to_views(what, bytes);
 }
 
 // The key to the focus view, then to the views that hear keys besides it;
 // without a focus the window navigates, as Haiku's MessageReceived().
-void Window::key_to_views(const Message& message, std::string_view bytes) {
+void Window::key_to_views(std::uint32_t what, std::string_view bytes) {
   // set_mouse_event_mask(Keyboard) while the buttons are down, and
   // set_event_mask(Keyboard): they hear the key besides the focus
-  const auto to_listener = [&](View& view) {
-    if (message.what == msg_key_down) {
+  const auto to_listener = [what, bytes](View& view) {
+    if (what == msg_key_down) {
       view.key_down(bytes);
     } else {
       view.key_up(bytes);
     }
   };
   if (focus_ == nullptr) {
-    if (message.what == msg_key_down) {
+    if (what == msg_key_down) {
       keyboard_navigation();
     }
-  } else if (message.what == msg_key_down) {
+  } else if (what == msg_key_down) {
     focus_->key_down(bytes);
   } else {
     focus_->key_up(bytes);
@@ -3788,6 +3887,7 @@ View* Window::view_with_token(std::int32_t token) const {
 
 // accessible_action: an action of assistive technology for a view.
 void Window::accessible_action(Message* message) {
+  const details::DispatchedMessage dispatched(this, message);
   const std::int64_t node = message->get_int64("node", 0);
   const auto action = static_cast<accessibility::AccessibleAction>(
       message->get_int32("action", 0));
@@ -3813,7 +3913,8 @@ void Window::accessible_action(Message* message) {
   // what changed reaches assistive technology at the next update, also
   // when nothing is drawn anew (a selection without the focus)
   schedule_update();
-  if (message->is_source_waiting()) {
+  // a message that the action's hook took is answered by whoever has it
+  if (!dispatched.taken() && message->is_source_waiting()) {
     details::send_scripting_reply(*message, Message(msg_reply), result);
   }
 }
@@ -3850,6 +3951,10 @@ std::uint64_t details::WindowAccess::serial(const Window& window) {
   return window.serial_;
 }
 
+float details::WindowAccess::scale(const Window& window) {
+  return window.scale_;
+}
+
 std::int32_t details::WindowAccess::popup_index(const Window& window,
                                                 const Handler* handler) {
   for (std::size_t i = 0; i < window.popups_.size(); i++) {
@@ -3860,9 +3965,13 @@ std::int32_t details::WindowAccess::popup_index(const Window& window,
   return -1;
 }
 
-bool details::WindowAccess::masks_input(const Window& window) {
-  for (const View* view = window.current_focus(); view != nullptr;
-       view = view->parent()) {
+namespace {
+
+// Whether what \a receiver hears of the keyboard is kept out of recordings:
+// it, or a view it is in, is View::is_input_private(), or a text view that
+// hides typing.
+bool keeps_typing_private(const View* receiver) {
+  for (const View* view = receiver; view != nullptr; view = view->parent()) {
     if (view->is_input_private()) {
       return true;
     }
@@ -3872,6 +3981,17 @@ bool details::WindowAccess::masks_input(const Window& window) {
     }
   }
   return false;
+}
+
+}  // namespace
+
+bool details::WindowAccess::masks_input(const Window& window) {
+  // Every view that hears a key counts (key_to_views()), not the focus
+  // alone: a private view gets the same characters through
+  // set_event_mask() or set_mouse_event_mask() with EventMask::keyboard.
+  return keeps_typing_private(window.current_focus()) ||
+         keeps_typing_private(window.key_capture_) ||
+         std::ranges::any_of(window.key_listeners_, keeps_typing_private);
 }
 
 void details::post_to_windows(std::uint32_t what) {
@@ -4463,7 +4583,8 @@ std::vector<gfx::Rect> Window::surface_areas() const {
 }
 
 // Rasters the content area, with NewGUI's frame, into the window's surface
-// and presents it; false if there is no surface.
+// and presents it; false if there is no surface, or none any more after the
+// views drew.
 bool Window::draw_main_surface(const gfx::extension::Caps& caps,
                                const text::TextSystem& text) {
   if (surface_ == nullptr && !create_main_surface()) {
@@ -4473,6 +4594,16 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   const DrawEnvironment environment{
       .caps = caps, .palette = palette_, .text = text, .scale = scale_};
   last_frame_ = with_tracking(root_->record_tree(environment));
+  // The views' draw() may change the window in a way that drops the surface
+  // (a resize, new size limits, zoom(), another look, another backend
+  // before the first frame). As for a popup, this frame ends here; the
+  // next update draws the window as it is then. It is asked for here, since
+  // not every such change asks for one itself.
+  if (surface_ == nullptr) {
+    main_update_wanted_ = true;
+    schedule_update();
+    return false;
+  }
   add_fonts(text);
   frame_count_++;
   const std::vector<gfx::Rect> areas = surface_areas();
@@ -4504,10 +4635,10 @@ void Window::update() {
   if (!root_->is_layout_valid()) {
     layout(false);
   }
-  // by index: the layout hooks may open or close popups
-  // NOLINTNEXTLINE(modernize-loop-convert): a layout may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    View* const root = popups_[i]->root.get();
+  // the layout hooks may open or close popups (next_popup())
+  std::vector<std::int32_t> laid_out;
+  while (const PopupSurface* popup = next_popup(laid_out)) {
+    View* const root = popup->root.get();
     if (!root->is_layout_valid()) {
       root->layout(false);
     }
@@ -4551,9 +4682,11 @@ void Window::update() {
     }
   }
 
-  // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
-  for (std::size_t i = 0; i < popups_.size(); i++) {
-    update_popup(*popups_[i], caps, text);
+  // a draw() may open or close popups, its own too (next_popup()): the
+  // popup behind one that closed itself is drawn in this frame as well
+  std::vector<std::int32_t> drawn;
+  while (PopupSurface* popup = next_popup(drawn)) {
+    update_popup(*popup, caps, text);
   }
   update_accessibility();
   update_system_menu_bar();
@@ -4783,7 +4916,15 @@ std::future<std::expected<T, Error>> on_window_thread(
   if (details::WaitingWork::current() != nullptr) {
     return ready(wait());
   }
-  return std::async(std::launch::async, wait);
+  // The system may refuse a thread: an error like the looper's
+  // (Looper::run()), in a future that is ready.
+  try {
+    return std::async(std::launch::async, wait);
+  } catch (const std::system_error& error) {
+    return ready(std::expected<T, Error>(failure(
+        ErrorCode::out_of_memory,
+        std::string("no thread to wait for the window: ") + error.what())));
+  }
 }
 
 }  // namespace
@@ -4842,9 +4983,22 @@ std::future<std::expected<gfx::DisplayListRef, Error>> Window::record(
 std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
     const SnapshotOptions& options, View* view,
     const gfx::extension::Caps& caps, float scale, bool background) {
+  // NewGUI: the pending frame and the layout run hooks of the views, which
+  // may take \a view out of the window or destroy it. There is nothing of
+  // this window to record then, and a view that is gone is not touched.
+  const details::ViewWatch watch(view != nullptr ? view : root_.get());
+  const auto gone = [this, view, &watch] {
+    return view != nullptr && (watch.destroyed() || view->window() != this);
+  };
   update_if_needed();
+  if (gone()) {
+    return failure(ErrorCode::invalid_argument, "the view left its window");
+  }
   if (view != nullptr && !view->is_layout_valid()) {
     view->layout(false);
+    if (gone()) {
+      return failure(ErrorCode::invalid_argument, "the view left its window");
+    }
   }
 
   // a view in a group on the group's surface (18.11)
@@ -4871,10 +5025,10 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   canvas.draw_list(root->record_tree(environment), {0, 0});
   if (view == nullptr && options.include_popups) {
     // what the list needs of the popup is taken before the drawing hooks,
-    // which may close it
-    // NOLINTNEXTLINE(modernize-loop-convert): a draw() may open a popup
-    for (std::size_t i = 0; i < popups_.size(); i++) {
-      const PopupSurface& popup = *popups_[i];
+    // which may close it or another one (next_popup())
+    std::vector<std::int32_t> recorded;
+    while (const PopupSurface* open = next_popup(recorded)) {
+      const PopupSurface& popup = *open;
       const gfx::Rect frame = popup.root->frame();
       const gfx::Point at{frame.x0 - frame_.x0, frame.y0 - frame_.y0};
       const float radius = popup.corner_radius;
@@ -4926,10 +5080,17 @@ std::expected<gfx::DisplayListRef, Error> Window::record_for_print(
     const SnapshotOptions& options, View* view) {
   View* root = view != nullptr ? view : root_.get();
   for_each_view(root, [](View* each) { each->invalidate(); });
+  // NewGUI: draw() is a hook also while a view is printed, and it may take
+  // \a view out of the window and destroy it: a subtree that is gone is not
+  // touched afterwards. One that was taken out and lives on drops what it
+  // drew for the job like one that stayed.
+  const details::ViewWatch watch(root);
   printing_ = true;
   auto recorded = record_for_export(options, view);
   printing_ = false;
-  for_each_view(root, [](View* each) { each->invalidate(); });
+  if (!watch.destroyed()) {
+    for_each_view(root, [](View* each) { each->invalidate(); });
+  }
   return recorded;
 }
 
@@ -5300,18 +5461,15 @@ bool Window::handle_shortcut(std::uint32_t key, ModifierFlags modifiers) {
   return shortcut != nullptr;
 }
 
-bool Window::handle_key_down(Message* event) {
+bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69),
   // the menu bar key, Command+Q and the shortcuts.
-  const std::string_view bytes = event->get_string("bytes", "");
   if (bytes.empty()) {
     return false;
   }
 
   const std::uint32_t key =
       Shortcut::prepare_key(static_cast<unsigned char>(bytes[0]));
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(event->get_int32("modifiers", 0)));
 
   // handle MenuBar key
   if (key == static_cast<std::uint32_t>(keys::escape) &&
@@ -5478,6 +5636,11 @@ void Window::message_received(Message* message) {
   const bool set = message->what == msg_set_property;
   Message reply(msg_reply);
   std::expected<void, Error> result;
+  // NewGUI: the setters call hooks (frame_moved(), frame_resized(),
+  // window_activated()), which may take the current message
+  // (detach_current_message()) and destroy it: the reply is then up to
+  // whoever took it.
+  const details::DispatchedMessage dispatched(this, message);
   switch (PropertyInfo(window_properties)
               .find_match(*message, specifier->index, specifier->form,
                           specifier->property)) {
@@ -5496,6 +5659,9 @@ void Window::message_received(Message* message) {
     default:
       Looper::message_received(message);
       return;
+  }
+  if (dispatched.taken()) {
+    return;
   }
   details::send_scripting_reply(*message, std::move(reply), result);
 }

@@ -203,6 +203,111 @@ TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   EXPECT_EQ(first, (widgets::Range<std::int32_t>{.min = 0, .max = 30}));
 }
 
+TEST(ChannelControlTest, TheValueFollowsTheChannelsThroughNone) {
+  // What is tested: Sliders of three channels, the current channel 2 at
+  //   55: no channels, then two channels again; then set_value(30).
+  // Success criteria: Without channels the control's value stays 55. With
+  //   the two new channels the current channel is 0 and the control's
+  //   value is that channel's, 0; set_value(30) then sets channel 0.
+  // Why it matters: The control's value is the current channel's. It was
+  //   brought in step only while channels remained, so after a count of 0
+  //   it stayed 55 with every channel at 0, and set_value(0) did nothing.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  ASSERT_TRUE(slider.set_current_channel(2).has_value());
+  slider.set_value(55);
+
+  // When
+  const auto none = slider.set_channel_count(0);
+  const std::int32_t without_channels = slider.value();
+  const auto two = slider.set_channel_count(2);
+  const std::int32_t current = slider.current_channel();
+  const std::int32_t regrown = slider.value();
+  slider.set_value(30);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(none.has_value());
+  EXPECT_EQ(without_channels, 55);
+  EXPECT_TRUE(two.has_value());
+  EXPECT_EQ(current, 0);
+  EXPECT_EQ(regrown, 0);
+  EXPECT_EQ(slider.value(), 30);
+  EXPECT_EQ(slider.value_for(0), 30);
+  EXPECT_EQ(slider.value_for(1), 0);
+}
+
+TEST(ChannelControlTest, LimitLabelsStayWithinTheChannelsItCanHave) {
+  // What is tested: Sliders that can have 32 channels:
+  //   set_limit_labels_for() from channel 30 for the largest int32 of
+  //   channels, from channel -5 for ten channels, and for the single
+  //   channels 32 and -1.
+  // Success criteria: The calls return at once. Channels 30 and 31 and
+  //   the channels 0 to 4 have the labels; channel 5, channel 32 and
+  //   channel -1 have none.
+  // Why it matters: The range was not limited to max_channel_count(): a
+  //   large count looped two thousand million times on the window's thread
+  //   and stored labels for channels that can never exist until the memory
+  //   ran out (ADR-138: a count is clamped to its maximum).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+
+  // When
+  slider.set_limit_labels_for(30, std::numeric_limits<std::int32_t>::max(),
+                              "lo", "hi");
+  slider.set_limit_labels_for(-5, 10, "from", "to");
+  slider.set_limit_labels_for(32, "beyond", "beyond");
+  slider.set_limit_labels_for(-1, "before", "before");
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(slider.min_limit_label_for(30), "lo");
+  EXPECT_EQ(slider.max_limit_label_for(31), "hi");
+  EXPECT_EQ(slider.min_limit_label_for(0), "from");
+  EXPECT_EQ(slider.max_limit_label_for(4), "to");
+  EXPECT_EQ(slider.min_limit_label_for(5), "");
+  EXPECT_EQ(slider.min_limit_label_for(32), "");
+  EXPECT_EQ(slider.max_limit_label_for(-1), "");
+}
+
+TEST(ChannelControlTest, ItsOwnLimitLabelsCanBeSwapped) {
+  // What is tested: Sliders with the limit labels "Low" and "High" and,
+  //   for channel 1, "Soft" and "Loud", each pair given back the other way
+  //   round: set_limit_labels(max_limit_label(), min_limit_label()) and
+  //   set_limit_labels_for(1, max_limit_label_for(1),
+  //   min_limit_label_for(1)).
+  // Success criteria: Both pairs are swapped: "High" and "Low", "Loud"
+  //   and "Soft".
+  // Why it matters: The arguments are views; the second one pointed into
+  //   the label the first assignment had just replaced, so both labels
+  //   became the same (or freed storage was read for longer labels).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
+  slider.set_limit_labels("Low", "High");
+  slider.set_limit_labels_for(1, "Soft", "Loud");
+
+  // When
+  slider.set_limit_labels(slider.max_limit_label(), slider.min_limit_label());
+  slider.set_limit_labels_for(1, slider.max_limit_label_for(1),
+                              slider.min_limit_label_for(1));
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(slider.min_limit_label(), "High");
+  EXPECT_EQ(slider.max_limit_label(), "Low");
+  EXPECT_EQ(slider.min_limit_label_for(1), "Loud");
+  EXPECT_EQ(slider.max_limit_label_for(1), "Soft");
+}
+
 struct Received {
   std::mutex lock;
   std::vector<Message> messages;

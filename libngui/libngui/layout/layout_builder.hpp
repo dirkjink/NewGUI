@@ -29,6 +29,7 @@
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/window.hpp>
 
+#include <cassert>
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -88,6 +89,11 @@ class MenuItem;
 /// get_view() are nullptr, everything added to it is discarded, and end()
 /// returns to the builder it came from as usual. Haiku's builders went on with
 /// the object that was not added.
+///
+/// nullptr where a parameter is documented as "not nullptr" is a programming
+/// error: it is asserted and ignored (ADR-138). A builder made for a null
+/// window or view has no layout, and a getter with a null destination writes
+/// nothing. A null view, item, layout or control to add adds nothing.
 template <typename ParentBuilder>
 class Base {
  protected:
@@ -129,8 +135,13 @@ class Group : public Base<ParentBuilder> {
       Window* window,
       layout::Orientation orientation = layout::Orientation::horizontal,
       float spacing = use_default_spacing)
-      : layout_(dynamic_cast<GroupLayout*>(window->set_layout(
-            std::make_unique<GroupLayout>(orientation, spacing)))) {}
+      : layout_(nullptr) {
+    assert(window != nullptr && "builder::Group: window is nullptr");
+    if (window != nullptr) {
+      layout_ = dynamic_cast<GroupLayout*>(window->set_layout(
+          std::make_unique<GroupLayout>(orientation, spacing)));
+    }
+  }
   /// A group as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
   /// view whose view color is default_view_color (white) gets the panel color.
@@ -143,9 +154,12 @@ class Group : public Base<ParentBuilder> {
       layout::Orientation orientation = layout::Orientation::horizontal,
       float spacing = use_default_spacing)
       : layout_(nullptr) {
-    details::adopt_panel_color(view);
-    layout_ = dynamic_cast<GroupLayout*>(
-        view->set_layout(std::make_unique<GroupLayout>(orientation, spacing)));
+    assert(view != nullptr && "builder::Group: view is nullptr");
+    if (view != nullptr) {
+      details::adopt_panel_color(view);
+      layout_ = dynamic_cast<GroupLayout*>(view->set_layout(
+          std::make_unique<GroupLayout>(orientation, spacing)));
+    }
   }
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
   /// without layout (see Base).
@@ -169,14 +183,20 @@ class Group : public Base<ParentBuilder> {
   /// \param layout Receives layout(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_layout(GroupLayout** layout) {
-    *layout = layout_;
+    assert(layout != nullptr && "builder::Group::get_layout(): nullptr");
+    if (layout != nullptr) {
+      *layout = layout_;
+    }
     return *this;
   }
   /// Stores view() in \a view.
   /// \param view Receives view(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_view(View** view) {
-    *view = this->view();
+    assert(view != nullptr && "builder get_view(): nullptr");
+    if (view != nullptr) {
+      *view = this->view();
+    }
     return *this;
   }
 
@@ -528,8 +548,13 @@ class Grid : public Base<ParentBuilder> {
   /// constant; use_default_spacing for the look's item spacing.
   explicit Grid(Window* window, float horizontal = use_default_spacing,
                 float vertical = use_default_spacing)
-      : layout_(dynamic_cast<GridLayout*>(window->set_layout(
-            std::make_unique<GridLayout>(horizontal, vertical)))) {}
+      : layout_(nullptr) {
+    assert(window != nullptr && "builder::Grid: window is nullptr");
+    if (window != nullptr) {
+      layout_ = dynamic_cast<GridLayout*>(window->set_layout(
+          std::make_unique<GridLayout>(horizontal, vertical)));
+    }
+  }
   /// A grid as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
   /// view whose view color is default_view_color (white) gets the panel color.
@@ -540,9 +565,12 @@ class Grid : public Base<ParentBuilder> {
   explicit Grid(View* view, float horizontal = use_default_spacing,
                 float vertical = use_default_spacing)
       : layout_(nullptr) {
-    details::adopt_panel_color(view);
-    layout_ = dynamic_cast<GridLayout*>(
-        view->set_layout(std::make_unique<GridLayout>(horizontal, vertical)));
+    assert(view != nullptr && "builder::Grid: view is nullptr");
+    if (view != nullptr) {
+      details::adopt_panel_color(view);
+      layout_ = dynamic_cast<GridLayout*>(
+          view->set_layout(std::make_unique<GridLayout>(horizontal, vertical)));
+    }
   }
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
   /// without layout (see Base).
@@ -566,14 +594,20 @@ class Grid : public Base<ParentBuilder> {
   /// \param layout Receives layout(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_layout(GridLayout** layout) {
-    *layout = layout_;
+    assert(layout != nullptr && "builder::Grid::get_layout(): nullptr");
+    if (layout != nullptr) {
+      *layout = layout_;
+    }
     return *this;
   }
   /// Stores view() in \a view.
   /// \param view Receives view(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_view(View** view) {
-    *view = this->view();
+    assert(view != nullptr && "builder get_view(): nullptr");
+    if (view != nullptr) {
+      *view = this->view();
+    }
     return *this;
   }
 
@@ -613,7 +647,7 @@ class Grid : public Base<ParentBuilder> {
   /// next ones, so that fields in rows below line up. Adds nothing if the cells
   /// of either part are taken.
   /// \param menu_field The menu field to add; the grid takes ownership,
-  /// destroyed if it is not added.
+  /// destroyed if it is not added. nullptr adds nothing.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
   /// \param label_alignment How the label is aligned in its cells; unset keeps
@@ -631,7 +665,7 @@ class Grid : public Base<ParentBuilder> {
                               std::int32_t label_column_count = 1,
                               std::int32_t field_column_count = 1,
                               std::int32_t row_count = 1) {
-    if (layout_ == nullptr) {
+    if (layout_ == nullptr || menu_field == nullptr) {
       return *this;
     }
     widgets::MenuField* field = menu_field.get();
@@ -660,7 +694,7 @@ class Grid : public Base<ParentBuilder> {
   /// Adds \a text_control with its label in these columns and its field in the
   /// next ones. Adds nothing if the cells of either part are taken.
   /// \param text_control The text control to add; the grid takes ownership,
-  /// destroyed if it is not added.
+  /// destroyed if it is not added. nullptr adds nothing.
   /// \param column The leftmost column, from 0.
   /// \param row The top row, from 0.
   /// \param label_alignment How the label is aligned in its cells; unset keeps
@@ -678,7 +712,7 @@ class Grid : public Base<ParentBuilder> {
           layout::HorizontalAlignment::unset,
       std::int32_t label_column_count = 1, std::int32_t text_column_count = 1,
       std::int32_t row_count = 1) {
-    if (layout_ == nullptr) {
+    if (layout_ == nullptr || text_control == nullptr) {
       return *this;
     }
     widgets::TextField* control = text_control.get();
@@ -1110,14 +1144,20 @@ class Split : public Base<ParentBuilder> {
   /// \param view Receives view(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_view(View** view) {
-    *view = view_;
+    assert(view != nullptr && "builder get_view(): nullptr");
+    if (view != nullptr) {
+      *view = view_;
+    }
     return *this;
   }
   /// Stores view() in \a view.
   /// \param view Receives view(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_split_view(SplitView** view) {
-    *view = view_;
+    assert(view != nullptr && "builder::Split::get_split_view(): nullptr");
+    if (view != nullptr) {
+      *view = view_;
+    }
     return *this;
   }
 
@@ -1423,16 +1463,23 @@ class Cards : public Base<ParentBuilder> {
 
   /// Cards as the layout of \a window.
   /// \param window The window that gets the new layout as its own; not nullptr.
-  explicit Cards(Window* window)
-      : layout_(dynamic_cast<CardLayout*>(
-            window->set_layout(std::make_unique<CardLayout>()))) {}
+  explicit Cards(Window* window) : layout_(nullptr) {
+    assert(window != nullptr && "builder::Cards: window is nullptr");
+    if (window != nullptr) {
+      layout_ = dynamic_cast<CardLayout*>(
+          window->set_layout(std::make_unique<CardLayout>()));
+    }
+  }
   /// Cards as the layout of \a view.
   /// \param view The view that gets the new layout as its own; not nullptr. A
   /// view whose view color is default_view_color (white) gets the panel color.
   explicit Cards(View* view) : layout_(nullptr) {
-    details::adopt_panel_color(view);
-    layout_ = dynamic_cast<CardLayout*>(
-        view->set_layout(std::make_unique<CardLayout>()));
+    assert(view != nullptr && "builder::Cards: view is nullptr");
+    if (view != nullptr) {
+      details::adopt_panel_color(view);
+      layout_ = dynamic_cast<CardLayout*>(
+          view->set_layout(std::make_unique<CardLayout>()));
+    }
   }
   /// Builds on \a layout, which needs a target view; nullptr makes a builder
   /// without layout (see Base).
@@ -1456,14 +1503,20 @@ class Cards : public Base<ParentBuilder> {
   /// \param layout Receives layout(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_layout(CardLayout** layout) {
-    *layout = layout_;
+    assert(layout != nullptr && "builder::Cards::get_layout(): nullptr");
+    if (layout != nullptr) {
+      *layout = layout_;
+    }
     return *this;
   }
   /// Stores view() in \a view.
   /// \param view Receives view(); not nullptr.
   /// \return This builder, for chaining.
   ThisBuilder& get_view(View** view) {
-    *view = this->view();
+    assert(view != nullptr && "builder get_view(): nullptr");
+    if (view != nullptr) {
+      *view = this->view();
+    }
     return *this;
   }
 

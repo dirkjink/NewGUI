@@ -9,6 +9,7 @@
 #include <gtest/gtest.h>
 
 #include <limits>
+#include <optional>
 #include <type_traits>
 
 namespace {
@@ -50,6 +51,29 @@ TEST(ColorTest, IsValidRequiresUnitRange) {
       (Color{0, 0, std::numeric_limits<float>::quiet_NaN(), 1}).is_valid());
   static_assert((Color{0.1F, 0.2F, 0.3F, 1}).with_alpha(0.5F) ==
                 Color{0.1F, 0.2F, 0.3F, 0.5F});
+}
+
+TEST(ColorTest, NormalizedBringsTheComponentsIntoTheirRange) {
+  // What is tested: normalized() of a valid color, of one with components
+  // below 0 and above 1 (infinite ones too), and of colors with a
+  // component that is not a number.
+  // Success criteria: The valid color is unchanged; the others are clamped
+  // to [0, 1] and valid; a NaN component gives std::nullopt.
+  // Why it matters: Views and palettes keep only colors the looks can
+  // turn into bytes; NaN has no nearest color, so the caller keeps what
+  // it had.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+
+  // When / Then
+  EXPECT_EQ((Color{0.1F, 0.2F, 0.3F, 1}).normalized(),
+            (Color{0.1F, 0.2F, 0.3F, 1}));
+  EXPECT_EQ((Color{-0.5F, 1.5F, infinity, -infinity}).normalized(),
+            (Color{0, 1, 1, 0}));
+  EXPECT_EQ((Color{nan, 0, 0, 1}).normalized(), std::nullopt);
+  EXPECT_EQ((Color{0, 0, 0, nan}).normalized(), std::nullopt);
 }
 
 }  // namespace

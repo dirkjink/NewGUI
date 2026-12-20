@@ -42,11 +42,14 @@ class Bitmap;
 }  // namespace ngui::gfx
 
 namespace ngui::widgets::details {
+class TextInput;
 class TextStyleBuffer;
 struct TextStyleRunEntry;
 }  // namespace ngui::widgets::details
 
 namespace ngui::widgets {
+
+class AbstractSpinner;
 
 /// A run of styled text (Haiku's text_run): from its offset on, in its font
 /// and color.
@@ -109,14 +112,16 @@ enum class UndoState : std::uint8_t {
 /// wake up for nothing; a subclass that wants pulse() sets the flag.
 /// count_lines() counts the empty line after a final line break. Input methods
 /// (msg_input_method_event) compose their text inline, on Haiku's colors; the
-/// window's platform shows their candidates at the caret. The secondary button
-/// opens Haiku's context menu (undo, redo, cut, copy, paste, select all); while
-/// selecting, the view scrolls towards the mouse when it is outside (Haiku: 40
-/// steps a second, by the distance to the border). Pressed in the selection and
-/// moved, the selection is dragged (get_drag_parameters()); dropped into the
-/// same view it moves, elsewhere it is copied, also to other applications (the
-/// MIME fields); a drag that may be dropped shows a caret where it
-/// would go. make_resizable() fits a container to the text.
+/// window's platform shows their candidates at the caret. Composed text is
+/// typed text: the view shows of it what max_bytes() and disallow_char() let
+/// in, also before it is confirmed. The secondary button opens Haiku's context
+/// menu (undo, redo, cut, copy, paste, select all); while selecting, the view
+/// scrolls towards the mouse when it is outside (Haiku: 40 steps a second, by
+/// the distance to the border). Pressed in the selection and moved, the
+/// selection is dragged (get_drag_parameters()); dropped into the same view it
+/// moves, elsewhere it is copied, also to other applications (the MIME
+/// fields); a drag that may be dropped shows a caret where it would go.
+/// make_resizable() fits a container to the text.
 class LIBNGUI_EXPORT TextView : public View {
  public:
   /// A text view at \a frame whose text goes into \a text_rect (its own
@@ -283,12 +288,20 @@ class LIBNGUI_EXPORT TextView : public View {
   /// the last line its end.
   void go_to_line(std::int32_t index);
 
-  /// Copies the selection to \a clipboard and deletes it.
+  /// Copies the selection to \a clipboard (through copy()) and deletes it.
+  /// The selection is deleted only once the clipboard has it: if the
+  /// clipboard cannot be written (Clipboard::commit() fails), the text stays
+  /// and no step is recorded. Without a selection nothing happens: the
+  /// clipboard keeps its content and the step undo() would take back stays.
+  /// (NewGUI: Haiku deletes whatever became of the copy, and empties the
+  /// clipboard for no selection.)
   /// \param clipboard The clipboard; not nullptr, which is a programming error
   /// (ADR-138): asserted, and in a release build nothing happens. Nothing
   /// happens either if the view is not editable.
   virtual void cut(Clipboard* clipboard);
-  /// Puts the selection on \a clipboard as "text/plain".
+  /// Puts the selection on \a clipboard as "text/plain". Without a selection
+  /// nothing happens: the clipboard keeps its content. (NewGUI: Haiku empties
+  /// it.)
   /// \param clipboard The clipboard; not nullptr, which is a programming error
   /// (ADR-138): asserted, and in a release build nothing happens. A stylable
   /// view adds the runs.
@@ -300,7 +313,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// happens either if the view is not editable or the text would exceed
   /// max_bytes().
   virtual void paste(Clipboard* clipboard);
-  /// Deletes the selection, to be undone as such.
+  /// Deletes the selection, to be undone as such; nothing happens without
+  /// one.
   void clear();
   /// Whether \a clipboard has text to paste here.
   /// \param clipboard The clipboard; may be nullptr.
@@ -309,13 +323,16 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] virtual bool accepts_paste(Clipboard* clipboard);
 
   /// Undoes the last change, or redoes what was undone (undo_state() tells
-  /// which).
+  /// which). Nothing happens while undo_state() is UndoState::unavailable.
+  /// Both put back what was there, where it was: also a text longer than
+  /// max_bytes() (set_text()), and in a view that cannot be selected.
   /// \param clipboard The clipboard that redoing a cut puts the cut text on
   /// again; no other step reads or writes it (undoing a cut or a paste and
   /// redoing a paste leave it alone). May be nullptr unless the call redoes a
   /// cut (undo_state() gives UndoState::cut and a redo): there nullptr is a
   /// programming error (ADR-138), asserted, and in a release build nothing is
-  /// redone and the step stays to be redone.
+  /// redone and the step stays to be redone. It stays to be redone as well if
+  /// the clipboard cannot be written, as cut() keeps the text then.
   virtual void undo(Clipboard* clipboard);
   /// What undo() would undo; \a is_redo tells whether it would redo.
   /// \param is_redo Receives whether undo() would redo; may be nullptr.
@@ -558,7 +575,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Whether the text can be selected.
   /// \return true if the text can be selected, false otherwise.
   [[nodiscard]] bool is_selectable() const;
-  /// Whether the text can be changed.
+  /// Whether the text can be changed. Making it read-only ends an input
+  /// method's composition; the composed text stays, as when the view loses
+  /// the focus.
   /// \param editable true to let the text be changed, false otherwise.
   void make_editable(bool editable = true);
   /// Whether the text can be changed.
@@ -593,8 +612,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// The most bytes the text may have; longer text is cut. Typed text, a paste
   /// or a drop that would make it longer changes nothing (Haiku deleted the
   /// selection it replaced); text that assistive technology sets is cut to
-  /// fit, at the start of a code point (ADR-006). set_text() is not limited by
-  /// it.
+  /// fit, at the start of a code point (ADR-006), and so is the text an input
+  /// method composes, which is typed text too. set_text() is not limited by
+  /// it, and neither are undo() and its redo, which put back what was there.
   /// \param max The most bytes; a longer text is cut at the start of a
   /// grapheme, so it may end up shorter than \a max.
   void set_max_bytes(std::int32_t max);
@@ -602,13 +622,14 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \return The most bytes.
   [[nodiscard]] std::int32_t max_bytes() const;
   /// \a character cannot be entered by the user: the code point is dropped
-  /// from what is typed, from a paste, from a drop and from text that assistive
-  /// technology sets, and the rest of that text goes in; not from set_text() or
-  /// insert(). The text is compared code point by code point, not by bytes and
-  /// not by graphemes: U+00E9 names the one code point "é", neither a byte of
-  /// another character's UTF-8 nor an "e" followed by a combining accent. Bytes
-  /// that are not well-formed UTF-8 name no code point and are never dropped.
-  /// (Haiku compares single bytes.)
+  /// from what is typed, from the text an input method composes, from a paste,
+  /// from a drop and from text that assistive technology sets, and the rest of
+  /// that text goes in; not from set_text() or insert(). The text is compared
+  /// code point by code point, not by bytes and not by graphemes: U+00E9 names
+  /// the one code point "é", neither a byte of another character's UTF-8 nor
+  /// an "e" followed by a combining accent. Bytes that are not well-formed
+  /// UTF-8 name no code point and are never dropped. (Haiku compares single
+  /// bytes.)
   /// \param character The code point, a Unicode scalar value (U+0000 to
   /// U+10FFFF without the surrogates U+D800 to U+DFFF). Any other value is
   /// outside the domain (ADR-138) and is ignored: nothing is disallowed.
@@ -699,9 +720,11 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Its text as text runs, for its node or the node of a control it is part
   /// of: a run per line, or per 255 characters of a long one, with the line
   /// break at its end; an empty run for an empty last line. The characters are
-  /// graphemes; a text that hides typing gives a bullet per code point and no
-  /// words. Frames in its own coordinates. \a selection, if not nullptr, is its
-  /// selection in them, the focus where the caret is.
+  /// graphemes; one of more than 255 bytes is given in pieces of whole code
+  /// points, since a character's length is one byte and the lengths of a run
+  /// add up to the bytes of its value. A text that hides typing gives a bullet
+  /// per code point and no words. Frames in its own coordinates. \a selection,
+  /// if not nullptr, is its selection in them, the focus where the caret is.
   /// \param runs Receives the text runs; may be nullptr.
   /// \param selection Receives the selection in the runs; may be nullptr.
   void get_accessible_text(
@@ -716,7 +739,10 @@ class LIBNGUI_EXPORT TextView : public View {
 
  protected:
   /// Hook: puts \a text into the text at \a offset, styled by \a runs (or the
-  /// null style); the selection follows.
+  /// null style); the selection follows. An override may change the text
+  /// itself, also with set_text(); this holds for delete_text() and select()
+  /// too. What the view was doing with the old text (an undo, an input
+  /// method's composition) ends there.
   /// \param text The text to insert, UTF-8.
   /// \param offset The byte offset; clamped to the text.
   /// \param runs Its styles, offsets relative to its start; nullptr (or a view
@@ -771,6 +797,11 @@ class LIBNGUI_EXPORT TextView : public View {
   class DropUndoBuffer;
   class ClearUndoBuffer;
   class TypingUndoBuffer;
+
+  // TextField's text view asks is_composing() before it takes Enter and Tab,
+  // the field of a spinner before it takes those and the keys that step.
+  friend class details::TextInput;
+  friend class AbstractSpinner;
 
   // What mouse_down() starts and mouse_moved() follows (Haiku's
   // TextTrackState). No default member initializers: with them a nested
@@ -844,6 +875,8 @@ class LIBNGUI_EXPORT TextView : public View {
                       const TextRunArray* runs = nullptr, bool refresh = true);
   [[nodiscard]] bool exceeds_max_bytes(std::int32_t removed_bytes,
                                        std::size_t inserted_bytes) const;
+  [[nodiscard]] std::string fitting_max_bytes(std::string text,
+                                              std::int32_t removed_bytes) const;
   void apply_style_range(std::int32_t from_offset, std::int32_t to_offset,
                          text::FontModeFlags mode = text::font_all,
                          const text::Font* font = nullptr,
@@ -866,8 +899,10 @@ class LIBNGUI_EXPORT TextView : public View {
                                       TextRunArray* run_array = nullptr) const;
   [[nodiscard]] TextRunArray resolved_runs(
       const std::vector<details::TextStyleRunEntry>& runs) const;
+  void restore_selection(std::int32_t start, std::int32_t end);
   TypingUndoBuffer* typing_undo();
   void handle_input_method_changed(Message* message);
+  [[nodiscard]] bool is_composing() const;
   void remove_inline_input();
   void cancel_input_method();
   void update_text_input_area();
@@ -949,7 +984,8 @@ class LIBNGUI_EXPORT TextView : public View {
   LayoutData layout_data_;
   std::int32_t last_click_offset_ = -1;
   std::unique_ptr<MessageRunner> caret_runner_;
-  std::unique_ptr<UndoBuffer> undo_;
+  // shared, so that undo() can keep the record while it replays
+  std::shared_ptr<UndoBuffer> undo_;
   std::optional<gfx::Color> text_color_;
   look::ColorRole text_ui_color_ = look::ColorRole::document_text;
   std::unique_ptr<details::TextStyleBuffer> styles_;
@@ -957,6 +993,8 @@ class LIBNGUI_EXPORT TextView : public View {
   // (be_plain_font, be_bold_font, be_fixed_font)
   std::array<text::Font, 3> role_fonts_;
   bool stylable_ = false;
+  // copy() to cut(): the clipboard did not take the selection
+  bool copy_failed_ = false;
   std::unique_ptr<InlineInput> inline_;
   std::vector<std::pair<std::uint32_t, ModifierFlags>> installed_shortcuts_;
 };

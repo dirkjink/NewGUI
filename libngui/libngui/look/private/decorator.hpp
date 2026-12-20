@@ -42,6 +42,13 @@ class TextSystem;
 
 namespace ngui::look::details {
 
+class Decorator;
+
+/// The decorator of the look \a look_id ("be" ...), laid out; nullptr for a
+/// look without one (the window system's frame stays).
+[[nodiscard]] std::unique_ptr<Decorator> make_decorator(
+    std::string_view look_id, const text::TextSystem& text);
+
 class Decorator : public WindowDecorator {
  public:
   /// Haiku's window_look as far as NewGUI's windows have it.
@@ -57,6 +64,8 @@ class Decorator : public WindowDecorator {
     floating
   };
 
+  // Not laid out yet: make_decorator() does that once the object is whole,
+  // because the layout asks the subclass for its button sizes.
   explicit Decorator(const text::TextSystem& text);
 
   /// Whether \a look has a tab (Look::titled, Look::document, Look::floating).
@@ -103,6 +112,10 @@ class Decorator : public WindowDecorator {
   [[nodiscard]] float tab_height() const;
 
  protected:
+  // lays the new decorator out (do_layout())
+  friend std::unique_ptr<Decorator> make_decorator(
+      std::string_view look_id, const text::TextSystem& text);
+
   // WindowDecorator: the window's state into Haiku's fields, as Haiku's
   // setters (set_look(), set_flags(), set_title() ...) take it
   void state_changed(Change change) override;
@@ -221,10 +234,5 @@ class Decorator : public WindowDecorator {
   compat::RgbColor non_focus_tab_color_shadow_{};
   compat::RgbColor non_focus_text_color_{};
 };
-
-/// The decorator of the look \a look_id ("be" ...), nullptr for a look without
-/// one (the window system's frame stays).
-[[nodiscard]] std::unique_ptr<Decorator> make_decorator(
-    std::string_view look_id, const text::TextSystem& text);
 
 }  // namespace ngui::look::details

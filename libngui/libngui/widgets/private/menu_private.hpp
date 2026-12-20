@@ -116,8 +116,9 @@ class MenuTracking {
   // The mouse wheel turned by \a delta_y (msg_mouse_wheel_changed).
   virtual void track_wheel(float delta_y, bool shift) = 0;
   // Assistive technology chose \a item of an open menu: a submenu opens,
-  // any other item is invoked, as with Enter.
-  virtual void choose(widgets::MenuItem* item) = 0;
+  // any other item is invoked, as with Enter. False, and nothing happens,
+  // if the item is in no menu that this tracking has open.
+  virtual bool choose(widgets::MenuItem* item) = 0;
 };
 
 }  // namespace ngui::widgets::details

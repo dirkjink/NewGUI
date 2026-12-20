@@ -138,6 +138,24 @@ void SystemClock::run() {
 
 ManualClock::ManualClock(Time start) : now_(start) {}
 
+ManualClock::~ManualClock() {
+  // The pending actions end before the list of timers does, and without the
+  // lock, as everywhere (take()): what an action owns may cancel a timer of
+  // this clock as it ends, and must then find a clock without timers, not a
+  // list that is taking itself apart. One of them may also schedule anew,
+  // which is dropped in the next round.
+  for (;;) {
+    decltype(timers_) dropped;
+    {
+      const std::scoped_lock lock(lock_);
+      dropped.swap(timers_);
+    }
+    if (dropped.empty()) {
+      return;
+    }
+  }
+}
+
 Clock::Time ManualClock::now() const {
   const std::scoped_lock lock(lock_);
   return now_;
@@ -170,7 +188,10 @@ std::optional<Clock::Time> ManualClock::next_timer() const {
 void ManualClock::advance(Time duration) {
   assert(duration >= Time::zero() && "ManualClock::advance(): negative");
   std::unique_lock lock(lock_);
-  const Time end = now_ + std::max(duration, Time::zero());
+  // the end of the clock's range is the furthest it goes; the sum beyond
+  // it would be a signed overflow
+  const Time step = std::max(duration, Time::zero());
+  const Time end = now_ > Time::max() - step ? Time::max() : now_ + step;
   while (!timers_.empty() && timers_.begin()->first <= end) {
     now_ = std::max(now_, timers_.begin()->first);
     auto due_timer = timers_.extract(timers_.begin());

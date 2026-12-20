@@ -27,6 +27,7 @@
 #include <memory>
 #include <optional>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -546,6 +547,187 @@ TEST(SplitViewTest, AFrameHookThatAddsAPaneLaysOutAnew) {
   EXPECT_LT(b->frame().x1, added->frame().x0);
   EXPECT_GT(added->frame().width(), 0);
   EXPECT_EQ(b_after_move, b->frame());
+}
+
+// A pane that takes \a victim out of its split view and destroys it when its
+// own size next changes.
+class ClosesOnResize : public View {
+ public:
+  ClosesOnResize() : View("closer", ViewFlag::frame_events) {
+    set_explicit_min_size({10, 10});
+    set_explicit_max_size({layout::size_unlimited, layout::size_unlimited});
+  }
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    if (victim != nullptr) {
+      (void)std::exchange(victim, nullptr)->remove_self();
+    }
+  }
+
+  View* victim = nullptr;
+};
+
+TEST(SplitViewTest, APaneRemovedByAFrameHookEndsTheDrag) {
+  // What is tested: A horizontal split view of 300 × 50 with two panes; its
+  // splitter is dragged by 40 pixels, and the first pane removes and
+  // destroys the second one when the drag resizes it. Then a further
+  // move, the release and a layout.
+  // Success criteria: The split view has one pane left; the further move
+  // changes nothing; laid out, that pane fills the split view.
+  // Why it matters: Frame hooks may remove a pane while a splitter moves
+  // (a pane that closes below a width). The drag went on with the
+  // splitter and the pane it had looked up before, which were gone (a
+  // null item, a destroyed pane).
+  //
+  // Given
+  layout::SplitView split(layout::Orientation::horizontal, 0.0F);
+  split.resize_to(300, 50);
+  auto* closer = dynamic_cast<ClosesOnResize*>(
+      split.add_view(std::make_unique<ClosesOnResize>(), 1.0F)->view());
+  View* b = split.add_view(pane("b", 10), 1.0F)->view();
+  split.layout(true);
+  const float splitter = b->frame().x0 - 3;
+  closer->victim = b;
+
+  // When
+  split.mouse_down({splitter, 25});
+  split.mouse_moved({splitter + 40, 25}, MouseTransit::inside, nullptr);
+  const std::int32_t count = split.count_items();
+  const gfx::Rect after_removal = closer->frame();
+  split.mouse_moved({splitter + 80, 25}, MouseTransit::inside, nullptr);
+  const gfx::Rect after_move = closer->frame();
+  split.mouse_up({splitter + 80, 25});
+  split.layout(true);
+
+  // Then
+  EXPECT_EQ(count, 1);
+  EXPECT_EQ(after_move, after_removal);
+  EXPECT_EQ(closer->frame(), (gfx::Rect{0, 0, 300, 50}));
+}
+
+// A pane that, when its size first changes, takes the item \a victim out of
+// its split view, destroys it and adds a pane in its place.
+class ReplacesOnResize : public View {
+ public:
+  ReplacesOnResize() : View("replacer", ViewFlag::frame_events) {
+    set_explicit_min_size({10, 10});
+    set_explicit_max_size({layout::size_unlimited, layout::size_unlimited});
+  }
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    if (split != nullptr && victim != nullptr) {
+      (void)split->get_layout()->remove_item(std::exchange(victim, nullptr));
+      added = split->add_view(pane("added", 10), 1.0F)->view();
+    }
+  }
+
+  layout::SplitView* split = nullptr;
+  layout::LayoutItem* victim = nullptr;
+  View* added = nullptr;
+};
+
+TEST(SplitViewTest, AFrameHookThatReplacesAPaneLaysOutAnew) {
+  // What is tested: A horizontal split view of 300 × 50 with a pane and an
+  // item whose height depends on its width. The pane, when it is first
+  // resized, removes and destroys that item and adds a pane in its place,
+  // so that the split view keeps two items; laid out, then widened to
+  // 320 and laid out again.
+  // Success criteria: The first layout places the new pane right of the
+  // first one, up to the right edge; the second layout shares the 320
+  // pixels between the two panes that are there.
+  // Why it matters: The layout noticed that a frame hook had changed its
+  // items only by their count. With the count kept, it left the new pane
+  // unplaced and kept the removed item in its lists, and the next layout
+  // asked the destroyed item for its height (a use after free).
+  //
+  // Given
+  layout::SplitView split(layout::Orientation::horizontal, 0.0F);
+  split.resize_to(300, 50);
+  auto* replacer = dynamic_cast<ReplacesOnResize*>(
+      split.add_view(std::make_unique<ReplacesOnResize>(), 1.0F)->view());
+  replacer->victim = split.add_item(std::make_unique<WrapItem>(), 1.0F);
+  replacer->split = &split;
+
+  // When
+  split.layout(true);
+  const std::int32_t count = split.count_items();
+  View* added = replacer->added;
+  ASSERT_NE(added, nullptr);
+  const gfx::Rect first = replacer->frame();
+  const gfx::Rect second = added->frame();
+  split.resize_to(320, 50);
+  split.relayout();
+
+  // Then
+  EXPECT_EQ(count, 2);
+  EXPECT_EQ(first, (gfx::Rect{0, 0, 147, 50}));
+  EXPECT_EQ(second, (gfx::Rect{153, 0, 300, 50}));
+  EXPECT_EQ(replacer->frame(), (gfx::Rect{0, 0, 157, 50}));
+  EXPECT_EQ(added->frame(), (gfx::Rect{163, 0, 320, 50}));
+}
+
+TEST(SplitViewTest, SpacingAndSplitterSizeOutsideTheirRangeAreLimited) {
+  // What is tested: A horizontal split view of 206 × 50 with spacing 0 and
+  // a splitter of 6: NaN as spacing and as splitter size; a negative and
+  // a huge splitter size; a huge spacing in both directions. Then, with
+  // spacing 0 and splitter 6 again and laid out, a drag of the splitter
+  // by 20 pixels during which the spacing becomes infinite, and a layout
+  // with the spacing back at 0.
+  // Success criteria: NaN leaves spacing and splitter size as they are; a
+  // negative splitter size is 0; huge values stop at size_unlimited (the
+  // spacing at minus that as well). The drag with the infinite spacing
+  // runs without undefined behavior and leaves the first pane its minimum
+  // of 20 at the left edge; the layout afterwards shares the 200 pixels
+  // beside the splitter between the panes, 20 and 180. (Where the second
+  // pane is then is not looked at: the drag moved it 2^31 pixels away,
+  // and a view comes back from there only as exactly as float counts.)
+  // Why it matters: A value outside its domain is normalized and NaN
+  // keeps the old value (ADR-138). The split layout kept both values as
+  // given and converted them to integers while a splitter was dragged,
+  // which is undefined for NaN and from 2^31 on, and the sums of the
+  // drag left 32 bits.
+  //
+  // Given
+  Split split(layout::Orientation::horizontal, 20, 20, 206);
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float huge = std::numeric_limits<float>::max();
+
+  // When
+  split.view.set_spacing(nan);
+  const float spacing_after_nan = split.view.spacing();
+  split.view.set_splitter_size(nan);
+  const float splitter_after_nan = split.view.splitter_size();
+  split.view.set_splitter_size(-5);
+  const float negative_splitter = split.view.splitter_size();
+  split.view.set_splitter_size(huge);
+  const float huge_splitter = split.view.splitter_size();
+  split.view.set_spacing(huge);
+  const float huge_spacing = split.view.spacing();
+  split.view.set_spacing(-huge);
+  const float huge_negative_spacing = split.view.spacing();
+  split.view.set_spacing(0);
+  split.view.set_splitter_size(6);
+  split.view.layout(true);
+  const float splitter = split.a->frame().x1 + 3;
+  split.view.mouse_down(split.along(splitter));
+  split.view.set_spacing(std::numeric_limits<float>::infinity());
+  split.view.mouse_moved(split.along(splitter + 20), MouseTransit::inside,
+                         nullptr);
+  const gfx::Rect first_dragged = split.a->frame();
+  split.view.mouse_up(split.along(splitter + 20));
+  split.view.set_spacing(0);
+  split.view.layout(true);
+
+  // Then
+  EXPECT_EQ(spacing_after_nan, 0);
+  EXPECT_EQ(splitter_after_nan, 6);
+  EXPECT_EQ(negative_splitter, 0);
+  EXPECT_EQ(huge_splitter, layout::size_unlimited);
+  EXPECT_EQ(huge_spacing, layout::size_unlimited);
+  EXPECT_EQ(huge_negative_spacing, -layout::size_unlimited);
+  EXPECT_EQ(first_dragged, (gfx::Rect{0, 0, 20, 50}));
+  EXPECT_EQ(split.a->frame(), (gfx::Rect{0, 0, 20, 50}));
+  EXPECT_EQ(split.length(split.b), 180);
 }
 
 // A split view that records the splitters it draws.

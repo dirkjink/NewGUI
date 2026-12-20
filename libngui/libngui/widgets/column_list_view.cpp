@@ -30,6 +30,7 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -66,6 +67,10 @@ float plain_row_height() {
   return std::ceil(height.ascent) + std::ceil(height.descent) +
          std::ceil(height.leading) + 4;
 }
+
+// \a value where it is positive, otherwise 0: also for NaN, which a clamp
+// by std::max() would let through.
+float non_negative(float value) { return value > 0.0F ? value : 0.0F; }
 
 float border_size_of(BorderStyle border) {
   switch (border) {
@@ -105,9 +110,20 @@ Field::~Field() = default;
 
 Row::Row() : height_(plain_row_height()) {}
 
-Row::Row(float height) : height_(std::max(height, 0.0F)) {}
+Row::Row(float height) : height_(non_negative(height)) {}
 
-Row::~Row() = default;
+Row::~Row() {
+  // The subrows are taken apart here, level by level: left to the members'
+  // destructors, each level of the tree would be a level of the stack, and
+  // deep trees must not exhaust it.
+  std::vector<std::unique_ptr<Row>> pending = std::move(children_);
+  while (!pending.empty()) {
+    const std::unique_ptr<Row> row = std::move(pending.back());
+    pending.pop_back();
+    std::ranges::move(row->children_, std::back_inserter(pending));
+    row->children_.clear();
+  }
+}
 
 bool Row::has_latch() const { return !children_.empty(); }
 
@@ -160,10 +176,10 @@ void Row::invalidate() {
 
 Column::Column(float width, float min_width, float max_width,
                layout::HorizontalAlignment alignment)
-    : min_width_(std::max(min_width, 0.0F)),
-      max_width_(std::max({max_width, min_width, 0.0F})),
+    : min_width_(non_negative(min_width)),
+      max_width_(std::max(non_negative(max_width), min_width_)),
       alignment_(alignment) {
-  width_ = std::clamp(width, min_width_, max_width_);
+  width_ = std::clamp(non_negative(width), min_width_, max_width_);
 }
 
 Column::~Column() = default;
@@ -171,6 +187,11 @@ Column::~Column() = default;
 float Column::width() const { return width_; }
 
 void Column::set_width(float width) {
+  // NewGUI: no finite number keeps the old width (ADR-138); NaN passes the
+  // clamp
+  if (!std::isfinite(width)) {
+    return;
+  }
   width = std::clamp(width, min_width_, max_width_);
   if (width == width_) {
     return;
@@ -943,7 +964,13 @@ text::Font ColumnListView::font(ColumnListViewFont which) const {
 }
 
 void ColumnListView::set_color(ColumnListViewColor which, gfx::Color color) {
-  colors_.at(static_cast<std::size_t>(which)) = color;
+  const auto index = static_cast<std::size_t>(which);
+  assert(index < colors_.size() &&
+         "ColumnListView::set_color(): unknown color");
+  if (index >= colors_.size()) {
+    return;
+  }
+  colors_.at(index) = color;
   invalidate();
   title_view_->invalidate();
   row_view_->invalidate();
@@ -986,6 +1013,10 @@ gfx::Rect ColumnListView::get_field_rect(const Row* row,
 }
 
 void ColumnListView::set_latch_width(float width) {
+  // NewGUI: no finite number keeps the old width (ADR-138)
+  if (!std::isfinite(width)) {
+    return;
+  }
   latch_width_ = std::max(width, 0.0F);
   rows_changed();
 }
@@ -1080,7 +1111,9 @@ void ColumnListView::load_state(const Message& state) {
 
     std::unique_ptr<Column> column = std::move(columns_[found]);
     columns_.erase(columns_.begin() + static_cast<std::ptrdiff_t>(found));
-    if (auto width = state.find_float("columnWidth", i)) {
+    // a width that is no finite number keeps the column's (ADR-138)
+    if (auto width = state.find_float("columnWidth", i);
+        width && std::isfinite(*width)) {
       column->width_ =
           std::clamp(*width, column->min_width_, column->max_width_);
     }
@@ -1794,8 +1827,12 @@ float ColumnListView::default_row_height() const {
 
 gfx::Color ColumnListView::color_in(ColumnListViewColor which,
                                     const look::Palette& palette) const {
-  const std::optional<gfx::Color>& set =
-      colors_.at(static_cast<std::size_t>(which));
+  const auto index = static_cast<std::size_t>(which);
+  assert(index < colors_.size() && "ColumnListView::color(): unknown color");
+  if (index >= colors_.size()) {
+    return gfx::Color{0, 0, 0, 0};
+  }
+  const std::optional<gfx::Color>& set = colors_.at(index);
   if (set.has_value()) {
     return *set;
   }

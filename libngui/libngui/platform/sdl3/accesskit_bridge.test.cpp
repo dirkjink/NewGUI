@@ -12,6 +12,7 @@
 #include <accesskit.h>
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -264,6 +265,95 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
     FAIL() << "other has no value";
   }
   EXPECT_EQ(other->get_int32("anchorItem", -2), -1);
+}
+
+TEST(AccessKitBridgeTest, ATextRunsLengthsDescribeTheValueAccessKitGets) {
+  // What is tested: make_tree_update() of a window with five text runs of
+  // three characters each, all with positions, widths and a word start:
+  // one whose value has a byte that is no UTF-8 ("a\xff" "b"), one with a
+  // NUL in it, one whose second length ends inside a code point ("\xc3\xa4"
+  // "b" as 1 and 2 bytes), one whose lengths leave the last byte out, and
+  // one in order ("Ada") but with two positions for three characters.
+  // Success criteria: Every run's value is well-formed UTF-8 (U+FFFD for
+  // the byte and for the NUL, nothing cut off) and its lengths add up to
+  // that value, one per code point where the node's own did not fit:
+  // [1, 3, 1], [1, 3, 1], [2, 1], [1, 1, 1]. A run with lengths of the
+  // bridge's own has no positions, widths or word starts; the run in order
+  // keeps its lengths, widths and word start and loses only the positions.
+  // Why it matters: AccessKit cuts a run's value into characters by these
+  // lengths when a screen reader reads the text, and a length that points
+  // outside the value or into a code point makes it panic, which ends the
+  // process. Its bindings read the value as a C string and replace what is
+  // no UTF-8, so the value it holds is not the bytes of a text view that
+  // was given such text.
+  //
+  // Given
+  accessibility::AccessibleTree tree;
+  tree.nodes.push_back(
+      make_accessible_node(7, accessibility::AccessibleRole::window, "Form",
+                           {0, 0, 300, 200}, {21, 22, 23, 24, 25}));
+  const auto add_run = [&tree](std::uint64_t id, std::string value,
+                               std::vector<std::uint8_t> lengths) {
+    accessibility::AccessibleNode run = make_accessible_node(
+        id, accessibility::AccessibleRole::text_run, "", {0, 0, 21, 14});
+    run.info.value = std::move(value);
+    run.info.character_lengths = std::move(lengths);
+    run.info.word_starts.push_back(0);
+    run.info.character_positions = {0, 7, 14};
+    run.info.character_widths = {7, 7, 7};
+    tree.nodes.push_back(run);
+  };
+  add_run(21,
+          "a\xff"
+          "b",
+          {1, 1, 1});
+  add_run(22, std::string("a\0b", 3), {1, 1, 1});
+  add_run(23,
+          "\xc3\xa4"
+          "b",
+          {1, 2});
+  add_run(24, "abc", {1, 1});
+  add_run(25, "Ada", {1, 1, 1});
+  tree.nodes.back().info.character_positions = {0, 7};
+  tree.focus = 7;
+
+  // When
+  const std::string text =
+      debug_text(platform::details::make_tree_update(tree, 1));
+
+  // Then
+  // what the update says of the node \a id
+  const auto node = [&text](std::uint64_t id) {
+    const std::size_t begin = text.find("(#" + std::to_string(id) + ", Node {");
+    if (begin == std::string::npos) {
+      return std::string();
+    }
+    const std::size_t end = text.find("(#", begin + 1);
+    return text.substr(begin, end == std::string::npos ? end : end - begin);
+  };
+  const auto has = [](const std::string& where, const std::string& part) {
+    return where.find(part) != std::string::npos;
+  };
+  const std::string replaced =
+      "value: \"a\xef\xbf\xbd"
+      "b\"";
+  for (const std::uint64_t id : {std::uint64_t{21}, std::uint64_t{22}}) {
+    EXPECT_TRUE(has(node(id), replaced)) << node(id);
+    EXPECT_TRUE(has(node(id), "character_lengths: [1, 3, 1]")) << node(id);
+  }
+  EXPECT_TRUE(has(node(23), "character_lengths: [2, 1]")) << node(23);
+  EXPECT_TRUE(has(node(24), "value: \"abc\"")) << node(24);
+  EXPECT_TRUE(has(node(24), "character_lengths: [1, 1, 1]")) << node(24);
+  for (const std::uint64_t id : {std::uint64_t{21}, std::uint64_t{22},
+                                 std::uint64_t{23}, std::uint64_t{24}}) {
+    EXPECT_FALSE(has(node(id), "character_positions")) << node(id);
+    EXPECT_FALSE(has(node(id), "character_widths")) << node(id);
+    EXPECT_FALSE(has(node(id), "word_starts")) << node(id);
+  }
+  EXPECT_TRUE(has(node(25), "character_lengths: [1, 1, 1]")) << node(25);
+  EXPECT_TRUE(has(node(25), "character_widths: [7.0, 7.0, 7.0]")) << node(25);
+  EXPECT_TRUE(has(node(25), "word_starts: [0]")) << node(25);
+  EXPECT_FALSE(has(node(25), "character_positions")) << node(25);
 }
 
 TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {

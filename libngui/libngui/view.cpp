@@ -62,9 +62,12 @@ float half(float delta) { return std::trunc(delta / 2); }
 // turn comes: \a visit may call hooks, and those may add children, remove
 // them or destroy the removed ones. Children added meanwhile are not
 // visited. The pointers of a copy of the list are looked up in the list
-// before each visit, not followed.
+// before each visit, not followed. A hook may also destroy the view the
+// children belong to, which \a parent watches: the walk ends then, and the
+// caller asks \a parent before it goes on with that view.
 template <typename Visit>
 void for_each_child_still_there(
+    const details::ViewWatch& parent,
     const std::vector<std::unique_ptr<View>>& children, Visit visit) {
   if (children.empty()) {
     return;
@@ -75,6 +78,9 @@ void for_each_child_still_there(
     then.push_back(child.get());
   }
   for (std::size_t i = 0; i < then.size(); i++) {
+    if (parent.destroyed()) {
+      return;
+    }
     View* const child = then[i];
     const bool there =
         (i < children.size() && children[i].get() == child) ||
@@ -88,7 +94,48 @@ void for_each_child_still_there(
   }
 }
 
+// The watch made last on this thread that has not ended; each watch knows
+// the one made before it.
+details::ViewWatch*& innermost_view_watch() {
+  thread_local details::ViewWatch* value = nullptr;
+  return value;
+}
+
 }  // namespace
+
+details::ViewWatch::ViewWatch(const View* view)
+    : view_(view), previous_(innermost_view_watch()) {
+  innermost_view_watch() = this;
+}
+
+details::ViewWatch::~ViewWatch() { innermost_view_watch() = previous_; }
+
+void details::ViewWatch::view_destroyed(const View* view) {
+  for (ViewWatch* watch = innermost_view_watch(); watch != nullptr;
+       watch = watch->previous_) {
+    if (watch->view_ == view) {
+      watch->state_ = State::destroyed;
+    }
+  }
+}
+
+void details::ViewWatch::view_left_window(const View* view) {
+  for (ViewWatch* watch = innermost_view_watch(); watch != nullptr;
+       watch = watch->previous_) {
+    if (watch->view_ == view && watch->state_ == State::there) {
+      watch->state_ = State::left_window;
+    }
+  }
+}
+
+void details::ViewWatch::view_left_parent(const View* view) {
+  for (ViewWatch* watch = innermost_view_watch(); watch != nullptr;
+       watch = watch->previous_) {
+    if (watch->view_ == view) {
+      watch->left_parent_ = true;
+    }
+  }
+}
 
 View::View(gfx::Rect frame, std::string_view name, ResizingMode resizing_mode,
            ViewFlags flags)
@@ -105,6 +152,14 @@ View::View(std::string_view name, ViewFlags flags)
 View::~View() {
   assert(parent_ == nullptr &&
          "View destroyed while in a parent; remove_child() it first");
+  // Code that called one of its hooks learns not to touch it any more.
+  details::ViewWatch::view_destroyed(this);
+  // Destroyed in one of its own detach hooks, which took it out of its
+  // parent first: the window forgets it and its subtree here, since detach()
+  // does not go on with a view that is gone.
+  if (window_ != nullptr) {
+    forget_window();
+  }
   // The scroll bars no longer scroll it.
   if (ver_scroller_ != nullptr) {
     ver_scroller_->set_target(static_cast<View*>(nullptr));
@@ -152,7 +207,16 @@ View* View::attach_child(std::unique_ptr<View> child, View* before) {
   added->parent_ = this;
   children_.insert(position, std::move(child));
   if (window_ != nullptr) {
+    // NewGUI: the attach hooks of the new child and of its children may take
+    // it out of this view again and destroy it, or this view with it. A
+    // view that is gone is not touched, and a child that left is not added:
+    // whoever took it has it, also if they added it here once more.
+    const details::ViewWatch watch(this);
+    const details::ViewWatch added_watch(added);
     added->attach(window_);
+    if (watch.destroyed() || added_watch.left_parent()) {
+      return nullptr;
+    }
     damage(convert_to_parent(added->frame()));
   }
   invalidate_layout();
@@ -168,9 +232,19 @@ std::unique_ptr<View> View::remove_child(View* child) {
   }
   // As Haiku: detached while still a child, so that the hooks see the
   // tree whole; they may change the children, so it is looked up anew.
-  if (window_ != nullptr && child->window_ != nullptr) {
+  // NewGUI: a child that is being detached already, because an ancestor
+  // leaves the window or because the call comes from one of the child's own
+  // detach hooks, is only taken out: detach() finishes with it.
+  if (window_ != nullptr && child->window_ != nullptr && !child->detaching_) {
     damage(convert_to_parent(child->frame()));
+    // A detach hook may also take this view out of its own parent and
+    // destroy it, and the child with it: nothing is left to hand back then,
+    // and this view is not touched.
+    const details::ViewWatch watch(this);
     child->detach();
+    if (watch.destroyed()) {
+      return nullptr;
+    }
   }
   const auto found = std::ranges::find_if(children_, is_child);
   if (found == children_.end()) {
@@ -179,6 +253,7 @@ std::unique_ptr<View> View::remove_child(View* child) {
   std::unique_ptr<View> removed = std::move(*found);
   children_.erase(found);
   removed->parent_ = nullptr;
+  details::ViewWatch::view_left_parent(removed.get());
   // Without a parent, the removal of its last item does not take the view
   // out once more (Layout::remove_item()).
   removed->remove_layout_items_from_layout();
@@ -254,17 +329,7 @@ gfx::Rect View::bounds() const {
 }
 
 void View::move_by(float dx, float dy) {
-  if (dx == 0 && dy == 0) {
-    return;
-  }
-  damage(frame_);
-  frame_ = {frame_.x0 + dx, frame_.y0 + dy, frame_.x1 + dx, frame_.y1 + dy};
-  damage(frame_);
-  // A popup's root moves its popup.
-  if (is_surface_root()) {
-    window_->root_frame_changed(this);
-  }
-  if (flags_.has(ViewFlag::frame_events)) {
+  if (shift_frame(dx, dy) && flags_.has(ViewFlag::frame_events)) {
     frame_moved({frame_.x0, frame_.y0});
   }
 }
@@ -273,13 +338,52 @@ void View::move_to(gfx::Point where) {
   move_by(where.x - frame_.x0, where.y - frame_.y0);
 }
 
+bool View::shift_frame(float dx, float dy) {
+  // NewGUI: a coordinate that would be no finite number keeps its value
+  // (ADR-138). The frame changes by differences, so one that held NaN once
+  // would never be a number again.
+  if (!std::isfinite(frame_.x0 + dx) || !std::isfinite(frame_.x1 + dx)) {
+    dx = 0;
+  }
+  if (!std::isfinite(frame_.y0 + dy) || !std::isfinite(frame_.y1 + dy)) {
+    dy = 0;
+  }
+  if (dx == 0 && dy == 0) {
+    return false;
+  }
+  damage(frame_);
+  frame_ = {frame_.x0 + dx, frame_.y0 + dy, frame_.x1 + dx, frame_.y1 + dy};
+  damage(frame_);
+  // A popup's root moves its popup.
+  if (is_surface_root()) {
+    window_->root_frame_changed(this);
+  }
+  return true;
+}
+
 void View::resize_by(float dw, float dh) {
+  if (grow_frame(dw, dh) && flags_.has(ViewFlag::frame_events)) {
+    frame_resized(frame_.width(), frame_.height());
+  }
+}
+
+void View::resize_to(float width, float height) {
+  resize_by(width - frame_.width(), height - frame_.height());
+}
+
+bool View::grow_frame(float dw, float dh) {
   // NewGUI: the size stops at 0, so that a view never has a negative size
-  // (ADR-007), as a window stops at its limits; Haiku inverted the frame
-  dw = std::max(frame_.width() + dw, 0.0F) - frame_.width();
-  dh = std::max(frame_.height() + dh, 0.0F) - frame_.height();
+  // (ADR-007), as a window stops at its limits; Haiku inverted the frame.
+  // A size that would be no finite number keeps its value (ADR-138), as a
+  // position does.
+  dw = std::isfinite(frame_.width() + dw) && std::isfinite(frame_.x1 + dw)
+           ? std::max(frame_.width() + dw, 0.0F) - frame_.width()
+           : 0;
+  dh = std::isfinite(frame_.height() + dh) && std::isfinite(frame_.y1 + dh)
+           ? std::max(frame_.height() + dh, 0.0F) - frame_.height()
+           : 0;
   if (dw == 0 && dh == 0) {
-    return;
+    return false;
   }
   damage(frame_);
   frame_ = {frame_.x0, frame_.y0, frame_.x1 + dw, frame_.y1 + dh};
@@ -293,6 +397,9 @@ void View::resize_by(float dw, float dh) {
   }
   // The list covers the whole view; a new size needs a new one.
   invalidate();
+  // NewGUI: the layout hooks and the children's frame hooks run below; one
+  // may destroy this view, which is not touched afterwards.
+  const details::ViewWatch watch(this);
   // layout the children (Haiku's _ResizeBy(): a view that supports layout
   // is laid out, in a window only; the others follow their modes)
   if (flags_.has(ViewFlag::supports_layout)) {
@@ -303,16 +410,36 @@ void View::resize_by(float dw, float dh) {
     // NewGUI: the frame hooks may change the children; each one still
     // there follows once, those added meanwhile were placed for the new
     // size (finding 13 of the defect analysis of 2026-12-06)
-    for_each_child_still_there(
-        children_, [dw, dh](View* child) { child->parent_resized(dw, dh); });
+    for_each_child_still_there(watch, children_, [dw, dh](View* child) {
+      child->parent_resized(dw, dh);
+    });
   }
-  if (flags_.has(ViewFlag::frame_events)) {
-    frame_resized(frame_.width(), frame_.height());
-  }
+  return !watch.destroyed();
 }
 
-void View::resize_to(float width, float height) {
-  resize_by(width - frame_.width(), height - frame_.height());
+void View::move_and_resize_to(gfx::Rect frame) {
+  // NewGUI: position and size are applied before the first frame hook
+  // runs. frame_moved() may take the view out of its parent, which destroys
+  // its layout items, and destroy the view: applied one after the other,
+  // the size was set on a view, or through an item, that was gone.
+  const details::ViewWatch watch(this);
+  const View* const parent = parent_;
+  const bool moved = shift_frame(frame.x0 - frame_.x0, frame.y0 - frame_.y0);
+  const bool resized = grow_frame(frame.width() - frame_.width(),
+                                  frame.height() - frame_.height());
+  if (watch.destroyed() || !flags_.has(ViewFlag::frame_events)) {
+    return;
+  }
+  if (moved) {
+    frame_moved({frame_.x0, frame_.y0});
+    // frame_resized() only for a view that is still where it was
+    if (watch.destroyed() || parent_ != parent) {
+      return;
+    }
+  }
+  if (resized) {
+    frame_resized(frame_.width(), frame_.height());
+  }
 }
 
 void View::scroll_by(float dx, float dy) {
@@ -321,6 +448,14 @@ void View::scroll_by(float dx, float dy) {
 
 void View::scroll_to(gfx::Point where) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
+
+  // NewGUI: a coordinate that is no finite number keeps its value (ADR-138)
+  if (!std::isfinite(where.x)) {
+    where.x = scroll_.x;
+  }
+  if (!std::isfinite(where.y)) {
+    where.y = scroll_.y;
+  }
 
   // scrolling by fractional values is not supported
   where.x = std::round(where.x);
@@ -438,8 +573,7 @@ std::expected<void, Error> View::property_result(Message* message,
   if (match == 0) {
     const auto frame = message->find_rect("data");
     if (frame.has_value()) {
-      move_to({frame->x0, frame->y0});
-      resize_to(frame->width(), frame->height());
+      move_and_resize_to(*frame);
     }
     return frame.has_value() ? std::expected<void, Error>()
                              : std::unexpected(frame.error());
@@ -482,8 +616,15 @@ bool View::reply_to_property(Message* message) {
     return false;
   }
   Message reply(msg_reply);
+  // NewGUI: setting "Frame" calls the frame hooks, which may take the
+  // window's current message (Looper::detach_current_message()) and destroy
+  // it, or the view: the reply is then up to whoever took the message.
+  const details::DispatchedMessage dispatched(window(), message);
   const std::expected<void, Error> result =
       property_result(message, match, reply);
+  if (dispatched.taken()) {
+    return true;
+  }
   details::send_scripting_reply(*message, std::move(reply), result);
   return true;
 }
@@ -700,9 +841,7 @@ void View::set_flags(ViewFlags flags) {
 
 void View::parent_resized(float dw, float dh) {
   // As Haiku's BView::_ParentResizedBy(): each side follows its rule.
-  const gfx::Rect frame = followed(frame_, resizing_mode_, dw, dh);
-  move_to({frame.x0, frame.y0});
-  resize_to(frame.width(), frame.height());
+  move_and_resize_to(followed(frame_, resizing_mode_, dw, dh));
 }
 
 gfx::Rect View::followed(gfx::Rect frame, ResizingMode mode, float dw,
@@ -854,15 +993,17 @@ void View::set_font(const text::Font& font, text::FontModeFlags mode) {
     return;
   }
   font_ = std::move(changed);
+  invalidate();
   // the text's size changes the view's (Haiku relayouts on the next
   // frame too); a view whose sizes were never asked for through the
-  // layout drops what it measured all the same
+  // layout drops what it measured all the same. NewGUI: the last step,
+  // since layout_invalidated() is a hook that may take the view out of its
+  // parent and destroy it; nothing here touches the view afterwards.
   if (min_max_valid_) {
     invalidate_layout();
   } else {
     layout_invalidated(false);
   }
-  invalidate();
 }
 
 const text::Font* View::own_font() const {
@@ -895,6 +1036,14 @@ float View::string_width(std::string_view string) const {
 }
 
 void View::set_view_color(std::optional<gfx::Color> color) {
+  if (color.has_value()) {
+    // Only a color enters (ADR-138): its components are clamped, and one
+    // that is not a number, which has no nearest value, keeps the old color.
+    color = color->normalized();
+    if (!color.has_value()) {
+      return;
+    }
+  }
   if (color != view_color_ || view_ui_color_.has_value()) {
     invalidate();
   }
@@ -915,6 +1064,10 @@ std::optional<gfx::Color> View::view_color() const {
 }
 
 void View::set_view_color(look::ColorRole which, float tint) {
+  if (std::isnan(tint)) {
+    // no tint: the old color stays (ADR-138)
+    return;
+  }
   if (view_ui_color_ != which || view_ui_tint_ != tint) {
     invalidate();
   }
@@ -1139,8 +1292,17 @@ void View::drag_message(const Message& message,
 }
 
 gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
+  // NewGUI: draw() and draw_after_children() are hooks. One may add or
+  // remove siblings, or take its own view out of its parent and destroy
+  // it: a view that is gone is not touched afterwards, and the list
+  // recorded so far is what the caller gets.
+  const details::ViewWatch watch(this);
   if (list_ == nullptr) {
-    list_ = record_own(environment);
+    gfx::DisplayListRef own = record_own(environment);
+    if (watch.destroyed()) {
+      return own;
+    }
+    list_ = std::move(own);
   }
   if (children_.empty() && !flags_.has(ViewFlag::draw_on_children)) {
     return list_;
@@ -1150,16 +1312,20 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
   const gfx::Rect bounds = this->bounds();
   gfx::Canvas canvas(bounds);
   canvas.draw_list(list_, {0, 0});
-  for (const std::unique_ptr<View>& child : children_) {
+  // each child that is still one when its turn comes; those added
+  // meanwhile are drawn with the next frame, which adding them asks for
+  for_each_child_still_there(watch, children_, [&](View* child) {
     if (child->hide_level_ > 0) {
-      continue;
+      return;
     }
     const gfx::Rect frame = child->frame();
     const gfx::Rect child_bounds = child->bounds();
     // a group's child on its surface (18.11)
+    const std::optional<gfx::Color> surface =
+        child_surface(*child, environment.palette);
+    const details::ViewWatch child_watch(child);
     gfx::DisplayListRef list;
-    if (const std::optional<gfx::Color> surface =
-            child_surface(*child, environment.palette)) {
+    if (surface.has_value()) {
       look::Palette inside = environment.palette;
       inside.set(look::ColorRole::panel_background, *surface);
       list = child->record_tree({.caps = environment.caps,
@@ -1170,15 +1336,26 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
     } else {
       list = child->record_tree(environment);
     }
+    // a child that left while it was drawn is not part of the frame
+    if (child_watch.destroyed() || child->parent_ != this) {
+      return;
+    }
     canvas.save();
     canvas.clip_rect(frame);
     canvas.draw_list(list,
                      {frame.x0 - child_bounds.x0, frame.y0 - child_bounds.y0});
     canvas.restore();
+  });
+  if (watch.destroyed()) {
+    return canvas.finish();
   }
   if (flags_.has(ViewFlag::draw_on_children)) {
     if (list_after_children_ == nullptr) {
-      list_after_children_ = record_children_over(environment);
+      gfx::DisplayListRef over = record_children_over(environment);
+      if (watch.destroyed()) {
+        return canvas.finish();
+      }
+      list_after_children_ = std::move(over);
     }
     canvas.draw_list(list_after_children_, {0, 0});
   }
@@ -1195,7 +1372,13 @@ void View::make_focus(bool focus) {
   if (focus) {
     // Unfocus a previous focus view
     if (focus_view != nullptr && focus_view != this) {
+      // NewGUI: its make_focus(false) is a hook, which may take this view
+      // out of the window: then it does not get the focus
+      const details::ViewWatch watch(this);
       focus_view->make_focus(false);
+      if (watch.left_window()) {
+        return;
+      }
     }
 
     // if we want to make this view the current focus view
@@ -1321,7 +1504,14 @@ void View::attach(Window* window) {
   if (parent_ != nullptr) {
     set_next_handler(parent_);
   }
+  // NewGUI: attached_to_window() may take the view out of the window again,
+  // and destroy it. The attach ends then: the window must not keep a view
+  // that left it as a listener, and a view that is gone is not touched.
+  const details::ViewWatch watch(this);
   attached_to_window();
+  if (watch.left_window()) {
+    return;
+  }
   if (flags_.has(ViewFlag::pulse_needed)) {
     window->need_pulse();
   }
@@ -1329,19 +1519,43 @@ void View::attach(Window* window) {
     window->set_event_mask(this, event_mask_);
   }
   // Children added in attached_to_window() are attached already (Haiku's
-  // fAttached); by index, since a hook may add more.
-  // NOLINTNEXTLINE(modernize-loop-convert): attach() may add children
-  for (std::size_t i = 0; i < children_.size(); i++) {
+  // fAttached); by index, since a hook may change the children. NewGUI: a
+  // hook that removes its view or an earlier sibling moves the rest
+  // forward; the walk then starts over, past the children attached
+  // already, as the one of detach() does. Every child of an attached view
+  // is attached that way, so that the window hears when it leaves.
+  std::size_t i = 0;
+  while (i < children_.size()) {
     View* child = children_[i].get();
-    if (child->window_ == nullptr) {
-      child->attach(window);
+    if (child->window_ != nullptr) {
+      i++;
+      continue;
+    }
+    child->attach(window);
+    // a child's hook took this view out of the window
+    if (watch.left_window()) {
+      return;
+    }
+    if (i < children_.size() && children_[i].get() == child) {
+      i++;
+    } else {
+      i = 0;
     }
   }
   all_attached();
 }
 
 void View::detach() {
+  // NewGUI: the detach hooks may take the view out of its parent
+  // (remove_self()), which does not detach it a second time, and destroy
+  // it, which makes the window forget it (~View()): a view that is gone is
+  // not touched afterwards.
+  const details::ViewWatch watch(this);
+  detaching_ = true;
   detached_from_window();
+  if (watch.destroyed()) {
+    return;
+  }
   // by index, since a hook may change the children; one removed in a hook
   // is detached already. NewGUI: a hook that removes an earlier sibling
   // moves the rest forward; the walk then starts over, past the children
@@ -1349,11 +1563,15 @@ void View::detach() {
   std::size_t i = 0;
   while (i < children_.size()) {
     View* child = children_[i].get();
-    if (child->window_ == nullptr) {
+    if (child->window_ == nullptr || child->detaching_) {
       i++;
       continue;
     }
     child->detach();
+    // a child's hook destroyed this view
+    if (watch.destroyed()) {
+      return;
+    }
     if (i < children_.size() && children_[i].get() == child) {
       i++;
     } else {
@@ -1361,9 +1579,27 @@ void View::detach() {
     }
   }
   all_detached();
+  if (watch.destroyed()) {
+    return;
+  }
+  details::ViewWatch::view_left_window(this);
   window_->view_detached(this);
   (void)window_->remove_handler(this);
   window_ = nullptr;
+  detaching_ = false;
+}
+
+void View::forget_window() {
+  for (const std::unique_ptr<View>& child : children_) {
+    if (child->window_ != nullptr) {
+      child->forget_window();
+    }
+  }
+  details::ViewWatch::view_left_window(this);
+  window_->view_detached(this);
+  (void)window_->remove_handler(this);
+  window_ = nullptr;
+  detaching_ = false;
 }
 
 void View::set_view_cursor(const Cursor& cursor) {
@@ -1672,11 +1908,22 @@ void View::invalidate_layout(bool descendants) {
 
   layout_valid_ = false;
   min_max_valid_ = false;
+  // NewGUI: layout_invalidated() is a hook. It may change the siblings or
+  // destroy its view: each child still there when its turn comes hears the
+  // invalidation once, those added meanwhile are new and laid out with the
+  // next pass anyway, and a view that is gone is not touched afterwards.
+  const details::ViewWatch watch(this);
   layout_invalidated(descendants);
+  if (watch.destroyed()) {
+    return;
+  }
 
   if (descendants) {
-    for (const std::unique_ptr<View>& child : children_) {
+    for_each_child_still_there(watch, children_, [descendants](View* child) {
       child->invalidate_layout(descendants);
+    });
+    if (watch.destroyed()) {
+      return;
     }
   }
 
@@ -1684,6 +1931,9 @@ void View::invalidate_layout(bool descendants) {
     layout_->invalidate_layout(descendants);
   } else {
     invalidate_parent_layout();
+  }
+  if (watch.destroyed()) {
+    return;
   }
 
   if (parent_ == nullptr && window_ != nullptr) {
@@ -1755,9 +2005,28 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
     layout::LayoutContext* old_context = layout_context_;
     layout_context_ = context;
 
+    // NewGUI: do_layout() and layout_changed() are hooks, and the layout
+    // calls the frame hooks of the views it places. One may take this view
+    // out of its parent and destroy it: it is not touched afterwards. A
+    // view that was taken out and lives on, alone or with the subtree it is
+    // in, gets no further hook of this pass, nor do its children: what the
+    // pass set in it for its time is put back, and its layout stays
+    // invalid, so that the next pass it is part of lays it out.
+    const details::ViewWatch watch(this);
+    const auto taken_out = [&watch] {
+      return watch.left_parent() || watch.left_window();
+    };
     layout_in_progress_ = true;
     do_layout();
+    if (watch.destroyed()) {
+      return;
+    }
     layout_in_progress_ = false;
+    if (taken_out()) {
+      layout_valid_ = false;
+      layout_context_ = old_context;
+      return;
+    }
 
     layout_valid_ = true;
     min_max_valid_ = true;
@@ -1767,13 +2036,25 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
     // children; each one still there is laid out once, those added
     // meanwhile with the next layout, which adding them asks for (finding
     // 2 of the defect analysis of 2026-12-19)
-    for_each_child_still_there(children_, [force, context](View* child) {
-      if (child->hide_level_ <= 0) {
-        child->layout_tree(force, context);
-      }
-    });
+    for_each_child_still_there(watch, children_,
+                               [force, context, &taken_out](View* child) {
+                                 if (child->hide_level_ <= 0 && !taken_out()) {
+                                   child->layout_tree(force, context);
+                                 }
+                               });
+    if (watch.destroyed()) {
+      return;
+    }
+    if (taken_out()) {
+      layout_valid_ = false;
+      layout_context_ = old_context;
+      return;
+    }
 
     layout_changed();
+    if (watch.destroyed()) {
+      return;
+    }
 
     layout_context_ = old_context;
 

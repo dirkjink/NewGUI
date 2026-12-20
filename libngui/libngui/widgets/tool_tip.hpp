@@ -39,8 +39,10 @@ class TextView;
 /// Differences to Haiku: the tooltip owns its content view, given to the
 /// constructor (Haiku's subclasses override View()); views share a tooltip
 /// through std::shared_ptr instead of BReferenceable. A tooltip is shown in one
-/// window at a time; its content is changed from the thread of that window, or
-/// while it is not shown (Haiku locked the looper).
+/// window at a time: views of several windows may share one, and while one
+/// window shows it, another shows nothing for it. Its content is changed from
+/// the thread of the window that shows it, or while it is not shown (Haiku
+/// locked the looper).
 class LIBNGUI_EXPORT ToolTip {
  public:
   /// A tooltip showing \a view, which it owns: below and right of the mouse
@@ -83,9 +85,11 @@ class LIBNGUI_EXPORT ToolTip {
   /// bottom by default.
   [[nodiscard]] layout::Alignment alignment() const;
 
-  /// Hook: it is about to be shown.
+  /// Hook: it is about to be shown; its view is in the popup already. It may
+  /// show another tooltip (ToolTipManager::show_tip()), which closes this one.
   virtual void attached_to_window();
-  /// Hook: it was hidden.
+  /// Hook: it was hidden and has its view back. It may show a tooltip again,
+  /// this one included.
   virtual void detached_from_window();
 
  protected:

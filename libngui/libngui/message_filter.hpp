@@ -58,6 +58,12 @@ enum class MessageSource : std::uint8_t {
 /// filter that lets the std::unique_ptr from remove_filter() or
 /// Looper::remove_common_filter() go destroys itself and its hook; it must then
 /// return without touching either.
+///
+/// A filter may also remove a handler from the looper or destroy it, its own
+/// handler included (which destroys the filter, as above). The remaining
+/// filters of that handler do not run then, and the message is dropped unless
+/// the filter chose another target: a handler that left the looper gets no
+/// message.
 class LIBNGUI_EXPORT MessageFilter {
  public:
   /// The hook form of filter().

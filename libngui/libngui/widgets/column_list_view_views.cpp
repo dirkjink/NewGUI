@@ -289,15 +289,35 @@ void details::ColumnTitleView::mouse_moved(gfx::Point where,
   }
 }
 
+void details::ColumnTitleView::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press on a title or an edge
+  pressed_ = nullptr;
+  pressed_inside_ = false;
+  moving_ = false;
+  resizing_ = nullptr;
+  View::detached_from_window();
+}
+
 void details::ColumnTitleView::message_received(Message* message) {
   if (message->what != toggle_column) {
     View::message_received(message);
     return;
   }
 
-  Column* column = master_->column_at(message->get_int32("index", -1));
-  if (column == nullptr ||
-      (column->visible_ && master_->count_visible_columns() <= 1)) {
+  // The item names its column, not the place the column had when the menu
+  // opened: the program may have moved or removed columns since. The
+  // pointer is only looked up among the columns, not followed.
+  const void* const chosen = message->get_pointer("column", nullptr);
+  const auto found = std::ranges::find_if(
+      master_->columns_, [chosen](const std::unique_ptr<Column>& candidate) {
+        return candidate.get() == chosen;
+      });
+  if (found == master_->columns_.end()) {
+    return;
+  }
+  Column* column = found->get();
+  if (column->visible_ && master_->count_visible_columns() <= 1) {
     return;
   }
   master_->set_column_visible(column, !column->visible_);
@@ -348,7 +368,7 @@ void details::ColumnTitleView::open_menu(gfx::Point where) {
     }
 
     auto message = std::make_unique<Message>(toggle_column);
-    (void)message->add_int32("index", i);
+    (void)message->add_pointer("column", column);
     auto item = std::make_unique<MenuItem>(name, std::move(message));
     item->set_marked(column->visible_);
     item->set_enabled(!column->visible_ || !last_shown);
@@ -683,6 +703,13 @@ void details::ColumnRowView::mouse_moved(gfx::Point where, MouseTransit transit,
   }
 
   View::mouse_moved(where, transit, drag_message);
+}
+
+void details::ColumnRowView::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press on a latch, a row or a field
+  forget_row(nullptr);
+  View::detached_from_window();
 }
 
 void details::ColumnRowView::frame_resized(float new_width, float new_height) {

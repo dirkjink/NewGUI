@@ -12,6 +12,7 @@
 #include <libngui/autolock.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/locker.hpp>
@@ -395,6 +396,98 @@ TEST(SdlPlatformTest, TheSystemClipboardIsSdls) {
   EXPECT_EQ(from_sdl, "from SDL");
   EXPECT_EQ(both_text, "both");
   EXPECT_EQ(both_data, "data");
+}
+
+// SDL's allocator with one size it cannot allocate (0: none), set while the
+// object lives. Its functions hand everything else to the allocator SDL had,
+// so memory of either frees with either.
+class FailingSdlAllocator {
+ public:
+  FailingSdlAllocator() {
+    SDL_GetMemoryFunctions(&original().malloc, &original().calloc,
+                           &original().realloc, &original().free);
+    (void)SDL_SetMemoryFunctions(
+        [](std::size_t size) -> void* {
+          return size == failing_size() ? nullptr : original().malloc(size);
+        },
+        original().calloc, original().realloc, original().free);
+  }
+  ~FailingSdlAllocator() {
+    failing_size() = 0;
+    (void)SDL_SetMemoryFunctions(original().malloc, original().calloc,
+                                 original().realloc, original().free);
+  }
+  FailingSdlAllocator(const FailingSdlAllocator&) = delete;
+  FailingSdlAllocator& operator=(const FailingSdlAllocator&) = delete;
+  FailingSdlAllocator(FailingSdlAllocator&&) = delete;
+  FailingSdlAllocator& operator=(FailingSdlAllocator&&) = delete;
+
+  // The size SDL_malloc() refuses from now on.
+  static void fail(std::size_t size) { failing_size() = size; }
+
+ private:
+  struct Functions {
+    SDL_malloc_func malloc = nullptr;
+    SDL_calloc_func calloc = nullptr;
+    SDL_realloc_func realloc = nullptr;
+    SDL_free_func free = nullptr;
+  };
+  static Functions& original() {
+    static Functions value;
+    return value;
+  }
+  static std::atomic<std::size_t>& failing_size() {
+    static std::atomic<std::size_t> value = 0;
+    return value;
+  }
+};
+
+TEST(SdlPlatformTest, AClipboardOfferSdlCannotKeepIsFreedOnce) {
+  // What is tested: SdlPlatform::set_clipboard() with data of one type
+  // whose MIME type has 300 characters, while SDL cannot allocate the 301
+  // bytes of its copy of that name (SDL's allocator replaced by one that
+  // refuses this size); then the same data again with the allocator
+  // working.
+  // Success criteria: The first call returns io_error and the process goes
+  // on (under AddressSanitizer: no double free); the second call succeeds
+  // and the clipboard gives the data back.
+  // Why it matters: SDL takes the data as an offer with a cleanup callback
+  // and calls that callback itself when it fails after taking it. A
+  // platform that frees the offer as well corrupts the heap whenever the
+  // window system or the memory refuses a copy.
+  //
+  // Given
+  const FailingSdlAllocator allocator;
+  const RunningApp app;
+  ASSERT_NE(app.platform(), nullptr);
+  const std::string long_type = "application/x-ngui-" + std::string(281, 'a');
+  ASSERT_EQ(long_type.size(), 300U);
+  const auto bytes_of = [](std::string_view text) {
+    const std::span<const std::byte> bytes =
+        std::as_bytes(std::span(text.data(), text.size()));
+    return std::vector<std::byte>(bytes.begin(), bytes.end());
+  };
+  // one type only: SDL does not free the names it copied before the one
+  // it cannot copy
+  const extension::ClipboardData data = {{long_type, bytes_of("data")}};
+
+  // When
+  FailingSdlAllocator::fail(long_type.size() + 1);
+  const auto refused = app.platform()->set_clipboard(data);
+  FailingSdlAllocator::fail(0);
+  const auto taken = app.platform()->set_clipboard(data);
+  const auto read = app.platform()->clipboard();
+
+  // Then
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::io_error);
+  ASSERT_TRUE(taken.has_value()) << taken.error().message;
+  ASSERT_TRUE(read.has_value());
+  bool found = false;
+  for (const auto& [mime, bytes] : *read) {
+    found = found || (mime == long_type && bytes == bytes_of("data"));
+  }
+  EXPECT_TRUE(found);
 }
 
 // A window that refuses to quit the first time it is asked.

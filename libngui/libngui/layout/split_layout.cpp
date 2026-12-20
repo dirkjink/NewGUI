@@ -20,7 +20,9 @@
  *   unlimited maxima overflowed int32 in Haiku (undefined behavior).
  * - do_layout() lays out anew when a frame hook of an item added or
  *   removed items; the drag of a splitter ends when an item is added or
- *   removed.
+ *   removed, also by a frame hook of an item that the drag moves.
+ * - Spacing and splitter size are limited to the layouters' range when they
+ *   are set, NaN is ignored; the splitter drag counts in 64 bits.
  */
 
 #include <libngui/layout/private/split_layout.hpp>
@@ -38,6 +40,7 @@
 #include <libngui/view.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -55,15 +58,18 @@ class SplitLayout::ItemLayoutInfo {
   bool is_collapsible = true;
 };
 
+// NewGUI: the values of a splitter drag are 64 bits wide. Each size and
+// each spacing may be as large as size_unlimited (2^30), and their sums left
+// the 32 bits Haiku counted in (undefined).
 class SplitLayout::ValueRange {
  public:
-  std::int32_t sum_value;  // including spacing
-  std::int32_t previous_min;
-  std::int32_t previous_max;
-  std::int32_t previous_size;
-  std::int32_t next_min;
-  std::int32_t next_max;
-  std::int32_t next_size;
+  std::int64_t sum_value;  // including spacing
+  std::int64_t previous_min;
+  std::int64_t previous_max;
+  std::int64_t previous_size;
+  std::int64_t next_min;
+  std::int64_t next_max;
+  std::int64_t next_size;
 };
 
 class SplitLayout::SplitterItem : public LayoutItem {
@@ -123,8 +129,23 @@ class SplitLayout::SplitterItem : public LayoutItem {
   gfx::Rect frame_;
 };
 
+namespace {
+
+// NewGUI: a spacing as the split layout keeps it: a spacing constant, or
+// pixels within the range the layouters count in; \a otherwise for NaN
+// (ADR-138: a value outside its domain is normalized, NaN keeps the old
+// value).
+float normalized_spacing(float spacing, float otherwise) {
+  if (std::isnan(spacing)) {
+    return otherwise;
+  }
+  return std::clamp(spacing, -size_unlimited, size_unlimited);
+}
+
+}  // namespace
+
 SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
-    : orientation_(orientation), spacing_(spacing) {}
+    : orientation_(orientation), spacing_(normalized_spacing(spacing, 0.0F)) {}
 
 SplitLayout::~SplitLayout() = default;
 
@@ -155,6 +176,7 @@ float SplitLayout::spacing() const {
 }
 
 void SplitLayout::set_spacing(float spacing) {
+  spacing = normalized_spacing(spacing, spacing_);
   if (spacing != spacing_) {
     spacing_ = spacing;
 
@@ -175,6 +197,10 @@ void SplitLayout::set_orientation(layout::Orientation orientation) {
 float SplitLayout::splitter_size() const { return splitter_size_; }
 
 void SplitLayout::set_splitter_size(float size) {
+  // NewGUI: a size from 0 to size_unlimited; NaN keeps the old one
+  // (ADR-138)
+  size = std::isnan(size) ? splitter_size_
+                          : std::clamp(size, 0.0F, size_unlimited);
   if (size != splitter_size_) {
     splitter_size_ = size;
 
@@ -357,9 +383,10 @@ void SplitLayout::layout_invalidated(bool /* children*/) {
 
 void SplitLayout::do_layout() {
   // NewGUI: a frame hook (frame_moved(), frame_resized()) of an item may add
-  // or remove items, and a layout in progress takes no invalidation. When
-  // the count changed, the layout is computed anew and the items are
-  // placed again, in max_layout_passes passes at most.
+  // or remove items, also one for another so that their count stays, and a
+  // layout in progress takes no invalidation. When the items changed, the
+  // layout is computed anew and the items are placed again, in
+  // max_layout_passes passes at most.
   for (std::int32_t pass = 0; pass < max_layout_passes; pass++) {
     if (pass > 0) {
       layout_invalidated(false);
@@ -369,10 +396,14 @@ void SplitLayout::do_layout() {
       return;
     }
   }
+
+  // The hooks changed the items in every pass: nothing that was computed
+  // from the items of the last one is kept.
+  layout_invalidated(false);
 }
 
 // NewGUI: do_layout()'s single pass (Haiku's DoLayout()); false if a frame
-// hook changed the count of the items on the way.
+// hook added or removed items on the way.
 bool SplitLayout::place_items() {
   validate_min_max();
 
@@ -414,11 +445,12 @@ bool SplitLayout::place_items() {
     y_spacing = gap;
   }
 
-  // NewGUI: the placing stops when a frame hook changed the count of the
-  // items (see do_layout())
+  // NewGUI: the placing stops when a frame hook added or removed items
+  // (see do_layout())
+  const std::uint32_t item_changes = item_changes_;
   const std::int32_t item_count = count_items();
   for (std::int32_t i = 0; i < item_count; i++) {
-    if (count_items() != item_count) {
+    if (item_changes_ != item_changes) {
       return false;
     }
 
@@ -463,7 +495,7 @@ bool SplitLayout::place_items() {
     }
   }
 
-  return count_items() == item_count;
+  return item_changes_ == item_changes;
 }
 
 gfx::Rect SplitLayout::splitter_item_frame(std::int32_t index) const {
@@ -513,11 +545,13 @@ bool SplitLayout::drag_splitter(gfx::Point point) {
 
   point = owner()->convert_to_screen(point);
 
-  std::int32_t value_diff = 0;
+  // NewGUI: whole pixels within the layouters' range, 0 for NaN (Haiku
+  // cast to int32, which is undefined outside it)
+  std::int64_t value_diff = 0;
   if (orientation_ == layout::Orientation::horizontal) {
-    value_diff = std::int32_t(point.x - dragging_start_point_.x);
+    value_diff = layouter_spacing(point.x - dragging_start_point_.x);
   } else {
-    value_diff = std::int32_t(point.y - dragging_start_point_.y);
+    value_diff = layouter_spacing(point.y - dragging_start_point_.y);
   }
 
   return set_splitter_value(dragging_splitter_index_,
@@ -545,6 +579,7 @@ bool SplitLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
   // NewGUI: the splitter being dragged may now be another one; the drag
   // ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;
+  item_changes_++;
 
   if (count_items() > 1) {
     auto splitter = std::make_unique<SplitterItem>(this);
@@ -563,6 +598,7 @@ void SplitLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   // NewGUI: the splitter being dragged or its neighbors may be gone; the
   // drag ends (Haiku went on with the index)
   dragging_splitter_index_ = -1;
+  item_changes_++;
 
   if (!splitter_items_.empty()) {
     item_infos_.erase(splitter_items_.back().get());
@@ -628,22 +664,25 @@ void SplitLayout::get_splitter_value_range(std::int32_t index,
     range.next_size = layouter_size(next_info->layout_frame.height());
   }
 
+  const std::int64_t gap = layouter_spacing(spacing());
   range.sum_value = range.previous_size + range.next_size;
   if (previous_info->is_visible) {
-    range.sum_value += (std::int32_t)spacing();
+    range.sum_value += gap;
   }
   if (next_info->is_visible) {
-    range.sum_value += (std::int32_t)spacing();
+    range.sum_value += gap;
   }
 }
 
-std::int32_t SplitLayout::splitter_value(std::int32_t index) const {
+std::int64_t SplitLayout::splitter_value(std::int32_t index) const {
   ItemLayoutInfo* info = item_layout_info(item_at(index));
   if ((info != nullptr) && info->is_visible) {
+    // NewGUI: within the layouters' range (Haiku cast to int32)
+    const std::int64_t gap = layouter_spacing(spacing());
     if (orientation_ == layout::Orientation::horizontal) {
-      return (std::int32_t)info->layout_frame.width() + (std::int32_t)spacing();
+      return layouter_size(info->layout_frame.width()) + gap;
     }
-    return (std::int32_t)info->layout_frame.height() + (std::int32_t)spacing();
+    return layouter_size(info->layout_frame.height()) + gap;
   }
   return 0;
 }
@@ -678,34 +717,46 @@ void SplitLayout::layout_item(LayoutItem* item, gfx::Rect frame, bool visible) {
   }
 }
 
-void SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
+// NewGUI: false if a hook of the item's view added or removed items of the
+// layout meanwhile: showing, hiding and placing a view run its hooks.
+// \a item and \a info may be gone then and are not used any more.
+bool SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
+  const std::uint32_t item_changes = item_changes_;
+
   // update the visibility of the item
   const bool is_visible = item->is_visible();
   const bool visibility_changed = (info->is_visible != is_visible);
   if (visibility_changed) {
     item->set_visible(info->is_visible);
+    if (item_changes_ != item_changes) {
+      return false;
+    }
   }
 
   // nothing more to do, if the item is not visible
   if (!info->is_visible) {
-    return;
+    return true;
   }
 
   item->align_in_frame(info->layout_frame);
+  if (item_changes_ != item_changes) {
+    return false;
+  }
 
   // if the item became visible, we need to update its internal layout
   if (visibility_changed && (orientation_ != layout::Orientation::horizontal ||
                              !has_height_for_width())) {
     item->relayout(true);
   }
+  return item_changes_ == item_changes;
 }
 
 namespace {
 
 // The sizes of the two items next to a splitter and whether they collapse.
 struct SplitterSizes {
-  std::int32_t previous_size;
-  std::int32_t next_size;
+  std::int64_t previous_size;
+  std::int64_t next_size;
   bool previous_collapsed;
   bool next_collapsed;
 };
@@ -713,12 +764,12 @@ struct SplitterSizes {
 // The limits of a splitter drag: the value range, the spacing and whether the
 // two items may collapse.
 struct SplitterLimits {
-  std::int32_t sum_value;
-  std::int32_t previous_min;
-  std::int32_t previous_max;
-  std::int32_t next_min;
-  std::int32_t next_max;
-  std::int32_t gap;
+  std::int64_t sum_value;
+  std::int64_t previous_min;
+  std::int64_t previous_max;
+  std::int64_t next_min;
+  std::int64_t next_max;
+  std::int64_t gap;
   bool previous_collapsible;
   bool next_collapsible;
 };
@@ -727,9 +778,9 @@ struct SplitterLimits {
 // take all the space.
 void resolve_collapsed_items(const SplitterLimits& range,
                              SplitterSizes& sizes) {
-  const std::int32_t gap = range.gap;
-  std::int32_t& previous_size = sizes.previous_size;
-  std::int32_t& next_size = sizes.next_size;
+  const std::int64_t gap = range.gap;
+  std::int64_t& previous_size = sizes.previous_size;
+  std::int64_t& next_size = sizes.next_size;
   bool& previous_collapsed = sizes.previous_collapsed;
   bool& next_collapsed = sizes.next_collapsed;
 
@@ -749,7 +800,7 @@ void resolve_collapsed_items(const SplitterLimits& range,
   if (previous_collapsed || next_collapsed) {
     // one collapsed item -- check whether that violates the constraints
     // of the other one
-    const std::int32_t available_space = range.sum_value - gap;
+    const std::int64_t available_space = range.sum_value - gap;
     if (previous_collapsed) {
       if (available_space < range.next_min ||
           available_space > range.next_max) {
@@ -770,13 +821,13 @@ void resolve_collapsed_items(const SplitterLimits& range,
 // their minimum size when neither is collapsible.
 void collapse_for_lack_of_space(const SplitterLimits& range,
                                 SplitterSizes& sizes) {
-  const std::int32_t gap = range.gap;
-  std::int32_t& previous_size = sizes.previous_size;
-  std::int32_t& next_size = sizes.next_size;
+  const std::int64_t gap = range.gap;
+  std::int64_t& previous_size = sizes.previous_size;
+  std::int64_t& next_size = sizes.next_size;
   bool& previous_collapsed = sizes.previous_collapsed;
   bool& next_collapsed = sizes.next_collapsed;
 
-  const std::int32_t available_space = range.sum_value - gap;
+  const std::int64_t available_space = range.sum_value - gap;
   // The first and third branches repeat each other as in Haiku.
   if (previous_size < next_size && available_space >= range.next_min &&
       available_space <= range.next_max &&
@@ -805,9 +856,9 @@ void collapse_for_lack_of_space(const SplitterLimits& range,
 // Moves the splitter so that both items satisfy their min constraints and,
 // if possible, their max constraints.
 void fit_sizes_to_min_max(const SplitterLimits& range, SplitterSizes& sizes) {
-  const std::int32_t gap = range.gap;
-  std::int32_t& previous_size = sizes.previous_size;
-  std::int32_t& next_size = sizes.next_size;
+  const std::int64_t gap = range.gap;
+  std::int64_t& previous_size = sizes.previous_size;
+  std::int64_t& next_size = sizes.next_size;
 
   // make sure the min constraints are satisfied
   if (previous_size < range.previous_min) {
@@ -819,11 +870,7 @@ void fit_sizes_to_min_max(const SplitterLimits& range, SplitterSizes& sizes) {
   }
 
   // if we can, also satisfy the max constraints
-  // NewGUI: summed in 64 bits; two unlimited maxima (2^30 each)
-  // overflowed int32 in Haiku.
-  if ((int64_t)range.previous_max + range.next_max +
-          static_cast<int64_t>(2 * gap) >=
-      range.sum_value) {
+  if (range.previous_max + range.next_max + 2 * gap >= range.sum_value) {
     if (previous_size > range.previous_max) {
       previous_size = range.previous_max;
       next_size = range.sum_value - previous_size - 2 * gap;
@@ -836,20 +883,22 @@ void fit_sizes_to_min_max(const SplitterLimits& range, SplitterSizes& sizes) {
 
 }  // namespace
 
-bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
+bool SplitLayout::set_splitter_value(std::int32_t index, std::int64_t value) {
   // if both items are collapsed, nothing can be dragged
   LayoutItem* previous_item = item_at(index);
   LayoutItem* next_item = item_at(index + 1);
+  SplitterItem* splitter_item = splitter_item_at(index);
   ItemLayoutInfo* previous_info = item_layout_info(previous_item);
   ItemLayoutInfo* next_info = item_layout_info(next_item);
-  ItemLayoutInfo* splitter_info = item_layout_info(splitter_item_at(index));
+  ItemLayoutInfo* splitter_info = item_layout_info(splitter_item);
   const bool previous_visible = previous_info->is_visible;
   const bool next_visible = next_info->is_visible;
   if (!previous_visible && !next_visible) {
     return false;
   }
 
-  const auto gap = (std::int32_t)spacing();
+  // NewGUI: within the layouters' range, in 64 bits (see ValueRange)
+  const std::int64_t gap = layouter_spacing(spacing());
 
   ValueRange range{};
   get_splitter_value_range(index, range);
@@ -869,8 +918,8 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
                       .next_size = range.sum_value - value - gap,
                       .previous_collapsed = false,
                       .next_collapsed = false};
-  std::int32_t& previous_size = sizes.previous_size;
-  std::int32_t& next_size = sizes.next_size;
+  std::int64_t& previous_size = sizes.previous_size;
+  std::int64_t& next_size = sizes.next_size;
   bool& previous_collapsed = sizes.previous_collapsed;
   bool& next_collapsed = sizes.next_collapsed;
 
@@ -903,7 +952,7 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
   // compute the size for one collapsed item; for none collapsed item we
   // already have correct values
   if (previous_collapsed || next_collapsed) {
-    const std::int32_t available_space = range.sum_value - gap;
+    const std::int64_t available_space = range.sum_value - gap;
     if (previous_collapsed) {
       previous_size = 0;
       next_size = available_space;
@@ -913,18 +962,18 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
     }
   }
 
-  const std::int32_t new_value = previous_size + (previous_collapsed ? 0 : gap);
+  const std::int64_t new_value = previous_size + (previous_collapsed ? 0 : gap);
   if (new_value == dragging_current_value_) {
     // nothing changed
     return false;
   }
 
   // something changed: we need to recompute the layout
-  const std::int32_t base_offset = -dragging_current_value_;
+  const std::int64_t base_offset = -dragging_current_value_;
   // offset to the current splitter position
-  const std::int32_t splitter_offset = base_offset + new_value;
-  const std::int32_t next_offset =
-      splitter_offset + (std::int32_t)splitter_size_ + gap;
+  const std::int64_t splitter_offset = base_offset + new_value;
+  const std::int64_t next_offset =
+      splitter_offset + layouter_size(splitter_size_) + gap;
 
   // NewGUI: half-open frames
   const gfx::Rect splitter_frame(splitter_info->layout_frame);
@@ -975,6 +1024,30 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
     update_splitter_weights();
   }
 
+  // do the layout
+  // NewGUI: a hook of an item's view may add or remove items meanwhile (a
+  // pane that closes below a width). That ends the drag, and the items and
+  // infos fetched above may be gone, so nothing more is done with them.
+  // true either way: the split view looks different.
+  if (place_dragged_items(previous_item, splitter_item, next_item,
+                          height_for_width)) {
+    dragging_current_value_ = new_value;
+  }
+
+  return true;
+}
+
+// NewGUI: the end of set_splitter_value(): gives the two items next to the
+// dragged splitter and the splitter the frames of their infos. Invalidating
+// and placing an item run hooks of its view; false as soon as one of them
+// added or removed items of the layout, after which none of the three is
+// used any more.
+bool SplitLayout::place_dragged_items(LayoutItem* previous_item,
+                                      LayoutItem* splitter_item,
+                                      LayoutItem* next_item,
+                                      bool height_for_width) {
+  const std::uint32_t item_changes = item_changes_;
+
   // If we have height for width items, we need to invalidate the previous
   // and the next item. Actually we would only need to invalidate height for
   // width items, but since non height for width items might be aligned with
@@ -984,17 +1057,20 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int32_t value) {
   // an immediate relayout.
   if (height_for_width) {
     previous_item->invalidate_layout();
+    if (item_changes_ != item_changes) {
+      return false;
+    }
     next_item->invalidate_layout();
+    if (item_changes_ != item_changes) {
+      return false;
+    }
   }
 
-  // do the layout
-  layout_item(previous_item, previous_info);
-  layout_item(splitter_item_at(index), splitter_info);
-  layout_item(next_item, next_info);
-
-  dragging_current_value_ = new_value;
-
-  return true;
+  // Each info is looked up when its turn comes: the item before it left
+  // the items as they were.
+  return layout_item(previous_item, item_layout_info(previous_item)) &&
+         layout_item(splitter_item, item_layout_info(splitter_item)) &&
+         layout_item(next_item, item_layout_info(next_item));
 }
 
 SplitLayout::ItemLayoutInfo* SplitLayout::item_layout_info(

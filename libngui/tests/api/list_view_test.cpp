@@ -840,6 +840,133 @@ TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
   EXPECT_TRUE(pair.is_item_selected(0));
 }
 
+// A multiple selection list of the items a, b, c ... whose
+// selection_changed() selects the first item while nothing is selected. It
+// records what each call sees: the number of items and the first selected
+// index.
+class ReselectingList : public widgets::ListView {
+ public:
+  explicit ReselectingList(std::string_view labels)
+      : widgets::ListView({0, 0, 100, 100}, "list",
+                          widgets::ListViewType::multiple_selection) {
+    for (const char label : labels) {
+      add_item(std::make_unique<widgets::StringItem>(std::string(1, label)));
+    }
+  }
+
+  void selection_changed() override {
+    seen.emplace_back(count_items(), current_selection());
+    if (current_selection() < 0 && count_items() > 0) {
+      select(0);
+    }
+  }
+
+  std::vector<std::pair<std::int32_t, std::int32_t>> seen;
+};
+
+TEST(ListViewTest, ItemsTheHookSelectsWhileTheyLeaveAreNotifiedLast) {
+  // What is tested: Lists a b c with a selected whose selection_changed()
+  //   selects the first item while nothing is selected: make_empty() of
+  //   one, remove_items() of a and b of the other.
+  // Success criteria: The hook sees the deselection (3 items, nothing
+  //   selected) and its own selection of a. It is then called once more
+  //   when a has left: with the empty list, or with c alone and nothing
+  //   selected, where it selects c.
+  // Why it matters: A change of the selection is always notified, last
+  //   (ADR-140). The item the hook had selected left without a word, so
+  //   the hook's last knowledge was a selection that no longer existed.
+  //
+  // Given
+  using Seen = std::vector<std::pair<std::int32_t, std::int32_t>>;
+  ReselectingList emptied("abc");
+  emptied.select(0);
+  emptied.seen.clear();
+  ReselectingList shortened("abc");
+  shortened.select(0);
+  shortened.seen.clear();
+
+  // When
+  emptied.make_empty();
+  const bool removed = shortened.remove_items(0, 2);
+
+  // Then
+  EXPECT_EQ(emptied.seen, (Seen{{3, -1}, {3, 0}, {0, -1}}));
+  EXPECT_EQ(emptied.count_items(), 0);
+  EXPECT_TRUE(removed);
+  EXPECT_EQ(shortened.seen, (Seen{{3, -1}, {3, 0}, {1, -1}, {1, 0}}));
+  EXPECT_EQ(text_at(shortened, 0), "c");
+  EXPECT_EQ(selection(shortened), std::vector<std::int32_t>{0});
+}
+
+TEST(ListViewTest, SortingFollowsAnItemTheHookSelects) {
+  // What is tested: A single selection list c b a with c selected, whose
+  //   selection_changed() selects the first item again when sort_items()
+  //   has deselected it; sorted by text; then b selected.
+  // Success criteria: After the sort the selected c is the last item and
+  //   current_selection() names it (2). Selecting b then leaves b alone
+  //   selected.
+  // Why it matters: sort_items() notified the deselection and sorted
+  //   without looking at the selection again. The range still named index
+  //   0, where a had come to lie: current_selection() and the invocation
+  //   message named an item that was not selected, and the next select()
+  //   found nothing to deselect, leaving two selected items in a single
+  //   selection list.
+  //
+  // Given
+  ChangingList list("cba");
+  list.set_selection_mode(widgets::ListViewType::single_selection);
+  list.select(0);
+  list.pending_change = [](widgets::ListView& changed) { changed.select(0); };
+
+  // When
+  list.sort_items([](const widgets::ListItem* a, const widgets::ListItem* b) {
+    const auto* first = dynamic_cast<const widgets::StringItem*>(a);
+    const auto* second = dynamic_cast<const widgets::StringItem*>(b);
+    return first->text().compare(second->text());
+  });
+  const std::string sorted = list.labels();
+  const std::int32_t current = list.current_selection();
+  const bool c_selected = list.is_item_selected(2);
+  list.select(1);
+
+  // Then
+  EXPECT_EQ(sorted, "abc");
+  EXPECT_EQ(current, 2);
+  EXPECT_TRUE(c_selected);
+  EXPECT_EQ(selection(list), std::vector<std::int32_t>{1});
+  EXPECT_FALSE(list.is_item_selected(2));
+}
+
+TEST(ListViewTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
+  // What is tested: A list a b with b selected: sort_items() and
+  //   do_for_each() with an empty std::function.
+  // Success criteria: In a release build neither throws, the selection
+  //   stays and nothing is notified; in a debug build both assert.
+  // Why it matters: std::bad_function_call crossed the API, against N2.2,
+  //   and sort_items() had notified the deselection by then. A programming
+  //   error asserts and is ignored, never half-done (ADR-138).
+  //
+  // Given
+  NotifyingList list("ab", widgets::ListViewType::multiple_selection);
+  list.select(1);
+  list.events.clear();
+  const widgets::ListItemCompare no_compare;
+  const std::function<bool(widgets::ListItem*)> no_function;
+
+  // When / Then
+#ifdef NDEBUG
+  EXPECT_NO_THROW({
+    list.sort_items(no_compare);
+    list.do_for_each(no_function);
+  });
+  EXPECT_EQ(selection(list), std::vector<std::int32_t>{1});
+  EXPECT_TRUE(list.events.empty());
+#else
+  EXPECT_DEATH(list.sort_items(no_compare), "without a compare function");
+  EXPECT_DEATH(list.do_for_each(no_function), "without a function");
+#endif
+}
+
 // A running window with a ChangingList a .. f, b .. e selected with the
 // anchor on b, whose selection_changed() removes all items after b. It
 // answers msg_ask with the list's labels and its selection.
@@ -1647,6 +1774,111 @@ TEST(ListViewTest, TheSelectionIsNotifiedWhileItFollowsTheMouse) {
   EXPECT_EQ(list.received(), (std::vector<std::string>{"s0", "s1", "s3", "s0",
                                                        "s1", "s0", "s1"}));
   EXPECT_EQ(list.selected(), std::vector<std::int32_t>{1});
+}
+
+TEST(ListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
+  // What is tested: A single selection list a b c in a window (items of 17
+  //   pixels): pressed on a, taken out of the window and added again
+  //   without a release, the mouse then moved over c; after that a press on
+  //   b.
+  // Success criteria: a stays selected while the mouse moves; the new press
+  //   selects b.
+  // Why it matters: The window drops the mouse capture of a view that
+  //   leaves, so the release never reaches it. The list kept the press: the
+  //   selection followed a mouse that merely passed over it, and the next
+  //   press was taken for a second button and ignored.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 200, 200}, "press");
+  auto* list = dynamic_cast<widgets::ListView*>(
+      window.add_child(std::make_unique<widgets::ListView>(
+          gfx::Rect{0, 0, 100, 100}, "list",
+          widgets::ListViewType::single_selection)));
+  for (const char* label : {"a", "b", "c"}) {
+    list->add_item(std::make_unique<widgets::StringItem>(label));
+  }
+
+  // When
+  list->mouse_down({10, 5});
+  const std::vector<std::int32_t> pressed = selection(*list);
+  std::unique_ptr<View> taken = list->remove_self();
+  (void)window.add_child(std::move(taken));
+  list->mouse_moved({10, 40}, MouseTransit::inside, nullptr);
+  const std::vector<std::int32_t> moved = selection(*list);
+  list->mouse_down({10, 22});
+  const std::vector<std::int32_t> pressed_again = selection(*list);
+  list->mouse_up({10, 22});
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(pressed, std::vector<std::int32_t>{0});
+  EXPECT_EQ(moved, std::vector<std::int32_t>{0});
+  EXPECT_EQ(pressed_again, std::vector<std::int32_t>{1});
+}
+
+// A single selection list a b c that takes itself out of its parent, into
+// *holder, when its selection changes. It counts its selection messages.
+class LeavingList : public widgets::ListView {
+ public:
+  LeavingList()
+      : widgets::ListView({0, 0, 100, 100}, "list",
+                          widgets::ListViewType::single_selection) {
+    for (const char* label : {"a", "b", "c"}) {
+      add_item(std::make_unique<widgets::StringItem>(label));
+    }
+    set_selection_message(std::make_unique<Message>(msg_selected));
+  }
+
+  void selection_changed() override {
+    if (holder != nullptr && parent() != nullptr) {
+      *holder = remove_self();
+    }
+  }
+
+  std::expected<void, Error> invoke(const Message* message) override {
+    if (message != nullptr && message == selection_message()) {
+      messages++;
+    }
+    return {};
+  }
+
+  std::unique_ptr<View>* holder = nullptr;
+  int messages = 0;
+};
+
+TEST(ListViewTest, TheSelectionHookMayTakeTheListOutOfItsWindow) {
+  // What is tested: A list a b c in a window whose selection_changed()
+  //   takes the list out of the window and keeps it: pressed on b, then the
+  //   mouse moved over c.
+  // Success criteria: b is selected and the list is out of the window; the
+  //   selection message is still sent, once; the mouse moving on changes
+  //   nothing more.
+  // Why it matters: A list that closes when an item is chosen may take
+  //   itself out in the hook, as long as it stays alive: the list sends its
+  //   message and finishes the press after the hook returns.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 200, 200}, "leaving");
+  std::unique_ptr<View> taken;
+  auto owned = std::make_unique<LeavingList>();
+  owned->holder = &taken;
+  auto* list = dynamic_cast<LeavingList*>(window.add_child(std::move(owned)));
+
+  // When
+  list->mouse_down({10, 22});
+  const bool left = taken.get() == list && list->window() == nullptr;
+  const int messages = list->messages;
+  list->mouse_moved({10, 40}, MouseTransit::inside, nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(left);
+  EXPECT_EQ(messages, 1);
+  EXPECT_EQ(selection(*list), std::vector<std::int32_t>{1});
 }
 
 TEST(ListViewTest, ClicksBelowTheItemsSelectNothing) {

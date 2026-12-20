@@ -38,6 +38,7 @@
 #include <expected>
 #include <format>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -1142,7 +1143,8 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
 // Kind (80), each at least 20 wide, and the rows b/10/x and a/1/y. msg_ask is
 // answered with each column as "name width" (or "name hidden") in order,
 // the number of sort columns, the number of popups and the selected rows;
-// msg_flags sets the column flags.
+// msg_flags sets the column flags, msg_move_first_last moves the first column
+// behind the others.
 class TitleWindow : public Window {
  public:
   TitleWindow() : Window({0, 0, 400, 300}, "columns") {
@@ -1169,6 +1171,10 @@ class TitleWindow : public Window {
           static_cast<std::uint32_t>(message->get_int32("flags", 0))));
       return;
     }
+    if (message->what == msg_move_first_last) {
+      list_->move_column(list_->column_at(0), list_->count_columns() - 1);
+      return;
+    }
     if (message->what != msg_ask) {
       Window::message_received(message);
       return;
@@ -1191,6 +1197,7 @@ class TitleWindow : public Window {
   }
 
   static constexpr std::uint32_t msg_flags = four_char_code("flgs");
+  static constexpr std::uint32_t msg_move_first_last = four_char_code("mvfl");
 
  private:
   widgets::ColumnListView* list_ = nullptr;
@@ -1243,6 +1250,11 @@ class RunningTitles {
     Message message(TitleWindow::msg_flags);
     (void)message.add_int32("flags", static_cast<std::int32_t>(flags.raw()));
     EXPECT_TRUE(window_.send_message(message).has_value());
+  }
+
+  void move_first_column_last() {
+    EXPECT_TRUE(window_.send_message(Message(TitleWindow::msg_move_first_last))
+                    .has_value());
   }
 
   // The selected rows.
@@ -1379,6 +1391,35 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
   EXPECT_EQ(shown,
             (std::vector<std::string>{"Name 100", "Size 60", "Kind 80"}));
   EXPECT_EQ(without_flag, 0);
+}
+
+TEST(ColumnListViewTest, TheMenuOfColumnsNamesColumnsNotPlaces) {
+  // What is tested: In a running list with the columns Name, Size and
+  //   Kind: the menu of columns opened with a secondary click; while it is
+  //   open, Name moved behind the other columns; then Down and Enter.
+  // Success criteria: Size, the item chosen, is hidden; Kind and Name stay
+  //   shown, in their new order.
+  // Why it matters: The items of the menu named the place a column had
+  //   when the menu opened. A program that rearranged its columns in the
+  //   meantime had the column toggled that had come to lie there (Kind).
+  //
+  // Given
+  RunningTitles titles;
+
+  // When
+  titles.mouse(msg_mouse_down, {50, titles_height / 2}, 2);
+  titles.mouse(msg_mouse_up, {50, titles_height / 2}, 0);
+  std::int32_t opened = 0;
+  (void)titles.columns(nullptr, &opened);
+  titles.move_first_column_last();
+  titles.key(keys::down_arrow);
+  titles.key(keys::enter);
+  const std::vector<std::string> chosen = titles.columns();
+
+  // Then
+  EXPECT_EQ(opened, 1);
+  EXPECT_EQ(chosen,
+            (std::vector<std::string>{"Size hidden", "Kind 80", "Name 100"}));
 }
 
 TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
@@ -2713,6 +2754,169 @@ TEST(ColumnListViewTest, ColumnsRemovedWhilePressedAreForgotten) {
   EXPECT_EQ(list.count_sort_columns(), 0);
   EXPECT_EQ(list.count_columns(), 1);
   EXPECT_EQ(kind_column->width(), 80);
+}
+
+TEST(ColumnListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
+  // What is tested: A list in a window with the columns Name (100 wide
+  //   after the latch area of 15) and Size and the row a with a subrow, its
+  //   titles and rows driven directly: the right edge of Name pressed, the
+  //   list taken out of its window and added again without a release, the
+  //   mouse moved 45 pixels to the right over the titles; then the latch of
+  //   a pressed, the list taken out and added again, the mouse released on
+  //   the latch.
+  // Success criteria: Name keeps its width of 100 and a stays collapsed.
+  // Why it matters: The window drops the mouse capture of a view that
+  //   leaves, so the release never reaches it. The titles and the rows kept
+  //   the press: a mouse passing over them resized the column, and the next
+  //   release toggled the row.
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  list.add_row(make_row({"a", "1"}));
+  list.add_row(make_row({"a1", "2"}), list.row_at(0));
+  Window* window = list.window();
+  View* titles = list.child_at(1);
+  View* rows = list.scroll_view();
+  const float y = titles_height / 2;
+  const auto take_out_and_add = [&list, window] {
+    std::unique_ptr<View> taken = list.remove_self();
+    (void)window->add_child(std::move(taken));
+  };
+
+  // When
+  titles->mouse_down({115, y});
+  take_out_and_add();
+  titles->mouse_moved({160, y}, MouseTransit::inside, nullptr);
+  const float width = fixture.name()->width();
+  titles->mouse_up({160, y});
+  rows->mouse_down({7, row_height / 2});
+  take_out_and_add();
+  rows->mouse_up({7, row_height / 2});
+
+  // Then
+  EXPECT_EQ(width, 100);
+  EXPECT_FALSE(list.row_at(0)->is_expanded());
+}
+
+TEST(ColumnListViewTest, ADeepTreeOfRowsIsTakenApartLevelByLevel) {
+  // What is tested: A list with a chain of 100,000 collapsed rows, each the
+  //   only subrow of the one before: the top row removed and destroyed; a
+  //   second chain of that depth emptied with make_empty(); a third one
+  //   left to the list's destructor.
+  // Success criteria: All three finish, and the list is empty after the
+  //   first two.
+  // Why it matters: The depth of the tree is not limited. Destroying a row
+  //   destroyed its subrows by recursion, one level of the stack per level
+  //   of the tree, while every walk of the tree avoids just that.
+  //
+  // Given
+  constexpr std::int32_t depth = 100000;
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  const auto add_chain = [&list] {
+    widgets::Row* parent = nullptr;
+    for (std::int32_t level = 0; level < depth; level++) {
+      auto row = std::make_unique<widgets::Row>();
+      widgets::Row* added = row.get();
+      list.add_row(std::move(row), parent);
+      parent = added;
+    }
+  };
+
+  // When
+  add_chain();
+  std::unique_ptr<widgets::Row> removed = list.remove_row(list.row_at(0));
+  const bool whole = removed != nullptr && removed->has_latch();
+  removed.reset();
+  const std::int32_t after_removal = list.count_rows();
+  add_chain();
+  list.make_empty();
+  const std::int32_t after_emptying = list.count_rows();
+  add_chain();
+
+  // Then
+  EXPECT_TRUE(whole);
+  EXPECT_EQ(after_removal, 0);
+  EXPECT_EQ(after_emptying, 0);
+  EXPECT_EQ(list.count_rows(), 1);
+}
+
+TEST(ColumnListViewTest, SizesThatAreNoNumbersChangeNothing) {
+  // What is tested: A row and columns made with NaN sizes; in a list with
+  //   the columns Name (100) and Size (60): set_width() and
+  //   set_latch_width() with NaN and with infinity, and a state loaded
+  //   whose width for Name is NaN.
+  // Success criteria: In a constructor NaN counts as 0, like a negative
+  //   size: the row is 0 high, the column 0 wide between 0 and 0, and a
+  //   column with a NaN width starts at its minimum. The setters and the
+  //   loaded state keep the old width (100) and latch width (15).
+  // Why it matters: NaN keeps the old value (ADR-138). It passed the
+  //   clamps, which are comparisons, and was stored: a column or a latch
+  //   area of NaN pixels places every field after it nowhere.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  Message state;
+  (void)state.add_int32("columnID", 0);
+  (void)state.add_float("columnWidth", nan);
+  (void)state.add_bool("columnVisible", true);
+
+  // When
+  const widgets::Row row(nan);
+  const widgets::StringColumn nowhere("Nowhere", nan, nan, nan);
+  const widgets::StringColumn bounded("Bounded", nan, 20.0F, 400.0F);
+  fixture.name()->set_width(nan);
+  fixture.name()->set_width(infinity);
+  const float width_after_setter = fixture.name()->width();
+  list.set_latch_width(nan);
+  list.set_latch_width(infinity);
+  list.load_state(state);
+
+  // Then
+  EXPECT_EQ(row.height(), 0);
+  EXPECT_EQ(nowhere.width(), 0);
+  EXPECT_EQ(nowhere.min_width(), 0);
+  EXPECT_EQ(nowhere.max_width(), 0);
+  EXPECT_EQ(bounded.width(), 20);
+  EXPECT_EQ(width_after_setter, 100);
+  EXPECT_EQ(list.latch_width(), 15);
+  EXPECT_EQ(fixture.name()->width(), 100);
+}
+
+TEST(ColumnListViewTest, AColorOutsideTheEnumerationIsRefused) {
+  // What is tested: set_color() and color() of a list with a
+  //   ColumnListViewColor made by a cast from a value past the last
+  //   enumerator.
+  // Success criteria: In a release build neither throws, set_color() sets
+  //   no color and color() gives transparent black; in a debug build both
+  //   assert.
+  // Why it matters: .at() threw std::out_of_range across the API, against
+  //   N2.2. A programming error asserts and is ignored (ADR-138).
+  //
+  // Given
+  ListFixture fixture;
+  widgets::ColumnListView& list = fixture.list();
+  const gfx::Color red{1, 0, 0, 1};
+  // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto beyond = static_cast<widgets::ColumnListViewColor>(
+      widgets::column_list_view_color_count + 3);
+
+  // When / Then
+#ifdef NDEBUG
+  const gfx::Color text = list.color(widgets::ColumnListViewColor::text);
+  EXPECT_NO_THROW({
+    list.set_color(beyond, red);
+    EXPECT_EQ(list.color(beyond), (gfx::Color{0, 0, 0, 0}));
+  });
+  EXPECT_EQ(list.color(widgets::ColumnListViewColor::text), text);
+#else
+  EXPECT_DEATH(list.set_color(beyond, red), "unknown color");
+  EXPECT_DEATH((void)list.color(beyond), "unknown color");
+#endif
 }
 
 }  // namespace

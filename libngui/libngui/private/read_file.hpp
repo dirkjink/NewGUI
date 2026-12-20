@@ -17,22 +17,27 @@
 
 namespace ngui::details {
 
-// The bytes of the file \a path; nullopt if it cannot be opened or read, or
-// holds more than \a limit bytes.
+// The bytes of the file \a path; nullopt if it is no regular file (or a
+// link to one), cannot be opened or read, or holds more than \a limit
+// bytes. A caller whose path comes from outside (a file the user or the
+// environment names) gives a limit that fits its format, so that a file far
+// too large is refused and not read into memory.
 //
 // Read with std::istream::read(), which turns a failure of the file buffer
 // into the stream's badbit. Iterators over the buffer
 // (std::istreambuf_iterator) let the buffer's exception out instead:
 // libstdc++ throws from basic_filebuf::underflow() when read() fails, e.g.
 // with EISDIR for a directory, which opens for reading on Linux (finding 8
-// of the defect analysis of 2026-12-19). A directory is refused before
-// that, so that it is unreadable whatever the standard library makes of
-// one: some open it and read nothing, which would be an empty file.
+// of the defect analysis of 2026-12-19). What is no regular file is refused
+// before it is opened: a directory, which some standard libraries open and
+// read nothing from (it would be an empty file); a device such as
+// /dev/zero, which never ends; a FIFO, which blocks until someone writes
+// to it.
 inline std::optional<std::vector<char>> read_file(
     const std::filesystem::path& path,
     std::size_t limit = std::numeric_limits<std::size_t>::max()) {
   std::error_code error;
-  if (std::filesystem::is_directory(path, error)) {
+  if (!std::filesystem::is_regular_file(path, error)) {
     return std::nullopt;
   }
   std::ifstream file(path, std::ios::binary);

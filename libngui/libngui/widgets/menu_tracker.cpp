@@ -157,10 +157,27 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
     return;
   }
 
+  // NewGUI: the window's hook may build its menus anew: remove or destroy the
+  // bar, and with it this tracker, or open menus itself. Nothing of the bar
+  // is tracked then; where the hook opened none of its menus, the window
+  // still gets its menus_ended(), last, since that may destroy the bar too.
+  const std::weak_ptr<bool> alive = alive_;
+  window->menus_beginning();
+  if (alive.expired()) {
+    window->menus_ended();
+    return;
+  }
+  if (tracking_) {
+    return;
+  }
+  if (bar_->window() != window || window->menu_tracking_ != nullptr) {
+    window->menus_ended();
+    return;
+  }
+
   auto_invoke_ = true;
   done_ = nullptr;
   click_end_.reset();
-  window->menus_beginning();
   begin(window, sticky, special_rect, screen, buttons);
 
   if (menu_index != -1) {
@@ -375,17 +392,36 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
   }
 }
 
-void MenuTracker::choose(widgets::MenuItem* item) {
-  if (!tracking_ || item == nullptr || !item->is_enabled()) {
-    return;
+// Whether \a menu is one this tracking has open: its root, or a shown menu
+// that was opened from it.
+bool MenuTracker::has_open(const widgets::Menu* menu) const {
+  for (const widgets::Menu* level = menu; level != nullptr;
+       level = outer(level)) {
+    if (level == root_) {
+      return true;
+    }
+    if (!level->is_shown()) {
+      return false;
+    }
+  }
+  return false;
+}
+
+bool MenuTracker::choose(widgets::MenuItem* item) {
+  // NewGUI: not an item of another menu, say one that is a plain view of the
+  // window: it would end these menus with an item that is none of theirs
+  if (!tracking_ || item == nullptr || !has_open(item->menu())) {
+    return false;
+  }
+  if (!item->is_enabled()) {
+    return true;
   }
   if (item->submenu() != nullptr) {
-    if (widgets::Menu* menu = item->menu()) {
-      menu->select_item(item, true, true);
-    }
-    return;
+    item->menu()->select_item(item, true, true);
+    return true;
   }
   stop(item);
+  return true;
 }
 
 void MenuTracker::track_mouse(std::uint32_t /* what*/, gfx::Point screen,

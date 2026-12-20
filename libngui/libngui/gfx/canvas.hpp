@@ -174,6 +174,8 @@ class LIBNGUI_EXPORT Canvas {
   void draw_lines(std::span<const Line> lines, float width, Paint::Cap cap);
 
   /// Draws the part \a src of \a image scaled to \a dst; \a alpha in `[0, 1]`.
+  /// The canvas, and then its list, hold the image from this call on: its
+  /// owner may release it right after drawing.
   /// \param image The registered image; 0 drops the operation.
   /// \param src The part of the image to draw, in image pixels.
   /// \param dst Where to draw it, in the current coordinates.

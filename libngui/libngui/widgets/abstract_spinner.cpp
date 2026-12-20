@@ -241,17 +241,20 @@ class AbstractSpinner::Button : public View {
   }
 
   void mouse_down(gfx::Point where) override {
+    View::mouse_down(where);
+
     if (is_enabled_ && parent_ != nullptr) {
       is_mouse_down_ = true;
-      spinner_direction_ == SpinnerDirection::increment ? parent_->increment()
-                                                        : parent_->decrement();
       invalidate();
       set_mouse_event_mask(EventMask::pointer);
       repeater_ = std::make_unique<MessageRunner>(
           Messenger(this), Message(msg_repeat), repeat_rate);
+      // The step last, and nothing of the button after it: the spinner's
+      // value_changed() may remove the spinner from its parent and destroy
+      // it, and this button with it.
+      spinner_direction_ == SpinnerDirection::increment ? parent_->increment()
+                                                        : parent_->decrement();
     }
-
-    View::mouse_down(where);
   }
 
   void mouse_moved(gfx::Point where, MouseTransit transit,
@@ -294,6 +297,7 @@ class AbstractSpinner::Button : public View {
   void message_received(Message* message) override {
     switch (message->what) {
       case msg_repeat: {
+        // the step last, as in mouse_down()
         if (is_mouse_down_ && repeater_ != nullptr && parent_ != nullptr) {
           spinner_direction_ == SpinnerDirection::increment
               ? parent_->increment()
@@ -402,6 +406,15 @@ class AbstractSpinner::Field : public TextView {
       return;
     }
 
+    // NewGUI: while an input method composes, Enter, Space, Tab and the
+    // arrows are its keys, as in a text field: a step would replace the
+    // text under the composition, and Enter would take a number that is
+    // not entered yet.
+    if (is_composing()) {
+      TextView::key_down(bytes);
+      return;
+    }
+
     // NewGUI: the modifiers of the message being handled (Haiku:
     // modifiers())
     std::int32_t modifiers = 0;
@@ -412,6 +425,9 @@ class AbstractSpinner::Field : public TextView {
         ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
             .has(Modifier::control);
 
+    // Every case ends with its call: a step or the text may change the
+    // value, and the spinner's value_changed() may remove the spinner from
+    // its parent and destroy it, and this field with it.
     switch (bytes[0]) {
       case keys::enter:
       case keys::space:
@@ -471,14 +487,17 @@ class AbstractSpinner::Field : public TextView {
       return;
     }
 
+    // NewGUI: the frame with the focus is the spinner's
+    parent_->invalidate();
+
     if (focus) {
       select_all();
     } else {
+      // The text last, and nothing of the field after it: it may change
+      // the value, and the spinner's value_changed() may remove the
+      // spinner from its parent and destroy it, and this field with it.
       parent_->set_value_from_text();
     }
-
-    // NewGUI: the frame with the focus is the spinner's
-    parent_->invalidate();
   }
 
   void get_accessible_info(accessibility::AccessibleInfo* info) const override {
@@ -761,6 +780,12 @@ std::optional<std::expected<void, Error>> AbstractSpinner::script_alignment(
     return reply.add_int32("result", static_cast<std::int32_t>(alignment_));
   }
   if (const auto align = message.find_int32("data")) {
+    // a number from outside: only an enumerator becomes the alignment
+    if (*align < 0 ||
+        *align > static_cast<std::int32_t>(
+                     layout::HorizontalAlignment::use_full_width)) {
+      return failure(ErrorCode::out_of_range, "no such alignment");
+    }
     set_alignment(static_cast<layout::HorizontalAlignment>(*align));
     return std::expected<void, Error>();
   }
@@ -844,6 +869,11 @@ void AbstractSpinner::set_button_style(SpinnerButtonStyle button_style) {
 float AbstractSpinner::divider() const { return divider_; }
 
 void AbstractSpinner::set_divider(float position) {
+  // NewGUI: a position that is no finite number keeps the divider
+  // (ADR-138); the text field would be laid out from it
+  if (!std::isfinite(position)) {
+    return;
+  }
   position = std::round(position);
 
   const float delta = divider_ - position;

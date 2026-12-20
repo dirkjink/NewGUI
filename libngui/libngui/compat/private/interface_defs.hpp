@@ -68,8 +68,10 @@ inline gfx::Color to_color(const RgbColor& color) {
 }
 
 inline RgbColor to_rgb_color(const gfx::Color& color) {
+  // a component that is not a number counts as 0: std::clamp() passes NaN
+  // on, and its conversion to an integer is undefined
   const auto byte = [](float value) {
-    const float clamped = std::clamp(value, 0.0F, 1.0F);
+    const float clamped = value > 0.0F ? std::min(value, 1.0F) : 0.0F;
     // NOLINTNEXTLINE(bugprone-incorrect-roundings): clamped is not negative
     return static_cast<std::uint8_t>((clamped * 255.0F) + 0.5F);
   };

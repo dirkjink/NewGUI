@@ -535,6 +535,42 @@ TEST(WindowPopupTest, ADrawHookMayCloseItsOwnPopup) {
   EXPECT_EQ(changes->draws, opened_by_hook);
 }
 
+TEST(WindowPopupTest, APopupBehindOneThatClosesItselfIsStillDrawn) {
+  // What is tested: A window that does not run, after its first frame,
+  // with two new popups: "actor", whose draw() closes its own popup and
+  // keeps its view, and behind it a popup that counts its draw() calls.
+  // One frame is drawn.
+  // Success criteria: "actor" is out of the window, and the popup behind it
+  // was drawn once in that frame; the window needs no further frame.
+  // Why it matters: The frame walked the popups by index. The popup that
+  // closed itself moved the next one to its place, the index went on, and
+  // that popup was left out: it stayed without a first frame until
+  // something else made the window draw.
+  //
+  // Given
+  auto changes = std::make_shared<PopupChanges>();
+  changes->closes = "actor";
+  Window window({100, 100, 400, 300}, "Hooks");
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  window.update_if_needed();
+  (void)window.open_popup(
+      std::make_unique<HookView>("actor", HookView::Hook::draw, changes));
+  (void)window.open_popup(std::make_unique<OpenedView>(changes));
+  changes->armed = true;
+
+  // When
+  window.update_if_needed();
+
+  // Then
+  ASSERT_NE(changes->parked, nullptr);
+  EXPECT_EQ(changes->parked->window(), nullptr);
+  ASSERT_EQ(window.count_popups(), 1);
+  EXPECT_EQ(window.popup_at(0)->name(), "opened");
+  EXPECT_EQ(changes->draws, 1);
+  EXPECT_FALSE(window.needs_update());
+}
+
 TEST(WindowPopupTest, ALayoutHookMayOpenAndClosePopups) {
   // What is tested: A window that does not run, with the popups "other",
   // "actor" and "last", after its first frame: the window gets the look

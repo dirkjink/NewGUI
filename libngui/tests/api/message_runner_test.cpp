@@ -315,6 +315,34 @@ TEST(MessageRunnerTest, AnIntervalBeyondTheClocksRangeNeverComes) {
   EXPECT_EQ(runner.count(), 3);
 }
 
+TEST(MessageRunnerTest, ARunnerRestsAtTheEndOfTheClocksRange) {
+  // What is tested: A runner with an interval of 1 µs and a count of 3 on a
+  // ManualClock that starts 1 µs before the largest time, which is then
+  // advanced by 1 µs, to the end of its range.
+  // Success criteria: advance() returns; one message arrives, the one due
+  // at the largest time; the count is 2 and the clock has no timer left.
+  // Why it matters: The time after the largest one cannot be told, and the
+  // runner took the largest one for it: at the end of the range that time
+  // is now, so each message scheduled the next one at once. advance() sent
+  // the whole count in one go, and never returned for an unlimited runner,
+  // whose messages filled the memory.
+  //
+  // Given
+  ManualClock clock(Time::max() - Time(1us));
+  Target target;
+  const MessageRunner runner(target.messenger(), Message(msg_tick), Time(1us),
+                             3, {}, &clock);
+  ASSERT_TRUE(runner.init_check().has_value());
+
+  // When
+  clock.advance(1us);
+
+  // Then
+  EXPECT_EQ(target.ticks(), 1);
+  EXPECT_EQ(runner.count(), 2);
+  EXPECT_EQ(clock.next_timer(), std::nullopt);
+}
+
 TEST(MessageRunnerTest, AChangeWhileItFiresKeepsOneChain) {
   // What is tested: Two unlimited runners whose due action the clock has
   // taken out but not yet run: one gets set_interval(50 ms), the other

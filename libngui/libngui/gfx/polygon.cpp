@@ -19,7 +19,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <span>
+#include <vector>
 
 namespace ngui::gfx {
 
@@ -59,6 +61,19 @@ gfx::Rect Polygon::bounds() const {
 void Polygon::add_points(std::span<const gfx::Point> points) {
   if (points.empty() || points.size() > max_point_count ||
       points_.size() + points.size() > max_point_count) {
+    return;
+  }
+  // NewGUI: \a points may be points of this polygon (points() hands out a
+  // span of them), and a vector must not be given a range of itself to
+  // insert: they are copied first then. std::less orders pointers into
+  // different arrays too, which < does not.
+  const std::less<> before;
+  const gfx::Point* const first = points.data();
+  const bool own = !points_.empty() && !before(first, &points_.front()) &&
+                   !before(&points_.back(), first);
+  if (own) {
+    const std::vector<gfx::Point> copy(points.begin(), points.end());
+    points_.insert(points_.end(), copy.begin(), copy.end());
     return;
   }
   points_.insert(points_.end(), points.begin(), points.end());

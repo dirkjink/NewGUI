@@ -139,7 +139,8 @@ class LIBNGUI_EXPORT Bitmap {
   /// Converts \a data (rows of \a bytes_per_row bytes, or any_bytes_per_row for
   /// padded rows of the bitmap's width, in \a color_space) into its pixels,
   /// starting \a offset bytes into them; as far as both reach.
-  /// \param data The source pixels, which stay the caller's.
+  /// \param data The source pixels, which stay the caller's. They may be this
+  /// bitmap's own (bits()): they are read as they are before the call.
   /// \param bytes_per_row Bytes of one row of \a data; any_bytes_per_row for
   /// rows of the bitmap's width padded to four bytes.
   /// \param offset Where in the bitmap's pixels the data starts, in bytes; 0 to
@@ -153,7 +154,8 @@ class LIBNGUI_EXPORT Bitmap {
       std::int32_t offset, ColorSpace color_space);
   /// Converts the part of \a data at \a from of \a size pixels into its pixels
   /// at \a to, clipped to both.
-  /// \param data The source pixels, which stay the caller's.
+  /// \param data The source pixels, which stay the caller's. They may be this
+  /// bitmap's own (bits()): they are read as they are before the call.
   /// \param bytes_per_row Bytes of one row of \a data; any_bytes_per_row for
   /// rows of the bitmap's width padded to four bytes.
   /// \param color_space The pixel layout of \a data.
@@ -176,7 +178,8 @@ class LIBNGUI_EXPORT Bitmap {
   [[nodiscard]] std::expected<void, Error> import_bits(const Bitmap& bitmap);
   /// Converts the part of \a bitmap at \a from of \a size pixels into its
   /// pixels at \a to, clipped to both.
-  /// \param bitmap The source bitmap.
+  /// \param bitmap The source bitmap; it may be this bitmap, whose content
+  /// then moves (the part is read as it is before the call).
   /// \param from The top left of the part to copy, in pixels of \a bitmap from
   /// its top left.
   /// \param to Where it goes, in pixels of this bitmap from its top left.

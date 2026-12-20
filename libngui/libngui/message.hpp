@@ -1309,8 +1309,8 @@ class LIBNGUI_EXPORT Message {
   /// \param name The field's name.
   /// \param default_value Returned if field \a name has no pointer item 0.
   /// \return Item 0 of field \a name, or \a default_value.
-  const void* get_pointer(std::string_view name,
-                          const void* default_value) const;
+  [[nodiscard]] const void* get_pointer(std::string_view name,
+                                        const void* default_value) const;
   /// Replaces item 0 of field \a name.
   /// \param name The field's name.
   /// \param value The new pointer.
@@ -1600,9 +1600,12 @@ class LIBNGUI_EXPORT Message {
   // Flattening
 
   /// The message as bytes; not_supported if it holds pointers or messengers,
-  /// also in nested messages.
+  /// also in nested messages. The flattened form counts and measures with 32
+  /// bits: out_of_range if a text, a block of data or a nested message is
+  /// longer than that, or if there are more fields or items.
   /// \return The flattened bytes; ErrorCode::not_supported if it holds pointers
-  /// or messengers.
+  /// or messengers, ErrorCode::out_of_range if a length or a count does not
+  /// fit into 32 bits (4 GiB in one item).
   [[nodiscard]] std::expected<std::vector<std::byte>, Error> flatten() const;
   /// The size of flatten()'s bytes; its error if it cannot flatten.
   /// \return The size in bytes; the error of flatten() if it cannot flatten.

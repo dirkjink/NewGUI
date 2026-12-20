@@ -12,6 +12,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/error.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
@@ -27,6 +28,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
 #include <libngui/widgets/label.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
@@ -38,6 +40,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <span>
@@ -383,6 +387,70 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   (void)locked_window.wait_for_looper_quit(5s);
   (void)app_messenger().send_message(msg_quit_requested);
   runner.join();
+}
+
+// A platform whose window system refuses the window titled "refused" and
+// every popup.
+class RefusingPlatform : public FakePlatform {
+ public:
+  std::expected<std::unique_ptr<platform::extension::PlatformWindow>, Error>
+  create_platform_window(const platform::extension::WindowSpec& spec) override {
+    if (spec.popup || spec.title == "refused") {
+      return failure(ErrorCode::io_error, "no display");
+    }
+    return FakePlatform::create_platform_window(spec);
+  }
+};
+
+TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
+  // What is tested: An application on a platform that refuses the window
+  // titled "refused" and every popup; a window with that title is made,
+  // and a window titled "main" opens a popup.
+  // Success criteria: Both windows and the popup exist as without a
+  // platform; stderr holds one line for the window and one for the popup,
+  // each with the window's title and the platform's reason "no display".
+  // Why it matters: The error of the platform was dropped: the application
+  // went on with a window that nobody could ever see, and nothing said
+  // why.
+  //
+  // Given
+  Application app("application/x-vnd.ngui-window-test");
+  app.set_pulse_rate(Clock::Time::zero());
+  ASSERT_TRUE(
+      app.use_platform(std::make_unique<RefusingPlatform>()).has_value());
+  std::thread runner([&] { (void)app.run(); });
+  const auto deadline = std::chrono::steady_clock::now() + 5s;
+  while (platform::extension::current() == nullptr &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  ASSERT_NE(platform::extension::current(), nullptr);
+
+  // When
+  testing::internal::CaptureStderr();
+  std::int32_t children = 0;
+  std::int32_t popups = 0;
+  {
+    Window refused(gfx::Rect{0, 0, 100, 50}, "refused");
+    refused.add_child(
+        std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "content"));
+    children = refused.count_children();
+    Window main_window(gfx::Rect{0, 0, 100, 50}, "main");
+    (void)main_window.open_popup(
+        std::make_unique<View>(gfx::Rect{10, 10, 60, 40}, "popup"));
+    popups = main_window.count_popups();
+  }
+  const std::string told = testing::internal::GetCapturedStderr();
+  (void)app_messenger().send_message(msg_quit_requested);
+  runner.join();
+
+  // Then
+  EXPECT_EQ(children, 1);
+  EXPECT_EQ(popups, 1);
+  EXPECT_EQ(told,
+            "ngui: window \"refused\": no platform window: no display\n"
+            "ngui: window \"main\": no platform window for a popup: no "
+            "display\n");
 }
 
 TEST(WindowTest, ANotClosableWindowRefusesOnlyTheUsersCloseRequest) {
@@ -1251,6 +1319,384 @@ TEST(WindowTest, AShortcutGoesWithItsTargetView) {
   ASSERT_NE(removed, nullptr);
   EXPECT_FALSE(window.has_shortcut('S', Modifier::command));
   EXPECT_TRUE(window.has_shortcut('D', Modifier::command));
+}
+
+// A view whose first draw() resizes its window to 300 × 200.
+class ResizesWindowWhenDrawn : public View {
+ public:
+  ResizesWindowWhenDrawn() : View(gfx::Rect{0, 0, 50, 50}, "resizer") {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    draws++;
+    if (draws == 1) {
+      window()->resize_to(300, 200);
+    }
+  }
+
+  int draws = 0;
+};
+
+TEST(WindowTest, ADrawHookMayResizeItsWindow) {
+  // What is tested: A window of 200 × 100 that does not run, with a view
+  // whose first draw() resizes the window to 300 × 200; the frame that is
+  // due, then the one the resize asked for.
+  // Success criteria: The first update ends without a frame and asks for
+  // another one; that one draws the window at 300 × 200, and nothing more
+  // is due.
+  // Why it matters: A resize drops the window's surface. The frame checked
+  // the surface only before the views' draw() and used it afterwards (a
+  // null dereference).
+  //
+  // Given
+  Window window({100, 100, 300, 200}, "Resized");
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  auto* resizer = dynamic_cast<ResizesWindowWhenDrawn*>(
+      window.add_child(std::make_unique<ResizesWindowWhenDrawn>()));
+
+  // When
+  window.update_if_needed();
+  const std::uint64_t frames_while_resized = window.frame_count();
+  const bool another_frame = window.needs_update();
+  window.update_if_needed();
+
+  // Then
+  EXPECT_EQ(resizer->draws, 1);
+  EXPECT_EQ(window.bounds(), (gfx::Rect{0, 0, 300, 200}));
+  EXPECT_EQ(frames_while_resized, 0U);
+  EXPECT_TRUE(another_frame);
+  EXPECT_EQ(window.frame_count(), 1U);
+  EXPECT_FALSE(window.needs_update());
+  ASSERT_NE(window.display_list(), nullptr);
+  EXPECT_EQ(gfx::dump_text(*window.display_list())
+                .rfind("DisplayList bounds=[0 0 300 200]", 0),
+            0U);
+}
+
+TEST(WindowTest, OnlyAButtonOfTheWindowBecomesItsDefaultButton) {
+  // What is tested: set_default_button() with a button of the window, then
+  // with a button that is in no window and with a button of another window.
+  // Success criteria: The window's own button becomes the default button.
+  // With the other two, a programming error, the assertion fires in a
+  // debug build; in a release build the call does nothing, the default
+  // button stays and the strangers are not marked as default.
+  // Why it matters: The window forgets its default button when that leaves
+  // the window. A button that never was in it is never forgotten: Enter
+  // went to it after it was destroyed.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "Default");
+  Window other({0, 0, 200, 100}, "Other");
+  auto* own = dynamic_cast<widgets::Button*>(
+      window.add_child(std::make_unique<widgets::Button>("own")));
+  auto* in_other = dynamic_cast<widgets::Button*>(
+      other.add_child(std::make_unique<widgets::Button>("in other")));
+  const auto loose = std::make_unique<widgets::Button>("loose");
+
+  // When / Then
+  window.set_default_button(own);
+  EXPECT_EQ(window.default_button(), own);
+  EXPECT_TRUE(own->is_default());
+#ifdef NDEBUG
+  window.set_default_button(loose.get());
+  window.set_default_button(in_other);
+  EXPECT_EQ(window.default_button(), own);
+  EXPECT_TRUE(own->is_default());
+  EXPECT_FALSE(loose->is_default());
+  EXPECT_FALSE(in_other->is_default());
+#else
+  EXPECT_DEATH(window.set_default_button(loose.get()), "set_default_button");
+  EXPECT_DEATH(window.set_default_button(in_other), "set_default_button");
+#endif
+}
+
+TEST(WindowTest, TheFrameKeepsItsValueForOneThatIsNoNumber) {
+  // What is tested: A window of 200 × 100 at (100, 100) with a view that
+  // follows its size, resized and moved with NaN in one coordinate and in
+  // both, moved by and to infinity, and given size limits of which two are
+  // NaN; then moved and resized with numbers.
+  // Success criteria: A coordinate or a limit that is NaN, or a position
+  // that is infinite, keeps its old value, the other one is applied, and
+  // the view follows; the calls with numbers work as before.
+  // Why it matters: ADR-138: NaN keeps the old value. The limits of the
+  // size let NaN through, and the root view then got a size that is no
+  // number, which it never left again: an empty window.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  Window window({100, 100, 300, 200}, "Numbers");
+  View* content = window.add_child(
+      std::make_unique<View>(gfx::Rect{0, 0, 200, 100}, "content", follow_all));
+
+  // When
+  window.resize_to(nan, 150);
+  window.resize_by(nan, nan);
+  window.move_to({nan, 120});
+  window.move_by(infinity, nan);
+  window.move_to({-infinity, infinity});
+  const gfx::Rect kept = window.frame();
+  const gfx::Rect kept_content = content->frame();
+  window.set_size_limits(nan, 400, 50, nan);
+  const SizeLimits limits = window.size_limits();
+  window.move_to({10, 20});
+  window.resize_to(50, 60);
+
+  // Then
+  EXPECT_EQ(kept, (gfx::Rect{100, 120, 300, 270}));
+  EXPECT_EQ(kept_content, (gfx::Rect{0, 0, 200, 150}));
+  EXPECT_EQ(limits, (SizeLimits{.min_width = 0,
+                                .max_width = 400,
+                                .min_height = 50,
+                                .max_height = layout::size_unlimited}));
+  EXPECT_EQ(window.frame(), (gfx::Rect{10, 20, 60, 80}));
+}
+
+TEST(WindowTest, AScriptedFrameKeepsItsValueForOneThatIsNoNumber) {
+  // What is tested: A running window of 200 × 100 at (100, 100) with a view
+  // of 100 × 50 at (10, 20); scripting sets the "Frame" of the window to
+  // (NaN, 130, NaN, 290) and that of the view to (NaN, 30, NaN, 90), then
+  // asks for both.
+  // Success criteria: Both requests succeed. The left edge and the width,
+  // which the request gave no number for, keep their values; the top edge
+  // and the height are applied: (100, 130, 300, 290) for the window,
+  // (10, 30, 110, 90) for the view.
+  // Why it matters: A scripting request comes from another process and may
+  // hold any bits; a NaN in it went into the frame, which never became a
+  // number again (ADR-138 keeps the old value).
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  auto owned = std::make_unique<TestWindow>(gfx::Rect{100, 100, 300, 200});
+  owned->add_child(
+      std::make_unique<View>(gfx::Rect{10, 20, 110, 70}, "content"));
+  const Messenger window = *Looper::run(std::move(owned));
+  Message set_window(msg_set_property);
+  (void)set_window.add_specifier("Frame");
+  (void)set_window.add_rect("data", {nan, 130, nan, 290});
+  Message set_view(msg_set_property);
+  (void)set_view.add_specifier("Frame");
+  (void)set_view.add_specifier("View", "content");
+  (void)set_view.add_rect("data", {nan, 30, nan, 90});
+  Message get_window(msg_get_property);
+  (void)get_window.add_specifier("Frame");
+  Message get_view(msg_get_property);
+  (void)get_view.add_specifier("Frame");
+  (void)get_view.add_specifier("View", "content");
+
+  // When
+  Message window_set;
+  Message view_set;
+  Message window_frame;
+  Message view_frame;
+  ASSERT_TRUE(window.send_message(set_window, &window_set, 5s).has_value());
+  ASSERT_TRUE(window.send_message(set_view, &view_set, 5s).has_value());
+  ASSERT_TRUE(window.send_message(get_window, &window_frame, 5s).has_value());
+  ASSERT_TRUE(window.send_message(get_view, &view_frame, 5s).has_value());
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(window_set.get_int32("error", -1), 0);
+  EXPECT_EQ(view_set.get_int32("error", -1), 0);
+  EXPECT_EQ(window_frame.find_rect("result").value_or(gfx::Rect{0, 0, 0, 0}),
+            (gfx::Rect{100, 130, 300, 290}));
+  EXPECT_EQ(view_frame.find_rect("result").value_or(gfx::Rect{0, 0, 0, 0}),
+            (gfx::Rect{10, 30, 110, 90}));
+}
+
+// A view that takes the window's current message in key_down() and when it
+// hears msg_colors_updated, and destroys it at once.
+class TakesTheMessage : public View {
+ public:
+  TakesTheMessage(std::string_view name, std::shared_ptr<LooperRecord> record)
+      : View(gfx::Rect{0, 0, 10, 10}, name), record_(std::move(record)) {}
+
+  void key_down(std::string_view bytes) override {
+    record_->add(name() + " key " + std::string(bytes));
+    (void)window()->detach_current_message();
+  }
+
+  void message_received(Message* message) override {
+    if (message->what != msg_colors_updated) {
+      View::message_received(message);
+      return;
+    }
+    record_->add(name() + " colors");
+    (void)window()->detach_current_message();
+  }
+
+ private:
+  std::shared_ptr<LooperRecord> record_;
+};
+
+// A view that notes when it hears msg_colors_updated.
+class NotesColors : public View {
+ public:
+  NotesColors(std::string_view name, std::shared_ptr<LooperRecord> record)
+      : View(gfx::Rect{20, 0, 30, 10}, name), record_(std::move(record)) {}
+
+  void message_received(Message* message) override {
+    if (message->what == msg_colors_updated) {
+      record_->add(name() + " colors");
+    }
+    View::message_received(message);
+  }
+
+ private:
+  std::shared_ptr<LooperRecord> record_;
+};
+
+// A window whose frame_resized() takes the current message and destroys it
+// at once.
+class TakesWhenResized : public TestWindow {
+ public:
+  using TestWindow::TestWindow;
+
+  void frame_resized(float /*width*/, float /*height*/) override {
+    (void)detach_current_message();
+  }
+};
+
+TEST(WindowTest, AKeyHookMayTakeTheCurrentMessage) {
+  // What is tested: A running window with the focus view "taker", whose
+  // key_down() takes the window's current message
+  // (detach_current_message()) and destroys it, and the view "listener",
+  // which hears the keys besides the focus (set_event_mask()); a key "x" is
+  // sent.
+  // Success criteria: The message is not read after it was destroyed (the
+  // address sanitizer tells); the listener hears the key "x" after the
+  // focus view.
+  // Why it matters: Any hook may take the current message, which is the
+  // caller's then. The window went on reading the message, and the typed
+  // text inside it, for the views that hear the key after the focus view.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
+  View* taker =
+      owned->add_child(std::make_unique<TakesTheMessage>("taker", record));
+  View* listener = owned->add_child(std::make_unique<EventView>(
+      gfx::Rect{20, 0, 30, 10}, "listener", record));
+  listener->set_event_mask(EventMask::keyboard);
+  taker->make_focus();
+  const Messenger window = *Looper::run(std::move(owned));
+
+  // When
+  Message key(msg_key_down);
+  (void)key.add_string("bytes", "x");
+  ASSERT_TRUE(window.send_message(key).has_value());
+  (void)ask(window);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"listener attached", "taker key x",
+                                      "listener key x"}));
+}
+
+TEST(WindowTest, AViewMayTakeAMessageThatEveryViewHears) {
+  // What is tested: A running window with the views "taker" and "after";
+  // msg_colors_updated is sent, which every view hears, and "taker" takes
+  // the window's current message as it hears it and destroys it.
+  // Success criteria: The message is not read after it was destroyed (the
+  // address sanitizer tells); "after" hears the message too.
+  // Why it matters: The window handed the same message to one view after
+  // the other and then to its own message_received(); a view that took it
+  // left the rest with a destroyed message.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
+  owned->add_child(std::make_unique<TakesTheMessage>("taker", record));
+  owned->add_child(std::make_unique<NotesColors>("after", record));
+  const Messenger window = *Looper::run(std::move(owned));
+
+  // When
+  ASSERT_TRUE(window.send_message(msg_colors_updated).has_value());
+  (void)ask(window);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(record->all_received(),
+            (std::vector<std::string>{"taker colors", "after colors"}));
+}
+
+TEST(WindowTest, AHookMayTakeTheMessageOfAScriptingRequest) {
+  // What is tested: A running window of 200 × 100 whose frame_resized()
+  // takes the current message and destroys it; the scripting request to
+  // set its "Frame" to 300 × 150 is sent.
+  // Success criteria: The message is not read after it was destroyed (the
+  // address sanitizer tells); the window has the new size.
+  // Why it matters: The window answered a scripting request through the
+  // request's message after the setter ran, whose hooks may take that
+  // message; the answer is then the business of whoever took it.
+  //
+  // Given
+  auto owned = std::make_unique<TakesWhenResized>(gfx::Rect{0, 0, 200, 100});
+  const Messenger window = *Looper::run(std::move(owned));
+  Message set_frame(msg_set_property);
+  (void)set_frame.add_specifier("Frame");
+  (void)set_frame.add_rect("data", {0, 0, 300, 150});
+
+  // When
+  ASSERT_TRUE(window.send_message(set_frame).has_value());
+  const Message state = ask(window);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(state.get_rect("bounds", {}), (gfx::Rect{0, 0, 300, 150}));
+}
+
+// A view that, when it loses the focus, takes the view named "next" out of
+// the window and keeps it.
+class RemovesNextFocus : public View {
+ public:
+  RemovesNextFocus() : View(gfx::Rect{0, 0, 10, 10}, "old") {}
+
+  void make_focus(bool focus) override {
+    View::make_focus(focus);
+    if (!focus && window() != nullptr) {
+      if (View* next = window()->find_view("next")) {
+        removed = next->remove_self();
+      }
+    }
+  }
+
+  std::unique_ptr<View> removed;
+};
+
+TEST(WindowTest, AFocusHookMayRemoveTheViewThatGainsTheFocus) {
+  // What is tested: A window with the focus view "old", whose
+  // make_focus(false) takes the view "next" out of the window, and "next";
+  // "next" is given the focus.
+  // Success criteria: "old" lost the focus, "next" is out of the window and
+  // the window has no focus view.
+  // Why it matters: make_focus(true) first takes the focus from the old
+  // focus view through its make_focus(false), a hook. It then set the focus
+  // through the window of the new view without looking whether the view
+  // still had one (a null dereference), or made a view outside the window
+  // its focus.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "Focus");
+  auto* old = dynamic_cast<RemovesNextFocus*>(
+      window.add_child(std::make_unique<RemovesNextFocus>()));
+  View* next = window.add_child(
+      std::make_unique<View>(gfx::Rect{20, 0, 30, 10}, "next"));
+  old->make_focus(true);
+  ASSERT_EQ(window.current_focus(), old);
+
+  // When
+  next->make_focus();
+
+  // Then
+  ASSERT_EQ(old->removed.get(), next);
+  EXPECT_EQ(next->window(), nullptr);
+  EXPECT_EQ(window.current_focus(), nullptr);
 }
 
 constexpr std::uint32_t msg_huge_band = four_char_code("HUGB");

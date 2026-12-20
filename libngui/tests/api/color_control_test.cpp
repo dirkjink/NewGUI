@@ -29,6 +29,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -45,6 +46,7 @@ constexpr std::uint32_t msg_picked = four_char_code("PICK");
 constexpr std::uint32_t msg_modified = four_char_code("MODI");
 constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_palette = four_char_code("PALT");
+constexpr std::uint32_t msg_disable = four_char_code("DISA");
 
 // The packed value of red, green and blue.
 constexpr std::int32_t packed_color(std::uint32_t red, std::uint32_t green,
@@ -56,7 +58,7 @@ constexpr std::int32_t packed_color(std::uint32_t red, std::uint32_t green,
 // (10, 10), focused, sending msg_picked and as modification message
 // msg_modified to the window, which counts them; msg_ask is answered with
 // the value, the three texts and the counts;
-// msg_palette switches the palette mode.
+// msg_palette switches the palette mode, msg_disable disables the control.
 class ColorWindow : public Window {
  public:
   ColorWindow() : Window({0, 0, 500, 200}, "color") {
@@ -79,6 +81,10 @@ class ColorWindow : public Window {
     }
     if (message->what == msg_palette) {
       control_->set_palette_mode(message->get_bool("on", true));
+      return;
+    }
+    if (message->what == msg_disable) {
+      control_->set_enabled(false);
       return;
     }
     if (message->what != msg_ask) {
@@ -289,6 +295,81 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   EXPECT_EQ(palette.height(), std::max(69.0F, bounds.height()));
 }
 
+TEST(ColorControlTest, ACellSizeHasAnUpperLimitAndNotANumberKeepsIt) {
+  // What is tested: With the fixed text system (plain font 12 points), a
+  // control of 32 × 8 cells of 8 pixels: set_cell_size() with NaN, with
+  // infinity and with 10; a control made with cells of NaN.
+  // Success criteria: NaN keeps the cells of 8. Infinity gives the
+  // largest cells, 1024, and a finite preferred size; 10 gives 10. The
+  // control made with NaN has the smallest cells, 6.
+  // Why it matters: The cell size had no upper limit: infinity made the
+  // control prefer an infinite size, which a layout hands on to the
+  // window (ADR-138: a size is clamped, NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0F, "color");
+  const widgets::ColorControl made(
+      {0, 0}, widgets::ColorControlLayout::cells32x8,
+      std::numeric_limits<float>::quiet_NaN(), "made");
+
+  // When
+  control.set_cell_size(std::numeric_limits<float>::quiet_NaN());
+  const float after_nan = control.cell_size();
+  control.set_cell_size(std::numeric_limits<float>::infinity());
+  const float largest = control.cell_size();
+  const gfx::Size preferred = control.preferred_size();
+  control.set_cell_size(10);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(after_nan, 8);
+  EXPECT_EQ(largest, 1024);
+  EXPECT_TRUE(std::isfinite(preferred.w) && std::isfinite(preferred.h));
+  EXPECT_EQ(control.cell_size(), 10);
+  EXPECT_EQ(made.cell_size(), 6);
+}
+
+TEST(ColorControlTest, ALayoutOutsideTheEnumerationIsRefused) {
+  // What is tested: A control of 32 × 8 cells given a layout that is no
+  // enumerator (0 and 5 columns, by a cast); a control made with 0
+  // columns.
+  // Success criteria: In a release build set_layout() is ignored and the
+  // control keeps its 32 × 8 cells; the control made with 0 columns has
+  // 32 × 8 cells. In a debug build each asserts.
+  // Why it matters: The number of rows is 256 divided by the columns: 0
+  // columns divided by zero, and any other number was stored (ADR-138: an
+  // enumerator outside its enumeration is a programming error, asserted
+  // and ignored).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
+                                8.0F, "color");
+  // NOLINTBEGIN(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+  const auto none = static_cast<widgets::ColorControlLayout>(0);
+  const auto five = static_cast<widgets::ColorControlLayout>(5);
+  // NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
+
+  // When / Then
+#ifdef NDEBUG
+  control.set_layout(none);
+  control.set_layout(five);
+  EXPECT_EQ(control.layout(), widgets::ColorControlLayout::cells32x8);
+  const widgets::ColorControl made({0, 0}, none, 8.0F, "made");
+  EXPECT_EQ(made.layout(), widgets::ColorControlLayout::cells32x8);
+#else
+  EXPECT_DEATH(control.set_layout(none), "layout outside");
+  EXPECT_DEATH(control.set_layout(five), "layout outside");
+  EXPECT_DEATH(widgets::ColorControl({0, 0}, none, 8.0F, "made"),
+               "layout outside");
+#endif
+  text::TextSystem::set_default(nullptr);
+}
+
 TEST(ColorControlTest, TheMouseSetsAComponent) {
   // What is tested: In a running window, the control at (10, 10) with 32
   // × 8 cells of 8 pixels at black: a press in the middle of the red ramp
@@ -370,6 +451,35 @@ TEST(ColorControlTest, KeysStepTheFocusedRamp) {
   EXPECT_EQ(stays.value, packed_color(1, 2, 0));
   EXPECT_EQ(faster.value, packed_color(1, 2, 5));
   EXPECT_EQ(space.value, faster.value);
+}
+
+TEST(ColorControlTest, ADisabledControlIgnoresKeys) {
+  // What is tested: The focused control at black: Right; then, disabled
+  // while it has the focus, Right, Down and Right again.
+  // Success criteria: The first Right makes red 1 and sends the message.
+  // Disabled, the keys change nothing: the value stays, the focus stays on
+  // the red ramp and no message is sent.
+  // Why it matters: A disabled control takes no input. The mouse, a drop
+  // and assistive technology were refused, but the keys still changed
+  // the color and sent the message.
+  //
+  // Given
+  RunningColor control;
+
+  // When
+  control.key(std::string(1, keys::right_arrow));
+  const ColorState enabled = control.ask();
+  control.send(Message(msg_disable));
+  control.key(std::string(1, keys::right_arrow));
+  control.key(std::string(1, keys::down_arrow));
+  control.key(std::string(1, keys::right_arrow));
+  const ColorState disabled = control.ask();
+
+  // Then
+  EXPECT_EQ(enabled.value, packed_color(1, 0, 0));
+  EXPECT_EQ(enabled.picked, 1);
+  EXPECT_EQ(disabled.value, packed_color(1, 0, 0));
+  EXPECT_EQ(disabled.picked, 1);
 }
 
 TEST(ColorControlTest, TheFieldsTakeNumbers) {

@@ -119,6 +119,11 @@ void MenuBar::detached_from_window() {
   if (window()->key_menu_bar() == this) {
     window()->set_key_menu_bar(nullptr);
   }
+  // NewGUI: the submenus lent to the overflow menu go back to their items,
+  // which leave the window with the bar. A stand-in there kept the window,
+  // and an item added to its submenu meanwhile was installed in the window
+  // the bar had left. Which items fit is decided anew in the next window.
+  restore_overflow();
   Menu::detached_from_window();
 }
 

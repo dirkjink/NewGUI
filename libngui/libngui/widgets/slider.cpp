@@ -52,6 +52,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -72,6 +73,18 @@ Rect to_brect(const gfx::Rect& rect) {
 // limits in int32).
 float distance(std::int32_t from, std::int32_t to) {
   return (float)((double)to - from);
+}
+
+// The most hash marks drawn, however long the bar is.
+constexpr float most_hash_marks = 65536.0F;
+
+// How many hash marks are drawn along \a length pixels at most: one for
+// each pixel; none for a length that is no number.
+std::int32_t marks_along(float length) {
+  if (!(length >= 1.0F)) {
+    return 0;
+  }
+  return static_cast<std::int32_t>(std::min(length, most_hash_marks));
 }
 
 // The height of \a view's font (Haiku's BView::GetFontHeight()).
@@ -328,8 +341,12 @@ void Slider::set_label(std::string_view label) { Control::set_label(label); }
 
 void Slider::set_limit_labels(std::string_view min_label,
                               std::string_view max_label) {
-  min_limit_label_ = min_label;
-  max_limit_label_ = max_label;
+  // copies before either label changes: the views may point into the
+  // slider's own labels, crosswise
+  std::string new_min_label(min_label);
+  std::string new_max_label(max_label);
+  min_limit_label_ = std::move(new_min_label);
+  max_limit_label_ = std::move(new_max_label);
 
   invalidate_layout();
 
@@ -398,6 +415,11 @@ std::int32_t Slider::value_for_point(gfx::Point location) const {
 }
 
 void Slider::set_position(float position) {
+  // NewGUI: NaN keeps the value (ADR-138); it would pass both comparisons
+  // and the clamp and be converted to int32
+  if (std::isnan(position)) {
+    return;
+  }
   if (position <= 0.0F) {
     set_value(min_value_);
   } else if (position >= 1.0F) {
@@ -461,8 +483,17 @@ void Slider::draw_hash_marks(look::DrawContext& context) {
   const look::ControlLook& look = this->look();
   const look::ControlStateFlags flags = look.flags(*this);
 
-  look.draw_slider_hash_marks(context, frame, base, hash_mark_count_,
-                              hash_marks_, flags, orientation_);
+  // NewGUI: at most one mark for each pixel along the bar. The looks draw
+  // two lines for every mark, so a number from a computation (one mark per
+  // unit of a wide range) must not decide how long the window's thread
+  // draws.
+  const std::int32_t count =
+      std::min(hash_mark_count_,
+               marks_along(orientation_ == layout::Orientation::horizontal
+                               ? frame.width()
+                               : frame.height()));
+  look.draw_slider_hash_marks(context, frame, base, count, hash_marks_, flags,
+                              orientation_);
 }
 
 void Slider::draw_thumb(look::DrawContext& context) {
@@ -809,7 +840,8 @@ std::int32_t Slider::key_increment_value() const {
 }
 
 void Slider::set_hash_mark_count(std::int32_t hash_mark_count) {
-  hash_mark_count_ = hash_mark_count;
+  // NewGUI: a negative number is none (ADR-138)
+  hash_mark_count_ = std::max(hash_mark_count, 0);
   invalidate();
 }
 
@@ -882,6 +914,11 @@ void Slider::set_orientation(layout::Orientation posture) {
 float Slider::bar_thickness() const { return bar_thickness_; }
 
 void Slider::set_bar_thickness(float thickness) {
+  // NewGUI: a thickness that is no finite number keeps the thickness
+  // (ADR-138); NaN would pass the comparison and be stored
+  if (!std::isfinite(thickness)) {
+    return;
+  }
   if (thickness < 1.0F) {
     thickness = 1.0F;
   } else {

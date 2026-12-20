@@ -792,6 +792,95 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
   EXPECT_EQ(list.count_items(), 0);
 }
 
+// An outline view that records both counts whenever its selection changes
+// and selects its first item while nothing is selected.
+class ReselectingOutline : public widgets::OutlineListView {
+ public:
+  ReselectingOutline() : OutlineListView({0, 0, 150, 150}, "outline") {}
+
+  void selection_changed() override {
+    counts.emplace_back(full_list_count_items(), count_items());
+    if (current_selection() < 0 && count_items() > 0) {
+      select(0);
+    }
+  }
+
+  std::vector<std::pair<std::int32_t, std::int32_t>> counts;
+};
+
+TEST(OutlineListViewTest,
+     AHookThatSelectsWhileTheOutlineEmptiesSeesWholeLists) {
+  // What is tested: An outline of Kits with the subitem Interface and of
+  //   Apps, Apps selected, whose selection_changed() selects the first item
+  //   while nothing is selected; then emptied.
+  // Success criteria: The hook sees the deselection and its own selection
+  //   of Kits with 3 items in both lists, and is called once more when
+  //   both lists are empty.
+  // Why it matters: The item the hook selected was deselected again, and
+  //   notified, after the full list was cleared and before the visible one
+  //   was: the hook saw 3 visible items of an outline with no item, and an
+  //   item it added then stayed in the full list after it was destroyed.
+  //
+  // Given
+  test::FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  ReselectingOutline list;
+  (void)list.add_list(items_of({"Kits", "Apps"}));
+  (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
+  list.select(2);
+  list.counts.clear();
+
+  // When
+  list.make_empty();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(list.counts, (std::vector<std::pair<std::int32_t, std::int32_t>>{
+                             {3, 3}, {3, 3}, {0, 0}}));
+  EXPECT_EQ(list.full_list_count_items(), 0);
+  EXPECT_EQ(list.count_items(), 0);
+}
+
+TEST(OutlineListViewTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
+  // What is tested: The outline of the first test: full_list_do_for_each()
+  //   and each_item_under() with an empty std::function, sort_items(),
+  //   full_list_sort_items() and sort_items_under() with an empty compare
+  //   function.
+  // Success criteria: In a release build none throws, each_item_under()
+  //   gives nullptr and the order stays; in a debug build each asserts.
+  // Why it matters: std::bad_function_call crossed the API, against N2.2.
+  //   A programming error asserts and is ignored (ADR-138).
+  //
+  // Given
+  widgets::OutlineListView list(gfx::Rect{0, 0, 150, 150}, "outline");
+  add_kits(list);
+  const std::vector<std::string> before = full(list);
+  const widgets::ListItemCompare no_compare;
+  const std::function<bool(widgets::ListItem*)> no_function;
+  const std::function<widgets::ListItem*(widgets::ListItem*)> no_visitor;
+
+  // When / Then
+#ifdef NDEBUG
+  EXPECT_NO_THROW({
+    list.full_list_do_for_each(no_function);
+    EXPECT_EQ(list.each_item_under(nullptr, false, no_visitor), nullptr);
+    list.sort_items(no_compare);
+    list.full_list_sort_items(no_compare);
+    list.sort_items_under(nullptr, true, no_compare);
+  });
+  EXPECT_EQ(full(list), before);
+#else
+  EXPECT_DEATH(list.full_list_do_for_each(no_function), "without a function");
+  EXPECT_DEATH((void)list.each_item_under(nullptr, false, no_visitor),
+               "without a function");
+  EXPECT_DEATH(list.sort_items(no_compare), "without a compare function");
+  EXPECT_DEATH(list.full_list_sort_items(no_compare),
+               "without a compare function");
+  EXPECT_DEATH(list.sort_items_under(nullptr, true, no_compare),
+               "without a compare function");
+#endif
+}
+
 TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   // What is tested: An empty outline: its first and last item and its
   //   preferred size; add_list() of nothing, of Kits and Apps, and of

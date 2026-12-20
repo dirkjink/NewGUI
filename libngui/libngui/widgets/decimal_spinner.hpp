@@ -94,26 +94,32 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// \return The number of digits; 2 by default.
   [[nodiscard]] std::uint32_t precision() const;
   /// Sets them (the text follows at the next change).
-  /// \param precision The number of digits after the decimal separator.
+  /// \param precision The number of digits after the decimal separator; any
+  /// number is taken. The text shows as many as NumberFormat::format() gives,
+  /// and typed text is rounded only as far as a double has digits.
   virtual void set_precision(std::uint32_t precision);
   /// The smallest value.
   /// \return The lower limit; 0 by default.
   [[nodiscard]] double min_value() const;
-  /// Sets it; the value is clipped to the range.
-  /// \param min The new lower limit.
+  /// Sets it; the value is clipped to the range. The limits stay ordered: a
+  /// minimum above max_value() raises the maximum to it (NewGUI; unlike
+  /// set_range(), a single limit cannot be told from the first of two calls
+  /// that give a new range, so it is taken).
+  /// \param min The new lower limit; NaN keeps the limit.
   virtual void set_min_value(double min);
   /// The largest value.
   /// \return The upper limit; 100 by default.
   [[nodiscard]] double max_value() const;
-  /// Sets it; the value is clipped to the range.
-  /// \param max The new upper limit.
+  /// Sets it; the value is clipped to the range. The limits stay ordered: a
+  /// maximum below min_value() lowers the minimum to it.
+  /// \param max The new upper limit; NaN keeps the limit.
   virtual void set_max_value(double max);
   /// Both limits (NewGUI, ADR-141: two out-parameters before, API
   /// consistency finding 78).
   /// \return The lower and the upper limit.
   [[nodiscard]] Range<double> range() const;
-  /// Sets both limits; a minimum above the maximum or NaN is a programming
-  /// error, asserted and ignored (ADR-141).
+  /// Sets both limits, then clips the value once; a minimum above the maximum
+  /// or NaN is a programming error, asserted and ignored (ADR-141).
   /// \param min The new lower limit.
   /// \param max The new upper limit; not below \a min.
   virtual void set_range(double min, double max);
@@ -121,7 +127,8 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   /// \return The step; 1 by default.
   [[nodiscard]] double step() const;
   /// Sets it.
-  /// \param step What increment() adds and decrement() subtracts.
+  /// \param step What increment() adds and decrement() subtracts; NaN keeps
+  /// the step.
   virtual void set_step(double step);
 
   /// The value (it hides Control's int32 value()).
@@ -132,7 +139,8 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   void set_value(std::int32_t value) override;
   /// Clipped to the range; shows it and enables the buttons that can still
   /// step. Does not invoke (NewGUI, ADR-140: Haiku invoked if it changed).
-  /// \param value The new value; clipped to min_value() and max_value().
+  /// \param value The new value; clipped to min_value() and max_value(), NaN
+  /// keeps the value.
   virtual void set_value(double value);
   /// The text in the user's number format, rounded to precision(), as the
   /// user's input: invokes if the value changed; text that is no number is
@@ -148,8 +156,9 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
   void init_object();
   // set_value() and invoke() if the value changed
   void set_value_by_user(double value);
-  // set_value()'s work; true if the value changed
-  bool update_value(double value);
+  // set_value()'s work; if the value changed, invoke() for \a by_user and
+  // then value_changed(), after which the spinner may be gone
+  void update_value(double value, bool by_user);
   [[nodiscard]] std::expected<void, Error> script_precision(
       const Message& message, bool get, Message& reply);
   [[nodiscard]] std::expected<void, Error> script_number(

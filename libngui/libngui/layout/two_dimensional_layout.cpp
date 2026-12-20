@@ -17,7 +17,7 @@
  *   has no limit on the other side; Haiku passed the unset maximum (-2) on,
  *   which made it the minimum.
  * - do_layout() lays out anew when a frame hook of an item added or
- *   removed items.
+ *   removed items, or invalidated a layout this one is aligned with.
  */
 
 #include <libngui/layout/two_dimensional_layout.hpp>
@@ -176,6 +176,10 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
 
   void invalidate_layout();
   void layout(gfx::Size size);
+  // Changes whenever the layout of the columns or of the rows is dropped,
+  // by this layout or by one aligned with it: what layout() computed for
+  // item_frame() is there only until then.
+  [[nodiscard]] std::uint32_t invalidations() const;
 
   gfx::Rect item_frame(Dimensions item_dimensions);
 
@@ -223,6 +227,7 @@ class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
   LayoutContext* horizontal_layout_context_{nullptr};
   float horizontal_layout_width_{0};
   bool height_for_width_constraints_added_{false};
+  std::uint32_t invalidations_{0};
 
   void add_item_constraints(layout::Orientation orientation,
                             details::Layouter* layouter, int item_count);
@@ -328,9 +333,12 @@ void TwoDimensionalLayout::layout_invalidated(bool /* children*/) {
 
 void TwoDimensionalLayout::do_layout() {
   // NewGUI: a frame hook (frame_moved(), frame_resized()) of an item may add
-  // or remove items, and a layout in progress takes no invalidation. The
-  // count is read anew; when it changed, the layout is computed anew and
-  // the items are placed again, in max_layout_passes passes at most.
+  // or remove items, also one for another so that their count stays, and it
+  // may invalidate a layout this one is aligned with, which drops the
+  // layout of the columns or rows they share. A layout in progress takes no
+  // invalidation, so both are looked for after every item: the placing
+  // stops, the layout is computed anew and the items are placed again, in
+  // max_layout_passes passes at most.
   for (std::int32_t pass = 0; pass < details::max_layout_passes; pass++) {
     if (pass > 0) {
       layout_invalidated(false);
@@ -347,9 +355,14 @@ void TwoDimensionalLayout::do_layout() {
     // layout the items
     const float left = LayoutUtils::compose_spacing(left_inset_);
     const float top = LayoutUtils::compose_spacing(top_inset_);
+    const std::uint32_t item_changes = item_changes_;
+    const std::uint32_t invalidations = local_layouter_->invalidations();
+    const auto is_current = [this, item_changes, invalidations] {
+      return item_changes_ == item_changes &&
+             local_layouter_->invalidations() == invalidations;
+    };
     const std::int32_t item_count = count_items();
-    for (std::int32_t i = 0; i < item_count && count_items() == item_count;
-         i++) {
+    for (std::int32_t i = 0; i < item_count && is_current(); i++) {
       LayoutItem* item = item_at(i);
       if (item->is_visible()) {
         Dimensions item_dimensions;
@@ -364,10 +377,14 @@ void TwoDimensionalLayout::do_layout() {
       }
     }
 
-    if (count_items() == item_count) {
+    if (is_current()) {
       return;
     }
   }
+
+  // The hooks changed the layout in every pass: nothing that was computed
+  // from the items of the last one is kept.
+  layout_invalidated(false);
 }
 
 gfx::Size TwoDimensionalLayout::add_insets(gfx::Size size) const {
@@ -775,6 +792,10 @@ void TwoDimensionalLayout::LocalLayouter::layout(gfx::Size size) {
   v_layouter_->layout(size.h, this, layout_->layout_context());
 }
 
+std::uint32_t TwoDimensionalLayout::LocalLayouter::invalidations() const {
+  return invalidations_;
+}
+
 gfx::Rect TwoDimensionalLayout::LocalLayouter::item_frame(
     Dimensions item_dimensions) {
   details::LayoutInfo* h_layout_info = h_layouter_->get_layout_info();
@@ -995,6 +1016,7 @@ void TwoDimensionalLayout::LocalLayouter::set_compound_layouter(
 
 void TwoDimensionalLayout::LocalLayouter::internal_invalidate_layout(
     CompoundLayouter* /* compound_layouter*/) {
+  invalidations_++;
   set_horizontal_layout_context(nullptr, -1);
 
   layout_->Layout::invalidate_layout();

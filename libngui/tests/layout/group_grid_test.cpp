@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <utility>
 
 namespace {
 
@@ -564,6 +565,219 @@ TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew) {
   EXPECT_EQ(third->parent(), nullptr);
   EXPECT_EQ(remover->frame(), (gfx::Rect{0, 0, 145, 50}));
   EXPECT_EQ(second->frame(), (gfx::Rect{155, 0, 300, 50}));
+}
+
+// A view with frame events that, when its size first changes, takes the item
+// \a victim out of \a layout, destroys it and adds a view of at least
+// 40 × 20 in its place.
+class ReplacesOnResize : public View {
+ public:
+  ReplacesOnResize() : View("replacer", ViewFlag::frame_events) {}
+
+  void frame_resized(float /* newWidth*/, float /* newHeight*/) override {
+    if (layout != nullptr && victim != nullptr) {
+      (void)layout->remove_item(std::exchange(victim, nullptr));
+      added = add_box(layout, {40, 20});
+    }
+  }
+
+  layout::Layout* layout = nullptr;
+  layout::LayoutItem* victim = nullptr;
+  View* added = nullptr;
+};
+
+TEST(GroupLayoutTest, AFrameHookThatReplacesAnItemLaysOutAnew) {
+  // What is tested: A horizontal group without spacing in a view of
+  // 300 × 50 with a view of at least 40 × 20 and an item whose height
+  // depends on its width. The view, when its size first changes, removes
+  // and destroys that item and adds a view of at least 40 × 20, so that
+  // the group keeps two items; laid out, then widened to 400 and laid out
+  // again.
+  // Success criteria: The first layout places the new view beside the
+  // first one, (0, 0, 150, 50) and (150, 0, 300, 50); the second one
+  // shares the 400 pixels between the two.
+  // Why it matters: The layout noticed that a frame hook had changed its
+  // items only by their count. With the count kept, it placed the new
+  // view over the first one and kept the removed item in its lists, and
+  // the next layout asked the destroyed item for its height (a use after
+  // free).
+  //
+  // Given
+  View owner({0, 0, 300, 50}, "owner");
+  auto* group = dynamic_cast<layout::GroupLayout*>(
+      owner.set_layout(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::horizontal, 0.0F)));
+  auto* replacer = dynamic_cast<ReplacesOnResize*>(
+      group->add_view(std::make_unique<ReplacesOnResize>())->view());
+  replacer->set_explicit_min_size({40, 20});
+  replacer->victim = group->add_item(std::make_unique<WrapItem>());
+  replacer->layout = group;
+
+  // When
+  owner.layout(false);
+  const std::int32_t count = group->count_items();
+  View* added = replacer->added;
+  ASSERT_NE(added, nullptr);
+  const gfx::Rect first = replacer->frame();
+  const gfx::Rect second = added->frame();
+  owner.resize_to(400, 50);
+  owner.relayout();
+
+  // Then
+  EXPECT_EQ(count, 2);
+  EXPECT_EQ(first, (gfx::Rect{0, 0, 150, 50}));
+  EXPECT_EQ(second, (gfx::Rect{150, 0, 300, 50}));
+  EXPECT_EQ(replacer->frame(), (gfx::Rect{0, 0, 200, 50}));
+  EXPECT_EQ(added->frame(), (gfx::Rect{200, 0, 400, 50}));
+}
+
+// A view with frame events that gives \a other a minimum width of 250 when
+// its own size next changes.
+class WidensOnResize : public View {
+ public:
+  WidensOnResize() : View("widener", ViewFlag::frame_events) {}
+
+  void frame_resized(float /* newWidth*/, float /* newHeight*/) override {
+    if (other != nullptr) {
+      std::exchange(other, nullptr)->set_explicit_min_size({250, 10});
+    }
+  }
+
+  View* other = nullptr;
+};
+
+TEST(GridLayoutTest, AFrameHookThatInvalidatesAnAlignedGridLaysOutAnew) {
+  // What is tested: Two grids of two columns in two views of 300 × 50,
+  // their columns aligned (align_layout_with(horizontal)), both laid out.
+  // Then the first view is widened to 400; the item in its first column,
+  // when the layout resizes it, gives the item in the first column of
+  // the second grid a minimum width of 250.
+  // Success criteria: The first grid is laid out with the new columns in
+  // the same pass, (0, 0, 250, 50) and (250, 0, 400, 50); the second grid,
+  // laid out afterwards in its 300 pixels, gets (0, 0, 250, 50).
+  // Why it matters: Aligned grids share the layout of their columns. The
+  // hook invalidated it through the second grid while the first one was
+  // placing its items, and the first grid read the dropped layout for its
+  // next item (a null dereference).
+  //
+  // Given
+  View first({0, 0, 300, 50}, "first");
+  View second({0, 0, 300, 50}, "second");
+  auto* first_grid = dynamic_cast<layout::GridLayout*>(
+      first.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
+  auto* second_grid = dynamic_cast<layout::GridLayout*>(
+      second.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
+  auto* widener = dynamic_cast<WidensOnResize*>(
+      first_grid->add_view(std::make_unique<WidensOnResize>(), 0, 0)->view());
+  widener->set_explicit_min_size({10, 10});
+  View* beside = add_cell(first_grid, {10, 10}, 1, 0);
+  View* narrow = add_cell(second_grid, {10, 10}, 0, 0);
+  (void)add_cell(second_grid, {10, 10}, 1, 0);
+  second_grid->align_layout_with(first_grid, layout::Orientation::horizontal);
+  first.layout(false);
+  second.layout(false);
+  widener->other = narrow;
+
+  // When
+  first.resize_to(400, 50);
+  first.relayout();
+  const gfx::Rect widener_frame = widener->frame();
+  const gfx::Rect beside_frame = beside->frame();
+  second.layout(false);
+
+  // Then
+  EXPECT_EQ(widener_frame, (gfx::Rect{0, 0, 250, 50}));
+  EXPECT_EQ(beside_frame, (gfx::Rect{250, 0, 400, 50}));
+  EXPECT_EQ(narrow->frame(), (gfx::Rect{0, 0, 250, 50}));
+}
+
+TEST(GroupLayoutTest, ANestedGroupInvalidatedInALayoutTakesInvalidationsAgain) {
+  // What is tested: A view of 300 × 100 with a column of two nested rows,
+  // laid out. The first row holds two boxes with a minimum width of 10.
+  // The view is widened to 320 and laid out; the view in the second row,
+  // when that layout resizes it, gives the first box a minimum width of
+  // 250, which invalidates the first row after it was laid out. After
+  // that layout the first box gets a minimum width of 200 and the view is
+  // laid out again.
+  // Success criteria: The second change invalidates the view's layout, and
+  // the layout that follows gives the first box its 200 pixels.
+  // Why it matters: A layout in progress takes no invalidation, so the
+  // column never learned of the first one. The row stayed marked as
+  // invalid, and as a layout that is invalid already passes nothing on,
+  // every later invalidation ended at it: the view was never laid out
+  // again.
+  //
+  // Given
+  View owner({0, 0, 300, 100}, "owner");
+  auto* column = dynamic_cast<layout::GroupLayout*>(
+      owner.set_layout(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::vertical, 0.0F)));
+  auto* upper = dynamic_cast<layout::GroupLayout*>(
+      column->add_item(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::horizontal, 0.0F)));
+  auto* lower = dynamic_cast<layout::GroupLayout*>(
+      column->add_item(std::make_unique<layout::GroupLayout>(
+          layout::Orientation::horizontal, 0.0F)));
+  View* box = add_box(upper, {10, 10});
+  (void)add_box(upper, {10, 10});
+  auto* widener = dynamic_cast<WidensOnResize*>(
+      lower->add_view(std::make_unique<WidensOnResize>())->view());
+  widener->set_explicit_min_size({10, 10});
+  owner.layout(false);
+  widener->other = box;
+
+  // When
+  owner.resize_to(320, 100);
+  owner.relayout();
+  const bool valid_after_layout = owner.is_layout_valid();
+  box->set_explicit_min_size({200, 10});
+  const bool valid_after_change = owner.is_layout_valid();
+  owner.layout(false);
+
+  // Then
+  EXPECT_EQ(widener->other, nullptr);
+  EXPECT_TRUE(valid_after_layout);
+  EXPECT_FALSE(valid_after_change);
+  EXPECT_EQ(box->frame().width(), 200);
+}
+
+// An item of at least 20 wide without a height of its own (its minimum and
+// maximum height are unset), but with one for its width: 2000 / width pixels.
+class WrapOnlyItem : public WrapItem {
+ public:
+  gfx::Size base_min_size() override { return {20, layout::size_unset}; }
+
+  gfx::Size base_max_size() override {
+    return {layout::size_unlimited, layout::size_unset};
+  }
+};
+
+TEST(GridLayoutTest, AHeightForWidthItemWithoutAHeightOfItsOwnIsLaidOut) {
+  // What is tested: A grid in a view of 100 × 300 whose only item has no
+  // minimum and no maximum height, but a height for its width
+  // (2000 / width); the grid's height for the width 100; laid out.
+  // Success criteria: The grid needs 20 pixels for 100; the item gets its
+  // 20 pixels, centered in the 300: (0, 140, 100, 160).
+  // Why it matters: A row without a limit of its own takes no part in the
+  // layout until the heights for the width add one. The layout info was
+  // made before that and belonged to a layouter without the row (a null
+  // dereference when the row was laid out).
+  //
+  // Given
+  View owner({0, 0, 100, 300}, "owner");
+  auto* grid = dynamic_cast<layout::GridLayout*>(
+      owner.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
+  auto* item = dynamic_cast<WrapOnlyItem*>(
+      grid->add_item(std::make_unique<WrapOnlyItem>(), 0, 0));
+  float at100 = 0;
+
+  // When
+  grid->get_height_for_width(100, &at100, nullptr, nullptr);
+  owner.layout(false);
+
+  // Then
+  EXPECT_EQ(at100, 20);
+  EXPECT_EQ(item->area, (gfx::Rect{0, 140, 100, 160}));
 }
 
 TEST(GroupLayoutTest, SizesBeyondInt32CountAsUnlimited) {

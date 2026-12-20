@@ -26,6 +26,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -296,6 +297,93 @@ TEST(GroupBoxTest, ResizingToThePreferredSizeOnlyGrows) {
   EXPECT_EQ(small->bounds().height(), height);
   EXPECT_EQ(large->bounds(), (gfx::Rect{0, 0, 300, 200}));
   EXPECT_EQ(inner->view_color(), red);
+}
+
+TEST(GroupBoxTest, ALabelMayBeSetFromItselfOrFromTheLabelViewsText) {
+  // What is tested: A box labeled "Options": set_label() with its own
+  //   label() and then with the part "tion" of it. A second box whose label
+  //   view is a Label with the text "Network settings": set_label() with
+  //   that view's text.
+  // Success criteria: The first box is labeled "Options", then "tion"; the
+  //   second is labeled "Network settings" and has no label view any more.
+  // Why it matters: set_label() cleared the old label before it read its
+  //   argument: a view of the box's own label then named a cleared string
+  //   (the label lost its first byte), one of the label view's text a
+  //   destroyed view.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::GroupBox box(gfx::Rect{0, 0, 200, 100}, "box");
+  box.set_label("Options");
+  widgets::GroupBox with_view(gfx::Rect{0, 0, 200, 100}, "with view");
+  auto label = std::make_unique<widgets::Label>("label", "Network settings");
+  const std::string_view label_text = label->text();
+  (void)with_view.set_label(std::move(label));
+
+  // When
+  box.set_label(box.label());
+  const std::string from_itself = box.label();
+  box.set_label(std::string_view(box.label()).substr(2, 4));
+  const std::string from_a_part = box.label();
+  with_view.set_label(label_text);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(from_itself, "Options");
+  EXPECT_EQ(from_a_part, "tion");
+  EXPECT_EQ(with_view.label(), "Network settings");
+  EXPECT_EQ(with_view.label_view(), nullptr);
+}
+
+TEST(GroupBoxTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
+  // What is tested: A box for a layout around a child, in a window, with a
+  //   label view that is taken out with remove_self() and destroyed; the
+  //   box then asked for its sizes, laid out and drawn; a second child
+  //   added; then a label string set.
+  // Success criteria: The box has no label view any more and sizes itself
+  //   as a box without a label; the child added later is no label view
+  //   either. The label string is taken.
+  // Why it matters: remove_child() and remove_self() are open to every
+  //   program and tell nobody. The box kept the pointer to the label view
+  //   that had left and asked it for its size in the next layout (a
+  //   use-after-free).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 300}, "boxes");
+  auto* box = dynamic_cast<widgets::GroupBox*>(
+      window.add_child(std::make_unique<widgets::GroupBox>(
+          "box", ViewFlag::will_draw, BorderStyle::fancy, sized_child())));
+  (void)box->set_label(
+      std::make_unique<widgets::CheckBox>("enable", "Enable", nullptr));
+  box->resize_to(200, 120);
+  box->layout(true);
+  widgets::GroupBox plain_box(BorderStyle::fancy, sized_child());
+
+  // When
+  std::unique_ptr<View> taken = box->label_view()->remove_self();
+  taken.reset();
+  const View* label_view = box->label_view();
+  const gfx::Size min = box->min_size();
+  const float offset = box->top_border_offset();
+  box->layout(true);
+  (void)record(*box);
+  View* later = box->add_child(
+      std::make_unique<widgets::CheckBox>("later", "Later", nullptr));
+  box->layout(true);
+  const View* label_view_after_add = box->label_view();
+  box->set_label("Options");
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(label_view, nullptr);
+  EXPECT_EQ(min, plain_box.min_size());
+  EXPECT_EQ(offset, 0);
+  EXPECT_NE(later, nullptr);
+  EXPECT_EQ(label_view_after_add, nullptr);
+  EXPECT_EQ(box->label(), "Options");
 }
 
 }  // namespace

@@ -241,6 +241,40 @@ TEST(RemoteControlTest, AFailedMoveKeepsWhatListens) {
   EXPECT_TRUE(client.has_value());
 }
 
+TEST(RemoteControlTest, AnotherNameOfTheSameDirectoryStartsAnew) {
+  // What is tested: enable_remote_control() with a directory, then with
+  // the same directory named with a "." at its end; a client connects to
+  // the path of the second call; then remote control is disabled.
+  // Success criteria: The second call succeeds, remote_control_path() is
+  // its path and the client connects. After disabling, the socket is gone.
+  // Why it matters: The same endpoint again has to end the old server
+  // before the new one listens at its path. The two paths were compared as
+  // text: under another name of the directory the new server replaced
+  // socket and token, and the old one, destroyed after it, removed both.
+  // The call reported success for a socket that no client could reach.
+  //
+  // Given
+  const TestEnvironment environment;
+  const TemporaryDirectory directory;
+  Application app(signature);
+  const auto path = app.enable_remote_control(directory.path());
+  ASSERT_TRUE(path.has_value()) << path.error().message;
+
+  // When
+  const auto again = app.enable_remote_control(directory.path() / ".");
+  ASSERT_TRUE(again.has_value()) << again.error().message;
+  const std::filesystem::path listening = app.remote_control_path();
+  auto client = remote::Client::connect(*again);
+  app.disable_remote_control();
+  std::error_code ignored;
+  const bool socket_left = std::filesystem::exists(*path, ignored);
+
+  // Then
+  EXPECT_EQ(listening, *again);
+  EXPECT_TRUE(client.has_value());
+  EXPECT_FALSE(socket_left);
+}
+
 TEST(RemoteControlTest, AClientScriptsTheApplication) {
   // What is tested: A client connected to the socket of a running
   // application with a window: get the title of Window 0, set and get the

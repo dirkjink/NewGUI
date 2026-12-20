@@ -12,11 +12,20 @@
 // of numbers are written here (std::to_chars), grouped by the locale's
 // conventions. The classes locale::NumberFormat, locale::DateFormat and
 // locale::TimeFormat list the differences.
+//
+// Every string here is UTF-8. Windows gives UTF-16, which is converted. The
+// C library gives the locale's own encoding: a locale that is named is
+// asked for in its UTF-8 form first, but the user's locale (the
+// environment) and a system without that form may have another one
+// (ISO 8859-1, say). What is no UTF-8 in their texts becomes U+FFFD, so
+// that a formatted number or date is well-formed whatever the locale: the
+// text goes on to text layout, D-Bus and assistive technology.
 
 #include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/locale/private/number_grouping.hpp>
+#include <libngui/private/utf8_text.hpp>
 
 #include <algorithm>
 #include <array>
@@ -235,18 +244,26 @@ struct SystemLocale {
     return handle != static_cast<locale_t>(nullptr);
   }
 
+  // The locale's bytes for \a item, as the C library has them: sizes of
+  // digit groups, which are numbers and no text.
   [[nodiscard]] std::string info(nl_item item) const {
     const char* value = nl_langinfo_l(item, handle);
     return value != nullptr ? value : "";
   }
 
+  // The locale's text for \a item (a separator, a pattern), as UTF-8.
+  [[nodiscard]] std::string text(nl_item item) const {
+    return ngui::details::well_formed_utf8(info(item));
+  }
+
+  // \a time written by \a pattern, as UTF-8.
   [[nodiscard]] std::string format(std::string_view pattern,
                                    const std::tm& time) const {
     std::array<char, 256> buffer{};
     const std::size_t length =
         strftime_l(buffer.data(), buffer.size(), std::string(pattern).c_str(),
                    &time, handle);
-    return {buffer.data(), length};
+    return ngui::details::well_formed_utf8({buffer.data(), length});
   }
 };
 
@@ -359,8 +376,8 @@ NumberFormat::NumberFormat(std::string_view name) {
 #else
   if (locale.valid()) {
     data->system = true;
-    data->conventions.decimal = locale.info(RADIXCHAR);
-    data->conventions.group = locale.info(THOUSEP);
+    data->conventions.decimal = locale.text(RADIXCHAR);
+    data->conventions.group = locale.text(THOUSEP);
 #ifdef __GLIBC__
     data->conventions.grouping = locale.info(__GROUPING);
 #else
@@ -588,8 +605,8 @@ std::string DateFormat::format(std::time_t time, DateFormatStyle style,
     return c_date(broken, style);
   }
   const std::string pattern = style == DateFormatStyle::short_form
-                                  ? locale.info(D_FMT)
-                                  : without_time(locale.info(D_T_FMT));
+                                  ? locale.text(D_FMT)
+                                  : without_time(locale.text(D_T_FMT));
   return locale.format(pattern, broken);
 #endif
 }
@@ -626,7 +643,7 @@ std::string TimeFormat::format(std::time_t time, TimeFormatStyle style,
   if (!locale.valid()) {
     return c_time(broken, style);
   }
-  const std::string pattern = locale.info(T_FMT);
+  const std::string pattern = locale.text(T_FMT);
   return locale.format(
       style == TimeFormatStyle::short_form ? without_seconds(pattern) : pattern,
       broken);

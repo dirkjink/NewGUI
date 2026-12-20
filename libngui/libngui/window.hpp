@@ -216,6 +216,8 @@ struct SizeLimits {
 /// Looper::run() (CONVENTION.md, section N2.4); show() makes it visible. Its
 /// platform window is created in the constructor if an application with a
 /// platform runs; without one the window still records and renders, for tests.
+/// If the platform cannot make the window, or one for a popup, the window goes
+/// on the same way, and a line on stderr ("ngui: window ...") says why.
 ///
 /// Threads (\ref threads): every member, also one that only reads, is on the
 /// window's thread, unless its documentation says "from any thread". Until
@@ -239,6 +241,14 @@ struct SizeLimits {
 /// use Tab themselves override it), Option+Tab through those with
 /// navigable_jump, Shift goes backwards. The close button asks
 /// quit_requested().
+///
+/// A hook that the window calls while it dispatches a message (a view's
+/// key_down(), mouse_down() or message_received(), a frame hook) may take
+/// that message with detach_current_message() and destroy it or pass it on.
+/// The window does not read the message afterwards: the views that hear a key
+/// after the focus view get the text typed, a message for every view
+/// (msg_colors_updated, msg_look_changed) reaches the views after the taker as
+/// a copy, and the reply to a scripting request is then up to the taker.
 ///
 /// The application knows its windows: Application::quit_requested() asks them,
 /// and windows left when the application ends are quit.
@@ -340,7 +350,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \return The default button, owned by its parent; nullptr if none.
   widgets::Button* default_button() const;
   /// Makes \a button (a view of this window) the default button, the old one an
-  /// ordinary one; nullptr for none.
+  /// ordinary one; nullptr for none. A button that is in no window or in
+  /// another one is a programming error: asserted, then ignored (ADR-138).
   /// \param button The new default button, a view of this window; nullptr for
   /// none.
   void set_default_button(widgets::Button* button);
@@ -888,6 +899,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   gfx::Point surface_origin(const View* root) const;
   void root_frame_changed(View* root);
   PopupSurface* popup_of(const View* root) const;
+  PopupSurface* next_popup(std::vector<std::int32_t>& visited) const;
   bool in_popup(const View* view) const;
   View* view_with_token(std::int32_t token) const;
   void accessible_action(Message* message);
@@ -917,7 +929,7 @@ class LIBNGUI_EXPORT Window : public Looper {
                   gfx::Point offset, Messenger reply_to);
   void drag_to(gfx::Point screen, bool drop);
   void end_drag();
-  void drag_track(Message* track);
+  void drag_track(Message* track, const Messenger& reply_to);
   void publish_place(bool to_front);
   void view_cursor_changed(const View* view);
   void update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
@@ -959,7 +971,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void frame_changed();
   gfx::DisplayListRef with_frame(const gfx::DisplayListRef& content,
                                  const DrawEnvironment& environment);
-  bool handle_key_down(Message* event);
+  bool handle_key_down(std::string_view bytes, ModifierFlags modifiers);
   bool handle_shortcut(std::uint32_t key, ModifierFlags modifiers);
   void post_shortcut_message(const Shortcut& shortcut);
   void add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
@@ -972,17 +984,17 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_mouse_capture(View* view);
   void update();
   void mouse_event(Message* message, View* root);
-  void mouse_to_menus(const Message& message, gfx::Point screen, bool exited);
+  void mouse_to_menus(std::uint32_t what, std::optional<std::uint32_t> pressed,
+                      gfx::Point screen, bool exited);
   bool is_surface_root(const View* root) const;
-  void mouse_down_to_views(const Message& message, View* under,
+  void mouse_down_to_views(std::uint32_t buttons, View* under,
                            gfx::Point screen);
-  void mouse_up_to_views(const Message& message, View* under,
-                         gfx::Point screen);
+  void mouse_up_to_views(std::uint32_t buttons, View* under, gfx::Point screen);
   bool mouse_moved_to_capture(View* under, gfx::Point screen, bool exited);
   void mouse_moved_over(View* under, gfx::Point screen);
   void key_event(Message* message);
   bool focus_context_menu();
-  void key_to_views(const Message& message, std::string_view bytes);
+  void key_to_views(std::uint32_t what, std::string_view bytes);
   bool is_own_input(const Message& message, const Handler* handler) const;
   void on_delayed_invalidate(Handler* handler);
   bool blocked_input(const Message& message, const Handler* handler);
@@ -992,8 +1004,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   void on_input_method(Message* message);
   void on_mouse_wheel(Message* message);
   void on_window_resized(const Message& message);
-  void on_colors_updated(Message* message);
-  void on_look_changed(Message* message);
+  void on_colors_updated(Message* message, Handler* handler);
+  void on_look_changed(Message* message, Handler* handler);
+  bool tell_views(Message* message);
   void on_system_menu_invoked(const Message& message);
   void on_window_activated(const Message& message);
   [[nodiscard]] std::expected<void, Error> script_active(const Message& message,

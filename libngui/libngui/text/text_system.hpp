@@ -227,6 +227,14 @@ struct LIBNGUI_EXPORT ShapedText {
 /// Implemented by the text subsystem (FreeType and HarfBuzz)
 /// and, for deterministic tests, by a test implementation with fixed metrics.
 /// Thread-safe: several window threads use it at once.
+///
+/// An application may implement it too. Its answers are then the program's
+/// own code, not data from outside, and are used as they are documented here.
+/// Where TextLayout and caret_positions() index them, an answer of another
+/// shape cannot make them read outside it: boundaries() of another length is
+/// cut or filled with offsets that are no boundary, visual_runs() outside the
+/// line are not used, and glyphs without a cluster or a position each are
+/// measured instead.
 class LIBNGUI_EXPORT TextSystem {
  public:
   TextSystem() = default;
@@ -369,7 +377,10 @@ class LIBNGUI_EXPORT TextSystem {
   /// (offsets in it), in visual order (UAX #9 with rule L1 and L2). By default
   /// one left-to-right run; the text subsystem follows Unicode with SheenBidi,
   /// the paragraph's direction from its first strong character.
-  /// \param paragraph The paragraph, UTF-8.
+  /// \param paragraph The paragraph, UTF-8. The information separators U+001C
+  /// to U+001E inside it do not end it (a TextLayout ends a paragraph only
+  /// where a line must end); the text subsystem orders them as U+001F, a
+  /// segment separator.
   /// \param line_start The byte offset of the line's start in \a paragraph.
   /// \param line_end The byte offset after the line's end in \a paragraph.
   /// \return The runs, with offsets in \a paragraph, in visual order; by
@@ -466,6 +477,8 @@ class LIBNGUI_EXPORT TextSystem {
       std::function<void(std::string_view text, std::string_view shown)>;
 
   /// Observes the cuts on the calling thread (a window's); nullptr ends it.
+  /// The observer may call this function from inside its call, to end the
+  /// observation or to hand it to another observer.
   /// \param observer Called with each text and its shown part; an empty
   /// function ends the observation.
   static void set_truncation_observer(TruncationObserver observer);

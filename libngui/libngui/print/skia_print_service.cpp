@@ -36,7 +36,6 @@
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <ostream>
 #include <set>
 #include <span>
 #include <sstream>
@@ -189,24 +188,12 @@ std::expected<void, Error> SkiaPrintService::print(
   if (pdf.title.empty()) {
     pdf.title = std::string(job_name);
   }
+  // The document goes to memory first, for the file too: a job that is
+  // refused while its pages are drawn must leave the file as it was, and a
+  // document that is given up still writes what it has (~PdfDocument()).
   std::ostringstream memory(std::ios::binary);
-  std::ofstream file;
-  std::ostream* out = &memory;
-  if (printer->writes_file) {
-    // UTF-8, not the narrow string MSVC takes in the system's code page
-    const std::optional<std::filesystem::path> path =
-        ngui::details::path_from_utf8(settings.file);
-    if (!path.has_value()) {
-      return failure(ErrorCode::io_error, "cannot write " + settings.file);
-    }
-    file.open(*path, std::ios::binary | std::ios::trunc);
-    if (!file) {
-      return failure(ErrorCode::io_error, "cannot write " + settings.file);
-    }
-    out = &file;
-  }
   {
-    gfx::PdfDocument document(data_->backend, *out, pdf);
+    gfx::PdfDocument document(data_->backend, memory, pdf);
     if (auto drawn = draw_pages(document, pages); !drawn.has_value()) {
       return drawn;
     }
@@ -214,10 +201,22 @@ std::expected<void, Error> SkiaPrintService::print(
       return closed;
     }
   }
+  const std::string bytes = std::move(memory).str();
   if (printer->writes_file) {
+    // UTF-8, not the narrow string MSVC takes in the system's code page
+    const std::optional<std::filesystem::path> path =
+        ngui::details::path_from_utf8(settings.file);
+    if (!path.has_value()) {
+      return failure(ErrorCode::io_error, "cannot write " + settings.file);
+    }
+    std::ofstream file(*path, std::ios::binary | std::ios::trunc);
+    file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    file.flush();
+    if (!file) {
+      return failure(ErrorCode::io_error, "cannot write " + settings.file);
+    }
     return {};
   }
-  const std::string bytes = std::move(memory).str();
   return details::cups_print(data_->options.cups_library, printer->name,
                              job_name, std::as_bytes(std::span(bytes)),
                              settings.copies);

@@ -11,12 +11,14 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
+#include <libngui/gfx/rect.hpp>
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
@@ -182,6 +184,53 @@ TEST(ImageRegistryTest, DisplayListsHoldTheirImages) {
   EXPECT_EQ(registry.reference_count(image), 1U);
   copy->reset();
   EXPECT_EQ(registry.reference_count(image), std::nullopt);
+}
+
+TEST(ImageRegistryTest, ACanvasHoldsAnImageFromTheDrawOn) {
+  // What is tested: A registered image drawn on a canvas, whose owner
+  // gives its reference back before the canvas is finished; then the
+  // finished list, and a canvas that is dropped unfinished.
+  // Success criteria: The image lives while the canvas records (one
+  // reference, the canvas's), through finish() (still one, the list's)
+  // and is freed with the list; the unfinished canvas gives its reference
+  // back when it goes.
+  // Why it matters: Specification 9: a DisplayList keeps the images it
+  // uses alive; a view may drop or change its bitmap right after drawing.
+  // Held only from finish() on, such an image was gone from the frame
+  // without an error.
+  //
+  // Given
+  ImageRegistry& registry = ImageRegistry::get_default();
+  const std::vector<std::uint8_t> bytes = pixels(16);
+  const ImageHandle image =
+      *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = bytes});
+  const ImageHandle other =
+      *registry.add({.width = 2, .height = 2, .stride = 8, .bytes = bytes});
+  auto canvas = std::make_unique<Canvas>(Rect{0, 0, 10, 10});
+  auto unfinished = std::make_unique<Canvas>(Rect{0, 0, 10, 10});
+
+  // When
+  canvas->draw_image(image, {0, 0, 2, 2}, {0, 0, 4, 4});
+  canvas->draw_image(image, {0, 0, 2, 2}, {4, 4, 8, 8});
+  unfinished->draw_image(other, {0, 0, 2, 2}, {0, 0, 4, 4});
+  (void)registry.release(image);
+  (void)registry.release(other);
+  const std::optional<std::uint32_t> while_recording =
+      registry.reference_count(image);
+  DisplayListRef list = canvas->finish();
+  canvas.reset();
+  const std::optional<std::uint32_t> finished = registry.reference_count(image);
+  const std::optional<std::uint32_t> other_recording =
+      registry.reference_count(other);
+  unfinished.reset();
+
+  // Then
+  EXPECT_EQ(while_recording, 1U);
+  EXPECT_EQ(finished, 1U);
+  list.reset();
+  EXPECT_EQ(registry.reference_count(image), std::nullopt);
+  EXPECT_EQ(other_recording, 1U);
+  EXPECT_EQ(registry.reference_count(other), std::nullopt);
 }
 
 // A backend that cannot make images.

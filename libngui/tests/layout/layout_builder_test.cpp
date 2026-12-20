@@ -670,6 +670,73 @@ void fill_grid(layout::builder::Grid<>& builder) {
                                .vertical = layout::VerticalAlignment::top});
 }
 
+TEST(LayoutBuilderTest, ANullWindowViewOrDestinationIsAProgrammingError) {
+  // What is tested: Group, grid and card builders made for a null window
+  // and for a null view; the getters of the group, grid, split and card
+  // builders with a null destination; add_menu_field() and
+  // add_text_control() of a grid builder with a null control.
+  // Success criteria: A null control adds nothing, as a null view does:
+  // the grid stays empty. In a debug build each of the other calls
+  // asserts; in a release build the builders have no layout and the
+  // getters do nothing.
+  // Why it matters: nullptr where an object is required is a programming
+  // error, which asserts and is ignored (ADR-138); the builders
+  // dereferenced it.
+  //
+  // Given
+  View owner({0, 0, 100, 100}, "owner");
+  layout::builder::Grid<> grid(&owner);
+  layout::GroupLayout group_layout(layout::Orientation::horizontal);
+  layout::builder::Group<> group(&group_layout);
+  layout::SplitView split_view;
+  layout::builder::Split<> split(&split_view);
+  layout::CardLayout card_layout;
+  layout::builder::Cards<> cards(&card_layout);
+  Window* const no_window = nullptr;
+  View* const no_view = nullptr;
+
+  // When
+  grid.add_menu_field(nullptr, 0, 0).add_text_control(nullptr, 0, 1);
+
+  // Then
+  ASSERT_NE(grid.layout(), nullptr);
+  EXPECT_EQ(grid.layout()->count_items(), 0);
+#ifdef NDEBUG
+  const layout::builder::Group<> group_on_window(no_window);
+  const layout::builder::Group<> group_on_view(no_view);
+  const layout::builder::Grid<> grid_on_window(no_window);
+  const layout::builder::Grid<> grid_on_view(no_view);
+  const layout::builder::Cards<> cards_on_window(no_window);
+  const layout::builder::Cards<> cards_on_view(no_view);
+  group.get_layout(nullptr).get_view(nullptr);
+  grid.get_layout(nullptr).get_view(nullptr);
+  split.get_view(nullptr).get_split_view(nullptr);
+  cards.get_layout(nullptr).get_view(nullptr);
+
+  EXPECT_EQ(group_on_window.layout(), nullptr);
+  EXPECT_EQ(group_on_view.layout(), nullptr);
+  EXPECT_EQ(grid_on_window.layout(), nullptr);
+  EXPECT_EQ(grid_on_view.layout(), nullptr);
+  EXPECT_EQ(cards_on_window.layout(), nullptr);
+  EXPECT_EQ(cards_on_view.layout(), nullptr);
+#else
+  EXPECT_DEATH((void)layout::builder::Group<>(no_window), "window is nullptr");
+  EXPECT_DEATH((void)layout::builder::Group<>(no_view), "view is nullptr");
+  EXPECT_DEATH((void)layout::builder::Grid<>(no_window), "window is nullptr");
+  EXPECT_DEATH((void)layout::builder::Grid<>(no_view), "view is nullptr");
+  EXPECT_DEATH((void)layout::builder::Cards<>(no_window), "window is nullptr");
+  EXPECT_DEATH((void)layout::builder::Cards<>(no_view), "view is nullptr");
+  EXPECT_DEATH(group.get_layout(nullptr), "get_layout\\(\\): nullptr");
+  EXPECT_DEATH(group.get_view(nullptr), "get_view\\(\\): nullptr");
+  EXPECT_DEATH(grid.get_layout(nullptr), "get_layout\\(\\): nullptr");
+  EXPECT_DEATH(grid.get_view(nullptr), "get_view\\(\\): nullptr");
+  EXPECT_DEATH(split.get_view(nullptr), "get_view\\(\\): nullptr");
+  EXPECT_DEATH(split.get_split_view(nullptr), "get_split_view\\(\\): nullptr");
+  EXPECT_DEATH(cards.get_layout(nullptr), "get_layout\\(\\): nullptr");
+  EXPECT_DEATH(cards.get_view(nullptr), "get_view\\(\\): nullptr");
+#endif
+}
+
 TEST(LayoutBuilderTest, AGridBuilderFillsFreeCellsOnly) {
   // What is tested: Every add and setter of the grid builder, twice into
   // the same cells, on a builder without layout and on a grid of a view;

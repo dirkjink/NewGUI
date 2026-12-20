@@ -23,6 +23,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/decimal_spinner.hpp>
+#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/spinner.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -299,6 +300,107 @@ TEST(SpinnerTest, AReversedRangeIsRefused) {
   text::TextSystem::set_default(nullptr);
 }
 
+TEST(SpinnerTest, ASingleLimitMovesTheOtherOneAlong) {
+  // What is tested: A spinner from 0 to 5 at 3: set_min_value(10), then
+  // set_max_value(20), then set_max_value(4). A decimal spinner from 0 to
+  // 2 at 1: set_max_value(-1), then set_min_value(-3).
+  // Success criteria: A minimum above the maximum takes the maximum along
+  // (10 to 10, the value 10), a maximum below the minimum the minimum (4
+  // to 4, the value 4; -1 to -1, the value -1); a limit on its own side
+  // moves alone (10 to 20; -3 to -1). The range is never reversed.
+  // Why it matters: ADR-141 rules set_range() only. The single setters
+  // took a minimum above the maximum, and the value then was the minimum,
+  // above the maximum; refusing it as set_range() does would make the
+  // order of two single calls matter.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
+  spinner.set_range(0, 5);
+  spinner.set_value(3);
+  widgets::DecimalSpinner decimal({0, 0, 200, 24}, "amount",
+                                  "Amount:", nullptr);
+  decimal.set_range(0, 2);
+  decimal.set_value(1.0);
+  using IntRange = widgets::Range<std::int32_t>;
+  using DoubleRange = widgets::Range<double>;
+
+  // When
+  spinner.set_min_value(10);
+  const IntRange raised = spinner.range();
+  const std::int32_t raised_value = spinner.value();
+  spinner.set_max_value(20);
+  const IntRange widened = spinner.range();
+  spinner.set_max_value(4);
+  const IntRange lowered = spinner.range();
+  const std::int32_t lowered_value = spinner.value();
+  decimal.set_max_value(-1);
+  const DoubleRange below = decimal.range();
+  const double below_value = decimal.value();
+  decimal.set_min_value(-3);
+  const DoubleRange opened = decimal.range();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(raised, (IntRange{.min = 10, .max = 10}));
+  EXPECT_EQ(raised_value, 10);
+  EXPECT_EQ(widened, (IntRange{.min = 10, .max = 20}));
+  EXPECT_EQ(lowered, (IntRange{.min = 4, .max = 4}));
+  EXPECT_EQ(lowered_value, 4);
+  EXPECT_EQ(below, (DoubleRange{.min = -1, .max = -1}));
+  EXPECT_EQ(below_value, -1);
+  EXPECT_EQ(opened, (DoubleRange{.min = -3, .max = -1}));
+}
+
+TEST(DecimalSpinnerTest, NotANumberKeepsItsNumbers) {
+  // What is tested: A decimal spinner from 0 to 2 at 1 with the step 0.5:
+  // set_value(), set_min_value(), set_max_value() and set_step() with
+  // NaN; then set_value() with infinity; a precision of 4000000000 and
+  // the value 1.25.
+  // Success criteria: NaN changes nothing: the value 1, the range 0 to 2,
+  // the step 0.5, and the field still shows a number. Infinity is clipped
+  // to the maximum 2. With the huge precision the value 1.25 is shown
+  // with the most digits a number is written with, not as "nan".
+  // Why it matters: NaN passed the comparisons of the range and became
+  // the value or a limit, after which the buttons and the range stopped
+  // working (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::DecimalSpinner decimal({0, 0, 200, 24}, "amount",
+                                  "Amount:", nullptr);
+  decimal.set_range(0, 2);
+  decimal.set_step(0.5);
+  decimal.set_value(1.0);
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+
+  // When
+  decimal.set_value(nan);
+  decimal.set_min_value(nan);
+  decimal.set_max_value(nan);
+  decimal.set_step(nan);
+  const double value = decimal.value();
+  const widgets::Range<double> range = decimal.range();
+  const double step = decimal.step();
+  const std::string shown(decimal.text_view()->text());
+  decimal.set_value(std::numeric_limits<double>::infinity());
+  const double clipped = decimal.value();
+  decimal.set_precision(4000000000U);
+  decimal.set_value(1.25);
+  const std::string precise(decimal.text_view()->text());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(value, 1);
+  EXPECT_EQ(range, (widgets::Range<double>{.min = 0, .max = 2}));
+  EXPECT_EQ(step, 0.5);
+  EXPECT_EQ(shown.find("nan"), std::string::npos);
+  EXPECT_EQ(clipped, 2);
+  EXPECT_TRUE(precise.starts_with("1") && precise.size() > 40) << precise;
+}
+
 TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {
   // What is tested: The focused spinner (0 to 5) in a running window: Up
   // twice, Down; its "1" deleted, "4" typed and Enter; then with
@@ -351,6 +453,52 @@ TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {
   EXPECT_EQ(clipped.value, 5);
   EXPECT_EQ(clipped.text, "5");
   EXPECT_EQ(clipped.sent, 7);
+}
+
+TEST(SpinnerTest, StepKeysAreLeftToAnInputMethodThatComposes) {
+  // What is tested: A spinner from 0 to 5 with the value 1 in a window, in
+  // whose field an input method composes "2": Up and Enter while it
+  // composes; then the composition stops and Up is pressed again.
+  // Success criteria: While the input method composes, Up does not step
+  // and Enter does not take the text: the value stays 1. After the
+  // composition Up steps to 2.
+  // Why it matters: These keys commonly choose and confirm a candidate of
+  // the input method. The field took them first: a step replaced the text
+  // under the composition, and Enter took a number that was not entered
+  // yet, while the text view behind the field leaves these keys alone.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 100}, "spinner", WindowLook::titled);
+  auto* spinner = dynamic_cast<widgets::Spinner*>(
+      window.add_child(std::make_unique<widgets::Spinner>(
+          gfx::Rect{0, 0, 200, 24}, "count", "Count:", nullptr)));
+  ASSERT_NE(spinner, nullptr);
+  spinner->set_range(0, 5);
+  spinner->set_value(1);
+  Message composing(msg_input_method_event);
+  (void)composing.add_int32("be:opcode", input_method_changed);
+  (void)composing.add_string("be:string", "2");
+  (void)composing.add_bool("be:confirmed", false);
+  (void)composing.add_int32("be:selection", 0);
+  (void)composing.add_int32("be:selection", 1);
+  Message stopped(msg_input_method_event);
+  (void)stopped.add_int32("be:opcode", input_method_stopped);
+
+  // When
+  spinner->text_view()->message_received(&composing);
+  spinner->text_view()->key_down(std::string(1, keys::up_arrow));
+  spinner->text_view()->key_down(std::string(1, keys::enter));
+  const std::int32_t while_composing = spinner->value();
+  spinner->text_view()->message_received(&stopped);
+  spinner->text_view()->key_down(std::string(1, keys::up_arrow));
+  const std::int32_t stepped = spinner->value();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(while_composing, 1);
+  EXPECT_EQ(stepped, 2);
 }
 
 TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {

@@ -9,13 +9,16 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/private/collapsing_layouter.hpp>
 #include <libngui/layout/private/complex_layouter.hpp>
+#include <libngui/layout/private/layout_optimizer.hpp>
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <ostream>
 #include <vector>
@@ -131,6 +134,69 @@ TEST(LayouterTest, SimpleLayouterFollowsWeightsAndMaximum) {
             (std::vector<Placed>{{0, 25}, {25, 75}}));
   EXPECT_EQ(limited.max_size(), 50);
   EXPECT_EQ(lay_out(limited, 100, 2), (std::vector<Placed>{{0, 45}, {45, 55}}));
+}
+
+TEST(LayouterTest, SimpleLayouterKeepsHugeMinimumsAndSpacingsIn32Bits) {
+  // What is tested: A SimpleLayouter whose two elements each ask for a
+  // minimum of size_unlimited, laid out at 100, and a clone of it. One
+  // with three elements of 10 and a spacing of size_unlimited, laid out
+  // at 0. And one with two such elements and such a spacing, laid out at
+  // 100.
+  // Success criteria: The sums stay at size_unlimited: it is the minimum,
+  // the preferred and the maximum size of all three layouters. The two
+  // elements get their minimum each, the second one behind the first;
+  // the clone gives the same. With the huge spacing every element is 10
+  // wide and lies one spacing after the one before it (2^30 and 2^31, as
+  // a float gives them). With both, the second element lies its size and
+  // the spacing after the first, at 2^31.
+  // Why it matters: Minimum sizes and spacings come from applications.
+  // The layouter limited the sum of the maximums, but added minimums and
+  // spacings in int as they came: two minimums of size_unlimited or two
+  // spacings of it overflowed (undefined), which gave a negative minimum.
+  //
+  // Given
+  layout::details::SimpleLayouter huge(2, 0);
+  huge.add_constraints(0, 1, layout::size_unlimited, layout::size_unlimited, 0);
+  huge.add_constraints(1, 1, layout::size_unlimited, layout::size_unlimited, 0);
+  layout::details::SimpleLayouter spaced(3, layout::size_unlimited);
+  for (std::int32_t i = 0; i < 3; i++) {
+    spaced.add_constraints(i, 1, 10, 10, 10);
+  }
+  layout::details::SimpleLayouter both(2, layout::size_unlimited);
+  both.add_constraints(0, 1, layout::size_unlimited, layout::size_unlimited, 0);
+  both.add_constraints(1, 1, layout::size_unlimited, layout::size_unlimited, 0);
+
+  // When
+  const std::unique_ptr<layout::details::Layouter> clone =
+      huge.clone_layouter();
+
+  // Then
+  EXPECT_EQ(huge.min_size(), layout::size_unlimited);
+  EXPECT_EQ(huge.preferred_size(), layout::size_unlimited);
+  EXPECT_EQ(huge.max_size(), layout::size_unlimited);
+  EXPECT_EQ(
+      lay_out(huge, 100, 2),
+      (std::vector<Placed>{{0, layout::size_unlimited},
+                           {layout::size_unlimited, layout::size_unlimited}}));
+  ASSERT_NE(clone, nullptr);
+  EXPECT_EQ(
+      lay_out(*clone, 100, 2),
+      (std::vector<Placed>{{0, layout::size_unlimited},
+                           {layout::size_unlimited, layout::size_unlimited}}));
+  EXPECT_EQ(spaced.min_size(), layout::size_unlimited);
+  EXPECT_EQ(spaced.preferred_size(), layout::size_unlimited);
+  EXPECT_EQ(spaced.max_size(), layout::size_unlimited);
+  EXPECT_EQ(lay_out(spaced, 0, 3),
+            (std::vector<Placed>{{0, 10},
+                                 {layout::size_unlimited, 10},
+                                 {2 * layout::size_unlimited, 10}}));
+  EXPECT_EQ(both.min_size(), layout::size_unlimited);
+  EXPECT_EQ(both.preferred_size(), layout::size_unlimited);
+  EXPECT_EQ(both.max_size(), layout::size_unlimited);
+  EXPECT_EQ(lay_out(both, 100, 2),
+            (std::vector<Placed>{
+                {0, layout::size_unlimited},
+                {2 * layout::size_unlimited, layout::size_unlimited}}));
 }
 
 TEST(LayouterTest, ComplexLayouterSolvesSpanningConstraints) {
@@ -290,6 +356,38 @@ TEST(LayouterTest, ComplexLayouterKeepsHugeMinimumsAndSpacingsIn32Bits) {
             (std::vector<Placed>{{0, 10},
                                  {layout::size_unlimited, 10},
                                  {2 * layout::size_unlimited, 10}}));
+}
+
+TEST(LayoutOptimizerTest, ASolveThatDoesNotConvergeGivesUp) {
+  // What is tested: An optimizer of two variables that are at least 10
+  // each, asked to share 100 as close as possible to a distribution that
+  // is not a number; then asked for 30 and 70.
+  // Success criteria: The first solve returns false; the second one finds
+  // 30 and 70.
+  // Why it matters: The solver's loop ended only at the optimum or at a
+  // system it could not solve. Values that never compare equal met
+  // neither, so it ran forever, and the window thread that was laying out
+  // with it.
+  //
+  // Given
+  layout::details::LayoutOptimizer optimizer(2);
+  optimizer.add_constraint(-1, 0, 10, false);
+  optimizer.add_constraint(0, 1, 10, false);
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const std::array<double, 2> undefined = {nan, nan};
+  const std::array<double, 2> desired = {30, 70};
+  std::array<double, 2> stuck = {50, 50};
+  std::array<double, 2> solved = {50, 50};
+
+  // When
+  const bool gave_up = !optimizer.solve(undefined.data(), 100, stuck.data());
+  const bool found = optimizer.solve(desired.data(), 100, solved.data());
+
+  // Then
+  EXPECT_TRUE(gave_up);
+  EXPECT_TRUE(found);
+  EXPECT_NEAR(solved[0], 30, 1e-6);
+  EXPECT_NEAR(solved[1], 70, 1e-6);
 }
 
 TEST(LayouterTest, CollapsingLayouterDropsEmptyElements) {

@@ -34,6 +34,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <limits>
@@ -43,6 +44,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -253,6 +255,49 @@ TEST(PrintJobTest, SettingsAreKeptAsTheGettersReadThem) {
   EXPECT_EQ(stored.margins.bottom, 10);
 }
 
+TEST(PrintJobTest, CopiesStayWithinWhatAPrinterTakes) {
+  // What is tested: set_settings() with 1,000,000 copies, with the largest
+  // int32, with -5 and with 9999, each read back with settings(); then a
+  // page committed with 1,000,000 copies set.
+  // Success criteria: 1,000,000 and the largest int32 become 9999, -5
+  // becomes 1 and 9999 stays; the service gets the job with 9999 copies.
+  // Why it matters: The number comes from a text field or from a program's
+  // own arithmetic. A slip of a few digits would be a job that prints for
+  // days, and CUPS refuses a job beyond its limit (MaxCopies, 9999 by
+  // default) without saying which setting was wrong.
+  //
+  // Given
+  RecordingService service;
+  const ScopedService installed(&service);
+  print::PrintJob job("Many");
+  const auto stored_copies = [&job](std::int32_t copies) {
+    print::PrintSettings settings;
+    settings.copies = copies;
+    job.set_settings(settings);
+    return job.settings().copies;
+  };
+
+  // When
+  const std::int32_t million = stored_copies(1'000'000);
+  const std::int32_t largest =
+      stored_copies(std::numeric_limits<std::int32_t>::max());
+  const std::int32_t negative = stored_copies(-5);
+  const std::int32_t most = stored_copies(9999);
+  (void)stored_copies(1'000'000);
+  ASSERT_TRUE(job.begin_job().has_value());
+  ASSERT_TRUE(
+      job.draw_list(make_square(), {0, 0, 100, 50}, {0, 0}).has_value());
+  const auto committed = job.commit_job();
+
+  // Then
+  EXPECT_EQ(million, 9999);
+  EXPECT_EQ(largest, 9999);
+  EXPECT_EQ(negative, 1);
+  EXPECT_EQ(most, 9999);
+  ASSERT_TRUE(committed.has_value()) << committed.error().message;
+  EXPECT_EQ(service.last_settings.copies, 9999);
+}
+
 TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   // What is tested: draw_view() of a view with a child, both noting
   // is_printing() when they draw; is_printing() asked before and after; the
@@ -319,6 +364,138 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   EXPECT_FALSE(after);
   EXPECT_EQ(printed, (std::vector<std::string>{"Pouter", "Pinner"}));
   EXPECT_EQ(redrawn, (std::vector<std::string>{"Souter", "Sinner"}));
+}
+
+// A view that ends when it draws for a print job: it removes itself from
+// its parent and is destroyed.
+class EndsWhenPrinted : public View {
+ public:
+  EndsWhenPrinted(std::string_view name, bool* ended)
+      : View(gfx::Rect{10, 10, 60, 40}, name, follow_left_top,
+             ViewFlag::will_draw),
+        ended_(ended) {}
+
+  ~EndsWhenPrinted() override { *ended_ = true; }
+  EndsWhenPrinted(const EndsWhenPrinted&) = delete;
+  EndsWhenPrinted& operator=(const EndsWhenPrinted&) = delete;
+  EndsWhenPrinted(EndsWhenPrinted&&) = delete;
+  EndsWhenPrinted& operator=(EndsWhenPrinted&&) = delete;
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (is_printing() && parent() != nullptr) {
+      // destroys this view: no member is used afterwards
+      (void)remove_self();
+    }
+  }
+
+ private:
+  bool* ended_;
+};
+
+TEST(PrintJobTest, AViewMayEndItselfWhileItIsPrinted) {
+  // What is tested: A window that does not run, after its first frame, with
+  // two views that remove and destroy themselves when they draw for a print
+  // job: draw_view() of the first while the window's updates are disabled,
+  // so that the job itself draws it, and of the second with updates
+  // enabled, so that the frame before the recording draws it.
+  // Success criteria: No destroyed view is touched (the address sanitizer
+  // tells). Both views are destroyed and the window has no child left; the
+  // first call places what the view drew until it ended, the second
+  // returns invalid_argument; is_printing() is over afterwards, the window
+  // draws its next frame, and the job has its one page.
+  // Why it matters: is_printing() lets a view act on being printed, and
+  // draw() may end its view. After the recording the job invalidated the
+  // subtree for the screen again through the pointer it was given, the
+  // root of a subtree that was destroyed (a heap use after free).
+  //
+  // Given
+  RecordingService service;
+  const ScopedService installed(&service);
+  Window window({50, 50, 170, 130}, "Print", WindowLook::titled);
+  ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
+  window.show();
+  bool first_ended = false;
+  bool second_ended = false;
+  View* first = window.add_child(
+      std::make_unique<EndsWhenPrinted>("first", &first_ended));
+  View* second = window.add_child(
+      std::make_unique<EndsWhenPrinted>("second", &second_ended));
+  window.update_if_needed();
+  print::PrintJob job("Ends");
+  ASSERT_TRUE(job.begin_job().has_value());
+
+  // When
+  window.disable_updates();
+  const auto by_the_job = job.draw_view(first, {0, 0, 50, 30}, {0, 0});
+  window.enable_updates();
+  const auto by_the_frame = job.draw_view(second, {0, 0, 50, 30}, {0, 0});
+  window.update_if_needed();
+  const bool drawn = !window.needs_update();
+  const auto committed = job.commit_job();
+
+  // Then
+  EXPECT_TRUE(first_ended);
+  EXPECT_TRUE(second_ended);
+  EXPECT_TRUE(by_the_job.has_value());
+  ASSERT_FALSE(by_the_frame.has_value());
+  EXPECT_EQ(by_the_frame.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(window.count_children(), 0);
+  EXPECT_TRUE(drawn);
+  EXPECT_TRUE(committed.has_value());
+  ASSERT_EQ(service.printed.size(), 1U);
+  EXPECT_EQ(service.printed[0].placements.size(), 1U);
+}
+
+TEST(PrintJobTest, ListsDrawnFromSeveralThreadsAllReachThePage) {
+  // What is tested: Four threads that each place the same list 5000 times
+  // on the open page of one job with draw_list(), at the same time; then
+  // the job is committed.
+  // Success criteria: No call is refused, and the service gets one page
+  // with all 20 000 placements.
+  // Why it matters: draw_list() is documented "from any thread", which
+  // includes two threads at once on the same job (the documentation's page
+  // "Threads"). Only the settings were behind a lock: the calls chose the
+  // page and appended to its placements unguarded, a data race on the
+  // vector that loses placements or corrupts the heap.
+  //
+  // Given
+  constexpr int thread_count = 4;
+  constexpr int per_thread = 5000;
+  RecordingService service;
+  const ScopedService installed(&service);
+  print::PrintJob job("Parallel");
+  ASSERT_TRUE(job.begin_job().has_value());
+  const gfx::DisplayListRef square = make_square();
+  std::atomic<bool> go = false;
+  std::atomic<int> refused = 0;
+
+  // When
+  std::vector<std::thread> threads;
+  threads.reserve(thread_count);
+  for (int i = 0; i < thread_count; i++) {
+    threads.emplace_back([&job, &square, &go, &refused] {
+      while (!go.load()) {
+        std::this_thread::yield();
+      }
+      for (int placed = 0; placed < per_thread; placed++) {
+        if (!job.draw_list(square, {0, 0, 100, 50}, {0, 0}).has_value()) {
+          refused++;
+        }
+      }
+    });
+  }
+  go.store(true);
+  for (std::thread& thread : threads) {
+    thread.join();
+  }
+  const auto committed = job.commit_job();
+
+  // Then
+  EXPECT_EQ(refused.load(), 0);
+  EXPECT_TRUE(committed.has_value());
+  ASSERT_EQ(service.printed.size(), 1U);
+  EXPECT_EQ(service.printed[0].placements.size(),
+            static_cast<std::size_t>(thread_count) * per_thread);
 }
 
 TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {

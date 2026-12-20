@@ -28,10 +28,12 @@
 #include <libngui/widgets/range.hpp>
 #include <libngui/widgets/text_view.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -77,8 +79,24 @@ const std::vector<PropertyInfoEntry> decimal_properties = {
      .types = {TypeCode::float64}},
 };
 
+// \a value rounded to \a n digits after the decimal separator. A value
+// that has no digits there to round is given back as it is: with more
+// digits than a double holds, the scale or the scaled value is infinite
+// and the quotient would be NaN.
 double round_to(double value, std::uint32_t n) {
-  return std::floor((value * std::pow(10.0, n)) + 0.5) / std::pow(10.0, n);
+  const double scale = std::pow(10.0, n);
+  const double scaled = value * scale;
+  if (!std::isfinite(scaled)) {
+    return value;
+  }
+  return std::floor(scaled + 0.5) / scale;
+}
+
+// \a precision as NumberFormat::format() takes it: an int that is not
+// negative ("as many as needed"); the format limits the digits it shows.
+int shown_digits(std::uint32_t precision) {
+  return static_cast<int>(std::min(
+      precision, static_cast<std::uint32_t>(std::numeric_limits<int>::max())));
 }
 
 }  // namespace
@@ -234,14 +252,29 @@ void DecimalSpinner::set_precision(std::uint32_t precision) {
 double DecimalSpinner::min_value() const { return min_value_; }
 
 void DecimalSpinner::set_min_value(double min) {
+  // NewGUI: NaN keeps the limit (ADR-138); it would make every value pass
+  // the clip
+  if (std::isnan(min)) {
+    return;
+  }
   min_value_ = min;
+  // NewGUI: the pair stays ordered, the other limit moves along; so two
+  // single calls give a range in either order (Haiku kept a minimum above
+  // the maximum)
+  max_value_ = std::max(max_value_, min);
   set_value(value());
 }
 
 double DecimalSpinner::max_value() const { return max_value_; }
 
 void DecimalSpinner::set_max_value(double max) {
+  // NewGUI: NaN keeps the limit, as for set_min_value()
+  if (std::isnan(max)) {
+    return;
+  }
   max_value_ = max;
+  // NewGUI: the pair stays ordered, as for set_min_value()
+  min_value_ = std::min(min_value_, max);
   set_value(value());
 }
 
@@ -257,13 +290,22 @@ void DecimalSpinner::set_range(double min, double max) {
   if (!ordered) {
     return;
   }
-  set_min_value(min);
-  set_max_value(max);
+  // both limits before the value is clipped once: value_changed() may end
+  // the spinner
+  min_value_ = min;
+  max_value_ = max;
+  set_value(value());
 }
 
 double DecimalSpinner::step() const { return step_; }
 
-void DecimalSpinner::set_step(double step) { step_ = step; }
+void DecimalSpinner::set_step(double step) {
+  // NewGUI: NaN keeps the step (ADR-138)
+  if (std::isnan(step)) {
+    return;
+  }
+  step_ = step;
+}
 
 double DecimalSpinner::value() const { return value_; }
 
@@ -271,17 +313,21 @@ void DecimalSpinner::set_value(std::int32_t value) {
   set_value(static_cast<double>(value));
 }
 
-void DecimalSpinner::set_value(double value) { (void)update_value(value); }
+void DecimalSpinner::set_value(double value) { update_value(value, false); }
 
 void DecimalSpinner::set_value_by_user(double value) {
   // NewGUI: only a step or text of the user invokes, a call does not
   // (ADR-140, API consistency finding 51; Haiku's SetValue() invoked)
-  if (update_value(value)) {
-    (void)invoke();
-  }
+  update_value(value, true);
 }
 
-bool DecimalSpinner::update_value(double value) {
+void DecimalSpinner::update_value(double value, bool by_user) {
+  // NewGUI: NaN keeps the value (ADR-138); it would pass the clip and be
+  // shown and stored
+  if (std::isnan(value)) {
+    return;
+  }
+
   // clip to range
   if (value < min_value_) {
     value = min_value_;
@@ -290,31 +336,35 @@ bool DecimalSpinner::update_value(double value) {
   }
 
   // update the text view
-  text_view()->set_text(
-      number_format_.format(value, static_cast<int>(precision_)));
+  text_view()->set_text(number_format_.format(value, shown_digits(precision_)));
 
   // update the up and down arrows
   set_increment_enabled(is_enabled() && value < max_value_);
   set_decrement_enabled(is_enabled() && value > min_value_);
 
   if (value == value_) {
-    return false;
+    return;
   }
 
   value_ = value;
-  value_changed();
-
   invalidate();
-  return true;
+  if (by_user) {
+    (void)invoke();
+  }
+
+  // The hook last, and nothing of the spinner after it: it may remove the
+  // spinner from its parent and destroy it.
+  value_changed();
 }
 
 void DecimalSpinner::set_value_from_text() {
   const auto parsed_value = number_format_.parse(text_view()->text());
-  if (parsed_value.has_value()) {
+  // NaN, should the format read one, is no number to take
+  if (parsed_value.has_value() && !std::isnan(*parsed_value)) {
     set_value_by_user(round_to(*parsed_value, precision()));
   } else {
     // NewGUI: the text of the value again (Haiku kept what was typed)
-    (void)update_value(value_);
+    update_value(value_, false);
   }
 }
 

@@ -196,12 +196,15 @@ void OptionPopUp::set_value(std::int32_t value) {
   const std::int32_t num_items = menu->count_items();
   for (std::int32_t i = 0; i < num_items; i++) {
     MenuItem* item = menu->item_at(i);
-    if (item != nullptr && item->message() != nullptr) {
-      const std::int32_t item_value = item->message()->get_int32("be:value", 0);
-      if (item_value == value) {
-        item->set_marked(true);
-        break;
-      }
+    if (item == nullptr || item->message() == nullptr) {
+      continue;
+    }
+    // NewGUI: an item without "be:value" is no option, as for option_at()
+    // (Haiku took it for the option with value 0)
+    const auto item_value = item->message()->find_int32("be:value");
+    if (item_value && *item_value == value) {
+      item->set_marked(true);
+      break;
     }
   }
 }

@@ -66,6 +66,7 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -164,6 +165,16 @@ void ListView::set_font(const text::Font& font, text::FontModeFlags mode) {
   update_items();
   fixup_scroll_bar();
   invalidate();
+}
+
+void ListView::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press: the selection no longer follows the mouse and
+  // the next press is a new one
+  track_.is_active = false;
+  track_.try_drag = false;
+  track_.is_dragging = false;
+  View::detached_from_window();
 }
 
 void ListView::targeted_by_scroll_view(ScrollView* view) {
@@ -722,7 +733,15 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
   // selection_changed() may have changed the list
   index = std::min(index, count_items());
   count = std::min(count, count_items() - index);
-  list_.erase(list_.begin() + index, list_.begin() + index + count);
+  const auto first = list_.begin() + index;
+  const auto last = first + count;
+  // an item the hook selected again leaves like the others, and the hook
+  // learns of it last
+  const bool selected_again = std::ranges::any_of(
+      first, last, [](const std::unique_ptr<ListItem>& item) {
+        return item->is_selected();
+      });
+  list_.erase(first, last);
   // the selection range from the items: it may be stale (nothing in it
   // was selected), or the hook may have selected items
   update_selection_range();
@@ -735,6 +754,10 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
 
   invalidate();
   fixup_scroll_bar();
+
+  if (selected_again) {
+    notify_selection();
+  }
 
   return true;
 }
@@ -844,6 +867,12 @@ void ListView::make_empty() {
     notify_selection();
   }
 
+  // an item the hook selected again leaves like the others, and the hook
+  // learns of it last
+  const bool selected_again =
+      std::ranges::any_of(list_, [](const std::unique_ptr<ListItem>& item) {
+        return item->is_selected();
+      });
   list_.clear();
   // NewGUI: also when nothing in the range was selected
   first_selected_ = last_selected_ = -1;
@@ -853,12 +882,21 @@ void ListView::make_empty() {
     fixup_scroll_bar();
     invalidate();
   }
+
+  if (selected_again) {
+    notify_selection();
+  }
 }
 
 bool ListView::is_empty() const { return list_.empty(); }
 
 void ListView::do_for_each(
     const std::function<bool(ListItem* item)>& function) const {
+  assert(function && "ListView::do_for_each() without a function");
+  if (!function) {
+    return;
+  }
+
   // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
   // may add or remove items
   for (std::int32_t i = 0; i < count_items(); i++) {
@@ -1002,6 +1040,11 @@ void ListView::selection_changed() {
 }
 
 void ListView::sort_items(const ListItemCompare& compare) {
+  assert(compare && "ListView::sort_items() without a compare function");
+  if (!compare) {
+    return;
+  }
+
   if (deselect_all_except(-1, -1)) {
     notify_selection();
   }
@@ -1011,6 +1054,11 @@ void ListView::sort_items(const ListItemCompare& compare) {
                                      const std::unique_ptr<ListItem>& b) {
                              return compare(a.get(), b.get()) < 0;
                            });
+
+  // selection_changed() may have selected items, which the sort has moved:
+  // the range and the anchor are taken from the items
+  update_selection_range();
+  anchor_index_ = first_selected_;
 
   recalc_item_tops(0);
   invalidate();

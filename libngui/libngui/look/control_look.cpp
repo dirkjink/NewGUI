@@ -210,9 +210,12 @@ void ControlLook::draw_disclosure(DrawContext& context, gfx::Rect rect,
   // Haiku's latch (BOutlineListView::DrawLatch(), BColumnListView's): on a
   // dark background (the sum of red, green and blue as bytes at most
   // 128 * 3) lighter
+  // a component that is not a number counts as 0: std::clamp() passes NaN
+  // on, and its conversion to an integer is undefined
   const auto byte = [](float value) {
+    const float clamped = value > 0.0F ? std::min(value, 1.0F) : 0.0F;
     // NOLINTNEXTLINE(bugprone-incorrect-roundings): the value is not negative
-    return static_cast<int>((std::clamp(value, 0.0F, 1.0F) * 255.0F) + 0.5F);
+    return static_cast<int>((clamped * 255.0F) + 0.5F);
   };
   const bool dark = byte(base.r) + byte(base.g) + byte(base.b) <= 128 * 3;
   float tint = dark ? lighten2_tint : darken4_tint;

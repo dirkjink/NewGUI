@@ -51,7 +51,10 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/layout.hpp>
+#include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/space_layout_item.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
@@ -102,6 +105,29 @@ look::Border side_border(TabSide side) {
 // B_MOUSE_BUTTON(4) and B_MOUSE_BUTTON(5): back and forward.
 constexpr std::int32_t back_mouse_button = 1 << 3;
 constexpr std::int32_t forward_mouse_button = 1 << 4;
+
+// Takes the empty card of a tab without a view out of \a cards, if card
+// \a index is one.
+void remove_empty_card(layout::Layout& cards, std::int32_t index) {
+  layout::LayoutItem* card = cards.item_at(index);
+  if (card != nullptr && card->view() == nullptr) {
+    (void)cards.remove_item(index);
+  }
+}
+
+// The nearest enabled tab of \a tabs beside tab \a from, in steps of
+// \a step (1 or -1); -1 if there is none on that side.
+std::int32_t enabled_tab_beside(const TabView& tabs, std::int32_t from,
+                                std::int32_t step) {
+  const std::int32_t count = tabs.count_tabs();
+  for (std::int32_t i = from + step; i >= 0 && i < count; i += step) {
+    const Tab* tab = tabs.tab_at(i);
+    if (tab != nullptr && tab->is_enabled()) {
+      return i;
+    }
+  }
+  return -1;
+}
 
 bool is_layouted(View* child_view) {
   View* container = child_view->parent();
@@ -199,10 +225,15 @@ std::unique_ptr<View> Tab::set_view(std::unique_ptr<View> view) {
     return nullptr;
   }
 
-  // NewGUI: the card layout the old view is in, if any
+  // NewGUI: the card layout the tab has its card in, if any: the old
+  // view's, or the empty card of a tab without a view
   layout::CardLayout* cards = nullptr;
+  const bool empty_card = view_ == nullptr && tab_view_ != nullptr;
   if (view_ != nullptr && is_layouted(view_)) {
     cards = dynamic_cast<layout::CardLayout*>(view_->parent()->get_layout());
+  } else if (empty_card) {
+    cards = dynamic_cast<layout::CardLayout*>(
+        tab_view_->container_view()->get_layout());
   }
 
   // NewGUI: the old view goes back to the caller (API consistency finding
@@ -220,7 +251,11 @@ std::unique_ptr<View> Tab::set_view(std::unique_ptr<View> view) {
   if (cards != nullptr && tab_view_ != nullptr) {
     // NewGUI: into the card layout, at the tab's place
     const std::int32_t index = tab_view_->index_of(this);
-    cards->add_view(index, std::move(view));
+    if (empty_card) {
+      remove_empty_card(*cards, index);
+    }
+    owned_view_ = std::move(view);
+    add_card(*cards, index);
     if (selected_) {
       cards->set_visible_item(index);
     }
@@ -386,7 +421,28 @@ look::BorderFlags Tab::borders(View* owner, gfx::Rect frame) const {
   return borders;
 }
 
-std::unique_ptr<View> Tab::take_view() { return std::move(owned_view_); }
+void Tab::add_card(layout::Layout& cards, std::int32_t index) {
+  // Every tab has one card, so that a tab's index is its card's. Where the
+  // layout has no place for a card (its cards were changed past the tab
+  // view), the tab keeps its view: handed over, the view would be destroyed
+  // with the refused card while view_ went on pointing to it.
+  if (index < 0 || index > cards.count_items()) {
+    return;
+  }
+  if (view_ == nullptr) {
+    (void)cards.add_item(index, layout::SpaceLayoutItem::create_glue());
+    return;
+  }
+  if (owned_view_ == nullptr) {
+    return;
+  }
+  if (cards.add_view(index, std::move(owned_view_)) == nullptr) {
+    // refused all the same: the view went with its card (ADR-138), and the
+    // tab has an empty one
+    view_ = nullptr;
+    (void)cards.add_item(index, layout::SpaceLayoutItem::create_glue());
+  }
+}
 
 TabView::TabView(std::string_view name, ButtonWidth width, ViewFlags flags)
     : View(name, flags) {
@@ -459,7 +515,12 @@ void TabView::key_down(std::string_view bytes) {
 
     case keys::enter:
     case keys::space:
-      select(focus_tab());
+      // NewGUI: the user cannot select a disabled tab; the arrows still
+      // pass over it (Haiku selected it)
+      if (const Tab* tab = tab_at(focus_tab());
+          tab != nullptr && tab->is_enabled()) {
+        select(focus_tab());
+      }
       break;
 
     default:
@@ -476,23 +537,29 @@ void TabView::mouse_down(gfx::Point where) {
     buttons = current_message->get_int32("buttons", 0);
   }
 
-  const std::int32_t selection = this->selection();
-  const std::int32_t num_tabs = count_tabs();
+  // NewGUI: the user cannot select a disabled tab, as assistive technology
+  // cannot: the back and forward buttons go past it, a click on it does
+  // nothing (Haiku selected it)
   if ((buttons & back_mouse_button) != 0) {
     // The "back" mouse button moves to previous tab
-    if (selection > 0 && num_tabs > 1) {
-      select(this->selection() - 1);
+    if (const std::int32_t previous =
+            enabled_tab_beside(*this, selection(), -1);
+        previous >= 0) {
+      select(previous);
     }
   } else if ((buttons & forward_mouse_button) != 0) {
     // The "forward" mouse button moves to next tab
-    if (selection < num_tabs - 1) {
-      select(this->selection() + 1);
+    if (const std::int32_t next = enabled_tab_beside(*this, selection(), 1);
+        next >= 0) {
+      select(next);
     }
   } else {
     // Other buttons are used to select a tab by clicking directly on it
     for (std::int32_t i = 0; i < count_tabs(); i++) {
       if (tab_frame(i).contains(where) && i != this->selection()) {
-        select(i);
+        if (tab_at(i)->is_enabled()) {
+          select(i);
+        }
         return;
       }
     }
@@ -819,8 +886,8 @@ void TabView::add_tab(std::unique_ptr<View> target, std::unique_ptr<Tab> tab) {
     (void)tab->set_view(std::move(target));
   }
 
-  if (container_view_->get_layout() != nullptr) {
-    container_view_->get_layout()->add_view(count_tabs(), tab->take_view());
+  if (layout::Layout* cards = container_view_->get_layout()) {
+    tab->add_card(*cards, count_tabs());
   }
 
   Tab* added = tab.get();
@@ -846,9 +913,12 @@ std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
   tab->deselect();
   tab->tab_view_ = nullptr;
 
-  if ((container_view_->get_layout() != nullptr) && tab->view_ != nullptr &&
-      tab->owned_view_ == nullptr) {
-    tab->owned_view_ = container_view_->get_layout()->remove_view(tab->view_);
+  if (layout::Layout* cards = container_view_->get_layout()) {
+    if (tab->view_ == nullptr) {
+      remove_empty_card(*cards, index);
+    } else if (tab->owned_view_ == nullptr) {
+      tab->owned_view_ = cards->remove_view(tab->view_);
+    }
   }
 
   if (count_tabs() == 0) {

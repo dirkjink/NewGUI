@@ -35,6 +35,12 @@ class ScrollBar;
 /// set_target() makes the target as large as the room for it (Haiku: one pixel
 /// smaller, until the next layout). Sizes are pixel counts, one more than
 /// Haiku's.
+///
+/// The target is a child and may also leave as one, with remove_child() or
+/// remove_self(): the scroll view then has no target, its bars scroll nothing
+/// and the view is told so (View::targeted_by_scroll_view(nullptr)). The
+/// scroll bars are parts of the scroll view and must stay its children
+/// (View::remove_child()).
 class LIBNGUI_EXPORT ScrollView : public View {
  public:
   /// A scroll view around \a target (may be nullptr), its frame computed from
@@ -103,8 +109,8 @@ class LIBNGUI_EXPORT ScrollView : public View {
 
   /// Its horizontal or vertical scroll bar, or nullptr.
   /// \param direction horizontal or vertical: which of the bars.
-  /// \return The scroll bar, a child owned by the scroll view; nullptr if it
-  /// has no bar in that direction.
+  /// \return The scroll bar, a child owned by the scroll view, which must stay
+  /// one (View::remove_child()); nullptr if it has no bar in that direction.
   [[nodiscard]] widgets::ScrollBar* scroll_bar(
       layout::Orientation direction) const;
 
@@ -141,9 +147,15 @@ class LIBNGUI_EXPORT ScrollView : public View {
   /// or \a target is the current target.
   [[nodiscard]] std::unique_ptr<View> set_target(std::unique_ptr<View> target);
   /// The target, or nullptr.
-  /// \return The target, a child owned by the scroll view; nullptr if there is
-  /// none.
+  /// \return The target, a child owned by the scroll view, valid until
+  /// set_target() replaces it or it is taken out as a child; nullptr if there
+  /// is none.
   [[nodiscard]] View* target() const;
+
+  /// As View's; a target that left through remove_child() or remove_self()
+  /// is noticed here and is the target no longer.
+  /// \param descendants Whether the descendants' layouts are invalidated too.
+  void invalidate_layout(bool descendants = false) override;
 
   // Accessibility
 
@@ -161,6 +173,7 @@ class LIBNGUI_EXPORT ScrollView : public View {
 
  private:
   void init(std::unique_ptr<View> target, bool horizontal, bool vertical);
+  void release_target();
   void update_overlay();
   [[nodiscard]] gfx::Rect target_frame(bool overlay) const;
 

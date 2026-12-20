@@ -90,6 +90,42 @@ TEST(TextLayoutTest, LinesWrapAsInHaikusTextView) {
   EXPECT_EQ(breaks.height(), 56);
 }
 
+TEST(TextLayoutTest, AGraphemeWiderThanTheLineKeepsItsFontsHeight) {
+  // What is tested: "abc" (7 px per byte, ascent 9, descent 3, leading 1)
+  // wrapped at a width of 5, which is narrower than one character; then
+  // "ab" with a taller bold "b" at the same width.
+  // Success criteria: Each character stands alone on its line, and each
+  // line has the metrics of its font: ascent 9 and descent 4, 14 pixels to
+  // the next line, 42 in all; the bold line has the ascent 15.
+  // Why it matters: A view narrower than a glyph (a column dragged shut)
+  // got lines without height: one pixel apart, their text drawn over each
+  // other.
+  //
+  // Given
+  const TallBold text;
+  const std::vector<text::TextStyleRun> styles = {
+      {.start = 0, .font = text.role_font(text::FontRole::plain)},
+      {.start = 1, .font = text.role_font(text::FontRole::bold)}};
+
+  // When
+  const text::TextLayout narrow(text, "abc", text::FontRole::plain,
+                                {.width = 5});
+  const text::TextLayout styled(text, "ab", styles, {.width = 5});
+
+  // Then
+  EXPECT_EQ(lines(narrow), (Ranges{{0, 1}, {1, 2}, {2, 3}}));
+  for (std::int32_t i = 0; i < narrow.count_lines(); i++) {
+    EXPECT_EQ(narrow.line_at(i).ascent, 9) << "line " << i;
+    EXPECT_EQ(narrow.line_at(i).descent, 4) << "line " << i;
+    EXPECT_EQ(narrow.line_at(i).top, 14.0F * static_cast<float>(i))
+        << "line " << i;
+  }
+  EXPECT_EQ(narrow.height(), 42);
+  EXPECT_EQ(lines(styled), (Ranges{{0, 1}, {1, 2}}));
+  EXPECT_EQ(styled.line_at(0).ascent, 9);
+  EXPECT_EQ(styled.line_at(1).ascent, 15);
+}
+
 TEST(TextLayoutTest, PointsAndOffsetsAsInHaikusTextView) {
   // What is tested: point_at() and offset_at() of "Hello world foo" wrapped
   // at 50, and of "ab\n" (no wrapping).
@@ -381,6 +417,83 @@ TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {
   EXPECT_FLOAT_EQ(carets.back(),
                   text.string_width(accents, text::FontRole::plain));
   EXPECT_LT(elapsed, std::chrono::seconds(1));
+}
+
+// FixedTextSystem that answers with two boundaries for a text of any length.
+class TwoBoundariesTextSystem : public FixedTextSystem {
+ public:
+  [[nodiscard]] std::vector<text::TextBoundaryFlags> boundaries(
+      std::string_view /*text*/) const override {
+    return std::vector<text::TextBoundaryFlags>(2,
+                                                text::TextBoundary::grapheme);
+  }
+};
+
+// FixedTextSystem whose only visual run is right to left and ends 100 bytes
+// after the paragraph.
+class RunsBeyondTheLineTextSystem : public FixedTextSystem {
+ public:
+  [[nodiscard]] std::vector<text::DirectionRun> visual_runs(
+      std::string_view paragraph, std::size_t /*line_start*/,
+      std::size_t /*line_end*/) const override {
+    return {{.start = 0,
+             .end = paragraph.size() + 100,
+             .direction = text::TextDirection::right_to_left}};
+  }
+};
+
+TEST(TextLayoutTest, BoundariesOfAnotherLengthAreCutOrFilled) {
+  // What is tested: A TextLayout of 26 letters, wrapped at a width of 50, with
+  // a text system whose boundaries() answers with two sets of flags instead
+  // of 27.
+  // Success criteria: The layout reads no flag outside the answer: the
+  // offsets it has no flags for are no boundary, the text's end is one. So
+  // the first line is the first letter, the second the rest (a grapheme wider
+  // than the line stands alone), and the boundary functions find 1 and 26.
+  // Why it matters: An application may bring its own text system. The layout
+  // indexes its boundaries by byte offset, and with a shorter answer it read
+  // and wrote past the end of the answer.
+  //
+  // Given
+  const TwoBoundariesTextSystem text;
+  const std::string letters = "abcdefghijklmnopqrstuvwxyz";
+
+  // When
+  const text::TextLayout layout(text, letters, text::FontRole::plain,
+                                {.width = 50});
+
+  // Then
+  ASSERT_EQ(layout.count_lines(), 2);
+  EXPECT_EQ(layout.line_at(0).end, 1U);
+  EXPECT_EQ(layout.line_at(1).end, 26U);
+  EXPECT_EQ(layout.next_boundary(1, text::TextBoundary::grapheme), 26U);
+  EXPECT_EQ(layout.previous_boundary(26, text::TextBoundary::grapheme), 1U);
+  EXPECT_EQ(layout.previous_boundary(26, text::TextBoundary::word), 0U);
+}
+
+TEST(TextLayoutTest, VisualRunsOutsideTheLineAreNotUsed) {
+  // What is tested: A TextLayout of 26 letters with a text system whose
+  // visual_runs() answers with one right-to-left run that ends 100 bytes
+  // after the paragraph; the points of the offsets and the offset at a point.
+  // Success criteria: The line is laid out as one left-to-right run, as
+  // without an answer: offset 3 at x 21, the end at 182, x 22 is at
+  // offset 3, and the layout has no right-to-left text.
+  // Why it matters: The runs index the text. A run that reaches past the line
+  // made the layout read the text's bytes past its end.
+  //
+  // Given
+  const RunsBeyondTheLineTextSystem text;
+  const std::string letters = "abcdefghijklmnopqrstuvwxyz";
+
+  // When
+  const text::TextLayout layout(text, letters, text::FontRole::plain, {});
+
+  // Then
+  ASSERT_EQ(layout.count_lines(), 1);
+  EXPECT_EQ(layout.point_at(3).x, 21.0F);
+  EXPECT_EQ(layout.point_at(26).x, 182.0F);
+  EXPECT_EQ(layout.offset_at({22, 5}), 3U);
+  EXPECT_FALSE(layout.has_right_to_left());
 }
 
 TEST(TextLayoutTest, RunsLateOrMissingBeginInThePlainFont) {

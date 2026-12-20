@@ -122,7 +122,8 @@ class LIBNGUI_EXPORT Row {
   Row();
   /// A row whose content needs \a height pixels.
   /// \param height The height its content needs, in logical pixels; the look
-  /// may show the row higher (see height()).
+  /// may show the row higher (see height()). A negative one and NaN count
+  /// as 0.
   explicit Row(float height);
   Row(const Row&) = delete;
   Row& operator=(const Row&) = delete;
@@ -197,9 +198,11 @@ class LIBNGUI_EXPORT Row {
 class LIBNGUI_EXPORT Column {
  public:
   /// A column of \a width pixels, kept between \a min_width and \a max_width.
+  /// A negative size and NaN count as 0.
   /// \param width Its width in logical pixels.
   /// \param min_width The smallest width set_width() and the user allow.
-  /// \param max_width The largest width set_width() and the user allow.
+  /// \param max_width The largest width set_width() and the user allow; at
+  /// least \a min_width.
   /// \param alignment How fields and title are aligned.
   Column(float width, float min_width, float max_width,
          layout::HorizontalAlignment alignment =
@@ -215,7 +218,8 @@ class LIBNGUI_EXPORT Column {
   [[nodiscard]] float width() const;
   /// Sets the width, kept between min_width() and max_width(); the list
   /// follows.
-  /// \param width The new width in logical pixels.
+  /// \param width The new width in logical pixels. NaN and an infinite one
+  /// keep the old width (ADR-138).
   void set_width(float width);
   /// The smallest width.
   /// \return The smallest width in logical pixels.
@@ -224,14 +228,18 @@ class LIBNGUI_EXPORT Column {
   /// \return The largest width in logical pixels.
   [[nodiscard]] float max_width() const;
 
-  /// Hook: draws the title in \a rect; draws nothing.
+  /// Hook: draws the title in \a rect; draws nothing. Called while the list
+  /// walks its columns, as draw_field() while it walks its rows: neither may
+  /// add, remove or move columns or rows of the list (a change is posted as a
+  /// message instead).
   /// \param owner The view of the titles.
   /// \param context The canvas, look and font to draw with.
   /// \param rect The title's place, in \a owner's coordinates.
   /// \param text_color The color to draw the title's text in.
   virtual void draw_title(View* owner, look::DrawContext& context,
                           gfx::Rect rect, const gfx::Color& text_color);
-  /// Hook: draws \a field in \a rect, clipped to it; draws nothing.
+  /// Hook: draws \a field in \a rect, clipped to it; draws nothing. It must
+  /// not change the rows or columns of the list (see draw_title()).
   /// \param field The field to draw; accepted by accepts_field().
   /// \param owner The view of the rows, scroll_view().
   /// \param context The canvas, look and font to draw with.
@@ -525,7 +533,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   [[nodiscard]] Row* next_selected(Row* after = nullptr) const;
   /// Hook: the selection changed. Does nothing; the selection message is
   /// sent after it, whether an override calls it or not (NewGUI: it sent the
-  /// message).
+  /// message). The hook must not destroy the list, which sends that message
+  /// and goes on after it; a list that is to go when a row is chosen is ended
+  /// from the handler of the message.
   virtual void selection_changed();
   /// The message sent after each change of the selection.
   /// \param message The message, taken over; nullptr for none.
@@ -754,13 +764,15 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   [[nodiscard]] text::Font font(ColumnListViewFont which) const;
   using View::font;
   /// Sets a color instead of the palette's.
-  /// \param which The color to set.
+  /// \param which The color to set. A value that is no enumerator is a
+  /// programming error: it asserts and nothing is set (ADR-138).
   /// \param color The new color.
   void set_color(ColumnListViewColor which, gfx::Color color);
   /// All colors follow the palette again.
   void reset_colors();
   /// A color, from the default palette unless set.
-  /// \param which The color to get.
+  /// \param which The color to get. A value that is no enumerator is a
+  /// programming error: it asserts and gives transparent black (ADR-138).
   /// \return The color set with set_color(), or else the current palette's.
   [[nodiscard]] gfx::Color color(ColumnListViewColor which) const;
   /// Where text starts in the field of \a row and \a column (nullptr: the first
@@ -784,14 +796,17 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
                                          const Column* column) const;
   /// The width of the latch area and of each level of indentation (default 15;
   /// 0: no latches).
-  /// \param width The width in logical pixels; a negative one counts as 0.
+  /// \param width The width in logical pixels; a negative one counts as 0,
+  /// NaN and an infinite one keep the old width (ADR-138).
   void set_latch_width(float width);
   /// The width of the latch area.
   /// \return The width in logical pixels; 0 for no latches.
   [[nodiscard]] float latch_width() const;
   /// Hook: draws the latch of \a row in \a frame, the look's
   /// (ControlLook::draw_list_latch() with ListKind::columns, 18.17), by
-  /// default an arrow pointing right (closed) or down (open).
+  /// default an arrow pointing right (closed) or down (open). Called while
+  /// the list walks its rows, as draw_row_background(): neither may add,
+  /// remove or move rows or columns of the list.
   /// \param view The view of the rows.
   /// \param context The canvas, look and font to draw with.
   /// \param frame The latch's place, in the coordinates of the rows.
@@ -832,7 +847,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param state A message filled by save_state().
   void load_state(const Message& state);
   /// The view the rows are drawn in.
-  /// \return The view of the rows, owned by the list.
+  /// \return The view of the rows, owned by the list; like the titles and the
+  /// scroll bars a part of the list that must stay its child
+  /// (View::remove_child()).
   [[nodiscard]] View* scroll_view() const;
   /// Sorts all rows anew and redraws.
   void refresh();

@@ -630,6 +630,175 @@ TEST(ScrollBarTest, TheTargetScrollsWithTheValue) {
   EXPECT_EQ(left, nullptr);
 }
 
+TEST(ScrollBarTest, ASecondBarOfAnOrientationTakesTheTargetOver) {
+  // What is tested: A view with a vertical scroll bar; a second vertical
+  //   bar given the same view as its target; then the first bar destroyed,
+  //   the view destroyed and the second bar destroyed.
+  // Success criteria: The second bar is the view's vertical scroll bar and
+  //   the first bar has no target any more. Destroying the first bar leaves
+  //   the second one registered; the destroyed view leaves the second bar
+  //   without a target.
+  // Why it matters: A view has one scroll bar per orientation. The first
+  //   bar kept its target and, when it left, cleared the registration of
+  //   the second bar, which the view then no longer told of its end: the
+  //   second bar wrote into the destroyed view.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  auto target = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "target",
+                                       follow_left_top, ViewFlags{});
+  auto first = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{100, 0, 115, 100}, "first", target.get(), 0.0F, 100.0F,
+      layout::Orientation::vertical);
+  auto second = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{115, 0, 130, 100}, "second", nullptr, 0.0F, 100.0F,
+      layout::Orientation::vertical);
+
+  // When
+  second->set_target(target.get());
+  const View* target_of_first = first->target();
+  const bool second_registered =
+      target->scroll_bar(layout::Orientation::vertical) == second.get();
+  first.reset();
+  const bool still_registered =
+      target->scroll_bar(layout::Orientation::vertical) == second.get();
+  target.reset();
+  const View* target_of_second = second->target();
+  second.reset();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(target_of_first, nullptr);
+  EXPECT_TRUE(second_registered);
+  EXPECT_TRUE(still_registered);
+  EXPECT_EQ(target_of_second, nullptr);
+}
+
+TEST(ScrollBarTest, ANewOrientationMovesTheBarToTheTargetsOtherSide) {
+  // What is tested: A horizontal scroll bar with a target view, turned
+  //   vertical with set_orientation() and set to 30; then the bar destroyed
+  //   and the view scrolled.
+  // Success criteria: After the turn the bar is the view's vertical scroll
+  //   bar and no longer its horizontal one, and its value scrolls the view
+  //   down. Once the bar is destroyed the view has no scroll bar and scrolls
+  //   freely.
+  // Why it matters: The view names its bars by orientation. A turned bar
+  //   stayed registered as the horizontal one; destroyed, it cleared the
+  //   vertical entry and the view called into the freed bar when scrolled.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  View target(gfx::Rect{0, 0, 100, 100}, "target", follow_left_top,
+              ViewFlags{});
+  auto bar = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{0, 100, 100, 115}, "bar", &target, 0.0F, 100.0F,
+      layout::Orientation::horizontal);
+
+  // When
+  bar->set_orientation(layout::Orientation::vertical);
+  const bool left_horizontal =
+      target.scroll_bar(layout::Orientation::horizontal) == nullptr;
+  const bool entered_vertical =
+      target.scroll_bar(layout::Orientation::vertical) == bar.get();
+  bar->set_value(30.0F);
+  const gfx::Rect scrolled = target.bounds();
+  bar.reset();
+  const bool without_bars =
+      target.scroll_bar(layout::Orientation::horizontal) == nullptr &&
+      target.scroll_bar(layout::Orientation::vertical) == nullptr;
+  target.scroll_to({500, 500});
+  const gfx::Rect free = target.bounds();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(left_horizontal);
+  EXPECT_TRUE(entered_vertical);
+  EXPECT_EQ(scrolled.x0, 0);
+  EXPECT_EQ(scrolled.y0, 30);
+  EXPECT_TRUE(without_bars);
+  EXPECT_EQ(free.x0, 500);
+  EXPECT_EQ(free.y0, 500);
+}
+
+TEST(ScrollBarTest, NaNLeavesStepsAndProportionAsTheyAre) {
+  // What is tested: A scroll bar with the steps 2 and 20 and the proportion
+  //   0.5: set_steps() with NaN as the small step, as the large step and
+  //   with two infinities; set_proportion() with NaN.
+  // Success criteria: A step that is not a finite number keeps its old
+  //   value while the other one is taken (2 and 30, then 3 and 30, then
+  //   unchanged); the proportion stays 0.5.
+  // Why it matters: NaN keeps the old value (ADR-138). It passed every
+  //   comparison of the clamps and was stored, and a NaN proportion or step
+  //   has no thumb to draw and no way back by a relative change.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::ScrollBar bar({0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
+                         layout::Orientation::vertical);
+  bar.set_steps(2.0F, 20.0F);
+  bar.set_proportion(0.5F);
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  const float infinity = std::numeric_limits<float>::infinity();
+  const auto steps = [&bar] {
+    float small = -1;
+    float large = -1;
+    bar.get_steps(&small, &large);
+    return std::pair{small, large};
+  };
+
+  // When
+  bar.set_steps(nan, 30.0F);
+  const auto small_kept = steps();
+  bar.set_steps(3.0F, nan);
+  const auto large_kept = steps();
+  bar.set_steps(infinity, -infinity);
+  const auto both_kept = steps();
+  bar.set_proportion(nan);
+  const float proportion = bar.proportion();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(small_kept, (std::pair{2.0F, 30.0F}));
+  EXPECT_EQ(large_kept, (std::pair{3.0F, 30.0F}));
+  EXPECT_EQ(both_kept, (std::pair{3.0F, 30.0F}));
+  EXPECT_EQ(proportion, 0.5F);
+}
+
+TEST(ScrollBarTest, ABarTakenOutOfItsWindowLetsGoOfTheThumb) {
+  // What is tested: A vertical scroll bar from 0 to 100 with a proportion
+  //   of 0.5 in a window: its thumb pressed, the bar taken out of the window
+  //   and added again without a release, then the mouse moved down over it.
+  // Success criteria: The value stays 0: the thumb no longer follows the
+  //   mouse.
+  // Why it matters: The window drops the mouse capture of a view that
+  //   leaves, so the release never reaches it. The bar kept the press and
+  //   scrolled its target under a mouse that merely passed over it.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 300}, "press");
+  auto* bar = dynamic_cast<widgets::ScrollBar*>(
+      window.add_child(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
+          layout::Orientation::vertical)));
+  bar->set_proportion(0.5F);
+
+  // When
+  bar->mouse_down({7, 50});
+  std::unique_ptr<View> taken = bar->remove_self();
+  (void)window.add_child(std::move(taken));
+  bar->mouse_moved({7, 120}, MouseTransit::inside, nullptr);
+  const float moved = bar->value();
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(moved, 0);
+}
+
 TEST(ScrollBarTest, ItsSizeLeavesRoomForArrowsAndThumb) {
   // What is tested: get_preferred_size() (also with one place only),
   //   preferred_size(), min_size() and max_size() of a vertical and a
@@ -979,6 +1148,40 @@ TEST(ScrollBarTest, AHeldArrowRepeatsWhileTheMouseIsOnIt) {
   EXPECT_EQ(paused, 5);
   EXPECT_EQ(resumed, 6);
   EXPECT_EQ(stopped, 6);
+}
+
+TEST(ScrollBarTest, AHeldArrowStopsWhenTheWindowIsDeactivated) {
+  // What is tested: In the window "Bars": the vertical bar's lower arrow
+  //   pressed and held for 375 ms; the window deactivated without a release,
+  //   100 ms more; the window activated again, 100 ms more.
+  // Success criteria: The repeat has stepped to 5 when the window loses the
+  //   activation and stops there, also once the window is active again.
+  // Why it matters: A bar works only in an active window, and whether the
+  //   release still reaches a window that lost the activation is up to the
+  //   platform. The repeat went on in the background until a release came.
+  //
+  // Given
+  RunningBars bars;
+
+  // When
+  bars.press({7, 190});
+  ASSERT_TRUE(bars.driver().advance(275ms).has_value());
+  bars.tick(4);
+  const float repeated = bars.value("v");
+  bars.driver().platform().deactivate_all();
+  ASSERT_TRUE(bars.driver().wait_for_idle().has_value());
+  bars.tick(4);
+  const float inactive = bars.value("v");
+  bars.window().platform_window()->activate();
+  ASSERT_TRUE(bars.driver().wait_for_idle().has_value());
+  bars.tick(4);
+  const float active_again = bars.value("v");
+  bars.release({7, 190});
+
+  // Then
+  EXPECT_EQ(repeated, 5);
+  EXPECT_EQ(inactive, 5);
+  EXPECT_EQ(active_again, 5);
 }
 
 TEST(ScrollBarTest, AHeldEmptyAreaPagesTowardTheMouse) {

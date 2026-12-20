@@ -194,7 +194,9 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// selected.
   [[nodiscard]] std::int32_t full_list_current_selection(
       std::int32_t index = 0) const;
-  /// Destroys all items.
+  /// Destroys all items. The selection is notified while the outline is
+  /// still whole; should selection_changed() select again, it is called once
+  /// more when the outline is empty.
   void make_empty() override;
   /// Whether it has no items.
   /// \return true if the outline has no items, visible or hidden; false
@@ -203,7 +205,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
   /// \param function Called with each item of the full list in order, owned by
-  /// the outline view; returns true to stop.
+  /// the outline view; returns true to stop. An empty one is a programming
+  /// error: it asserts and nothing happens (ADR-138).
   void full_list_do_for_each(
       const std::function<bool(ListItem* item)>& function) const;
 
@@ -240,6 +243,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
 
   /// Sorts the tree, as full_list_sort_items().
   /// \param compare Compares two items: less than 0 if the first comes first.
+  /// An empty one is a programming error, here and in the two functions that
+  /// follow: it asserts and nothing happens (ADR-138).
   void sort_items(const ListItemCompare& compare) override;
   /// Sorts the items of each level among themselves, each with its subitems.
   /// \param compare Compares two items of the same level: less than 0 if
@@ -270,7 +275,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param one_level_only true to visit only the direct subitems (the top
   /// level for nullptr), false to visit all.
   /// \param function Called with each subitem; returns nullptr to go on or an
-  /// item to stop.
+  /// item to stop. An empty one is a programming error: it asserts and
+  /// nullptr is returned (ADR-138).
   /// \return The item \a function returned; nullptr if it never returned one or
   /// \a super_item is not in the outline.
   ListItem* each_item_under(
@@ -337,7 +343,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   [[nodiscard]] virtual gfx::Rect latch_rect(gfx::Rect item_rect,
                                              std::int32_t level) const;
   /// The look's latch (ControlLook::draw_disclosure(), 18.17), by default an
-  /// arrow pointing right (collapsed) or down.
+  /// arrow pointing right (collapsed) or down. Called while the list walks
+  /// its items, as draw_item(): it must not add, remove or move items.
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.
   /// \param item_rect The item's frame, in the list view's coordinates.

@@ -38,6 +38,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <regex>
 #include <string>
@@ -646,6 +647,147 @@ TEST(SliderTest, TheSettersKeepTheirLimits) {
   EXPECT_GT(width, 0);
   EXPECT_EQ(layouted.frame(), before);
   EXPECT_EQ(layouted.max_limit_label(), "Max");
+}
+
+TEST(SliderTest, HashMarksAreAtMostOnePerPixel) {
+  // What is tested: A horizontal slider of 200 × 35 and a vertical one of
+  //   35 × 200 with hash marks on both sides, given the largest int32 as
+  //   their number, then 7, then -3; each recorded with a look that notes
+  //   the number it is asked to draw.
+  // Success criteria: hash_mark_count() gives what was set, and 0 for the
+  //   negative number. The look is asked for no more marks than the bar is
+  //   long in pixels (the width or the height of the hash marks'
+  //   rectangle), for 7 when 7 are set and for none of a negative number.
+  // Why it matters: The looks draw two lines for every mark; a number
+  //   from a computation, such as one mark per unit of a wide range, kept
+  //   the window's thread busy for minutes, ran out of memory or
+  //   overflowed int32 in the looks.
+  //
+  // Given
+  register_look();
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Window window({0, 0, 300, 300}, "sliders");
+  ASSERT_TRUE(window.set_control_look("slider recording").has_value());
+  auto* flat = dynamic_cast<widgets::Slider*>(
+      window.add_child(std::make_unique<widgets::Slider>(
+          gfx::Rect{0, 0, 200, 35}, "flat", "Flat", nullptr, 0, 100)));
+  auto* upright = dynamic_cast<widgets::Slider*>(
+      window.add_child(std::make_unique<widgets::Slider>(
+          gfx::Rect{210, 0, 245, 200}, "upright", "Up", nullptr, 0, 100,
+          layout::Orientation::vertical)));
+  flat->set_hash_marks(HashMarkLocation::both);
+  upright->set_hash_marks(HashMarkLocation::both);
+  constexpr std::int32_t huge = std::numeric_limits<std::int32_t>::max();
+
+  // When
+  flat->set_hash_mark_count(huge);
+  upright->set_hash_mark_count(huge);
+  const std::int32_t kept = flat->hash_mark_count();
+  const SliderSeen wide = record(*flat);
+  const SliderSeen high = record(*upright);
+  flat->set_hash_mark_count(7);
+  const SliderSeen seven = record(*flat);
+  flat->set_hash_mark_count(-3);
+  const std::int32_t negative = flat->hash_mark_count();
+  const SliderSeen none = record(*flat);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(kept, huge);
+  ASSERT_EQ(wide.hash_counts.size(), 1U);
+  EXPECT_GT(wide.hash_counts[0], 100);
+  EXPECT_LE(static_cast<float>(wide.hash_counts[0]),
+            wide.hash_marks[0].width());
+  ASSERT_EQ(high.hash_counts.size(), 1U);
+  EXPECT_GT(high.hash_counts[0], 50);
+  EXPECT_LE(static_cast<float>(high.hash_counts[0]),
+            high.hash_marks[0].height());
+  ASSERT_EQ(seven.hash_counts.size(), 1U);
+  EXPECT_EQ(seven.hash_counts[0], 7);
+  EXPECT_EQ(negative, 0);
+  ASSERT_EQ(none.hash_counts.size(), 1U);
+  EXPECT_EQ(none.hash_counts[0], 0);
+}
+
+TEST(SliderTest, NotANumberKeepsThePosition) {
+  // What is tested: A slider from 0 to 100 at 40: set_position() with NaN,
+  //   then with 0.25.
+  // Success criteria: NaN changes nothing, the value stays 40; 0.25 is
+  //   taken, the value is 25.
+  // Why it matters: NaN, as 0 / 0 gives it, failed both comparisons with
+  //   the ends, passed the clamp and was converted to int32, which is
+  //   undefined behavior (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
+  slider.set_value(40);
+
+  // When
+  slider.set_position(std::numeric_limits<float>::quiet_NaN());
+  const std::int32_t after_nan = slider.value();
+  slider.set_position(0.25F);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(after_nan, 40);
+  EXPECT_EQ(slider.value(), 25);
+}
+
+TEST(SliderTest, ABarThicknessThatIsNoFiniteNumberIsIgnored) {
+  // What is tested: A slider with a bar 6 thick: set_bar_thickness() with
+  //   NaN and with infinity, then with 8.
+  // Success criteria: NaN and infinity change nothing, the thickness stays
+  //   6; 8 is taken.
+  // Why it matters: NaN passed the comparison with the minimum and was
+  //   stored: the bar and the slider's size were computed from it
+  //   (ADR-138: NaN keeps the old value).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
+  slider.set_bar_thickness(6);
+
+  // When
+  slider.set_bar_thickness(std::numeric_limits<float>::quiet_NaN());
+  const float nan_thick = slider.bar_thickness();
+  slider.set_bar_thickness(std::numeric_limits<float>::infinity());
+  const float infinitely_thick = slider.bar_thickness();
+  slider.set_bar_thickness(8);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(nan_thick, 6);
+  EXPECT_EQ(infinitely_thick, 6);
+  EXPECT_EQ(slider.bar_thickness(), 8);
+}
+
+TEST(SliderTest, ItsOwnLimitLabelsCanBeSwapped) {
+  // What is tested: A slider with the limit labels "Low" and "High" given
+  //   its own labels the other way round:
+  //   set_limit_labels(max_limit_label(), min_limit_label()).
+  // Success criteria: The labels are swapped: "High" at the minimum, "Low"
+  //   at the maximum.
+  // Why it matters: The arguments are views; the second one pointed into
+  //   the label the first assignment had just replaced, so both labels
+  //   became the same (or freed storage was read for longer labels).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
+  slider.set_limit_labels("Low", "High");
+
+  // When
+  slider.set_limit_labels(slider.max_limit_label(), slider.min_limit_label());
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(slider.min_limit_label(), "High");
+  EXPECT_EQ(slider.max_limit_label(), "Low");
 }
 
 TEST(SliderTest, AssistiveTechnologyStepsAndSetsIt) {

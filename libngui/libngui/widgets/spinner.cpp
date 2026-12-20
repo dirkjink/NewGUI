@@ -173,6 +173,10 @@ std::int32_t Spinner::min_value() const { return min_value_; }
 
 void Spinner::set_min_value(std::int32_t min) {
   min_value_ = min;
+  // NewGUI: the pair stays ordered, the other limit moves along; so two
+  // single calls give a range in either order (Haiku kept a minimum above
+  // the maximum)
+  max_value_ = std::max(max_value_, min);
   set_value(value());
 }
 
@@ -180,6 +184,8 @@ std::int32_t Spinner::max_value() const { return max_value_; }
 
 void Spinner::set_max_value(std::int32_t max) {
   max_value_ = max;
+  // NewGUI: the pair stays ordered, as for set_min_value()
+  min_value_ = std::min(min_value_, max);
   set_value(value());
 }
 
@@ -194,21 +200,22 @@ void Spinner::set_range(std::int32_t min, std::int32_t max) {
   if (min > max) {
     return;
   }
-  set_min_value(min);
-  set_max_value(max);
+  // both limits before the value is clipped once: value_changed() may end
+  // the spinner
+  min_value_ = min;
+  max_value_ = max;
+  set_value(value());
 }
 
-void Spinner::set_value(std::int32_t value) { (void)update_value(value); }
+void Spinner::set_value(std::int32_t value) { update_value(value, false); }
 
 void Spinner::set_value_by_user(std::int32_t value) {
   // NewGUI: only a step or text of the user invokes, a call does not
   // (ADR-140, API consistency finding 51; Haiku's SetValue() invoked)
-  if (update_value(value)) {
-    (void)invoke();
-  }
+  update_value(value, true);
 }
 
-bool Spinner::update_value(std::int32_t value) {
+void Spinner::update_value(std::int32_t value, bool by_user) {
   // clip to range
   if (value < min_value_) {
     value = min_value_;
@@ -224,15 +231,18 @@ bool Spinner::update_value(std::int32_t value) {
   set_decrement_enabled(is_enabled() && value > min_value_);
 
   if (value == this->value()) {
-    return false;
+    return;
   }
 
   Control::set_value(value);
-
-  value_changed();
-
   invalidate();
-  return true;
+  if (by_user) {
+    (void)invoke();
+  }
+
+  // The hook last, and nothing of the spinner after it: it may remove the
+  // spinner from its parent and destroy it.
+  value_changed();
 }
 
 void Spinner::set_value_from_text() {
@@ -251,7 +261,7 @@ void Spinner::set_value_from_text() {
   // NewGUI: text that is no number keeps the value and shows it again, as
   // in DecimalSpinner (atol() made it 0)
   if (result.ec == std::errc::invalid_argument) {
-    (void)update_value(this->value());
+    update_value(this->value(), false);
     return;
   }
   if (result.ec == std::errc::result_out_of_range) {

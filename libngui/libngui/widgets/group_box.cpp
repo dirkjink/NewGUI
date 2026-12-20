@@ -52,6 +52,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -146,9 +147,12 @@ gfx::Rect GroupBox::inner_frame() {
 }
 
 void GroupBox::set_label(std::string_view string) {
+  // copied first: the view may point into the label or into the label
+  // view, which go now
+  std::string label(string);
   (void)clear_label();
 
-  label_ = string;
+  label_ = std::move(label);
 
   invalidate_layout();
   invalidate();
@@ -313,6 +317,18 @@ layout::Layout* GroupBox::set_layout(std::unique_ptr<layout::Layout> layout) {
   }
 
   return result;
+}
+
+void GroupBox::invalidate_layout(bool descendants) {
+  // View::remove_child() ends with this call, the removed view then still
+  // alive and without a parent. It is the only word a view gets of a child
+  // that a program takes out through the child interface, and label_view_
+  // must not outlive that.
+  if (label_view_ != nullptr && label_view_->parent() != this) {
+    label_view_ = nullptr;
+    layout_data_.valid = false;
+  }
+  View::invalidate_layout(descendants);
 }
 
 void GroupBox::layout_invalidated(bool /* descendants*/) {

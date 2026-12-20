@@ -19,6 +19,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/layout/layout_context.hpp>
 #include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/view_layout_item.hpp>
 #include <libngui/view.hpp>
 
@@ -146,12 +147,18 @@ LayoutItem* Layout::add_item(std::int32_t index,
     if (item->removed_view_.get() != view) {
       return nullptr;
     }
+    // NewGUI: in a window this runs the attach hooks of the view, which may
+    // add or remove items of this layout. An item that was to go to the end
+    // still goes there; any other index is limited to the items now there.
+    const bool append = index == count_items();
     target_->attach_child(std::move(item->removed_view_), nullptr);
     view_added = true;
+    index = append ? count_items() : std::min(index, count_items());
   }
 
   LayoutItem* added = item.get();
   items_.insert(items_.begin() + index, std::move(item));
+  item_changes_++;
 
   if (!item_added(added, index)) {
     item = std::move(items_[static_cast<std::size_t>(index)]);
@@ -207,6 +214,7 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   std::unique_ptr<LayoutItem> item =
       std::move(items_[static_cast<std::size_t>(index)]);
   items_.erase(items_.begin() + index);
+  item_changes_++;
   // from the destructor the layout's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
   item_removed(item.get(), index);
@@ -268,9 +276,21 @@ void Layout::invalidate_layout(bool children) {
   if ((target_ != nullptr) && target_->is_layout_invalidation_disabled()) {
     return;
   }
-  if (invalidation_disabled_ > 0 ||
-      (state_ & layout_invalidation_illegal) != 0) {
+  if (invalidation_disabled_ > 0 || (state_ & layout_in_progress) != 0) {
     return;
+  }
+  if ((state_ & layout_cache_invalid) != 0) {
+    // Invalid already, so the layouts above know of it. NewGUI: unless the
+    // layout this one is nested in was laying out when it was told, which
+    // takes no invalidation: it is valid again by now and has to learn of
+    // this one. Haiku returned here in any case, and every later
+    // invalidation of a nested layout that was invalidated after its turn
+    // in the pass ended at it, so that nothing was laid out again.
+    const Layout* nested_in = layout();
+    if (nested_in == nullptr ||
+        (nested_in->state_ & layout_invalidation_illegal) != 0) {
+      return;
+    }
   }
 
   state_ |= layout_necessary;
@@ -345,22 +365,49 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
     owner_->layout_tree(force, context);
   } else {
     state_ |= layout_in_progress;
-    do_layout();
-    // we must ensure that all items are laid out, layouts with a view will
-    // have their layout process triggered by their view, but nested
-    // view-less layouts must have their layout triggered here (if it hasn't
-    // already been triggered).
-    // NewGUI: a copy, since a nested layout may change the list.
-    const std::vector<Layout*> nested_layouts = nested_layouts_;
-    for (Layout* layout : nested_layouts) {
-      if ((layout->state_ & layout_necessary) != 0) {
-        layout->layout_within_context(force, context);
+    // NewGUI: a frame hook of a view that a nested layout places may add or
+    // remove items of this layout, and a layout in progress takes no
+    // invalidation. When the items changed, what was computed from the old
+    // ones is dropped and the layout is done anew, in max_layout_passes
+    // passes at most. Changes while do_layout() itself places the items are
+    // for do_layout() to notice.
+    bool items_changed = false;
+    for (std::int32_t pass = 0; pass < details::max_layout_passes; pass++) {
+      if (items_changed) {
+        layout_invalidated(false);
       }
+      do_layout();
+      const std::uint32_t changes = item_changes_;
+      layout_nested_layouts(force, context);
+      items_changed = item_changes_ != changes;
+      if (!items_changed) {
+        break;
+      }
+    }
+    if (items_changed) {
+      layout_invalidated(false);
     }
     state_ = layout_all_clear;
   }
 
   context_ = old_context;
+}
+
+// we must ensure that all items are laid out, layouts with a view will
+// have their layout process triggered by their view, but nested
+// view-less layouts must have their layout triggered here (if it hasn't
+// already been triggered).
+void Layout::layout_nested_layouts(bool force, LayoutContext* context) {
+  // NewGUI: a copy, since a nested layout may change the list: a frame hook
+  // of a view it places may remove nested layouts and destroy them. Each
+  // pointer of the copy is looked up in the list before it is followed.
+  const std::vector<Layout*> nested_layouts = nested_layouts_;
+  for (Layout* layout : nested_layouts) {
+    if (std::ranges::find(nested_layouts_, layout) != nested_layouts_.end() &&
+        (layout->state_ & layout_necessary) != 0) {
+      layout->layout_within_context(force, context);
+    }
+  }
 }
 
 gfx::Rect Layout::layout_area() {

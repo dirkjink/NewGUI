@@ -205,7 +205,9 @@ struct AccessibleInfo {
   AccessibleLive live = AccessibleLive::off;
   /// A text's selection or caret, in its text runs.
   std::optional<AccessibleTextSelection> text_selection;
-  /// A text run's characters (graphemes): their lengths in bytes of its value.
+  /// A text run's characters: their lengths in bytes of its value, which add
+  /// up to its length. A character is a grapheme; one of more than 255 bytes
+  /// is given in pieces.
   std::vector<std::uint8_t> character_lengths;
   /// A text run's characters that begin a word (after the white space of the
   /// one before).

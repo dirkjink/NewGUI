@@ -90,6 +90,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param mode Which parts of \a font to take; all by default.
   void set_font(const text::Font& font,
                 text::FontModeFlags mode = text::font_all) override;
+  /// NewGUI: a press ends here, as with a release; none reaches a view that
+  /// left its window.
+  void detached_from_window() override;
   void targeted_by_scroll_view(ScrollView* view) override;
   /// Up, Down, Home, End select; Page Up and Down scroll; Enter and Space
   /// invoke.
@@ -248,7 +251,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Calls \a function with each item until it returns true; \a function may
   /// add and remove items, the walk goes on at the next index.
   /// \param function Called with each item, owned by the list; returns true to
-  /// stop.
+  /// stop. An empty one is a programming error: it asserts and nothing
+  /// happens (ADR-138).
   void do_for_each(const std::function<bool(ListItem* item)>& function) const;
 
   /// Redraws the view, which NewGUI records whole (Haiku: item \a index only).
@@ -351,8 +355,12 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void deselect(std::int32_t index);
   /// Hook: the selection changed. It may change the list; remove_item() then
   /// still takes out the item it was called for (nullptr if the hook took it
-  /// out). Should the hook select that item again, it still leaves, deselected,
-  /// and the hook is called once more.
+  /// out). Should the hook select an item that is leaving (remove_item(),
+  /// remove_items(), make_empty()), it still leaves, deselected, and the hook
+  /// is called once more. The hook may take the list out of its window but
+  /// must not destroy it: the list sends its selection message and goes on
+  /// after the hook. A list that is to go when an item is chosen is ended
+  /// from the handler of that message.
   virtual void selection_changed();
   /// Hook: the mouse was pressed on item \a index at \a where (\a was_selected:
   /// it was selected before) and moved 5 pixels away. A list that drags its
@@ -366,10 +374,13 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
                              bool was_selected);
 
   /// Sorts the items by \a compare (less than 0: the first comes first);
-  /// deselects all.
+  /// deselects all. Items that selection_changed() selects when it is told
+  /// so stay selected through the sort.
   /// \param compare Compares two items: less than 0 if the first comes first.
   /// Equal items keep their order. Any callable (NewGUI: a function pointer
-  /// before, so no lambda with captures; API consistency finding 71).
+  /// before, so no lambda with captures; API consistency finding 71). An
+  /// empty one is a programming error: it asserts and nothing happens
+  /// (ADR-138).
   virtual void sort_items(const ListItemCompare& compare);
   /// Swaps two items; if one of them is selected and the other not, the
   /// selection changed and is notified (hook, then message).
@@ -450,7 +461,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// index or item.
   virtual bool do_miscellaneous(MiscCode code, MiscData* data);
   /// Draws \a item in its text color (ControlLook::list_item_text_color(),
-  /// 18.17; dimmed when disabled).
+  /// 18.17; dimmed when disabled). Called while the list walks its items, as
+  /// ListItem::draw_item() and ListItem::update(): it must not add, remove or
+  /// move items (a change is posted as a message instead).
   /// \param item The item to draw, owned by the list.
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.

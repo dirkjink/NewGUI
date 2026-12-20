@@ -35,6 +35,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <thread>
@@ -238,6 +239,31 @@ TEST(ColorSchemeTest, ALabelFollowsItsParentsColors) {
   EXPECT_EQ(label_light,
             look::tint_color(light.get(look::ColorRole::panel_background),
                              look::darken1_tint));
+}
+
+TEST(ColorSchemeTest, AViewKeepsOutWhatIsNoColor) {
+  // What is tested: set_view_color() of a view with a color whose red is
+  // 2 and whose alpha is -1; then with a color whose blue is not a number;
+  // then with a UI color and a tint that is not a number.
+  // Success criteria: The first color is clamped to red 1 and alpha 0.
+  // The two calls with NaN change nothing, so the view keeps that color
+  // and has no UI color.
+  // Why it matters: The looks turn the view's color into bytes, and the
+  // conversion of NaN to an integer is undefined; a value outside its
+  // domain is normalized, and NaN keeps the old value (ADR-138).
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  View view(gfx::Rect{0, 0, 20, 20}, "view", follow_left_top, ViewFlags());
+
+  // When
+  view.set_view_color(gfx::Color{2, 0.5F, 0.25F, -1});
+  view.set_view_color(gfx::Color{0, 0, nan, 1});
+  view.set_view_color(look::ColorRole::panel_background, nan);
+
+  // Then
+  EXPECT_EQ(view.view_color(), (gfx::Color{1, 0.5F, 0.25F, 0}));
+  EXPECT_FALSE(view.view_color_role(nullptr).has_value());
 }
 
 TEST(ColorSchemeTest, TheColorsFollowTheSystemsChoice) {

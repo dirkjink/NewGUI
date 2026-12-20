@@ -29,12 +29,15 @@ class ColumnTitleView : public View {
   void mouse_up(gfx::Point where) override;
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
+  // A press ends here, as with a release.
+  void detached_from_window() override;
   void message_received(Message* message) override;
 
   // A column is being removed: forget it.
   void forget_column(const widgets::Column* column);
 
-  // The message of the items of the menu of columns, with "index".
+  // The message of the items of the menu of columns, with the pointer
+  // "column", which is looked up among the list's columns when it arrives.
   static constexpr std::uint32_t toggle_column = 0x5f43544c;  // '_CTL'
 
  private:
@@ -67,6 +70,8 @@ class ColumnRowView : public View {
   void mouse_up(gfx::Point where) override;
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
+  // A press ends here, as with a release.
+  void detached_from_window() override;
   void frame_resized(float new_width, float new_height) override;
   void message_received(Message* message) override;
 

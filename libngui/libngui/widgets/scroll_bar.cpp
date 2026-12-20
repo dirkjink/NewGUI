@@ -692,7 +692,18 @@ void ScrollBar::mouse_moved(gfx::Point point, MouseTransit transit,
 
 void ScrollBar::mouse_up(gfx::Point /* where*/) {
   invalidate();
+  end_tracking();
+}
 
+void ScrollBar::detached_from_window() {
+  // the window drops the mouse capture of a view that leaves, so no release
+  // will come for a press
+  end_tracking();
+  View::detached_from_window();
+}
+
+// The press is over: nothing is dragged or repeated any more.
+void ScrollBar::end_tracking() {
   private_data_->button_down = noarrow;
   // NewGUI: the repeater stops at once
   private_data_->repeater.reset();
@@ -701,6 +712,11 @@ void ScrollBar::mouse_up(gfx::Point /* where*/) {
 
 void ScrollBar::window_activated(bool active) {
   private_data_->enabled = active;
+  // NewGUI: a bar works only in an active window, so a press ends with the
+  // activation; whether the release still arrives is up to the platform
+  if (!active) {
+    end_tracking();
+  }
   invalidate();
 }
 
@@ -754,6 +770,11 @@ void ScrollBar::value_changed(float new_value) {
 }
 
 void ScrollBar::set_proportion(float value) {
+  // NewGUI: NaN keeps the old proportion (ADR-138); it passes every
+  // comparison below
+  if (std::isnan(value)) {
+    return;
+  }
   if (value < 0.0F) {
     value = 0.0F;
   } else if (value > 1.0F) {
@@ -804,8 +825,9 @@ void ScrollBar::set_steps(float small_step, float large_step) {
   // Steps are whole numbers, as in Haiku (the BeBook asks for integer values
   // in the float parameters); they may be set before the scroll bar is in a
   // window.
-  small_step = std::round(small_step);
-  large_step = std::round(large_step);
+  // NewGUI: a step that is no finite number keeps its old value (ADR-138)
+  small_step = std::isfinite(small_step) ? std::round(small_step) : small_step_;
+  large_step = std::isfinite(large_step) ? std::round(large_step) : large_step_;
   if (small_step_ == small_step && large_step_ == large_step) {
     return;
   }
@@ -831,23 +853,31 @@ void ScrollBar::get_steps(float* small_step, float* large_step) const {
   }
 }
 
+// The place where \a view names its scroll bar of this bar's orientation.
+ScrollBar*& ScrollBar::registration_in(View& view) const {
+  return orientation_ == layout::Orientation::vertical ? view.ver_scroller_
+                                                       : view.hor_scroller_;
+}
+
 void ScrollBar::set_target(View* target) {
+  // A view names one bar per orientation, and a bar has a target exactly
+  // while that view names it: View's destructor and this one's rely on it.
   if (target_ != nullptr) {
     // unset the previous target's scrollbar pointer
-    if (orientation_ == layout::Orientation::vertical) {
-      target_->ver_scroller_ = nullptr;
-    } else {
-      target_->hor_scroller_ = nullptr;
+    ScrollBar*& registered = registration_in(*target_);
+    if (registered == this) {
+      registered = nullptr;
     }
   }
 
   target_ = target;
   if (target_ != nullptr) {
-    if (orientation_ == layout::Orientation::vertical) {
-      target_->ver_scroller_ = this;
-    } else {
-      target_->hor_scroller_ = this;
+    // the bar that scrolled the target so far lets go of it
+    ScrollBar* const previous = registration_in(*target_);
+    if (previous != nullptr && previous != this) {
+      previous->set_target(static_cast<View*>(nullptr));
     }
+    registration_in(*target_) = this;
   }
 }
 
@@ -872,7 +902,12 @@ void ScrollBar::set_orientation(layout::Orientation direction) {
     return;
   }
 
+  // the target names its bars by orientation: left under the old one,
+  // entered under the new one
+  View* const target = target_;
+  set_target(static_cast<View*>(nullptr));
   orientation_ = direction;
+  set_target(target);
   invalidate_layout();
   invalidate();
 }

@@ -167,7 +167,8 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   [[nodiscard]] extension::Caps capabilities() const override;
   /// Writes \a list, cut to \a bounds, as a PDF page. invalid_argument for
   /// empty or not finite bounds, a scale that is not positive or a page larger
-  /// than pdf_max_page_size, io_error if \a out fails.
+  /// than pdf_max_page_size, io_error if \a out fails. Nothing is written to
+  /// \a out unless the page could be made.
   /// \param list The drawing to write.
   /// \param bounds The area of \a list to write, in logical pixels; must be
   /// finite and not empty. The page is its size times pdf_points_per_pixel

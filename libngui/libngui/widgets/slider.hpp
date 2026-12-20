@@ -159,7 +159,7 @@ class LIBNGUI_EXPORT Slider : public Control {
   [[nodiscard]] virtual std::int32_t value_for_point(gfx::Point location) const;
   /// Sets the value from 0 (minimum) to 1 (maximum).
   /// \param position The position; below 0 gives the minimum, above 1 the
-  /// maximum.
+  /// maximum, NaN keeps the value.
   virtual void set_position(float position);
   /// The value from 0 to 1.
   /// \return The position of the value between the limits, from 0 to 1.
@@ -251,7 +251,9 @@ class LIBNGUI_EXPORT Slider : public Control {
   [[nodiscard]] std::int32_t key_increment_value() const;
 
   /// The number of hash marks.
-  /// \param count The number of hash marks.
+  /// \param count The number of hash marks; a negative number is 0. At most
+  /// one mark is drawn for each pixel along the bar (and never more than
+  /// 65536), however many are set.
   virtual void set_hash_mark_count(std::int32_t count);
   /// The number of hash marks.
   /// \return The number of hash marks; 0 by default.
@@ -296,7 +298,8 @@ class LIBNGUI_EXPORT Slider : public Control {
   /// \return The thickness, in logical pixels.
   [[nodiscard]] float bar_thickness() const;
   /// Sets the thickness, at least 1, rounded.
-  /// \param thickness The thickness, in logical pixels.
+  /// \param thickness The thickness, in logical pixels; one that is no finite
+  /// number keeps the thickness.
   virtual void set_bar_thickness(float thickness);
 
   /// The width of update_text() at the maximum.

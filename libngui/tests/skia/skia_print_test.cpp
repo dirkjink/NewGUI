@@ -14,6 +14,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/look/haiku_look.hpp>
@@ -36,6 +37,7 @@
 #include <limits>
 #include <span>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace {
@@ -240,6 +242,43 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   EXPECT_EQ(refused.error().code, ErrorCode::io_error);
   EXPECT_NE(refused.error().message.find("the printer is broken"),
             std::string::npos);
+}
+
+TEST(SkiaPrintTest, CupsGetsNoMoreCopiesThanItTakes) {
+  // What is tested: A service with a stand-in for libcups; print() called
+  // on the service itself (no PrintJob before it) for the printer Lab with
+  // 2,000,000,000 copies.
+  // Success criteria: CUPS gets the job with copies=9999.
+  // Why it matters: A program may hand a job to the service directly, so
+  // the settings are normalized by no one. CUPS refuses a job beyond its
+  // MaxCopies (9999 by default), and a printer that took the number would
+  // print without end.
+  //
+  // Given
+  const std::filesystem::path directory =
+      std::filesystem::path(testing::TempDir()) / "fakecups-copies";
+  std::filesystem::create_directories(directory);
+  const std::string directory_name = directory.string();
+  const ScopedEnvironment fake_directory("FAKE_CUPS_DIR",
+                                         directory_name.c_str());
+  print::SkiaPrintService service(nullptr,
+                                  {.cups_library = LIBNGUI_TEST_FAKE_CUPS});
+  print::PrintSettings settings;
+  settings.printer = "Lab";
+  settings.copies = 2'000'000'000;
+  const print::PrintPage page{.size = {100, 100},
+                              .placements = {{.list = make_square(),
+                                              .area = {0, 0, 10, 10},
+                                              .at = {0, 0},
+                                              .points_per_pixel = 1}}};
+
+  // When
+  const auto printed = service.print("Many", std::span(&page, 1), settings);
+
+  // Then
+  ASSERT_TRUE(printed.has_value()) << printed.error().message;
+  EXPECT_EQ(read_file(directory / "job.txt"),
+            "printer=Lab\ntitle=Many\nformat=application/pdf\ncopies=9999\n");
 }
 #endif
 
@@ -542,6 +581,57 @@ TEST(SkiaPrintTest, PrintRefusesWhatItCannotPrint) {
     EXPECT_EQ(not_written.error().code, ErrorCode::io_error);
   }
 #endif
+}
+
+TEST(SkiaPrintTest, ARefusedJobLeavesTheFileAsItWas) {
+  // What is tested: A file "kept.pdf" that holds "an earlier document";
+  // print() of the PDF printer into it with a second page whose placement
+  // has an empty area, which is refused while the pages are drawn; then
+  // print() of a page that can be printed.
+  // Success criteria: The refused job is invalid_argument and the file
+  // still holds "an earlier document"; the job that succeeds replaces it
+  // by a PDF.
+  // Why it matters: "Print to file" over an existing document is how a
+  // user saves a new version. A job that fails must not have emptied the
+  // file or put a blank document in its place: the earlier version would
+  // be lost although the call reported an error.
+  //
+  // Given
+  print::SkiaPrintService service(nullptr, {.system_printers = false});
+  const std::filesystem::path file =
+      std::filesystem::path(testing::TempDir()) / "kept.pdf";
+  {
+    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    out << "an earlier document";
+  }
+  print::PrintSettings settings;
+  settings.printer = std::string(print::pdf_file_printer);
+  settings.file = file.string();
+  const auto page_of = [](gfx::Rect area) {
+    return print::PrintPage{.size = {100, 100},
+                            .placements = {{.list = make_square(),
+                                            .area = area,
+                                            .at = {0, 0},
+                                            .points_per_pixel = 1}}};
+  };
+  const std::vector<print::PrintPage> refused_pages = {page_of({0, 0, 10, 10}),
+                                                       page_of({0, 0, 0, 10})};
+  const std::vector<print::PrintPage> good_pages = {page_of({0, 0, 10, 10})};
+
+  // When
+  const auto refused = service.print("Refused", refused_pages, settings);
+  const std::string after_refusal = read_file(file);
+  const auto printed = service.print("Printed", good_pages, settings);
+  const std::string after_print = read_file(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+
+  // Then
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(after_refusal, "an earlier document");
+  EXPECT_TRUE(printed.has_value());
+  EXPECT_TRUE(after_print.starts_with("%PDF-")) << after_print.size();
 }
 
 TEST(SkiaPrintTest, PlacementsWithoutAListAreLeftOut) {

@@ -55,8 +55,9 @@ namespace ngui {
 ///   handler_at(), current_message() ...) are not checked; from another
 ///   thread they are a data race.
 /// - A looper left running when Application::run() ends is quit without
-///   being asked (quit(), not quit_requested()); in Haiku it ends with the
-///   team. The application waits for its thread, but not without a limit:
+///   being asked (quit(), not quit_requested()), and no filter sees that
+///   message, so that none can keep the looper running; in Haiku it ends with
+///   the team. The application waits for its thread, but not without a limit:
 ///   \ref ngui::Application::run "Application::run()" says what holds when
 ///   it returns.
 /// - The queue has no capacity limit and no priority.
@@ -101,7 +102,9 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// running.
   virtual bool quit_requested();
   /// Calls \a handler; msg_quit_requested to the looper itself asks
-  /// quit_requested(), replying with the bool "result" to a waiting sender.
+  /// quit_requested(), replying with the bool "result" to a waiting sender,
+  /// unless quit_requested() took the message (detach_current_message()): who
+  /// takes it answers it.
   /// \param message The message to dispatch; owned by the looper, not nullptr.
   /// \param handler The target handler, after the filters; in this looper, not
   /// nullptr.
@@ -314,9 +317,14 @@ class LIBNGUI_EXPORT Looper : public Handler {
 
   bool on_own_thread() const;
   Handler* target(const Message& message);
-  static Handler* apply_filters(
+  // Whether \a handler is one of this looper's, without reading it: a filter
+  // may have destroyed it.
+  bool has_handler(const Handler* handler) const;
+  // The target after \a filters; \a owner is the handler whose filters they
+  // are, nullptr for the common filters.
+  Handler* apply_filters(
       const std::vector<std::unique_ptr<MessageFilter>>& filters,
-      Message* message, Handler* target);
+      Message* message, Handler* target, const Handler* owner) const;
   Handler* filtered_target(Message* message, Handler* target);
   void loop();
   void dispatch(std::unique_ptr<Message> message);

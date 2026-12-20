@@ -23,6 +23,7 @@
 #include <array>
 #include <chrono>
 #include <csignal>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -567,6 +568,67 @@ TEST(DbusNotificationsTest, NotificationsNameTheDesktopFile) {
   ASSERT_EQ(server.calls.size(), 2U);
   EXPECT_EQ(server.calls[0].desktop_entry, "org.example.Mail");
   EXPECT_EQ(server.calls[1].desktop_entry, "");
+}
+
+TEST(DbusNotificationsTest, WhatDBusCannotCarryEndsNoProcess) {
+  // What is tested: The SDL platform under Linux and the test as the
+  // desktop's notification server on a session bus; the application's ID
+  // set to "org.example" and the byte FF; a notification shown through the
+  // platform (Platform::show_notification()) whose application is "a", the
+  // byte FF and "b", whose title is "März" in Latin-1 (the byte E4), whose
+  // content is a stray continuation byte and whose icon has 4097 × 4096
+  // pixels, more bytes than an array of a D-Bus message holds; then a
+  // well-formed one titled "After".
+  // Success criteria: The server gets two Notify calls: the first with
+  // U+FFFD in place of each byte that is no UTF-8 (app name, summary, body
+  // and desktop-entry) and without image-data, the second "After". Skipped
+  // without a session bus or when another server owns the name.
+  // Why it matters: libdbus checks what it is told to append and ends the
+  // process when a string is no UTF-8 or an array is too long. The
+  // message is built on the notifications' thread, after
+  // show_notification() has returned success, so a file name in a title
+  // could take the whole application down.
+  //
+  // Given
+  if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr) {
+    GTEST_SKIP() << "no session bus";
+  }
+  Server server;
+  if (!server.is_owner()) {
+    GTEST_SKIP() << "another notification server runs";
+  }
+  const RunningApp app;
+  ASSERT_NE(app.platform(), nullptr);
+  const std::string replacement = "\xef\xbf\xbd";
+  extension::NotificationSpec broken;
+  broken.application =
+      "a\xff"
+      "b";
+  broken.title = "M\xe4rz";
+  broken.content = "\x80";
+  broken.icon_width = 4097;
+  broken.icon_height = 4096;
+  broken.icon.resize(std::size_t{4097} * 4096 * 4);
+  extension::NotificationSpec after;
+  after.application = "example";
+  after.title = "After";
+
+  // When
+  app.platform()->set_app_metadata(
+      {.name = "Mail", .version = "1.0", .id = "org.example\xff"});
+  ASSERT_TRUE(app.platform()->show_notification(broken).has_value());
+  ASSERT_TRUE(app.platform()->show_notification(after).has_value());
+  server.serve(2, 10s);
+
+  // Then
+  ASSERT_EQ(server.calls.size(), 2U);
+  EXPECT_EQ(server.calls[0].application, "a" + replacement + "b");
+  EXPECT_EQ(server.calls[0].summary, "M" + replacement + "rz");
+  EXPECT_EQ(server.calls[0].body, replacement);
+  EXPECT_EQ(server.calls[0].desktop_entry, "org.example" + replacement);
+  EXPECT_EQ(server.calls[0].image_width, 0);
+  EXPECT_TRUE(server.calls[0].image_bytes.empty());
+  EXPECT_EQ(server.calls[1].summary, "After");
 }
 
 TEST(DbusNotificationsTest, NotificationsGoOnAfterTheBusRestarted) {

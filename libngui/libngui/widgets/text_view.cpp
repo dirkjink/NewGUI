@@ -220,6 +220,32 @@ std::span<const std::byte> bytes(std::string_view text) {
 constexpr std::string_view text_run_array_type =
     "application/x-vnd.Be-text_run_array";
 
+// Puts \a text on \a clipboard in place of its content, with \a runs unless
+// nullptr. NewGUI: the runs flattened (Haiku: the text_run_array as it is in
+// memory).
+// \return Whether the clipboard took the text: false if its content cannot
+// be filled or the commit failed (the window system refused it).
+bool put_on_clipboard(Clipboard* clipboard, std::string_view text,
+                      const TextRunArray* runs) {
+  if (!clipboard->lock()) {
+    return false;
+  }
+
+  bool taken = false;
+  (void)clipboard->clear();
+  if (Message* clip = clipboard->data()) {
+    taken =
+        clip->add_data("text/plain", TypeCode::mime, bytes(text)).has_value();
+    if (taken && runs != nullptr) {
+      (void)clip->add_data(text_run_array_type, TypeCode::mime,
+                           TextView::flatten_run_array(*runs));
+    }
+    taken = taken && clipboard->commit().has_value();
+  }
+  clipboard->unlock();
+  return taken;
+}
+
 // Whether \a value is a Unicode scalar value: a code point that is no
 // surrogate, the only values UTF-8 text can hold.
 constexpr bool is_scalar_value(std::uint32_t value) {
@@ -306,10 +332,14 @@ class TextView::UndoBuffer {
   UndoBuffer(UndoBuffer&&) = delete;
   UndoBuffer& operator=(UndoBuffer&&) = delete;
 
+  // Undoes the step, or redoes it once it is undone. NewGUI: a step that
+  // could not be done stays to be done (the redo of a cut whose clipboard
+  // does not take the text).
   void undo(Clipboard* clipboard) {
-    redo_ ? redo_self(clipboard) : undo_self(clipboard);
-
-    redo_ = !redo_;
+    const bool done = redo_ ? redo_self(clipboard) : undo_self(clipboard);
+    if (done) {
+      redo_ = !redo_;
+    }
   }
 
   UndoState state(bool* is_redo) const {
@@ -321,13 +351,55 @@ class TextView::UndoBuffer {
   }
 
  protected:
-  virtual void undo_self(Clipboard* /* clipboard*/) {
-    text_view_->select(start_, start_);
-    text_view_->insert_styled(start_, text_data_, run_array_);
-    text_view_->select(start_, start_);
+  virtual bool undo_self(Clipboard* /* clipboard*/) {
+    select(start_, start_);
+    insert_styled(start_, text_data_, run_array_);
+    select(start_, start_);
+    return true;
   }
 
-  virtual void redo_self(Clipboard* /* clipboard*/) {}
+  virtual bool redo_self(Clipboard* /* clipboard*/) { return true; }
+
+  // What a step replays with. NewGUI: undo and redo put back what was
+  // there: at the offsets the step recorded, in a view that cannot be
+  // selected too (where select() does nothing), and beyond max_bytes(),
+  // which limits what the user enters and not the text (set_text()). Haiku
+  // replays through Select(), Insert() and Delete().
+  //
+  // Each of them runs hooks of the view (insert_text(), delete_text(),
+  // select()). Once a hook replaced this record, as set_text() does, the
+  // rest of the replay does nothing: its offsets belong to the text that is
+  // gone. TextView::undo() keeps the record until the replay is over.
+  [[nodiscard]] bool replaced() const {
+    return text_view_->undo_.get() != this;
+  }
+
+  void select(std::int32_t start, std::int32_t end) const {
+    if (!replaced()) {
+      text_view_->restore_selection(start, end);
+    }
+  }
+
+  void erase(std::int32_t start, std::int32_t end) const {
+    if (!replaced()) {
+      text_view_->erase(start, end);
+    }
+  }
+
+  void insert(std::int32_t offset, std::string_view text,
+              const TextRunArray* runs = nullptr) const {
+    if (!replaced() && !text.empty()) {
+      text_view_->do_insert_text(text, offset, runs);
+    }
+  }
+
+  void insert_styled(
+      std::int32_t offset, std::string_view text,
+      const std::vector<details::TextStyleRunEntry>& runs) const {
+    if (!replaced()) {
+      text_view_->insert_styled(offset, text, runs);
+    }
+  }
 
   TextView* text_view_;
   std::int32_t start_ = 0;
@@ -346,22 +418,18 @@ class TextView::CutUndoBuffer : public TextView::UndoBuffer {
       : UndoBuffer(text_view, UndoState::cut) {}
 
  protected:
-  void redo_self(Clipboard* clipboard) override {
-    text_view_->select(start_, start_);
-    text_view_->erase(start_, end_);
-    if (clipboard->lock()) {
-      (void)clipboard->clear();
-      if (Message* clip = clipboard->data()) {
-        (void)clip->add_data("text/plain", TypeCode::mime, bytes(text_data_));
-        if (!run_array_.empty()) {
-          (void)clip->add_data(
-              text_run_array_type, TypeCode::mime,
-              flatten_run_array(text_view_->resolved_runs(run_array_)));
-        }
-        (void)clipboard->commit();
-      }
-      clipboard->unlock();
+  bool redo_self(Clipboard* clipboard) override {
+    // NewGUI: the clipboard first, and the text goes only once the
+    // clipboard has it, as in TextView::cut() (Haiku: the text first,
+    // whatever became of the copy)
+    const TextRunArray runs = text_view_->resolved_runs(run_array_);
+    if (!put_on_clipboard(clipboard, text_data_,
+                          run_array_.empty() ? nullptr : &runs)) {
+      return false;
     }
+    select(start_, start_);
+    erase(start_, end_);
+    return true;
   }
 };
 
@@ -374,23 +442,23 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
         paste_run_array_(std::move(run_array)) {}
 
  protected:
-  void undo_self(Clipboard* /* clipboard*/) override {
-    text_view_->select(start_, start_);
-    text_view_->erase(start_,
-                      start_ + static_cast<std::int32_t>(paste_text_.size()));
-    text_view_->insert_styled(start_, text_data_, run_array_);
-    text_view_->select(start_, end_);
+  bool undo_self(Clipboard* /* clipboard*/) override {
+    select(start_, start_);
+    erase(start_, start_ + static_cast<std::int32_t>(paste_text_.size()));
+    insert_styled(start_, text_data_, run_array_);
+    select(start_, end_);
+    return true;
   }
 
-  void redo_self(Clipboard* /* clipboard*/) override {
-    text_view_->select(start_, start_);
-    text_view_->erase(start_, end_);
-    text_view_->insert(paste_text_, paste_run_array_.has_value()
-                                        ? &*paste_run_array_
-                                        : nullptr);
+  bool redo_self(Clipboard* /* clipboard*/) override {
+    select(start_, start_);
+    erase(start_, end_);
+    insert(start_, paste_text_,
+           paste_run_array_.has_value() ? &*paste_run_array_ : nullptr);
     const std::int32_t end =
         start_ + static_cast<std::int32_t>(paste_text_.size());
-    text_view_->select(end, end);
+    select(end, end);
+    return true;
   }
 
  private:
@@ -415,29 +483,29 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
   }
 
  protected:
-  void undo_self(Clipboard* /* clipboard*/) override {
-    text_view_->select(drop_location_, drop_location_);
-    text_view_->erase(
-        drop_location_,
-        drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
+  bool undo_self(Clipboard* /* clipboard*/) override {
+    select(drop_location_, drop_location_);
+    erase(drop_location_,
+          drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
     if (internal_drop_) {
-      text_view_->select(start_, start_);
-      text_view_->insert_styled(start_, text_data_, run_array_);
+      select(start_, start_);
+      insert_styled(start_, text_data_, run_array_);
     }
-    text_view_->select(start_, end_);
+    select(start_, end_);
+    return true;
   }
 
-  void redo_self(Clipboard* /* clipboard*/) override {
+  bool redo_self(Clipboard* /* clipboard*/) override {
     if (internal_drop_) {
-      text_view_->select(start_, start_);
-      text_view_->erase(start_, end_);
+      select(start_, start_);
+      erase(start_, end_);
     }
-    text_view_->select(drop_location_, drop_location_);
-    text_view_->insert(
-        drop_text_, drop_run_array_.has_value() ? &*drop_run_array_ : nullptr);
-    text_view_->select(
-        drop_location_,
-        drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
+    select(drop_location_, drop_location_);
+    insert(drop_location_, drop_text_,
+           drop_run_array_.has_value() ? &*drop_run_array_ : nullptr);
+    select(drop_location_,
+           drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
+    return true;
   }
 
  private:
@@ -453,9 +521,10 @@ class TextView::ClearUndoBuffer : public TextView::UndoBuffer {
       : UndoBuffer(text_view, UndoState::clear) {}
 
  protected:
-  void redo_self(Clipboard* /* clipboard*/) override {
-    text_view_->select(start_, start_);
-    text_view_->erase(start_, end_);
+  bool redo_self(Clipboard* /* clipboard*/) override {
+    select(start_, start_);
+    erase(start_, end_);
+    return true;
   }
 };
 
@@ -470,7 +539,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t start = text_view_->sel_start_;
     const std::int32_t end = text_view_->sel_end_;
 
-    if (start != typed_end_ || end != typed_end_) {
+    if (!continues_at(start, end)) {
       reset();
     }
 
@@ -485,7 +554,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t char_len =
         start - text_view_->previous_grapheme_start(start);
 
-    if (start != typed_end_ || end != typed_end_) {
+    if (!continues_at(start, end)) {
       reset();
       // if we've got a selection, we're already done
       if (start != end) {
@@ -506,7 +575,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     const std::int32_t char_len =
         text_view_->next_grapheme_start(start) - start;
 
-    if (start != typed_end_ || end != typed_end_ || undone_ > 0) {
+    if (!continues_at(start, end)) {
       reset();
       // if we've got a selection, we're already done
       if (start_ == end_) {
@@ -518,25 +587,36 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
  protected:
-  void undo_self(Clipboard* /* clipboard*/) override {
+  bool undo_self(Clipboard* /* clipboard*/) override {
     typed_text_ = text_view_->get_text(typed_start_, typed_end_ - typed_start_);
 
-    text_view_->select(typed_start_, typed_start_);
-    text_view_->erase(typed_start_, typed_end_);
-    text_view_->insert(text_data_);
-    text_view_->select(start_, end_);
+    select(typed_start_, typed_start_);
+    erase(typed_start_, typed_end_);
+    insert(typed_start_, text_data_);
+    select(start_, end_);
     undone_++;
+    return true;
   }
 
-  void redo_self(Clipboard* /* clipboard*/) override {
-    text_view_->select(typed_start_, typed_start_);
-    text_view_->erase(typed_start_, typed_start_ + static_cast<std::int32_t>(
-                                                       text_data_.size()));
-    text_view_->insert(typed_text_);
+  bool redo_self(Clipboard* /* clipboard*/) override {
+    select(typed_start_, typed_start_);
+    erase(typed_start_,
+          typed_start_ + static_cast<std::int32_t>(text_data_.size()));
+    insert(typed_start_, typed_text_);
     undone_--;
+    return true;
   }
 
  private:
+  // Whether a key at the selection \a start to \a end goes on with this
+  // step: the caret is where its typing ended, and the step was not undone.
+  // NewGUI: every key begins a new step after an undo (Haiku: only Delete;
+  // Backspace and typed text went into the undone step, whose next undo then
+  // ran as a redo and took out text nobody had touched).
+  [[nodiscard]] bool continues_at(std::int32_t start, std::int32_t end) const {
+    return start == typed_end_ && end == typed_end_ && undone_ == 0;
+  }
+
   void reset() {
     start_ = text_view_->sel_start_;
     end_ = text_view_->sel_end_;
@@ -886,7 +966,7 @@ void TextView::key_down(std::string_view bytes) {
     return;
   }
 
-  if (inline_ != nullptr && inline_->active) {
+  if (is_composing()) {
     // NewGUI: the input method's own keys; typed text ends the
     // composition
     if (key_pressed < 0x20 || key_pressed == 0x7f) {
@@ -1114,6 +1194,14 @@ void TextView::on_input_method_event(Message* message) {
 
 // message_received() for msg_remove_word.
 void TextView::on_remove_word(const Message& message) {
+  // NewGUI: Backspace and Delete are the input method's while it composes,
+  // with Command or Option too (key_down() leaves the plain ones alone).
+  // Deleting here would move the text under the composition, whose offsets
+  // would then point at the user's own text.
+  if (is_composing()) {
+    return;
+  }
+
   const std::int32_t key = message.get_int32("key", 0);
   const std::int32_t modifiers = message.get_int32("modifiers", 0);
   if (key == keys::del) {
@@ -1180,7 +1268,7 @@ void TextView::set_text(std::string_view text, const TextRunArray* runs) {
   // NewGUI: the recorded step belongs to the text that is gone; undo()
   // would apply its offsets and its text to the new one (Haiku keeps it)
   if (undo_ != nullptr) {
-    undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+    undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
   }
 
   caret_offset_ = sel_start_ = sel_end_ = 0;
@@ -1191,7 +1279,8 @@ void TextView::set_text(std::string_view text, const TextRunArray* runs) {
 }
 
 void TextView::insert(std::string_view text, const TextRunArray* runs) {
-  if (!text.empty()) {
+  // Don't do any work if the text view is full
+  if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
     do_insert_text(text, sel_start_, runs);
   }
 }
@@ -1199,7 +1288,8 @@ void TextView::insert(std::string_view text, const TextRunArray* runs) {
 void TextView::insert(std::int32_t offset, std::string_view text,
                       const TextRunArray* runs) {
   offset = std::clamp(offset, 0, text_length());
-  if (!text.empty()) {
+  // Don't do any work if the text view is full
+  if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
     do_insert_text(text, offset, runs);
   }
 }
@@ -1293,11 +1383,26 @@ void TextView::cut(Clipboard* clipboard) {
     return;
   }
 
-  if (undo_) {
-    undo_ = std::make_unique<CutUndoBuffer>(this);
+  // NewGUI: nothing to cut changes nothing (Haiku emptied the clipboard and
+  // replaced the step undo() would take back)
+  if (sel_start_ == sel_end_) {
+    return;
   }
 
+  // NewGUI: the selection goes only once the clipboard has it (Haiku erased
+  // it whatever became of the copy: the text was neither here nor there).
+  // copy() is a hook; TextView's tells in copy_failed_ whether the clipboard
+  // took the text.
+  copy_failed_ = false;
   copy(clipboard);
+  if (copy_failed_) {
+    return;
+  }
+
+  if (undo_) {
+    undo_ = std::make_shared<CutUndoBuffer>(this);
+  }
+
   erase();
 }
 
@@ -1307,24 +1412,17 @@ void TextView::copy(Clipboard* clipboard) {
     return;
   }
 
-  if (clipboard->lock()) {
-    (void)clipboard->clear();
-
-    if (Message* clip = clipboard->data()) {
-      const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
-      (void)clip->add_data("text/plain", TypeCode::mime, bytes(text));
-
-      // NewGUI: the runs flattened (Haiku: the text_run_array as it
-      // is in memory)
-      if (stylable_) {
-        (void)clip->add_data(
-            text_run_array_type, TypeCode::mime,
-            flatten_run_array(run_array(sel_start_, sel_end_)));
-      }
-      (void)clipboard->commit();
-    }
-    clipboard->unlock();
+  // NewGUI: nothing to copy leaves the clipboard as it is (Haiku emptied
+  // it: Command+C at a bare caret lost what the user had copied)
+  if (sel_start_ == sel_end_) {
+    return;
   }
+
+  const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
+  const TextRunArray runs =
+      stylable_ ? run_array(sel_start_, sel_end_) : TextRunArray{};
+  copy_failed_ =
+      !put_on_clipboard(clipboard, text, stylable_ ? &runs : nullptr);
 }
 
 bool TextView::accepts_drop(const Message* message) {
@@ -1384,7 +1482,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   }
 
   if (undo_) {
-    undo_ = std::make_unique<DropUndoBuffer>(this, text, run_array, drop_offset,
+    undo_ = std::make_shared<DropUndoBuffer>(this, text, run_array, drop_offset,
                                              internal_drop);
   }
 
@@ -1472,7 +1570,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
   }
 
   if (undo_) {
-    undo_ = std::make_unique<PasteUndoBuffer>(this, text, run_array);
+    undo_ = std::make_shared<PasteUndoBuffer>(this, text, run_array);
   }
 
   if (sel_start_ != sel_end_) {
@@ -1484,8 +1582,14 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
 }
 
 void TextView::clear() {
+  // NewGUI: nothing to delete is no step to undo either (Haiku replaced the
+  // recorded one)
+  if (sel_start_ == sel_end_) {
+    return;
+  }
+
   if (undo_) {
-    undo_ = std::make_unique<ClearUndoBuffer>(this);
+    undo_ = std::make_shared<ClearUndoBuffer>(this);
   }
 
   erase();
@@ -1508,19 +1612,31 @@ void TextView::undo(Clipboard* clipboard) {
     return;
   }
 
+  // NewGUI: nothing is recorded. The record that stands for that holds no
+  // step, only the selection of the moment it was made (set_does_undo(),
+  // set_text()), which undoing it would insert a second time.
+  bool is_redo = false;
+  const UndoState state = undo_->state(&is_redo);
+  if (state == UndoState::unavailable) {
+    return;
+  }
+
   // Only redoing a cut uses the clipboard (CutUndoBuffer::redo_self()).
   // Without one that step is refused as a whole and stays to be redone
   // (ADR-138): half of it would take the text out and leave the clipboard
   // as it was.
-  bool is_redo = false;
-  const bool redoes_cut = undo_->state(&is_redo) == UndoState::cut && is_redo;
+  const bool redoes_cut = state == UndoState::cut && is_redo;
   assert((clipboard != nullptr || !redoes_cut) &&
          "TextView::undo(nullptr) to redo a cut");
   if (clipboard == nullptr && redoes_cut) {
     return;
   }
 
-  undo_->undo(clipboard);
+  // The record replays through the view's hooks (insert_text(),
+  // delete_text(), select()). One of them may replace the record, as
+  // set_text() does; this reference keeps it until its replay is over.
+  const std::shared_ptr<UndoBuffer> record = undo_;
+  record->undo(clipboard);
 }
 
 UndoState TextView::undo_state(bool* is_redo) const {
@@ -1529,7 +1645,7 @@ UndoState TextView::undo_state(bool* is_redo) const {
 
 void TextView::set_does_undo(bool undo) {
   if (undo && undo_ == nullptr) {
-    undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+    undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
   } else if (!undo && undo_ != nullptr) {
     undo_.reset();
   }
@@ -1546,7 +1662,7 @@ void TextView::hide_typing(bool enabled) {
     erase(0, text_length());
     // NewGUI: nor can undo bring it back
     if (undo_ != nullptr) {
-      undo_ = std::make_unique<UndoBuffer>(this, UndoState::unavailable);
+      undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
     }
   }
   hide_typing_ = enabled;
@@ -2216,6 +2332,13 @@ void TextView::make_editable(bool editable) {
       (tint == look::no_tint || tint == uneditable_tint()) &&
       !text_color_.has_value() &&
       text_ui_color_ == look::ColorRole::document_text;
+
+  // NewGUI: a view that cannot be edited takes no messages of an input
+  // method, so a composition could neither change nor end. It ends here and
+  // its text stays, as when the view loses the focus.
+  if (!editable) {
+    cancel_input_method();
+  }
 
   editable_ = editable;
 
@@ -3269,17 +3392,12 @@ void TextView::handle_alpha_key(std::string_view bytes) {
     return;
   }
 
-  if (TypingUndoBuffer* undo_buffer = typing_undo()) {
-    undo_buffer->input_character(static_cast<std::int32_t>(bytes.size()));
-  }
-
-  if (sel_start_ != sel_end_) {
-    highlight(sel_start_, sel_end_);
-    delete_text(sel_start_, sel_end_);
-  }
-
   // we're only going to handle the first character
-  // NewGUI: not in hidden text, which is one line
+  // NewGUI: not in hidden text, which is one line. The indent is read
+  // before anything changes, so that the undo step records all that goes
+  // in (Haiku: the typed line break only, and undo left the indent); an
+  // indent that does not fit is left out.
+  std::string indent;
   if (autoindent_ && !hide_typing_ && bytes.size() == 1 &&
       bytes[0] == keys::enter) {
     std::int32_t start = 0;
@@ -3292,27 +3410,38 @@ void TextView::handle_alpha_key(std::string_view bytes) {
       offset++;
     }
 
-    do_insert_text(bytes, sel_start_);
-    if (start != offset) {
-      const std::string indent = get_text(start, offset - start);
-      do_insert_text(indent, sel_start_);
+    indent = get_text(start, offset - start);
+    if (exceeds_max_bytes(sel_end_ - sel_start_,
+                          bytes.size() + indent.size())) {
+      indent.clear();
     }
-  } else {
-    do_insert_text(bytes, sel_start_);
+  }
+
+  if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+    undo_buffer->input_character(
+        static_cast<std::int32_t>(bytes.size() + indent.size()));
+  }
+
+  if (sel_start_ != sel_end_) {
+    highlight(sel_start_, sel_end_);
+    delete_text(sel_start_, sel_end_);
+  }
+
+  do_insert_text(bytes, sel_start_);
+  if (!indent.empty()) {
+    do_insert_text(indent, sel_start_);
   }
 
   caret_offset_ = sel_end_;
   scroll_to_offset(caret_offset_);
 }
 
+// NewGUI: not limited by max_bytes(). What the user enters is checked
+// before it comes here (insert(), handle_alpha_key()); undo and redo put
+// back what was there (Haiku refused here, for all of them).
 void TextView::do_insert_text(std::string_view text, std::int32_t offset,
                               const TextRunArray* runs, bool refresh) {
   cancel_input_method();
-
-  // Don't do any work if the text view is full
-  if (exceeds_max_bytes(0, text.size())) {
-    return;
-  }
 
   if (sel_start_ != sel_end_) {
     select(sel_start_, sel_start_);
@@ -3338,6 +3467,25 @@ bool TextView::exceeds_max_bytes(std::int32_t removed_bytes,
   return static_cast<std::int64_t>(text_length()) - removed_bytes +
              static_cast<std::int64_t>(inserted_bytes) >
          max_bytes();
+}
+
+// NewGUI: \a text cut to the room max_bytes() leaves once \a removed_bytes
+// of the view's text are gone, at the start of a code point: for text that
+// comes as a whole, from assistive technology or an input method.
+std::string TextView::fitting_max_bytes(std::string text,
+                                        std::int32_t removed_bytes) const {
+  const std::int64_t room = std::max<std::int64_t>(
+      static_cast<std::int64_t>(max_bytes()) - (text_length() - removed_bytes),
+      0);
+  if (std::cmp_greater(text.size(), room)) {
+    auto length = static_cast<std::size_t>(room);
+    while (length > 0 &&
+           (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
+      length--;
+    }
+    text.resize(length);
+  }
+  return text;
 }
 
 void TextView::apply_style_range(std::int32_t from_offset,
@@ -3527,6 +3675,24 @@ TextRunArray TextView::resolved_runs(
   return run_array;
 }
 
+// The selection as undo and redo set it: select(), and in a view that cannot
+// be selected, where select() does nothing, the caret at \a end.
+void TextView::restore_selection(std::int32_t start, std::int32_t end) {
+  if (selectable_) {
+    select(start, end);
+    return;
+  }
+
+  start = std::clamp(start, 0, text_length());
+  end = std::clamp(end, 0, text_length());
+  if (start > end) {
+    return;
+  }
+  hide_caret();
+  sel_start_ = sel_end_ = caret_offset_ = end;
+  show_caret();
+}
+
 TextView::TypingUndoBuffer* TextView::typing_undo() {
   if (undo_ == nullptr) {
     return nullptr;
@@ -3534,7 +3700,7 @@ TextView::TypingUndoBuffer* TextView::typing_undo() {
 
   auto* undo_buffer = dynamic_cast<TypingUndoBuffer*>(undo_.get());
   if (undo_buffer == nullptr) {
-    auto typing = std::make_unique<TypingUndoBuffer>(this);
+    auto typing = std::make_shared<TypingUndoBuffer>(this);
     undo_buffer = typing.get();
     undo_ = std::move(typing);
   }
@@ -3565,16 +3731,32 @@ void TextView::handle_input_method_changed(Message* message) {
   if (inline_->active) {
     const std::int32_t old_offset = inline_->offset;
     delete_text(old_offset, old_offset + inline_->length);
+    // NewGUI: the hook may have ended the composition, as set_text() does:
+    // its state is gone, and its offsets belong to the text that is gone.
+    // The input method's next text begins a new one.
+    if (inline_ == nullptr) {
+      refresh(sel_end_);
+      show_caret();
+      return;
+    }
     if (confirmed) {
       inline_->active = false;
     }
     caret_offset_ = sel_start_ = sel_end_ = old_offset;
   }
 
-  const auto string_len = static_cast<std::int32_t>(string.size());
+  // NewGUI: composed text is typed text. What the view shows of a
+  // composition is what the user could type: without the code points
+  // disallow_char() names, and cut to the room max_bytes() leaves. A
+  // composition that ends and stays (cancel_input_method()) then holds
+  // nothing that typing would have refused. Confirmed text is typed through
+  // key_down(), which filters and limits it.
+  const std::string composed =
+      confirmed ? std::string()
+                : fitting_max_bytes(filter_disallowed_chars(string), 0);
 
   inline_->offset = sel_start_;
-  inline_->length = string_len;
+  inline_->length = static_cast<std::int32_t>(composed.size());
   inline_->clauses.clear();
 
   if (!confirmed && !inline_->active) {
@@ -3612,18 +3794,31 @@ void TextView::handle_input_method_changed(Message* message) {
     refresh(sel_end_);
   } else {
     // temporarily show transient state of inline input
-    inline_->selection_offset = message->get_int32("be:selection", 0);
+    // NewGUI: its selected part pinned to what is shown of it
+    const std::int32_t selection_start =
+        std::clamp(message->get_int32("be:selection", 0), 0, inline_->length);
     const auto selection_end = message->find_int32("be:selection", 1);
-    inline_->selection_length = selection_end.has_value()
-                                    ? *selection_end - inline_->selection_offset
-                                    : 0;
+    inline_->selection_offset = selection_start;
+    inline_->selection_length =
+        selection_end.has_value()
+            ? std::clamp(*selection_end, selection_start, inline_->length) -
+                  selection_start
+            : 0;
 
-    insert_text(string, sel_start_, nullptr);
+    if (!composed.empty()) {
+      insert_text(composed, sel_start_, nullptr);
+    }
 
     refresh(sel_end_);
     show_caret();
   }
   update_text_input_area();
+}
+
+// Whether an input method composes text here; its control keys are its own
+// meanwhile.
+bool TextView::is_composing() const {
+  return inline_ != nullptr && inline_->active;
 }
 
 void TextView::remove_inline_input() {
@@ -3636,6 +3831,12 @@ void TextView::remove_inline_input() {
   hide_caret();
   const std::int32_t offset = inline_->offset;
   delete_text(offset, offset + inline_->length);
+  // the hook may have ended the composition (handle_input_method_changed())
+  if (inline_ == nullptr) {
+    refresh(sel_end_);
+    show_caret();
+    return;
+  }
   inline_->active = false;
   caret_offset_ = sel_start_ = sel_end_ = offset;
   refresh(caret_offset_);
@@ -4374,13 +4575,34 @@ struct TextRunPiece {
 
 // AccessKit's limit: indices of characters in a run are bytes.
 constexpr std::size_t run_characters = 255;
+// And so is a character's length in bytes.
+constexpr std::size_t character_bytes = 255;
 
 bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n'; }
 
-// The runs of the text: a piece per line, or per 255 characters of one; an
+// Where the character of a text run that begins at \a offset of \a text ends:
+// at the end of its grapheme, \a next. A grapheme of more bytes than a length
+// can say (a letter with a hundred combining marks) is given in pieces of as
+// many whole code points as fit, so that the lengths of a run add up to the
+// bytes of its value.
+std::size_t character_end(std::string_view text, std::size_t offset,
+                          std::size_t next) {
+  if (next - offset <= character_bytes) {
+    return next;
+  }
+  std::size_t end = offset + character_bytes;
+  while (end > offset && end < text.size() &&
+         (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) {
+    end--;
+  }
+  // bytes that are no UTF-8 are cut where the length ends
+  return end > offset ? end : offset + character_bytes;
+}
+
+// The runs of \a text: a piece per line, or per 255 characters of one; an
 // empty piece for an empty text or an empty last line.
 std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
-                                     std::size_t length) {
+                                     std::string_view text) {
   std::vector<TextRunPiece> pieces;
   for (std::int32_t i = 0; i < layout.count_lines(); i++) {
     const text::TextLayout::Line& line = layout.line_at(i);
@@ -4394,11 +4616,13 @@ std::vector<TextRunPiece> run_pieces(const text::TextLayout& layout,
         piece.start = offset;
       }
       piece.characters.push_back(offset);
-      offset = std::min(
+      const std::size_t next = std::min(
           layout.next_boundary(offset, text::TextBoundary::grapheme), line.end);
+      offset = character_end(text, offset, next);
     }
     piece.end = line.end;
-    if (!piece.characters.empty() || pieces.empty() || line.start == length) {
+    if (!piece.characters.empty() || pieces.empty() ||
+        line.start == text.size()) {
       pieces.push_back(std::move(piece));
     }
   }
@@ -4436,9 +4660,11 @@ accessibility::AccessibleItem accessible_run(const TextView& view,
       run.info.value += "\u2022";
       run.info.character_lengths.push_back(3);
     } else {
+      // at most character_bytes long (run_pieces()), so the lengths
+      // describe all of the value
       run.info.value.append(text, offset, next - offset);
       run.info.character_lengths.push_back(
-          static_cast<std::uint8_t>(std::min<std::size_t>(next - offset, 255)));
+          static_cast<std::uint8_t>(next - offset));
       // a word begins after white space, and where the layout
       // sees one begin that is no white space
       if (!is_space(text[offset]) &&
@@ -4529,7 +4755,7 @@ void TextView::get_accessible_items(
 void TextView::get_accessible_text(
     std::vector<accessibility::AccessibleItem>* runs,
     std::optional<accessibility::AccessibleTextSelection>* selection) const {
-  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_.size());
+  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_);
   const bool hidden = is_typing_hidden();
   if (runs != nullptr) {
     for (const TextRunPiece& piece : pieces) {
@@ -4552,7 +4778,7 @@ void TextView::get_accessible_text(
 
 std::int32_t TextView::accessible_text_offset(
     accessibility::AccessibleTextPosition position) const {
-  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_.size());
+  const std::vector<TextRunPiece> pieces = run_pieces(layout_, text_);
   if (position.item < 0 ||
       static_cast<std::size_t>(position.item) >= pieces.size() ||
       position.character < 0) {
@@ -4599,18 +4825,8 @@ std::expected<void, Error> TextView::replace_accessible_text(
   const bool whole = action == accessibility::AccessibleAction::set_value;
   const std::int32_t from = whole ? 0 : sel_start_;
   const std::int32_t to = whole ? text_length() : sel_end_;
-  std::string text = filter_disallowed_chars(*value);
-  const std::int64_t room = std::max<std::int64_t>(
-      static_cast<std::int64_t>(max_bytes()) - (text_length() - (to - from)),
-      0);
-  if (std::cmp_greater(text.size(), room)) {
-    auto length = static_cast<std::size_t>(room);
-    while (length > 0 &&
-           (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
-      length--;
-    }
-    text.resize(length);
-  }
+  const std::string text =
+      fitting_max_bytes(filter_disallowed_chars(*value), to - from);
   if (from == to && text.empty()) {
     return {};
   }

@@ -12,6 +12,8 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -21,6 +23,7 @@
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -35,6 +38,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <csignal>
 #include <cstddef>
@@ -50,6 +54,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -101,6 +106,23 @@ class LoginWindow : public Window {
     add_child(std::make_unique<widgets::MenuField>(
         gfx::Rect{10, 130, 210, 154}, "size", "Size:", std::move(sizes), true));
   }
+};
+
+// A view marked private that hears every key of its window
+// (EventMask::keyboard) and keeps what it heard.
+class PrivateListener : public View {
+ public:
+  PrivateListener() : View(gfx::Rect{10, 160, 290, 180}, "listener") {
+    set_input_private(true);
+    set_event_mask(EventMask::keyboard);
+  }
+
+  void key_down(std::string_view bytes) override { heard_ += bytes; }
+
+  [[nodiscard]] std::string heard() const { return heard_; }
+
+ private:
+  std::string heard_;
 };
 
 Messenger open_login() {
@@ -783,6 +805,82 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
 }
 
+#ifndef _WIN32
+TEST(RecordingTest, WhatIsNoRegularFileIsNoRecording) {
+  // What is tested: Recording::load() of the device /dev/zero and of a
+  // FIFO nobody writes to.
+  // Success criteria: io_error for both, and both calls return: the device
+  // is not read without end and the FIFO is not waited for.
+  // Why it matters: The path of a recording comes from the user (the
+  // replay tool's argument, NGUI_RECORD). A device opens like a file and
+  // never ends, so reading it whole takes all memory; a FIFO blocks the
+  // thread until someone writes to it.
+  //
+  // Given
+  const std::filesystem::path fifo = temporary_file("ngui-recording-fifo");
+  std::error_code ignored;
+  std::filesystem::remove(fifo, ignored);
+  ASSERT_EQ(::mkfifo(fifo.c_str(), 0600), 0);
+
+  // When
+  const auto endless = remote::Recording::load("/dev/zero");
+  const auto unwritten = remote::Recording::load(fifo);
+  std::filesystem::remove(fifo, ignored);
+
+  // Then
+  ASSERT_FALSE(endless.has_value());
+  EXPECT_EQ(endless.error().code, ErrorCode::io_error);
+  ASSERT_FALSE(unwritten.has_value());
+  EXPECT_EQ(unwritten.error().code, ErrorCode::io_error);
+}
+#endif
+
+TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
+  // What is tested: mask_typing() of keys with the key code 38 whose bytes
+  // are the bullet the mask itself writes ("\xE2\x80\xA2"), two bullets,
+  // and a bullet after a Backspace; and of a key down and up of Backspace
+  // alone.
+  // Success criteria: Each key with a bullet keeps one bullet per character
+  // and gets the key code 0; the Backspace alone keeps its bytes and its
+  // code.
+  // Why it matters: A masked key that still has its code names the
+  // character the user typed (rule T5, ADR-084). Whether a key typed
+  // something follows from its bytes; a text that happens to equal its
+  // mask was typed all the same.
+  //
+  // Given
+  constexpr std::int32_t code = 38;
+  const auto key_of = [](std::string_view bytes,
+                         std::uint32_t what = msg_key_down) {
+    Message key(what);
+    (void)key.add_int32("key", code);
+    (void)key.add_int32("modifiers", 0);
+    (void)key.add_string("bytes", bytes);
+    return key;
+  };
+  const std::string bullet = "\xE2\x80\xA2";
+
+  // When
+  const Message one = remote::details::mask_typing(key_of(bullet));
+  const Message one_up =
+      remote::details::mask_typing(key_of(bullet, msg_key_up));
+  const Message two = remote::details::mask_typing(key_of(bullet + bullet));
+  const Message mixed = remote::details::mask_typing(key_of("\x08" + bullet));
+  const Message backspace = remote::details::mask_typing(key_of("\x08"));
+
+  // Then
+  EXPECT_EQ(one.get_string("bytes", ""), bullet);
+  EXPECT_EQ(one.get_int32("key", -1), 0);
+  EXPECT_EQ(one_up.get_string("bytes", ""), bullet);
+  EXPECT_EQ(one_up.get_int32("key", -1), 0);
+  EXPECT_EQ(two.get_string("bytes", ""), bullet + bullet);
+  EXPECT_EQ(two.get_int32("key", -1), 0);
+  EXPECT_EQ(mixed.get_string("bytes", ""), "\x08" + bullet);
+  EXPECT_EQ(mixed.get_int32("key", -1), 0);
+  EXPECT_EQ(backspace.get_string("bytes", ""), "\x08");
+  EXPECT_EQ(backspace.get_int32("key", -1), code);
+}
+
 TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   // What is tested: An application with the login form records while the
   // driver types into the password field: "p", then "@" with Option held
@@ -839,6 +937,63 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   const std::string bullet = "\xE2\x80\xA2";
   EXPECT_EQ(keys_down,
             (std::vector<std::string>{bullet, bullet, bullet, "x", "\x08"}));
+}
+
+TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
+  // What is tested: An application with the login form and, in its window,
+  // a view marked private that hears every key (EventMask::keyboard)
+  // records while the driver types "ab" into the name field, which is not
+  // private.
+  // Success criteria: The private view heard "ab"; both keys are recorded
+  // as masked, their characters as bullets.
+  // Why it matters: Masking went by the focus view alone, while the window
+  // hands every key to the views that listen as well: what a private view
+  // takes for typed text was in the recording in plain text (rule T5).
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  Application app("application/x-vnd.ngui-recording-test");
+  Driver driver(app);
+  ASSERT_TRUE(driver.init_check().has_value());
+  const std::filesystem::path file = temporary_file("ngui-recording-listener");
+  auto owned = std::make_unique<LoginWindow>();
+  owned->add_child(std::make_unique<PrivateListener>());
+  owned->show();
+  const Messenger login = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const WindowRef window = driver.window("Login");
+
+  // When
+  ASSERT_TRUE(app.start_recording(file).has_value());
+  ASSERT_TRUE(driver.type(window.find("name"), "ab").has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::string heard =
+      window.find("listener")
+          .with<PrivateListener>(
+              [](PrivateListener& listener) { return listener.heard(); })
+          .value_or("");
+  const auto stopped = app.stop_recording();
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+  close(login);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stopped.has_value());
+  EXPECT_EQ(heard, "ab");
+  ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+  std::vector<std::string> keys_down;
+  for (const remote::RecordedEvent& event : loaded->events) {
+    if (event.message.what == msg_key_down) {
+      EXPECT_TRUE(event.masked);
+      keys_down.emplace_back(event.message.get_string("bytes", ""));
+    }
+  }
+  const std::string bullet = "\xE2\x80\xA2";
+  EXPECT_EQ(keys_down, (std::vector<std::string>{bullet, bullet}));
 }
 
 TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
@@ -995,6 +1150,120 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   EXPECT_EQ(stopped.error().code, ErrorCode::io_error);
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_TRUE(loaded->events.empty());
+}
+
+TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
+  // What is tested: A recording begun while a window of the start has not
+  // yet handled the recorder's request for its state (the window does not
+  // run): the window records a mouse press, as it does for an event that
+  // was waiting in its queue before the request, and then its state, as it
+  // does for the request.
+  // Success criteria: The recording holds three events of window 0, in this
+  // order: msg_window_moved with the window's position, msg_window_resized
+  // with its size and scale, then the press. The state is there once.
+  // Why it matters: A replay places and sizes a window by its first events
+  // and gives it the input after them (recording.hpp). The state was
+  // recorded when the window got to the request, behind the input that was
+  // queued already, so a replay gave that input to a window of another
+  // frame.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  const TestEnvironment environment;
+  const std::filesystem::path file = temporary_file("ngui-recording-first");
+  Application app("application/x-vnd.ngui-recording-first");
+  Window window({40, 60, 240, 160}, "First", WindowLook::titled);
+  ASSERT_TRUE(app.start_recording(file).has_value());
+
+  // When
+  remote::details::record_platform_event(window, nullptr,
+                                         Message(msg_mouse_down));
+  remote::details::record_window_state(window, window.frame(), 1);
+  const auto stopped = app.stop_recording();
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stopped.has_value());
+  ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+  ASSERT_EQ(loaded->events.size(), 3U);
+  EXPECT_EQ(loaded->events[0].window, 0);
+  EXPECT_EQ(loaded->events[0].message.what, msg_window_moved);
+  EXPECT_EQ(loaded->events[0].message.get_point("where", {0, 0}),
+            (gfx::Point{40, 60}));
+  EXPECT_EQ(loaded->events[1].window, 0);
+  EXPECT_EQ(loaded->events[1].message.what, msg_window_resized);
+  EXPECT_EQ(loaded->events[1].message.get_float("width", 0), 200);
+  EXPECT_EQ(loaded->events[1].message.get_float("height", 0), 100);
+  EXPECT_EQ(loaded->events[2].window, 0);
+  EXPECT_EQ(loaded->events[2].message.what, msg_mouse_down);
+}
+
+TEST(RecordingTest, TheTimesOfARecordingNeverGoBack) {
+  // What is tested: A recording on a manual clock into which one thread
+  // records an event of 8 MiB while another one records small events, each
+  // after advancing the clock by 1 ms, until the large one is written and
+  // 100 more times.
+  // Success criteria: All events are in the recording, and no event has an
+  // earlier time than the one before it.
+  // Why it matters: The windows record on their own threads. An event took
+  // its time first and its place in the file later, after it was encoded,
+  // so an event that took long to encode stood behind later ones with an
+  // earlier time. A replay advances its clock from event to event, and
+  // the time of such an event was past already.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  ManualClock clock;
+  Clock::set_default(&clock);
+  const std::filesystem::path file = temporary_file("ngui-recording-times");
+  Application app("application/x-vnd.ngui-recording-times");
+  Message large(four_char_code("tBIG"));
+  (void)large.add_string(
+      "data", std::string(static_cast<std::size_t>(8 * 1024 * 1024), 'd'));
+  ASSERT_TRUE(app.start_recording(file).has_value());
+  std::atomic<bool> started = false;
+  std::atomic<bool> written = false;
+
+  // When
+  std::thread slow([&app, &large, &started, &written] {
+    started = true;
+    remote::details::record_platform_event(app, nullptr, large);
+    written = true;
+  });
+  while (!started) {
+    std::this_thread::yield();
+  }
+  std::size_t small_events = 0;
+  int after = 0;
+  while (after < 100) {
+    after += written ? 1 : 0;
+    clock.advance(1ms);
+    remote::details::record_platform_event(app, nullptr,
+                                           Message(msg_mouse_moved));
+    small_events++;
+  }
+  slow.join();
+  const auto stopped = app.stop_recording();
+  const auto loaded = remote::Recording::load(file);
+  std::error_code ignored;
+  std::filesystem::remove(file, ignored);
+  Clock::set_default(nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(stopped.has_value());
+  ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
+  EXPECT_EQ(loaded->events.size(), small_events + 1);
+  std::size_t steps_back = 0;
+  for (std::size_t i = 1; i < loaded->events.size(); i++) {
+    steps_back += loaded->events[i].time < loaded->events[i - 1].time ? 1 : 0;
+  }
+  EXPECT_EQ(steps_back, 0U);
 }
 
 TEST(RecordingTest, ARecordingMayHaveAnyName) {

@@ -29,12 +29,29 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
+#include <memory>
 #include <span>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 namespace ngui::gfx {
+
+namespace {
+
+// Whether \a data and \a bits share bytes: a bitmap that imports its own
+// pixels.
+bool shares_bytes(std::span<const std::uint8_t> data,
+                  std::span<const std::uint8_t> bits) {
+  // std::less orders pointers into different arrays too
+  const std::less<> before;
+  return !data.empty() && !bits.empty() &&
+         before(std::to_address(data.begin()), std::to_address(bits.end())) &&
+         before(std::to_address(bits.begin()), std::to_address(data.end()));
+}
+
+}  // namespace
 
 Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
                std::int32_t bytes_per_row) {
@@ -166,6 +183,13 @@ std::expected<void, Error> Bitmap::import_bits(
   if (!is_valid()) {
     return failure(ErrorCode::invalid_argument, "invalid bitmap");
   }
+  // NewGUI: a bitmap may import its own pixels, to move its content. The
+  // conversion goes row by row and would read rows it has written, and
+  // memcpy() does not take a row onto itself: such a source is copied first.
+  if (shares_bytes(data, bits_)) {
+    const std::vector<std::uint8_t> copy(data.begin(), data.end());
+    return import_bits(copy, bytes_per_row, offset, color_space);
+  }
   if (offset < 0 || static_cast<std::size_t>(offset) > bits_.size()) {
     return failure(ErrorCode::invalid_argument, "bad offset");
   }
@@ -191,6 +215,13 @@ std::expected<void, Error> Bitmap::import_bits(
     ColorSpace color_space, gfx::Point from, gfx::Point to, gfx::Size size) {
   if (!is_valid()) {
     return failure(ErrorCode::invalid_argument, "invalid bitmap");
+  }
+  // NewGUI: a bitmap may import its own pixels, to move its content. The
+  // conversion goes row by row and would read rows it has written, and
+  // memcpy() does not take a row onto itself: such a source is copied first.
+  if (shares_bytes(data, bits_)) {
+    const std::vector<std::uint8_t> copy(data.begin(), data.end());
+    return import_bits(copy, bytes_per_row, color_space, from, to, size);
   }
   // float(INT_MAX) is 2^31, which does not fit an int32 any more
   if (!(size.w >= 0) || !(size.h >= 0) || !(size.w < 2147483648.0F) ||

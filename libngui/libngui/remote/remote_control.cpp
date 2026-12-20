@@ -453,7 +453,16 @@ std::expected<std::unique_ptr<RemoteServer>, Error> RemoteServer::start(
   }
   std::unique_ptr<RemoteServer> server(new RemoteServer(
       path, std::move(*token), std::move(*listener), application));
-  server->thread_ = std::thread([raw = server.get()] { raw->run(); });
+  // The system may refuse a thread: an error like the looper's
+  // (Looper::run()), and the server, which never ran, takes its socket and
+  // token away again as it goes.
+  try {
+    server->thread_ = std::thread([raw = server.get()] { raw->run(); });
+  } catch (const std::system_error& error) {
+    return failure(
+        ErrorCode::out_of_memory,
+        std::string("no thread for remote control: ") + error.what());
+  }
   return server;
 }
 

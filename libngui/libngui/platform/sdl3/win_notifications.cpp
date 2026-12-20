@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -329,7 +330,15 @@ WinNotifications::create() {
   std::promise<bool> started;
   std::future<bool> result = started.get_future();
   Impl* running = impl.get();
-  impl->thread = std::thread([running, &started] { running->run(started); });
+  // The system may refuse a thread: an error like the looper's
+  // (Looper::run()).
+  try {
+    impl->thread = std::thread([running, &started] { running->run(started); });
+  } catch (const std::system_error& error) {
+    return failure(
+        ErrorCode::out_of_memory,
+        std::string("no thread for the notifications: ") + error.what());
+  }
   if (!result.get()) {
     impl->thread.join();
     return failure(ErrorCode::not_supported,

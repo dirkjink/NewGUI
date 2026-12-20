@@ -152,6 +152,42 @@ gfx::Point label_origin(View& view) {
   return {std::stof(match[1].str()), std::stof(match[2].str())};
 }
 
+TEST(SeparatorViewTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
+  // What is tested: A horizontal separator 200 × 20 with the label string
+  //   "Options" and a label view over it (a string view "abc"), laid out;
+  //   the label view taken out with remove_self() and destroyed; the
+  //   separator then asked for its size, laid out and drawn.
+  // Success criteria: The separator has no label view any more; it is as
+  //   large as its label string asks (59 × 13) and draws that string.
+  // Why it matters: remove_child() and remove_self() are open to every
+  //   program and tell nobody. The separator kept the pointer to the label
+  //   view that had left and asked it for its size and frame (a
+  //   use-after-free).
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::Separator separator(
+      std::make_unique<widgets::Label>("label", "abc"));
+  separator.set_label("Options");
+  separator.resize_to(200, 20);
+  separator.layout(true);
+
+  // When
+  std::unique_ptr<View> taken = separator.label_view()->remove_self();
+  taken.reset();
+  const View* label_view = separator.label_view();
+  const gfx::Size preferred = separator.preferred_size();
+  separator.layout(true);
+  const gfx::Point drawn_at = label_origin(separator);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(label_view, nullptr);
+  EXPECT_EQ(preferred, (gfx::Size{59, 13}));
+  EXPECT_NE(drawn_at, (gfx::Point{-1000, -1000}));
+}
+
 TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   // What is tested: With the fixed text system, a horizontal separator 200
   //   × 20 "Options" (49 wide) aligned left, right and center; a vertical
@@ -604,6 +640,43 @@ TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   EXPECT_EQ(none_marked, -1);
   EXPECT_EQ(marked, 0);
   EXPECT_EQ(marked_value, 9);
+}
+
+TEST(OptionPopUpTest, AValueOfZeroPassesItemsWithoutAValue) {
+  // What is tested: A pop-up whose menu has a command item "Reset" with a
+  // message of its own (no "be:value") before the options Off (0) and On
+  // (1): set_value(1), then set_value(0).
+  // Success criteria: set_value(0) marks Off, the option with the value
+  // 0, and not the command item; selected_option() is Off's index 1.
+  // Why it matters: The value of an item was read with the default 0, so
+  // the first item with any message counted as the option 0 and was
+  // marked and shown, while option_at() and select_option_for() take an
+  // item without a value as no option.
+  //
+  // Given
+  FixedTextSystem text;
+  text::TextSystem::set_default(&text);
+  widgets::OptionPopUp pop_up({0, 0, 200, 24}, "power", "Power:", nullptr);
+  widgets::Menu* menu = pop_up.menu_field()->menu();
+  menu->add_item(std::make_unique<widgets::MenuItem>(
+      "Reset", std::make_unique<Message>(four_char_code("RSET"))));
+  ASSERT_TRUE(pop_up.add_option("Off", 0).has_value());
+  ASSERT_TRUE(pop_up.add_option("On", 1).has_value());
+
+  // When
+  pop_up.set_value(1);
+  const bool on_marked = menu->item_at(2)->is_marked();
+  pop_up.set_value(0);
+  const bool reset_marked = menu->item_at(0)->is_marked();
+  const bool off_marked = menu->item_at(1)->is_marked();
+  const std::int32_t selected = pop_up.selected_option(nullptr, nullptr);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_TRUE(on_marked);
+  EXPECT_FALSE(reset_marked);
+  EXPECT_TRUE(off_marked);
+  EXPECT_EQ(selected, 1);
 }
 
 }  // namespace

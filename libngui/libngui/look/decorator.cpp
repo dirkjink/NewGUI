@@ -84,9 +84,7 @@ Decorator::Decorator(const text::TextSystem& text)
     : WindowDecorator(text),
       text_(text),
       font_(text, text::FontRole::bold),
-      frame_(0, 0, -1, -1) {
-  do_layout();
-}
+      frame_(0, 0, -1, -1) {}
 
 bool Decorator::has_tab(Look look) {
   return look == Look::titled || look == Look::document ||
@@ -636,16 +634,22 @@ float Decorator::single_tab_offset_and_size(float& tab_size) const {
 std::unique_ptr<Decorator> make_decorator(std::string_view look_id,
                                           const text::TextSystem& text) {
   // the looks ported from Haiku, each with Haiku's decorator for it
+  std::unique_ptr<Decorator> decorator;
   if (look_id == "be") {
-    return std::make_unique<BeDecorator>(text);
+    decorator = std::make_unique<BeDecorator>(text);
+  } else if (look_id == "haiku") {
+    decorator = std::make_unique<HaikuDecorator>(text);
+  } else if (look_id == "flat") {
+    decorator = std::make_unique<FlatDecorator>(text);
   }
-  if (look_id == "haiku") {
-    return std::make_unique<HaikuDecorator>(text);
+  if (decorator != nullptr) {
+    // The first layout, once the decorator is whole: it asks the decorator
+    // for the sizes of its buttons (get_button_size_and_offset()), and from
+    // the constructor of the base class that call reached the base class's
+    // only.
+    decorator->do_layout();
   }
-  if (look_id == "flat") {
-    return std::make_unique<FlatDecorator>(text);
-  }
-  return nullptr;
+  return decorator;
 }
 
 }  // namespace ngui::look::details
