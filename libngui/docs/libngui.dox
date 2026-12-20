@@ -11,9 +11,9 @@
 /// the Interface Kit of Haiku: one looper per window, messages, a persistent
 /// view tree, constraint layout and exchangeable looks.
 ///
-/// The project is in its early port phase; there is no stable API yet. The
-/// specification, the conventions and the test evidence are on the
-/// <a href="../">documentation site</a>.
+/// NewGUI is at version 0.x: there is no stable API yet, and a minor version
+/// may break it (ADR-142). The specification, the conventions and the test
+/// evidence are on the <a href="../">documentation site</a>.
 ///
 /// See also \ref threads, \ref ownership and \ref platform_headers.
 
@@ -177,6 +177,51 @@
 
 /// \namespace ngui::widgets::details
 /// \brief Internals of the controls (MenuTracker, TextStyleBuffer ...).
+
+
+/// \namespace ngui::layout
+/// \brief Layouts and the views that hold them: groups, grids, cards and split
+/// views, the items they place and the limits those items report.
+
+
+/// \namespace ngui::look
+/// \brief Looks: how controls and window frames are drawn (ControlLook,
+/// WindowDecorator), the shipped looks, their palettes and the registry a
+/// program chooses one from (LookRegistry).
+
+
+/// \namespace ngui::look::extension
+/// \brief For those who bring a look as a plugin: what a look plugin exports
+/// and the key its build has to share with the toolkit.
+
+
+/// \namespace ngui::print
+/// \brief Printing: pages for a printer or a PDF file (PrintJob) and the
+/// services that print them (PrintService).
+
+
+/// \namespace ngui::locale
+/// \brief Translations and formats: the user's languages (LocaleRoster), an
+/// application's catalog (Catalog, LIBNGUI_TRANSLATE()), and numbers, dates
+/// and times in the user's format (NumberFormat, DateFormat, TimeFormat).
+
+
+/// \namespace ngui::svg
+/// \brief Vector icons from SVG (LunaSvgRenderer), with the media queries of
+/// Haiku's icons resolved for the width drawn.
+
+
+/// \namespace ngui::remote
+/// \brief Remote control and recordings: scripting messages from another
+/// process of the same user (Client, Endpoint;
+/// Application::enable_remote_control()), and what an application did,
+/// recorded to be replayed in tests (Recording).
+
+
+/// \namespace ngui::accessibility
+/// \brief What assistive technology such as a screen reader learns of a
+/// window: the tree of accessible nodes (AccessibleTree) and the actions it
+/// may ask for.
 
 
 /// \namespace ngui::layout::builder

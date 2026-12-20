@@ -16,7 +16,7 @@
 
 A cross-platform UI toolkit in C++23. Its architecture is modeled on the Interface Kit of [Haiku](https://www.haiku-os.org/): one looper per window, messages, a persistent view tree, constraint layout and interchangeable looks. Drawing goes through an interchangeable canvas layer; the target renderer is Skia.
 
-**Status:** early draft and port phase. There is no stable API yet.
+**Status:** version 0.x. There is no stable API yet: a minor version may break it ([ADR-142](docs/adr/142-versions-in-0x.md)).
 
 ## Documents
 
