@@ -60,6 +60,7 @@
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
+#include <libngui/private/utf8_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
@@ -242,45 +243,12 @@ struct Utf8Sequence {
 // surrogate and a value above U+10FFFF: such a byte equals no character
 // that disallow_char() can name.
 Utf8Sequence decode_utf8(std::string_view text, std::size_t at) {
-  const auto byte = [&text](std::size_t i) {
-    return static_cast<std::uint32_t>(static_cast<unsigned char>(text[i]));
-  };
-  const std::uint32_t first = byte(at);
-  if (first < 0x80) {
-    return {.code_point = first, .length = 1};
-  }
-
-  std::size_t length = 0;
-  std::uint32_t value = 0;
-  std::uint32_t minimum = 0;
-  if ((first & 0xe0) == 0xc0) {
-    length = 2;
-    value = first & 0x1f;
-    minimum = 0x80;
-  } else if ((first & 0xf0) == 0xe0) {
-    length = 3;
-    value = first & 0x0f;
-    minimum = 0x800;
-  } else if ((first & 0xf8) == 0xf0) {
-    length = 4;
-    value = first & 0x07;
-    minimum = 0x10000;
-  } else {
+  const ngui::details::Utf8Character character =
+      ngui::details::utf8_character_at(text, at);
+  if (character.length == 0) {
     return {};
   }
-  if (text.size() - at < length) {
-    return {};
-  }
-  for (std::size_t i = 1; i < length; i++) {
-    if ((byte(at + i) & 0xc0) != 0x80) {
-      return {};
-    }
-    value = (value << 6) | (byte(at + i) & 0x3f);
-  }
-  if (value < minimum || !is_scalar_value(value)) {
-    return {};
-  }
-  return {.code_point = value, .length = length};
+  return {.code_point = character.code_point, .length = character.length};
 }
 
 }  // namespace
