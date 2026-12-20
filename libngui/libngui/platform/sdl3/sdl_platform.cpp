@@ -365,8 +365,7 @@ bool changes_screens(const SDL_Event& event) {
   }
 }
 
-gfx::extension::PixelFormat format_of(SDL_PixelFormat format, bool& known) {
-  known = true;
+std::optional<gfx::extension::PixelFormat> format_of(SDL_PixelFormat format) {
   switch (format) {
     case SDL_PIXELFORMAT_BGRA32:
     case SDL_PIXELFORMAT_BGRX32:
@@ -375,8 +374,7 @@ gfx::extension::PixelFormat format_of(SDL_PixelFormat format, bool& known) {
     case SDL_PIXELFORMAT_RGBX32:
       return gfx::extension::PixelFormat::rgba8_premul;
     default:
-      known = false;
-      return gfx::extension::PixelFormat::bgra8_premul;
+      return std::nullopt;
   }
 }
 
@@ -556,14 +554,14 @@ void show_frame(WindowState& state) {
                                          .stride = state.stride,
                                          .format = state.format,
                                          .bytes = state.pixels};
-  bool known = false;
-  const gfx::extension::PixelFormat format = format_of(surface->format, known);
-  if (known && SDL_LockSurface(surface)) {
+  const std::optional<gfx::extension::PixelFormat> format =
+      format_of(surface->format);
+  if (format.has_value() && SDL_LockSurface(surface)) {
     const PixelTarget target{
         .width = surface->w,
         .height = surface->h,
         .stride = static_cast<std::size_t>(surface->pitch),
-        .format = format,
+        .format = *format,
         .bytes = std::span(static_cast<std::byte*>(surface->pixels),
                            static_cast<std::size_t>(surface->pitch) *
                                static_cast<std::size_t>(surface->h))};

@@ -89,17 +89,24 @@ std::string_view header_field(std::string_view header, std::string_view name) {
   return {};
 }
 
-// The language and the plural rule from the \a header of a .mo file; a
-// plural rule that cannot be read leaves \a plural as it is.
-void read_header(std::string_view header, std::string* language,
-                 details::PluralForms* plural) {
-  *language = header_field(header, "Language");
+// What the header of a .mo file says.
+struct Header {
+  std::string language;
+  // std::nullopt without a plural rule, or with one that cannot be read
+  std::optional<details::PluralForms> plural;
+};
+
+// The language and the plural rule from the \a header of a .mo file.
+Header read_header(std::string_view header) {
+  Header read{.language = std::string(header_field(header, "Language")),
+              .plural = std::nullopt};
   if (const std::string_view rule = header_field(header, "Plural-Forms");
       !rule.empty()) {
     if (auto parsed = details::PluralForms::parse(rule)) {
-      *plural = std::move(*parsed);
+      read.plural = std::move(*parsed);
     }
   }
+  return read;
 }
 
 // The \a index'th form of a translation (forms joined by \0), or nullptr.
@@ -194,18 +201,18 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
                    "the tables of the .mo file are cut off");
   }
 
-  // the string the table entry at \a at points to
-  const auto string = [&](std::uint64_t at, std::string_view* out) {
+  // the string the table entry at \a at points to; std::nullopt if it lies
+  // past the file
+  const auto string = [&](std::uint64_t at) -> std::optional<std::string_view> {
     const std::uint64_t length =
         word(data, static_cast<std::size_t>(at), big_endian);
     const std::uint64_t offset =
         word(data, static_cast<std::size_t>(at + 4), big_endian);
     if (offset + length > data.size()) {
-      return false;
+      return std::nullopt;
     }
-    *out = ngui::details::as_chars(data.subspan(
+    return ngui::details::as_chars(data.subspan(
         static_cast<std::size_t>(offset), static_cast<std::size_t>(length)));
-    return true;
   };
 
   // Entries may point to the same bytes; each is copied, so a small file
@@ -215,13 +222,16 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
   std::uint64_t copied = 0;
   std::shared_ptr<Catalog> catalog(new Catalog());
   for (std::uint64_t i = 0; i < count; i++) {
-    std::string_view original;
-    std::string_view translation;
-    if (!string(originals + (i * 8), &original) ||
-        !string(translations + (i * 8), &translation)) {
+    const std::optional<std::string_view> original_at =
+        string(originals + (i * 8));
+    const std::optional<std::string_view> translation_at =
+        string(translations + (i * 8));
+    if (!original_at.has_value() || !translation_at.has_value()) {
       return failure(ErrorCode::bad_data,
                      "a string of the .mo file is cut off");
     }
+    const std::string_view original = *original_at;
+    const std::string_view translation = *translation_at;
     if (original.empty()) {
       // the header; read through, not copied, but it counts as well:
       // many headers on the same bytes would make loading take time
@@ -231,8 +241,11 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
         return failure(ErrorCode::bad_data,
                        "the strings of the .mo file overlap too much");
       }
-      read_header(translation, &catalog->data_->language,
-                  &catalog->data_->plural);
+      Header header = read_header(translation);
+      catalog->data_->language = std::move(header.language);
+      if (header.plural.has_value()) {
+        catalog->data_->plural = std::move(*header.plural);
+      }
       continue;
     }
     // a plural message by its singular

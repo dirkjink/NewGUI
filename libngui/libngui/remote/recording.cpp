@@ -57,13 +57,13 @@ std::int32_t count(const Message& message, std::string_view name) {
   return info.has_value() ? info->count : 0;
 }
 
-std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
-                                        std::size_t* offset, bool* end) {
-  *end = false;
+// The frame at \a offset, which moves past it; std::nullopt where the
+// recording ends (a frame cut off included).
+std::expected<std::optional<Message>, Error> decode_at(
+    std::span<const std::byte> bytes, std::size_t* offset) {
   const std::size_t left = bytes.size() - *offset;
   if (left < 4) {
-    *end = true;
-    return Message();
+    return std::nullopt;
   }
   std::uint32_t size = 0;
   for (std::size_t i = 4; i-- > 0;) {
@@ -75,15 +75,14 @@ std::expected<Message, Error> decode_at(std::span<const std::byte> bytes,
   }
   if (left - 4 < size) {
     // cut off: where the recording ends
-    *end = true;
-    return Message();
+    return std::nullopt;
   }
   auto message = decode_frame(bytes.subspan(*offset, 4 + std::size_t{size}));
   *offset += 4 + std::size_t{size};
   if (!message.has_value()) {
     return failure(ErrorCode::bad_data, "a frame of the recording is damaged");
   }
-  return message;
+  return std::optional<Message>(std::move(*message));
 }
 
 }  // namespace
@@ -211,12 +210,12 @@ std::expected<Recording, Error> Recording::read(
     std::span<const std::byte> bytes) {
   Recording recording;
   std::size_t offset = 0;
-  bool end = false;
-  auto first = details::decode_at(bytes, &offset, &end);
-  if (!first.has_value()) {
-    return std::unexpected(first.error());
+  auto decoded = details::decode_at(bytes, &offset);
+  if (!decoded.has_value()) {
+    return std::unexpected(decoded.error());
   }
-  if (end || first->what != details::recording_start) {
+  const std::optional<Message>& first = *decoded;
+  if (!first.has_value() || first->what != details::recording_start) {
     return failure(ErrorCode::bad_data, "no recording: its start is missing");
   }
   if (first->get_int32("format", 0) != details::recording_format) {
@@ -234,23 +233,24 @@ std::expected<Recording, Error> Recording::read(
   }
 
   while (true) {
-    auto frame = details::decode_at(bytes, &offset, &end);
-    if (!frame.has_value()) {
-      return std::unexpected(frame.error());
+    auto next = details::decode_at(bytes, &offset);
+    if (!next.has_value()) {
+      return std::unexpected(next.error());
     }
-    if (end) {
+    if (!next->has_value()) {
       break;
     }
-    auto event = frame->find_message("event");
-    if (frame->what != details::recorded_event || !event.has_value()) {
+    const Message& frame = **next;
+    auto event = frame.find_message("event");
+    if (frame.what != details::recorded_event || !event.has_value()) {
       return failure(ErrorCode::bad_data,
                      "a frame of the recording is no event");
     }
     RecordedEvent recorded;
-    recorded.time = Clock::Time(frame->get_int64("time", 0));
-    recorded.window = frame->get_int32("window", -1);
-    recorded.popup = frame->get_int32("popup", -1);
-    recorded.masked = frame->get_bool("masked", false);
+    recorded.time = Clock::Time(frame.get_int64("time", 0));
+    recorded.window = frame.get_int32("window", -1);
+    recorded.popup = frame.get_int32("popup", -1);
+    recorded.masked = frame.get_bool("masked", false);
     recorded.message = std::move(*event);
     recording.events.push_back(std::move(recorded));
   }

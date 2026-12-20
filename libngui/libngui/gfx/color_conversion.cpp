@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <cstring>
 #include <expected>
+#include <optional>
 #include <span>
 #include <utility>
 
@@ -71,284 +72,262 @@ struct DestLayout {
   std::uint32_t alpha_mask;
   std::int32_t bits_per_pixel;
   bool swap;
-  bool keeps_alpha;
   // the source's alpha is taken (else opaque)
+  bool keeps_alpha;
 };
 
-bool source_layout_of(gfx::ColorSpace space, SourceLayout* layout) {
+std::optional<SourceLayout> source_layout_of(gfx::ColorSpace space) {
   switch (space) {
     case gfx::ColorSpace::rgba32:
-      *layout = {.red_shift = 24,
-                 .green_shift = 16,
-                 .blue_shift = 8,
-                 .alpha_shift = 32,
-                 .alpha_bits = 8,
-                 .bits_per_pixel = 32,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 24,
+                          .green_shift = 16,
+                          .blue_shift = 8,
+                          .alpha_shift = 32,
+                          .alpha_bits = 8,
+                          .bits_per_pixel = 32,
+                          .swap = false};
     case gfx::ColorSpace::rgba32_big:
-      *layout = {.red_shift = 16,
-                 .green_shift = 24,
-                 .blue_shift = 32,
-                 .alpha_shift = 8,
-                 .alpha_bits = 8,
-                 .bits_per_pixel = 32,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 16,
+                          .green_shift = 24,
+                          .blue_shift = 32,
+                          .alpha_shift = 8,
+                          .alpha_bits = 8,
+                          .bits_per_pixel = 32,
+                          .swap = false};
     case gfx::ColorSpace::rgb32:
-      *layout = {.red_shift = 24,
-                 .green_shift = 16,
-                 .blue_shift = 8,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 32,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 24,
+                          .green_shift = 16,
+                          .blue_shift = 8,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 32,
+                          .swap = false};
     case gfx::ColorSpace::rgb32_big:
-      *layout = {.red_shift = 16,
-                 .green_shift = 24,
-                 .blue_shift = 32,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 32,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 16,
+                          .green_shift = 24,
+                          .blue_shift = 32,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 32,
+                          .swap = false};
     case gfx::ColorSpace::rgb24:
-      *layout = {.red_shift = 24,
-                 .green_shift = 16,
-                 .blue_shift = 8,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 24,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 24,
+                          .green_shift = 16,
+                          .blue_shift = 8,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 24,
+                          .swap = false};
     case gfx::ColorSpace::rgb24_big:
-      *layout = {.red_shift = 8,
-                 .green_shift = 16,
-                 .blue_shift = 24,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 24,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 8,
+                          .green_shift = 16,
+                          .blue_shift = 24,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 24,
+                          .swap = false};
     case gfx::ColorSpace::rgb16:
     case gfx::ColorSpace::rgb16_big:
-      *layout = {.red_shift = 16,
-                 .green_shift = 11,
-                 .blue_shift = 5,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 16,
-                 .swap = space == gfx::ColorSpace::rgb16_big,
-                 .red_bits = 5,
-                 .green_bits = 6,
-                 .blue_bits = 5};
-      return true;
+      return SourceLayout{.red_shift = 16,
+                          .green_shift = 11,
+                          .blue_shift = 5,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 16,
+                          .swap = space == gfx::ColorSpace::rgb16_big,
+                          .red_bits = 5,
+                          .green_bits = 6,
+                          .blue_bits = 5};
     case gfx::ColorSpace::rgba15:
     case gfx::ColorSpace::rgba15_big:
-      *layout = {.red_shift = 15,
-                 .green_shift = 10,
-                 .blue_shift = 5,
-                 .alpha_shift = 16,
-                 .alpha_bits = 1,
-                 .bits_per_pixel = 16,
-                 .swap = space == gfx::ColorSpace::rgba15_big,
-                 .red_bits = 5,
-                 .green_bits = 5,
-                 .blue_bits = 5};
-      return true;
+      return SourceLayout{.red_shift = 15,
+                          .green_shift = 10,
+                          .blue_shift = 5,
+                          .alpha_shift = 16,
+                          .alpha_bits = 1,
+                          .bits_per_pixel = 16,
+                          .swap = space == gfx::ColorSpace::rgba15_big,
+                          .red_bits = 5,
+                          .green_bits = 5,
+                          .blue_bits = 5};
     case gfx::ColorSpace::rgb15:
     case gfx::ColorSpace::rgb15_big:
-      *layout = {.red_shift = 15,
-                 .green_shift = 10,
-                 .blue_shift = 5,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 16,
-                 .swap = space == gfx::ColorSpace::rgb15_big,
-                 .red_bits = 5,
-                 .green_bits = 5,
-                 .blue_bits = 5};
-      return true;
+      return SourceLayout{.red_shift = 15,
+                          .green_shift = 10,
+                          .blue_shift = 5,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 16,
+                          .swap = space == gfx::ColorSpace::rgb15_big,
+                          .red_bits = 5,
+                          .green_bits = 5,
+                          .blue_bits = 5};
     case gfx::ColorSpace::gray8:
-      *layout = {.red_shift = 8,
-                 .green_shift = 8,
-                 .blue_shift = 8,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 8,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 8,
+                          .green_shift = 8,
+                          .blue_shift = 8,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 8,
+                          .swap = false};
     case gfx::ColorSpace::gray1:
-      *layout = {.red_shift = 8,
-                 .green_shift = 8,
-                 .blue_shift = 8,
-                 .alpha_shift = 0,
-                 .alpha_bits = 0,
-                 .bits_per_pixel = 1,
-                 .swap = false};
-      return true;
+      return SourceLayout{.red_shift = 8,
+                          .green_shift = 8,
+                          .blue_shift = 8,
+                          .alpha_shift = 0,
+                          .alpha_bits = 0,
+                          .bits_per_pixel = 1,
+                          .swap = false};
     case gfx::ColorSpace::no_color_space:
       break;
   }
-  return false;
+  return std::nullopt;
 }
 
-bool dest_layout_of(gfx::ColorSpace space, DestLayout* layout) {
+std::optional<DestLayout> dest_layout_of(gfx::ColorSpace space) {
   switch (space) {
     case gfx::ColorSpace::rgba32:
-      *layout = {.red_offset = 24,
-                 .green_offset = 16,
-                 .blue_offset = 8,
-                 .alpha_offset = 32,
-                 .red_mask = 0x00ff0000,
-                 .green_mask = 0x0000ff00,
-                 .blue_mask = 0x000000ff,
-                 .alpha_mask = 0xff000000,
-                 .bits_per_pixel = 32,
-                 .swap = false,
-                 .keeps_alpha = true};
-      return true;
+      return DestLayout{.red_offset = 24,
+                        .green_offset = 16,
+                        .blue_offset = 8,
+                        .alpha_offset = 32,
+                        .red_mask = 0x00ff0000,
+                        .green_mask = 0x0000ff00,
+                        .blue_mask = 0x000000ff,
+                        .alpha_mask = 0xff000000,
+                        .bits_per_pixel = 32,
+                        .swap = false,
+                        .keeps_alpha = true};
     case gfx::ColorSpace::rgba32_big:
-      *layout = {.red_offset = 16,
-                 .green_offset = 24,
-                 .blue_offset = 32,
-                 .alpha_offset = 8,
-                 .red_mask = 0x0000ff00,
-                 .green_mask = 0x00ff0000,
-                 .blue_mask = 0xff000000,
-                 .alpha_mask = 0x000000ff,
-                 .bits_per_pixel = 32,
-                 .swap = false,
-                 .keeps_alpha = true};
-      return true;
+      return DestLayout{.red_offset = 16,
+                        .green_offset = 24,
+                        .blue_offset = 32,
+                        .alpha_offset = 8,
+                        .red_mask = 0x0000ff00,
+                        .green_mask = 0x00ff0000,
+                        .blue_mask = 0xff000000,
+                        .alpha_mask = 0x000000ff,
+                        .bits_per_pixel = 32,
+                        .swap = false,
+                        .keeps_alpha = true};
     // Haiku: "we set the unused alpha to 255 here. This is because BeOS
     // uses the unused alpha for B_OP_ALPHA even though it should not
     // care about it."
     case gfx::ColorSpace::rgb32:
-      *layout = {.red_offset = 24,
-                 .green_offset = 16,
-                 .blue_offset = 8,
-                 .alpha_offset = 0,
-                 .red_mask = 0x00ff0000,
-                 .green_mask = 0x0000ff00,
-                 .blue_mask = 0x000000ff,
-                 .alpha_mask = 0xff000000,
-                 .bits_per_pixel = 32,
-                 .swap = false,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 24,
+                        .green_offset = 16,
+                        .blue_offset = 8,
+                        .alpha_offset = 0,
+                        .red_mask = 0x00ff0000,
+                        .green_mask = 0x0000ff00,
+                        .blue_mask = 0x000000ff,
+                        .alpha_mask = 0xff000000,
+                        .bits_per_pixel = 32,
+                        .swap = false,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::rgb32_big:
-      *layout = {.red_offset = 16,
-                 .green_offset = 24,
-                 .blue_offset = 32,
-                 .alpha_offset = 0,
-                 .red_mask = 0x0000ff00,
-                 .green_mask = 0x00ff0000,
-                 .blue_mask = 0xff000000,
-                 .alpha_mask = 0x000000ff,
-                 .bits_per_pixel = 32,
-                 .swap = false,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 16,
+                        .green_offset = 24,
+                        .blue_offset = 32,
+                        .alpha_offset = 0,
+                        .red_mask = 0x0000ff00,
+                        .green_mask = 0x00ff0000,
+                        .blue_mask = 0xff000000,
+                        .alpha_mask = 0x000000ff,
+                        .bits_per_pixel = 32,
+                        .swap = false,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::rgb24:
-      *layout = {.red_offset = 24,
-                 .green_offset = 16,
-                 .blue_offset = 8,
-                 .alpha_offset = 0,
-                 .red_mask = 0xff0000,
-                 .green_mask = 0x00ff00,
-                 .blue_mask = 0x0000ff,
-                 .alpha_mask = 0x000000,
-                 .bits_per_pixel = 24,
-                 .swap = false,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 24,
+                        .green_offset = 16,
+                        .blue_offset = 8,
+                        .alpha_offset = 0,
+                        .red_mask = 0xff0000,
+                        .green_mask = 0x00ff00,
+                        .blue_mask = 0x0000ff,
+                        .alpha_mask = 0x000000,
+                        .bits_per_pixel = 24,
+                        .swap = false,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::rgb24_big:
-      *layout = {.red_offset = 8,
-                 .green_offset = 16,
-                 .blue_offset = 24,
-                 .alpha_offset = 0,
-                 .red_mask = 0x0000ff,
-                 .green_mask = 0x00ff00,
-                 .blue_mask = 0xff0000,
-                 .alpha_mask = 0x000000,
-                 .bits_per_pixel = 24,
-                 .swap = false,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 8,
+                        .green_offset = 16,
+                        .blue_offset = 24,
+                        .alpha_offset = 0,
+                        .red_mask = 0x0000ff,
+                        .green_mask = 0x00ff00,
+                        .blue_mask = 0xff0000,
+                        .alpha_mask = 0x000000,
+                        .bits_per_pixel = 24,
+                        .swap = false,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::rgb16:
     case gfx::ColorSpace::rgb16_big:
-      *layout = {.red_offset = 16,
-                 .green_offset = 11,
-                 .blue_offset = 5,
-                 .alpha_offset = 0,
-                 .red_mask = 0xf800,
-                 .green_mask = 0x07e0,
-                 .blue_mask = 0x001f,
-                 .alpha_mask = 0x0000,
-                 .bits_per_pixel = 16,
-                 .swap = space == gfx::ColorSpace::rgb16_big,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 16,
+                        .green_offset = 11,
+                        .blue_offset = 5,
+                        .alpha_offset = 0,
+                        .red_mask = 0xf800,
+                        .green_mask = 0x07e0,
+                        .blue_mask = 0x001f,
+                        .alpha_mask = 0x0000,
+                        .bits_per_pixel = 16,
+                        .swap = space == gfx::ColorSpace::rgb16_big,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::rgba15:
     case gfx::ColorSpace::rgba15_big:
-      *layout = {.red_offset = 15,
-                 .green_offset = 10,
-                 .blue_offset = 5,
-                 .alpha_offset = 16,
-                 .red_mask = 0x7c00,
-                 .green_mask = 0x03e0,
-                 .blue_mask = 0x001f,
-                 .alpha_mask = 0x8000,
-                 .bits_per_pixel = 16,
-                 .swap = space == gfx::ColorSpace::rgba15_big,
-                 .keeps_alpha = true};
-      return true;
+      return DestLayout{.red_offset = 15,
+                        .green_offset = 10,
+                        .blue_offset = 5,
+                        .alpha_offset = 16,
+                        .red_mask = 0x7c00,
+                        .green_mask = 0x03e0,
+                        .blue_mask = 0x001f,
+                        .alpha_mask = 0x8000,
+                        .bits_per_pixel = 16,
+                        .swap = space == gfx::ColorSpace::rgba15_big,
+                        .keeps_alpha = true};
     case gfx::ColorSpace::rgb15:
     case gfx::ColorSpace::rgb15_big:
-      *layout = {.red_offset = 15,
-                 .green_offset = 10,
-                 .blue_offset = 5,
-                 .alpha_offset = 0,
-                 .red_mask = 0x7c00,
-                 .green_mask = 0x03e0,
-                 .blue_mask = 0x001f,
-                 .alpha_mask = 0x0000,
-                 .bits_per_pixel = 16,
-                 .swap = space == gfx::ColorSpace::rgb15_big,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 15,
+                        .green_offset = 10,
+                        .blue_offset = 5,
+                        .alpha_offset = 0,
+                        .red_mask = 0x7c00,
+                        .green_mask = 0x03e0,
+                        .blue_mask = 0x001f,
+                        .alpha_mask = 0x0000,
+                        .bits_per_pixel = 16,
+                        .swap = space == gfx::ColorSpace::rgb15_big,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::gray8:
-      *layout = {.red_offset = 24,
-                 .green_offset = 16,
-                 .blue_offset = 8,
-                 .alpha_offset = 0,
-                 .red_mask = 0x00ff0000,
-                 .green_mask = 0x0000ff00,
-                 .blue_mask = 0x000000ff,
-                 .alpha_mask = 0x00000000,
-                 .bits_per_pixel = 8,
-                 .swap = false,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 24,
+                        .green_offset = 16,
+                        .blue_offset = 8,
+                        .alpha_offset = 0,
+                        .red_mask = 0x00ff0000,
+                        .green_mask = 0x0000ff00,
+                        .blue_mask = 0x000000ff,
+                        .alpha_mask = 0x00000000,
+                        .bits_per_pixel = 8,
+                        .swap = false,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::gray1:
-      *layout = {.red_offset = 24,
-                 .green_offset = 16,
-                 .blue_offset = 8,
-                 .alpha_offset = 0,
-                 .red_mask = 0x00ff0000,
-                 .green_mask = 0x0000ff00,
-                 .blue_mask = 0x000000ff,
-                 .alpha_mask = 0x00000000,
-                 .bits_per_pixel = 1,
-                 .swap = false,
-                 .keeps_alpha = false};
-      return true;
+      return DestLayout{.red_offset = 24,
+                        .green_offset = 16,
+                        .blue_offset = 8,
+                        .alpha_offset = 0,
+                        .red_mask = 0x00ff0000,
+                        .green_mask = 0x0000ff00,
+                        .blue_mask = 0x000000ff,
+                        .alpha_mask = 0x00000000,
+                        .bits_per_pixel = 1,
+                        .swap = false,
+                        .keeps_alpha = false};
     case gfx::ColorSpace::no_color_space:
       break;
   }
-  return false;
+  return std::nullopt;
 }
 
 // \a value shifted right by \a shift, left for a negative one (Haiku's
@@ -726,14 +705,16 @@ std::expected<void, Error> convert_bits(
     gfx::ColorSpace source_space, gfx::ColorSpace dest_space,
     std::int32_t from_x, std::int32_t from_y, std::int32_t to_x,
     std::int32_t to_y, std::int32_t width, std::int32_t height) {
-  SourceLayout from{};
-  DestLayout to{};
+  const std::optional<SourceLayout> source_layout =
+      source_layout_of(source_space);
+  const std::optional<DestLayout> dest_layout = dest_layout_of(dest_space);
   if (width < 0 || height < 0 || source_bpr < 0 || dest_bpr < 0 ||
-      !source_layout_of(source_space, &from) ||
-      !dest_layout_of(dest_space, &to)) {
+      !source_layout.has_value() || !dest_layout.has_value()) {
     return failure(ErrorCode::invalid_argument,
                    "bad size or unsupported color space");
   }
+  const SourceLayout& from = *source_layout;
+  const DestLayout& to = *dest_layout;
 
   // Advance the buffers to reach their offsets
   ConvertArea area{.src_offset_x = from_x,

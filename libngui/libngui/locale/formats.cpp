@@ -72,13 +72,17 @@ namespace {
 
 bool is_c(std::string_view name) { return name == "C" || name == "POSIX"; }
 
-// The broken-down \a time, local or UTC; false if it has none.
-bool broken_down(std::time_t time, bool utc, std::tm* out) {
+// The broken-down \a time, local or UTC; std::nullopt if it has none.
+std::optional<std::tm> broken_down(std::time_t time, bool utc) {
+  std::tm out{};
 #ifdef _WIN32
-  return (utc ? gmtime_s(out, &time) : localtime_s(out, &time)) == 0;
+  const bool done =
+      (utc ? gmtime_s(&out, &time) : localtime_s(&out, &time)) == 0;
 #else
-  return (utc ? gmtime_r(&time, out) : localtime_r(&time, out)) != nullptr;
+  const bool done =
+      (utc ? gmtime_r(&time, &out) : localtime_r(&time, &out)) != nullptr;
 #endif
+  return done ? std::optional(out) : std::nullopt;
 }
 
 // C's formats, the same on every system: "%m/%d/%y", D_T_FMT's date
@@ -586,10 +590,11 @@ DateFormat::DateFormat(std::string_view locale)
 
 std::string DateFormat::format(std::time_t time, DateFormatStyle style,
                                bool utc) const {
-  std::tm broken{};
-  if (!broken_down(time, utc, &broken)) {
+  const std::optional<std::tm> broken_at = broken_down(time, utc);
+  if (!broken_at.has_value()) {
     return {};
   }
+  const std::tm& broken = *broken_at;
   // the locale is opened for each call: the C library's locale objects
   // are not to be shared between threads by every implementation
   const SystemLocale locale(data_->name);
@@ -628,10 +633,11 @@ TimeFormat::TimeFormat(std::string_view locale)
 
 std::string TimeFormat::format(std::time_t time, TimeFormatStyle style,
                                bool utc) const {
-  std::tm broken{};
-  if (!broken_down(time, utc, &broken)) {
+  const std::optional<std::tm> broken_at = broken_down(time, utc);
+  if (!broken_at.has_value()) {
     return {};
   }
+  const std::tm& broken = *broken_at;
   const SystemLocale locale(data_->name);
 #ifdef _WIN32
   if (!locale.valid) {
