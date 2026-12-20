@@ -14,9 +14,9 @@ namespace ngui {
 
 /// Locks a Locker for the lifetime of a scope, as Haiku's BAutolock.
 /// Unlike std::scoped_lock it can be asked whether the lock
-/// was taken and can unlock early. Locking a Locker always succeeds; locking
-/// a Looper fails only from a thread other than its own, a programming error
-/// that asserts (ADR-138).
+/// was taken and can unlock early. It takes a Locker only; Locker::lock()
+/// always succeeds, so is_locked() is false only for a nullptr Locker or after
+/// unlock().
 ///
 /// \code
 /// Autolock lock(locker_);

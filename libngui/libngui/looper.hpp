@@ -235,7 +235,7 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// \return true once the calling thread holds the lock. false, at once and
   /// without the lock, for a call from another thread than the looper's once
   /// it runs: a programming error, asserted first (ADR-138). A caller tests
-  /// the result, as Autolock does, or it goes on unlocked.
+  /// the result, or it goes on unlocked.
   bool lock();
   /// Unlocks one level. From a thread that does not hold the lock a
   /// programming error: asserted, then ignored (Locker::unlock()).
