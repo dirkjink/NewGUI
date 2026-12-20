@@ -11,9 +11,9 @@
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
  * - The halo of labels on Haiku's desktop (glow, outline) comes with
- *   ControlState::LabelHalo (B_LABEL_HALO), which the caller sets (Haiku:
- *   views in its desktop window); it is always drawn then, without Haiku's
- *   mutable cache of the workspace's background settings (specification
+ *   look::ControlState::label_halo (B_LABEL_HALO), which the caller sets
+ *   (Haiku: views in its desktop window); it is always drawn then, without
+ *   Haiku's mutable cache of the workspace's background settings (specification
  *   18.3, L4).
  * - Flags(BControl*) comes with the controls (L8).
  * - B_OP_INVERT for the pressed button is replaced by a darkened, half
@@ -2304,7 +2304,7 @@ void BeControlLook::draw_label(CompatView* view, const char* label,
                                const RgbColor& base,
                                look::ControlStateFlags flags,
                                const Point& where, const RgbColor* text_color) {
-  // NewGUI: the halo by ControlState::LabelHalo, with \a base the color
+  // NewGUI: the halo by look::ControlState::label_halo, with \a base the color
   // of the background (Haiku: a view in its desktop window, the parent's
   // view color); no parent view, so no parent's high color.
   const bool is_desktop = flags.has(look::ControlState::label_halo) &&

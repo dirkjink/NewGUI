@@ -22,7 +22,9 @@ namespace ngui::look {
 /// Deviations from Haiku, all documented in the port:
 /// - The pressed button is darkened with half transparency instead of
 ///   inverted (specification 16).
-/// - No labels on the Tracker desktop (L4).
+/// - Labels with look::ControlState::label_halo get the desktop halo (glow,
+///   outline) whenever the caller sets it, without Haiku's cache of the
+///   workspace settings (L4).
 /// \return A new instance of the look, shared.
 [[nodiscard]] LIBNGUI_EXPORT std::shared_ptr<const ControlLook>
 create_be_look();

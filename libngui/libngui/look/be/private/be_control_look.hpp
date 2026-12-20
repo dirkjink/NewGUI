@@ -10,8 +10,10 @@
  * BeLook makes an ngui::look::ControlLook of it.
  *
  * Changes to the original, each marked with "NewGUI:" in the code:
- * - Labels on the Tracker desktop (glow, outline) are left out, and with
- *   them the mutable members (specification 18.3, L4).
+ * - The halo of labels on Haiku's desktop (glow, outline) is drawn for
+ *   look::ControlState::label_halo, which the caller sets, without Haiku's
+ *   mutable cache of the workspace's background settings (specification
+ *   18.3, L4).
  * - Flags(BControl*) comes with the controls (L8).
  * - B_OP_INVERT for the pressed button is replaced by a darkened, half
  *   transparent rectangle (specification 16).
