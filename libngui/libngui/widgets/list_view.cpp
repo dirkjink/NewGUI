@@ -1262,7 +1262,8 @@ bool ListView::do_select(std::int32_t index, bool extend) {
   }
 
   // NewGUI: a single selection list keeps one item selected; Haiku's
-  // _Select() did not look at the list type (API consistency finding 30)
+  // _Select() did not look at the list type (API consistency analysis
+  // 2026-12-16T15-02-14, finding 30)
   if (selection_mode_ == ListViewType::single_selection) {
     extend = false;
   }
@@ -1582,7 +1583,7 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
   }
 
   // track selection; NewGUI: the old item comes back deselected, as from
-  // remove_item() (API consistency finding 35)
+  // remove_item() (API consistency analysis 2026-12-16T15-02-14, finding 35)
   if (replaced->is_selected()) {
     replaced->deselect();
   }

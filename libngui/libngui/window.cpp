@@ -1580,7 +1580,7 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   WindowRecord* const behind =
       window.is_valid() ? registry.find(window) : nullptr;
   // NewGUI: a messenger that is no window is not_found, as for snapshot()
-  // and record() (API consistency finding 55); itself is a wrong argument
+  // and record() (ADR-138); itself is a wrong argument
   if (window.is_valid() && behind == nullptr) {
     return failure(ErrorCode::not_found, "no window of the application");
   }
@@ -1797,7 +1797,7 @@ void Window::enable_updates() {
 
 void Window::set_pulse_rate(Clock::Time rate) {
   // Haiku's: a negative rate is refused; NewGUI: a programming error,
-  // asserted (API consistency finding 61)
+  // asserted (API consistency analysis 2026-12-16T15-02-14, finding 61)
   assert(rate >= Clock::Time::zero() && "Window::set_pulse_rate(): negative");
   if (rate < Clock::Time::zero()) {
     return;

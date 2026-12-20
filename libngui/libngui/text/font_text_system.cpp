@@ -1346,7 +1346,8 @@ std::vector<FontFile> FontTextSystem::fonts() const {
 std::optional<std::vector<CodePointRange>> FontTextSystem::code_points(
     gfx::FontId font) const {
   // NewGUI: an unknown font is std::nullopt, as for glyph_outline(); the
-  // plain font's answered for it (API consistency finding 38)
+  // plain font's answered for it (API consistency analysis 2026-12-16T15-02-14,
+  // finding 38)
   const Font* found = find_font(font);
   if (found == nullptr) {
     return std::nullopt;
@@ -1370,8 +1371,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
   hb_blob_t* blob = hb_blob_create_from_file_or_fail(
       ngui::details::byte_pointer<char>(file.u8string().c_str()));
   if (blob == nullptr) {
-    // NewGUI: io_error for a file that cannot be read, as everywhere (API
-    // consistency finding 55)
+    // NewGUI: io_error for a file that cannot be read, as everywhere (ADR-138)
     return failure(ErrorCode::io_error, "the font file cannot be read");
   }
   auto font = std::make_unique<Font>();

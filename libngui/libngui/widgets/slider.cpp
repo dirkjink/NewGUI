@@ -934,7 +934,7 @@ void Slider::set_bar_thickness(float thickness) {
 
 void Slider::set_range(std::int32_t minimum, std::int32_t maximum) {
   // NewGUI: reversed limits are a programming error and change nothing
-  // (ADR-141, API consistency finding 46); Haiku ignored them silently
+  // (ADR-141); Haiku ignored them silently
   assert(minimum <= maximum &&
          "set_range() with the minimum above the maximum");
   if (minimum > maximum) {

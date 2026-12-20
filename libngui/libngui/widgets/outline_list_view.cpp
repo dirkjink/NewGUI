@@ -363,8 +363,8 @@ std::int32_t OutlineListView::full_list_current_selection(
 
 void OutlineListView::make_empty() {
   // NewGUI: the selection is notified first, while the full list and the
-  // visible one still agree (API consistency finding 34); emptied, nothing
-  // is selected and nothing more is notified
+  // visible one still agree (API consistency analysis 2026-12-16T15-02-14,
+  // finding 34); emptied, nothing is selected and nothing more is notified
   ListView::deselect_all();
   // unless the hook selected again: those items leave deselected, without a
   // word while only one of the lists is cleared, and the hook learns of it
@@ -1064,7 +1064,7 @@ std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
                                       : take_hidden(leaving);
   };
   // NewGUI: the subtree is given back in the order of the full list, so
-  // that add_list() can add it again (API consistency finding 50)
+  // that add_list() can add it again (ADR-138)
   std::vector<std::unique_ptr<ListItem>> subtree(sub_items.size() + 1);
   for (std::size_t i = sub_items.size(); i-- > 0;) {
     subtree[i + 1] = take(sub_items[i]);

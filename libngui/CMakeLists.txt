@@ -24,9 +24,10 @@ if(POLICY CMP0156)
     cmake_policy(SET CMP0156 NEW)
 endif()
 
-# The vcpkg features follow from the CMake options (API consistency finding
-# 75); when libngui is built on its own, its project() is the first, where
-# the toolchain reads them: no project() has run yet.
+# The vcpkg features follow from the CMake options (API consistency analysis
+# 2026-12-16T15-02-14, finding 75); when libngui is built on its own, its
+# project() is the first, where the toolchain reads them: no project() has
+# run yet.
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/NguiVcpkgFeatures.cmake)
 if(NOT DEFINED PROJECT_NAME)
     ngui_vcpkg_features_from_options()

@@ -257,7 +257,7 @@ void select_look_from_environment() {
 void window_frames_from_environment() {
   // the frames of the windows (WindowFrames)
   // the words without regard to case, the look's name as given (API
-  // consistency finding 76)
+  // consistency analysis 2026-12-16T15-02-14, finding 76)
   if (const std::optional<std::string> frames =
           details::environment_variable("NGUI_WINDOW_FRAMES");
       frames.has_value() && !frames->empty()) {
@@ -743,8 +743,7 @@ Messenger app_messenger() {
 }
 
 void Application::set_color_scheme(ColorScheme scheme) {
-  // NewGUI: only a change recomputes the colors (ADR-140, API consistency
-  // finding 53)
+  // NewGUI: only a change recomputes the colors (ADR-140)
   if (color_scheme_setting().exchange(scheme) == scheme) {
     return;
   }
@@ -793,7 +792,7 @@ gfx::extension::Blending Application::blending() { return blending_setting(); }
 
 void Application::set_command_key(CommandKey key) {
   // NewGUI: the windows hear a change, as the menus show the key's symbol
-  // (API consistency finding 53; it told nobody)
+  // (ADR-140; it told nobody)
   if (command_key_setting().exchange(key) == key) {
     return;
   }
@@ -1000,8 +999,8 @@ Handler* Application::resolve_specifier(Message* message, std::int32_t index,
   // Index 0, not \a index, as Haiku's BApplication::ResolveSpecifier()
   // (Application.cpp): the commands of an entry ("get Name", "count Window")
   // are always compared, so the application answers them for itself wherever
-  // the specifier stands; Looper passes \a index (API consistency finding
-  // 73, confirmed against Haiku and kept).
+  // the specifier stands; Looper passes \a index (API consistency analysis
+  // 2026-12-16T15-02-14, finding 73, confirmed against Haiku and kept).
   if (PropertyInfo(application_properties)
           .find_match(*message, 0, form, property, &data) < 0) {
     return Looper::resolve_specifier(message, index, specifier, form, property);

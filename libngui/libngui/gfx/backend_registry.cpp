@@ -87,10 +87,10 @@ BackendRegistry::create(std::string_view name) const {
 std::expected<std::unique_ptr<extension::Backend>, Error>
 BackendRegistry::create_preferred(std::string_view preferred) const {
   // NewGUI: one contract with PlatformRegistry::create_preferred() (API
-  // consistency finding 39): a name given or set in NGUI_BACKEND must
-  // exist; without one, the backends are tried by priority until one can
-  // be made. An unknown name fell back silently, and a failing factory
-  // ended the search.
+  // consistency analysis 2026-12-16T15-02-14, finding 39): a name given or set
+  // in NGUI_BACKEND must exist; without one, the backends are tried by priority
+  // until one can be made. An unknown name fell back silently, and a failing
+  // factory ended the search.
   if (!preferred.empty()) {
     return create(preferred);
   }

@@ -143,7 +143,7 @@ void Canvas::set_text_turn(QuarterTurn turn, Point pivot) {
 void Canvas::translate(float dx, float dy) {
   const Point moved = state_.translation + Point{dx, dy};
   // after finish() a call does nothing and counts nothing, as every other
-  // state operation (API consistency finding 64)
+  // state operation (API consistency analysis 2026-12-16T15-02-14, finding 64)
   if (builder_ == nullptr || !accept(moved.is_finite(), "Translate")) {
     return;
   }
@@ -338,7 +338,7 @@ void Canvas::stroke_arc(const Rect& oval, float start_deg, float sweep_deg,
 void Canvas::draw_lines(std::span<const Line> lines, float width,
                         Paint::Cap cap) {
   // no lines are empty input, as an empty Path: dropped, not counted (API
-  // consistency finding 64)
+  // consistency analysis 2026-12-16T15-02-14, finding 64)
   if (!can_draw() || lines.empty()) {
     return;
   }

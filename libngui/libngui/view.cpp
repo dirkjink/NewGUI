@@ -1864,9 +1864,9 @@ void View::get_preferred_size(float* width, float* height) {
 
 void View::resize_to_preferred() {
   // NewGUI: a view with a layout takes the layout's preferred size within
-  // its limits, as Window::resize_to_preferred() (API consistency finding
-  // 65); Haiku took get_preferred_size(), the current bounds, so nothing
-  // changed
+  // its limits, as Window::resize_to_preferred() (API consistency analysis
+  // 2026-12-16T15-02-14, finding 65); Haiku took get_preferred_size(), the
+  // current bounds, so nothing changed
   if (layout_ != nullptr) {
     const gfx::Size preferred = preferred_size();
     const gfx::Size min = min_size();
@@ -1883,8 +1883,7 @@ void View::resize_to_preferred() {
   resize_to(width, height);
 }
 
-// NewGUI: the explicit values lay out anew only when they change (ADR-140,
-// API consistency finding 54)
+// NewGUI: the explicit values lay out anew only when they change (ADR-140)
 void View::set_explicit_min_size(gfx::Size size) {
   if (std::exchange(min_size_, size) != size) {
     invalidate_layout();

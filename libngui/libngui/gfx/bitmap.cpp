@@ -74,7 +74,7 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
   const std::int32_t bpr = details::bytes_per_row(color_space, width);
   // NewGUI: only any_bytes_per_row stands for padded rows, as in
   // import_bits(); another negative value is shorter than a row and invalid
-  // (API consistency finding 41)
+  // (API consistency analysis 2026-12-16T15-02-14, finding 41)
   if (bytes_per_row == any_bytes_per_row) {
     bytes_per_row = bpr;
   } else if (bytes_per_row < details::raw_bytes_per_row(color_space, width)) {
@@ -240,7 +240,7 @@ std::expected<void, Error> Bitmap::import_bits(
   // NewGUI: the pixel a point lies in (floor, as Region::contains()), and
   // whole pixels covering a size (ceil, as the constructor); Haiku's
   // (int32) casts moved -0.5 to pixel 0 and cut a size of 1.9 to 1 (API
-  // consistency finding 40)
+  // consistency analysis 2026-12-16T15-02-14, finding 40)
   const auto point = [](float value) {
     if (!(value > float(INT_MIN)) || !(value < float(INT_MAX))) {
       return value > 0 ? INT_MAX : INT_MIN;

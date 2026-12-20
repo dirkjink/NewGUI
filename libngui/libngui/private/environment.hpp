@@ -22,11 +22,12 @@ namespace ngui::details {
 LIBNGUI_EXPORT
 std::optional<std::string> environment_variable(const char* name);
 
-/// One rule for the values of NewGUI's variables (API consistency finding
-/// 76): an enumerated value is compared without regard to case; a switch is
-/// on for 1, true, yes and on, off for 0, false, no, off and the empty value;
-/// anything else is unknown and warned about once per variable on stderr, as
-/// `ngui: NGUI_X = "value": unknown, not a, b or c; ignored`.
+/// One rule for the values of NewGUI's variables (API consistency analysis
+/// 2026-12-16T15-02-14, finding 76): an enumerated value is compared without
+/// regard to case; a switch is on for 1, true, yes and on, off for 0, false,
+/// no, off and the empty value; anything else is unknown and warned about once
+/// per variable on stderr, as `ngui: NGUI_X = "value": unknown, not a, b or c;
+/// ignored`.
 
 /// Whether \a a and \b b are the same but for the case of ASCII letters.
 LIBNGUI_EXPORT

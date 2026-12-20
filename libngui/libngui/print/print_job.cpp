@@ -111,7 +111,8 @@ namespace {
 
 // \a settings as the getters read them: copies from 1 to max_copies, a
 // positive scale, the pages from 1 and in order, margins not negative.
-// NewGUI: every field, whoever sets them (API consistency finding 43).
+// NewGUI: every field, whoever sets them (API consistency analysis
+// 2026-12-16T15-02-14, finding 43).
 PrintSettings normalized(PrintSettings settings) {
   settings.copies = std::clamp(settings.copies, 1, details::max_copies);
   if (!std::isfinite(settings.scale) || settings.scale <= 0) {

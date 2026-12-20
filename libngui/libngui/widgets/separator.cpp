@@ -118,8 +118,8 @@ void Separator::draw(look::DrawContext& context) {
     canvas.restore();
   }
 
-  // NewGUI: a label view takes the string's place, as in the sizes (API
-  // consistency finding 49; Haiku drew the string under it)
+  // NewGUI: a label view takes the string's place, as in the sizes (ADR-138;
+  // Haiku drew the string under it)
   if (label_view_ == nullptr && !label_.empty()) {
     const text::FontHeight font_height = ngui::details::ViewText::height(
         context.font, context.text, font_role());

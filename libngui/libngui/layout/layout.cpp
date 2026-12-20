@@ -114,8 +114,7 @@ LayoutItem* Layout::add_item(std::unique_ptr<LayoutItem> item) {
 LayoutItem* Layout::add_item(std::int32_t index,
                              std::unique_ptr<LayoutItem> item) {
   // NewGUI: an index out of range is refused, as by ListView and Menu;
-  // count_items() appends (ADR-138, API consistency finding 47). Haiku
-  // appended for any index out of range.
+  // count_items() appends (ADR-138). Haiku appended for any index out of range.
   if ((target_ == nullptr) || !item || index_of_item(item.get()) >= 0 ||
       index < 0 || index > count_items()) {
     return nullptr;

@@ -299,8 +299,7 @@ void Alert::set_type(AlertType type) { type_ = type; }
 
 std::unique_ptr<gfx::Bitmap> Alert::set_icon(
     std::unique_ptr<gfx::Bitmap> bitmap) {
-  // NewGUI: an icon set_icon() gave goes back to the caller (API
-  // consistency finding 49)
+  // NewGUI: an icon set_icon() gave goes back to the caller (ADR-138)
   return dynamic_cast<AlertIconView*>(icon_view_)
       ->set_bitmap(std::move(bitmap));
 }
@@ -327,8 +326,8 @@ void Alert::create_type_icon() {
 }
 
 // The text is the alert's state, though the text view holds it: a const
-// alert does not change its text (API consistency finding 82).
-// NOLINTNEXTLINE(readability-make-member-function-const)
+// alert does not change its text (API consistency analysis 2026-12-16T15-02-14,
+// finding 82). NOLINTNEXTLINE(readability-make-member-function-const)
 void Alert::set_text(std::string_view text) { text_view()->set_text(text); }
 
 void Alert::set_button_spacing(ButtonSpacing spacing) {

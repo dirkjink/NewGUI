@@ -150,8 +150,7 @@ SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
 SplitLayout::~SplitLayout() = default;
 
 void SplitLayout::set_insets(float left, float top, float right, float bottom) {
-  // NewGUI: laid out anew only for new insets (ADR-140, API consistency
-  // finding 54)
+  // NewGUI: laid out anew only for new insets (ADR-140)
   if (left == left_inset_ && top == top_inset_ && right == right_inset_ &&
       bottom == bottom_inset_) {
     return;
@@ -308,7 +307,7 @@ void SplitLayout::set_collapsible(std::int32_t first, std::int32_t last,
                                   bool collapsible) {
   // the range clamped to the items first: last == INT32_MAX overflowed the
   // counter, and a huge range ran empty iterations (API consistency
-  // finding 66)
+  // analysis 2026-12-16T15-02-14, finding 66)
   first = std::max(first, 0);
   last = std::min(last, count_items() - 1);
   for (std::int32_t i = first; i <= last; i++) {

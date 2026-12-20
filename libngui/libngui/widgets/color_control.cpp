@@ -378,7 +378,7 @@ void ColorControl::layout_view() {
 
 void ColorControl::set_value(std::int32_t value) {
   // NewGUI: only the color's bytes, as ColorWell keeps them (API
-  // consistency finding 72)
+  // consistency analysis 2026-12-16T15-02-14, finding 72)
   value = static_cast<std::int32_t>(static_cast<std::uint32_t>(value) &
                                     0xFFFFFF00U);
   const Rgb c1 = from_value(this->value());
@@ -799,8 +799,7 @@ void ColorControl::key_down(std::string_view bytes) {
 void ColorControl::mouse_up(gfx::Point /* where*/) {
   clicked_ramp_ = -1;
   // NewGUI: the message once, at the end of the drag, if it changed the
-  // value (ADR-140, API consistency finding 51; Haiku invoked on every
-  // press and move)
+  // value (ADR-140; Haiku invoked on every press and move)
   if (is_tracking() && value() != value_at_press_) {
     (void)invoke();
   }

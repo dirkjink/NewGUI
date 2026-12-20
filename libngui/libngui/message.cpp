@@ -1005,8 +1005,7 @@ std::expected<void, Error> Message::rename(std::string_view old_name,
     return failure(ErrorCode::invalid_argument, "the new name is empty");
   }
   if (new_name != old_name && find_field(new_name) != nullptr) {
-    // NewGUI: its own code, as Haiku's B_NAME_IN_USE (API consistency
-    // finding 56)
+    // NewGUI: its own code, as Haiku's B_NAME_IN_USE (ADR-138)
     return failure(ErrorCode::already_exists, "the new name is taken");
   }
   field->name = new_name;
@@ -1214,7 +1213,8 @@ LIBNGUI_MESSAGE_SET(size, const gfx::Size&)
 LIBNGUI_MESSAGE_SET(color, const gfx::Color&)
 LIBNGUI_MESSAGE_SET(pointer, const void*)
 LIBNGUI_MESSAGE_SET(alignment, const layout::Alignment&)
-// NewGUI: Haiku has neither (API consistency finding 81)
+// NewGUI: Haiku has neither (API consistency analysis 2026-12-16T15-02-14,
+// finding 81)
 LIBNGUI_MESSAGE_SET(message, const Message&)
 LIBNGUI_MESSAGE_SET(messenger, const Messenger&)
 
@@ -1522,7 +1522,7 @@ bool Message::has_specifiers() const {
 std::expected<void, Error> Message::pop_specifier() {
   if (current_specifier_ < 0 || !was_delivered()) {
     // NewGUI: bad_script_syntax as get_current_specifier() (Haiku:
-    // B_BAD_VALUE; API consistency finding 55)
+    // B_BAD_VALUE; ADR-138)
     return failure(ErrorCode::bad_script_syntax, "no specifier to pop");
   }
   current_specifier_--;

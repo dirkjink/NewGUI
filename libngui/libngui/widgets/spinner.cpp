@@ -211,7 +211,7 @@ void Spinner::set_value(std::int32_t value) { update_value(value, false); }
 
 void Spinner::set_value_by_user(std::int32_t value) {
   // NewGUI: only a step or text of the user invokes, a call does not
-  // (ADR-140, API consistency finding 51; Haiku's SetValue() invoked)
+  // (ADR-140; Haiku's SetValue() invoked)
   update_value(value, true);
 }
 

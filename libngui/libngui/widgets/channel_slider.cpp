@@ -295,8 +295,9 @@ void ChannelSlider::mouse_moved(gfx::Point where, MouseTransit transit,
 
 void ChannelSlider::key_down(std::string_view bytes) {
   // NewGUI: Haiku's BChannelSlider took no keys; as Slider here (API
-  // consistency finding 82). The arrows along the grooves step the current
-  // channel's value, those across them choose the channel.
+  // consistency analysis 2026-12-16T15-02-14, finding 82). The arrows along the
+  // grooves step the current channel's value, those across them choose the
+  // channel.
   const std::int32_t channel = current_channel();
   if (!is_enabled() || bytes.empty() || channel < 0 ||
       channel >= count_channels()) {

@@ -132,7 +132,7 @@ std::expected<void, Error> Clipboard::commit(bool fail_if_changed) {
   const Autolock commit(store_->committing);
   if (fail_if_changed && system_count() != count_) {
     // NewGUI: a code of its own, so that a caller can tell a conflict from
-    // a misuse (API consistency finding 55)
+    // a misuse (ADR-138)
     return failure(ErrorCode::conflict, "the clipboard changed");
   }
 

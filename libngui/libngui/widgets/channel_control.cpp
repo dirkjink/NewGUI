@@ -568,7 +568,7 @@ std::expected<void, Error> ChannelControl::stuff_values(
     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast): a valid index in int
     const auto channel = static_cast<std::size_t>(from_channel + i);
     // NewGUI: clamped as set_value(std::int32_t) and set_all_value()
-    // (Haiku left the value out; API consistency finding 59)
+    // (Haiku left the value out; ADR-138)
     channel_values_[channel] =
         std::clamp(values[static_cast<std::size_t>(i)], channel_min_[channel],
                    channel_max_[channel]);

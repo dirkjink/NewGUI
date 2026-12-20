@@ -159,8 +159,8 @@ void GroupBox::set_label(std::string_view string) {
 }
 
 std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {
-  // NewGUI: the old label view goes back to the caller (API consistency
-  // finding 49; Haiku deleted it)
+  // NewGUI: the old label view goes back to the caller (ADR-138; Haiku deleted
+  // it)
   std::unique_ptr<View> old = clear_label();
 
   // NewGUI: the attach hooks of the label view and layout_invalidated() may

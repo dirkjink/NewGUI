@@ -311,8 +311,7 @@ void ColorWell::message_received(Message* message) {
     if (picker_ != nullptr) {
       const std::int32_t value = picker_->control()->value();
       // NewGUI: the modification message while the picker is open, the
-      // message once it closes (ADR-140, API consistency finding 51; it
-      // invoked on every change)
+      // message once it closes (ADR-140; it invoked on every change)
       if (value != this->value()) {
         set_value(value);
         chosen_in_picker_ = true;

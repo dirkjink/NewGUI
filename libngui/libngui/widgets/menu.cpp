@@ -488,9 +488,9 @@ bool Menu::add_separator_item() {
 
 bool Menu::add_list(std::vector<std::unique_ptr<MenuItem>> items,
                     std::int32_t index) {
-  // NewGUI: all or nothing, as ListView::add_list() (ADR-138, API
-  // consistency finding 45); Haiku stopped at the first item it could not
-  // add. Only these make add_item() at an index fail.
+  // NewGUI: all or nothing, as ListView::add_list() (ADR-138); Haiku stopped at
+  // the first item it could not add. Only these make add_item() at an index
+  // fail.
   if (layout_ == MenuLayout::in_matrix || index < 0 || index > count_items() ||
       std::ranges::any_of(items, [](const std::unique_ptr<MenuItem>& item) {
         return item == nullptr;
@@ -511,7 +511,8 @@ bool Menu::add_list(std::vector<std::unique_ptr<MenuItem>> items) {
 
 std::unique_ptr<MenuItem> Menu::replace_item(std::int32_t index,
                                              std::unique_ptr<MenuItem> item) {
-  // NewGUI: Haiku's BMenu has none (API consistency finding 79)
+  // NewGUI: Haiku's BMenu has none (API consistency analysis
+  // 2026-12-16T15-02-14, finding 79)
   if (item == nullptr || index < 0 || index >= count_items()) {
     return nullptr;
   }
@@ -572,9 +573,9 @@ bool Menu::remove_items(std::int32_t index, std::int32_t count) {
     return false;
   }
 
-  // NewGUI: as ListView::remove_items() (API consistency finding 47): an
-  // index out of range or a negative count is refused; Haiku clamped a
-  // negative index to 0, so remove_items(-2, 3) removed item 0
+  // NewGUI: as ListView::remove_items() (ADR-138): an index out of range or a
+  // negative count is refused; Haiku clamped a negative index to 0, so
+  // remove_items(-2, 3) removed item 0
   if (index < 0 || index >= count_items() || count < 0) {
     return false;
   }
