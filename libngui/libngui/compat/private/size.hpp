@@ -40,7 +40,6 @@ class Size {
   [[nodiscard]] inline bool is_height_set() const;
 
   inline bool operator==(const Size& other) const;
-  inline bool operator!=(const Size& other) const;
 };
 
 inline Size::Size() : width(layout::size_unset), height(layout::size_unset) {}
@@ -71,10 +70,6 @@ inline bool Size::is_height_set() const { return height != layout::size_unset; }
 
 inline bool Size::operator==(const Size& other) const {
   return (width == other.width && height == other.height);
-}
-
-inline bool Size::operator!=(const Size& other) const {
-  return !(*this == other);
 }
 
 }  // namespace ngui::compat

@@ -75,7 +75,6 @@ class Rect {
 
   // Comparison
   bool operator==(Rect other) const;
-  bool operator!=(Rect other) const;
 
   // Intersection and union
   Rect operator&(Rect other) const;

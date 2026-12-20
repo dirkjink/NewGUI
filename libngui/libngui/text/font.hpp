@@ -337,7 +337,7 @@ class LIBNGUI_EXPORT Font {
   /// Same family, style, size, spacing and false bold.
   /// \param other The font to compare with.
   /// \return true if all five are equal.
-  bool operator==(const Font& other) const;
+  bool operator==(const Font& other) const = default;
 
   /// The font families, in the text system's order.
   /// \return The family names, each once.
