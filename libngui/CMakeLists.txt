@@ -563,6 +563,7 @@ target_sources(libngui
         libngui/look/flat/private/flat_control_look.hpp
         libngui/look/flat/private/flat_decorator.hpp
         libngui/look/haiku/private/haiku_control_look.hpp
+        libngui/look/haiku/private/haiku_control_look_constants.hpp
         libngui/look/haiku/private/haiku_decorator.hpp
         libngui/platform/sdl3/private/accesskit.hpp
         libngui/platform/sdl3/private/accesskit_bridge.hpp

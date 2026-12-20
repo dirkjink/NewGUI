@@ -43,6 +43,7 @@
 #include <libngui/compat/private/string.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/haiku/private/haiku_control_look_constants.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
@@ -54,14 +55,6 @@
 #include <limits>
 
 namespace ngui::compat {
-
-constexpr float hover_tint_factor = 0.85F;
-
-// NewGUI: Haiku's B_USE_ITEM_SPACING (InterfaceDefs.h), the only spacing
-// constant the look composes.
-constexpr std::int32_t use_item_spacing = -1003;
-
-constexpr std::int32_t button_pop_up_indicator_width = use_item_spacing;
 
 constexpr RgbColor black = {.red = 0, .green = 0, .blue = 0, .alpha = 255};
 constexpr RgbColor white = {
