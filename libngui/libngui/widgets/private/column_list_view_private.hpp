@@ -5,11 +5,15 @@
  */
 #pragma once
 
+// What the translation units of ColumnListView share (column_list_view.cpp,
+// column_list_view_*.cpp): the views it is made of and some helpers.
+
 #include <libngui/clock.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -125,5 +129,32 @@ class ColumnScrollBar : public widgets::ScrollBar {
  private:
   View* titles_;
 };
+
+// The space left of text in a field (as TitledColumn::text_margin).
+inline constexpr float text_margin = 8.0F;
+
+// A line of the plain font and 4 pixels, as StringItem's.
+inline float plain_row_height() {
+  const text::FontHeight height =
+      text::TextSystem::get_default().height(text::FontRole::plain);
+  return std::ceil(height.ascent) + std::ceil(height.descent) +
+         std::ceil(height.leading) + 4;
+}
+
+// \a value where it is positive, otherwise 0: also for NaN, which a clamp
+// by std::max() would let through.
+inline float non_negative(float value) { return value > 0.0F ? value : 0.0F; }
+
+// Whether row is root or lies below it.
+inline bool is_in_subtree(const Row* row, const Row* root,
+                          Row* const Row::* parent) {
+  for (const Row* current = row; current != nullptr;
+       current = current->*parent) {
+    if (current == root) {
+      return true;
+    }
+  }
+  return false;
+}
 
 }  // namespace ngui::widgets::details

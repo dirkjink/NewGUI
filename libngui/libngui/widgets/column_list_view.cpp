@@ -48,9 +48,6 @@ namespace ngui::widgets {
 
 namespace {
 
-// The space left of text in a field (as TitledColumn::text_margin).
-constexpr float text_margin = 8.0F;
-
 // What the titles add to a line of the plain font.
 constexpr float title_extra = 6.0F;
 
@@ -59,18 +56,6 @@ constexpr float preferred_rows = 8.0F;
 
 // How much darker than the background the line below a row is.
 constexpr float row_divider_tint = 1.07F;
-
-// A line of the plain font and 4 pixels, as StringItem's.
-float plain_row_height() {
-  const text::FontHeight height =
-      text::TextSystem::get_default().height(text::FontRole::plain);
-  return std::ceil(height.ascent) + std::ceil(height.descent) +
-         std::ceil(height.leading) + 4;
-}
-
-// \a value where it is positive, otherwise 0: also for NaN, which a clamp
-// by std::max() would let through.
-float non_negative(float value) { return value > 0.0F ? value : 0.0F; }
 
 float border_size_of(BorderStyle border) {
   switch (border) {
@@ -82,17 +67,6 @@ float border_size_of(BorderStyle border) {
       break;
   }
   return 0.0F;
-}
-
-// Whether row is root or lies below it.
-bool is_in_subtree(const Row* row, const Row* root, Row* const Row::* parent) {
-  for (const Row* current = row; current != nullptr;
-       current = current->*parent) {
-    if (current == root) {
-      return true;
-    }
-  }
-  return false;
 }
 
 }  // namespace
@@ -108,9 +82,9 @@ Field::Field() = default;
 
 Field::~Field() = default;
 
-Row::Row() : height_(plain_row_height()) {}
+Row::Row() : height_(details::plain_row_height()) {}
 
-Row::Row(float height) : height_(non_negative(height)) {}
+Row::Row(float height) : height_(details::non_negative(height)) {}
 
 Row::~Row() {
   // The subrows are taken apart here, level by level: left to the members'
@@ -175,10 +149,10 @@ void Row::invalidate() {
 
 Column::Column(float width, float min_width, float max_width,
                layout::HorizontalAlignment alignment)
-    : min_width_(non_negative(min_width)),
-      max_width_(std::max(non_negative(max_width), min_width_)),
+    : min_width_(details::non_negative(min_width)),
+      max_width_(std::max(details::non_negative(max_width), min_width_)),
       alignment_(alignment) {
-  width_ = std::clamp(non_negative(width), min_width_, max_width_);
+  width_ = std::clamp(details::non_negative(width), min_width_, max_width_);
 }
 
 Column::~Column() = default;
@@ -324,11 +298,11 @@ void ColumnListView::expand_or_collapse(Row* row, bool expand) {
   if (!expand) {
     selection_changed = deselect_subtree(row, false);
     if (focus_row_ != nullptr && focus_row_ != row &&
-        is_in_subtree(focus_row_, row, &Row::parent_)) {
+        details::is_in_subtree(focus_row_, row, &Row::parent_)) {
       focus_row_ = row;
     }
     if (anchor_row_ != nullptr && anchor_row_ != row &&
-        is_in_subtree(anchor_row_, row, &Row::parent_)) {
+        details::is_in_subtree(anchor_row_, row, &Row::parent_)) {
       anchor_row_ = row;
     }
   }
@@ -890,8 +864,8 @@ bool ColumnListView::swap_rows(std::int32_t index1, std::int32_t index2,
     return true;
   }
   // a row cannot move below itself
-  if (is_in_subtree(parent2, first.get(), &Row::parent_) ||
-      is_in_subtree(parent1, second.get(), &Row::parent_)) {
+  if (details::is_in_subtree(parent2, first.get(), &Row::parent_) ||
+      details::is_in_subtree(parent1, second.get(), &Row::parent_)) {
     return false;
   }
 
@@ -1000,7 +974,8 @@ gfx::Point ColumnListView::suggest_text_position(const Row* row,
   }
   text::FontHeight height{};
   height = row_view_->font_height();
-  return {rect.x0 + text_margin, details::column_text_baseline(rect, height)};
+  return {rect.x0 + details::text_margin,
+          details::column_text_baseline(rect, height)};
 }
 
 gfx::Rect ColumnListView::get_field_rect(const Row* row,
@@ -1360,7 +1335,8 @@ gfx::Size ColumnListView::min_size() {
       status_view_ != nullptr ? status_view_->frame().width() : 0.0F;
   return layout::LayoutUtils::compose_size(
       explicit_min_size(),
-      {(2 * border) + latch_width_ + scroll_bar + status + (2 * text_margin),
+      {(2 * border) + latch_width_ + scroll_bar + status +
+           (2 * details::text_margin),
        (2 * border) + title_height() + default_row_height() + horizontal});
 }
 
@@ -1678,7 +1654,7 @@ void ColumnListView::fix_scroll_bars() {
     horizontal_scroll_bar_->set_range(0, width - bounds.width());
     horizontal_scroll_bar_->set_proportion(bounds.width() / width);
   }
-  horizontal_scroll_bar_->set_steps(text_margin, bounds.width());
+  horizontal_scroll_bar_->set_steps(details::text_margin, bounds.width());
 }
 
 const std::vector<ColumnListView::VisibleRow>& ColumnListView::visible_rows()
@@ -1823,7 +1799,7 @@ float ColumnListView::title_height() const {
 }
 
 float ColumnListView::default_row_height() const {
-  return look().list_row_height(plain_row_height());
+  return look().list_row_height(details::plain_row_height());
 }
 
 gfx::Color ColumnListView::color_in(ColumnListViewColor which,
@@ -1990,9 +1966,10 @@ std::unique_ptr<Row> ColumnListView::take_row(Row* row,
     *selection_changed = true;
   }
   const bool focus_inside =
-      focus_row_ != nullptr && is_in_subtree(focus_row_, row, &Row::parent_);
+      focus_row_ != nullptr &&
+      details::is_in_subtree(focus_row_, row, &Row::parent_);
   if (anchor_row_ != nullptr &&
-      is_in_subtree(anchor_row_, row, &Row::parent_)) {
+      details::is_in_subtree(anchor_row_, row, &Row::parent_)) {
     anchor_row_ = nullptr;
   }
 
