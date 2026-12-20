@@ -21,27 +21,15 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
-#include <libngui/compat/private/bitmap.hpp>
 #include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/font.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/layout_utils.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
-#include <libngui/compat/private/region.hpp>
-#include <libngui/compat/private/string.hpp>
-#include <libngui/interface_defs.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/text/font.hpp>
-#include <libngui/text/text_system.hpp>
 
-#include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstdint>
-#include <limits>
 
 namespace ngui::compat {
 

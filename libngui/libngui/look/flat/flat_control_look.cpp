@@ -32,7 +32,6 @@
 #include <libngui/compat/private/gradient.hpp>
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/rect.hpp>
-#include <libngui/compat/private/region.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/flat/private/flat_control_look_constants.hpp>
@@ -40,10 +39,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
 
-#include <array>
 #include <cmath>
-#include <cstdint>
-#include <limits>
 
 namespace ngui::compat {
 

@@ -23,8 +23,6 @@
 
 #pragma once
 
-#include <libngui/compat/private/interface_defs.hpp>
-
 namespace ngui::compat {
 
 // NewGUI: kEdgeBevelLightTint, kEdgeBevelShadowTint (both 1.0) and

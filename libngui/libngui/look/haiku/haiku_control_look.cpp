@@ -38,8 +38,7 @@
 #include <libngui/compat/private/layout_utils.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
-#include <libngui/compat/private/region.hpp>
-#include <libngui/compat/private/shape.hpp>
+#include <libngui/compat/private/size.hpp>
 #include <libngui/compat/private/string.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
@@ -49,10 +48,8 @@
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdint>
-#include <limits>
 
 namespace ngui::compat {
 
