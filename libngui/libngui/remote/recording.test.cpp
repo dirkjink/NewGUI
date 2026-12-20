@@ -887,9 +887,11 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   // (how a Mac keyboard types it), "q" with Control held, "x" with Command
   // held and Backspace.
   // Success criteria: The field took "p", "@" and "q" and lost "q" to
-  // Backspace, so it holds "p@"; Command+X typed nothing. In the file the
-  // keys down are three bullets, then "x" and Backspace as they were; none
-  // of "p", "@" and "q" is the bytes of a key.
+  // Backspace, so it holds "p@"; Command+X typed nothing. In the file every
+  // key down and key up is masked. The keys down are three bullets, then
+  // "x" and Backspace as they were; the keys up are four bullets, the
+  // release of "x" included, and Backspace. So none of "p", "@" and "q" is
+  // the bytes of a key, down or up.
   // Why it matters: A window gives its views every key but those with
   // Command, so a character typed with Control or Option is typed text. A
   // password must not be in a recording whatever keys typed it (rule T5),
@@ -928,15 +930,24 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
   EXPECT_EQ(form.password, "p@");
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   std::vector<std::string> keys_down;
+  std::vector<std::string> keys_up;
   for (const remote::RecordedEvent& event : loaded->events) {
     if (event.message.what == msg_key_down) {
       EXPECT_TRUE(event.masked);
       keys_down.emplace_back(event.message.get_string("bytes", ""));
     }
+    if (event.message.what == msg_key_up) {
+      EXPECT_TRUE(event.masked);
+      keys_up.emplace_back(event.message.get_string("bytes", ""));
+    }
   }
   const std::string bullet = "\xE2\x80\xA2";
   EXPECT_EQ(keys_down,
             (std::vector<std::string>{bullet, bullet, bullet, "x", "\x08"}));
+  // a key up is masked even with Command: it may release a character typed
+  // before Command went down
+  EXPECT_EQ(keys_up,
+            (std::vector<std::string>{bullet, bullet, bullet, bullet, "\x08"}));
 }
 
 TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
@@ -945,7 +956,7 @@ TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   // records while the driver types "ab" into the name field, which is not
   // private.
   // Success criteria: The private view heard "ab"; both keys are recorded
-  // as masked, their characters as bullets.
+  // as masked, down and up, their characters as bullets.
   // Why it matters: Masking went by the focus view alone, while the window
   // hands every key to the views that listen as well: what a private view
   // takes for typed text was in the recording in plain text (rule T5).
@@ -986,14 +997,20 @@ TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   EXPECT_EQ(heard, "ab");
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   std::vector<std::string> keys_down;
+  std::vector<std::string> keys_up;
   for (const remote::RecordedEvent& event : loaded->events) {
     if (event.message.what == msg_key_down) {
       EXPECT_TRUE(event.masked);
       keys_down.emplace_back(event.message.get_string("bytes", ""));
     }
+    if (event.message.what == msg_key_up) {
+      EXPECT_TRUE(event.masked);
+      keys_up.emplace_back(event.message.get_string("bytes", ""));
+    }
   }
   const std::string bullet = "\xE2\x80\xA2";
   EXPECT_EQ(keys_down, (std::vector<std::string>{bullet, bullet}));
+  EXPECT_EQ(keys_up, (std::vector<std::string>{bullet, bullet}));
 }
 
 TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
