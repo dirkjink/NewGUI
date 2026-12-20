@@ -1194,6 +1194,8 @@ class SdlWindow final : public extension::PlatformWindow {
 #ifdef _WIN32
       if (state->drop_target != nullptr) {
         details::revoke_drop_target(
+            // the platform layer keeps the HWND as an integer
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
             reinterpret_cast<void*>(state->native.window), state->drop_target);
         state->drop_target = nullptr;
       }
@@ -2001,6 +2003,8 @@ std::shared_ptr<WindowState> register_window(
   // drops with all their data, drags out to other programs
   if (!spec.popup && state->native.window != 0) {
     state->drop_target = details::register_drop_target(
+        // the platform layer keeps the HWND as an integer
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         reinterpret_cast<void*>(state->native.window), spec.target,
         [window] { return SDL_GetWindowPixelDensity(window); });
   }

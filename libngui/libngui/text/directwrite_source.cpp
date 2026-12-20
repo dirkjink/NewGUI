@@ -76,8 +76,11 @@ class Com {
   Com<U> as() const {
     Com<U> other;
     if (pointer_ != nullptr) {
-      (void)pointer_->QueryInterface(__uuidof(U),
-                                     reinterpret_cast<void**>(other.out()));
+      (void)pointer_->QueryInterface(
+          __uuidof(U),
+          // COM's out parameter is a void**
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+          reinterpret_cast<void**>(other.out()));
     }
     return other;
   }
@@ -389,6 +392,8 @@ std::expected<std::unique_ptr<FontSource>, Error> create_directwrite_source() {
   Com<IDWriteFactory2> factory;
   if (FAILED(DWriteCreateFactory(
           DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory2),
+          // COM's out parameter is an IUnknown**
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
           reinterpret_cast<IUnknown**>(factory.out())))) {
     return failure(ErrorCode::io_error,
                    "DirectWrite 2 (Windows 8.1) cannot be started");

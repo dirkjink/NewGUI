@@ -58,8 +58,11 @@ class TestKey {
   const std::wstring& path() const { return path_; }
 
   void set(DWORD abgr) {
-    (void)RegSetValueExW(key_, L"AccentColor", 0, REG_DWORD,
-                         reinterpret_cast<const BYTE*>(&abgr), sizeof(abgr));
+    (void)RegSetValueExW(
+        key_, L"AccentColor", 0, REG_DWORD,
+        // the registry takes the value as bytes
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+        reinterpret_cast<const BYTE*>(&abgr), sizeof(abgr));
   }
 
   void remove() { (void)RegDeleteValueW(key_, L"AccentColor"); }

@@ -100,6 +100,8 @@ std::vector<std::byte> device_mode(const std::wstring& printer, gfx::Size page,
                                         const_cast<wchar_t*>(printer.c_str()),
                                         nullptr, nullptr, 0);
   std::vector<std::byte> bytes(size > 0 ? static_cast<std::size_t>(size) : 0);
+  // DocumentPropertiesW() fills a DEVMODEW into the byte buffer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   auto* mode = reinterpret_cast<DEVMODEW*>(bytes.data());
   if (bytes.empty() ||
       DocumentPropertiesW(nullptr, handle.get(),
@@ -163,11 +165,15 @@ std::vector<PrinterInfo> details::gdi_printers() {
     return {};
   }
   std::vector<std::byte> buffer(needed);
+  // EnumPrintersW() fills the byte buffer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   if (!EnumPrintersW(flags, nullptr, 4, reinterpret_cast<LPBYTE>(buffer.data()),
                      needed, &needed, &count)) {
     return {};
   }
   const std::wstring default_printer = default_printer_name();
+  // EnumPrintersW() fills PRINTER_INFO_4W into the byte buffer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto* infos = reinterpret_cast<const PRINTER_INFO_4W*>(buffer.data());
   std::vector<PrinterInfo> printers;
   for (DWORD i = 0; i < count; i++) {
@@ -192,6 +198,8 @@ std::expected<void, Error> details::gdi_print(
   DeviceContext context;
   context.dc = CreateDCW(
       nullptr, name.c_str(), nullptr,
+      // the byte buffer holds the DEVMODEW of device_mode()
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       mode.empty() ? nullptr : reinterpret_cast<const DEVMODEW*>(mode.data()));
   if (context.dc == nullptr) {
     return failure(ErrorCode::not_found,

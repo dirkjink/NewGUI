@@ -73,6 +73,8 @@ NSImage* rounded_mask(CGFloat radius) {
 }  // namespace
 
 void set_materials_cocoa(std::uintptr_t handle, const std::vector<extension::MaterialArea>& areas) {
+  // the platform layer passes the NSWindow as an integer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   NSWindow* window = (__bridge NSWindow*)reinterpret_cast<void*>(handle);
   if (window == nil || window.contentView == nil) {
     return;

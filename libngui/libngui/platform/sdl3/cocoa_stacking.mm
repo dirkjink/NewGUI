@@ -11,6 +11,8 @@
 namespace ngui::platform::details {
 
 bool stack_behind_cocoa(std::uintptr_t window, std::uintptr_t sibling) {
+  // the platform layer passes the NSWindow as an integer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   NSWindow* own = (__bridge NSWindow*)reinterpret_cast<void*>(window);
   if (own == nil) {
     return false;
@@ -19,6 +21,8 @@ bool stack_behind_cocoa(std::uintptr_t window, std::uintptr_t sibling) {
     [own orderBack:nil];
     return true;
   }
+  // the platform layer passes the NSWindow as an integer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   NSWindow* other = (__bridge NSWindow*)reinterpret_cast<void*>(sibling);
   if (other == nil) {
     return false;

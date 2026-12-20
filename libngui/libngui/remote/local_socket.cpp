@@ -205,6 +205,8 @@ int connect_error(NativeSocket native) {
 #ifdef _WIN32
   int size = static_cast<int>(sizeof(error));
   if (getsockopt(handle(native), SOL_SOCKET, SO_ERROR,
+                 // Winsock takes the option as char*
+                 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
                  reinterpret_cast<char*>(&error), &size) != 0) {
     return WSAGetLastError();
   }
@@ -493,8 +495,11 @@ std::expected<void, Error> Socket::read_exact(
 #ifdef _WIN32
     const int chunk =
         static_cast<int>(std::min<std::size_t>(bytes.size(), 1u << 20));
-    const int got = ::recv(handle(native_),
-                           reinterpret_cast<char*>(bytes.data()), chunk, 0);
+    const int got =
+        ::recv(handle(native_),
+               // Winsock reads into a char*
+               // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+               reinterpret_cast<char*>(bytes.data()), chunk, 0);
 #else
     const ssize_t got = ::recv(native_, bytes.data(), bytes.size(), 0);
     if (got < 0 && errno == EINTR) {

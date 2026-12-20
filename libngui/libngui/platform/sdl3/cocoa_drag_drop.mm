@@ -144,6 +144,8 @@ BOOL perform_drag_operation(id self, SEL selector, id<NSDraggingInfo> sender) {
   if (found == drop_windows().end()) {
     using Perform = BOOL (*)(id, SEL, id<NSDraggingInfo>);
     return sdl_perform() != nullptr
+               // the Objective-C runtime hands a method out as an IMP
+               // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
                ? reinterpret_cast<Perform>(sdl_perform())(self, selector, sender)
                : NO;
   }
@@ -231,6 +233,8 @@ void accept_cocoa_drops(SDL_Window* window, std::uint32_t event_type) {
   if (sdl_perform() == nullptr) {
     sdl_perform() =
         class_replaceMethod(object_getClass(ns_window), @selector(performDragOperation:),
+                            // the Objective-C runtime takes a method as an IMP
+                            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
                             reinterpret_cast<IMP>(&perform_drag_operation), "c@:@");
   }
   [ns_window registerForDraggedTypes:@[

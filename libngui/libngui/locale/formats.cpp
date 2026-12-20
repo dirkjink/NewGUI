@@ -143,10 +143,14 @@ bool is_known_locale(const std::wstring& name) {
     std::vector<std::wstring> names;
     (void)EnumSystemLocalesEx(
         [](LPWSTR locale, DWORD, LPARAM list) -> BOOL {
+          // the context of EnumSystemLocalesEx() comes back as an LPARAM
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
           reinterpret_cast<std::vector<std::wstring>*>(list)->emplace_back(
               locale);
           return TRUE;
         },
+        // EnumSystemLocalesEx() passes its context as an LPARAM
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         LOCALE_ALL, reinterpret_cast<LPARAM>(&names), nullptr);
     return names;
   }();

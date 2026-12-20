@@ -91,6 +91,8 @@ icon_of(const extension::NotificationSpec& spec) {
   void* bits = nullptr;
   HDC screen = GetDC(nullptr);
   HBITMAP color =
+      // a BITMAPV5HEADER begins a BITMAPINFO
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       CreateDIBSection(screen, reinterpret_cast<const BITMAPINFO*>(&header),
                        DIB_RGB_COLORS, &bits, nullptr, 0);
   ReleaseDC(nullptr, screen);
@@ -263,6 +265,8 @@ struct WinNotifications::Impl {
   static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM w_param,
                                     LPARAM l_param) {
     auto* impl =
+        // Win32 keeps the pointer in the window's user data
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         reinterpret_cast<Impl*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (impl == nullptr) {
       return DefWindowProcW(window, message, w_param, l_param);
@@ -288,6 +292,8 @@ struct WinNotifications::Impl {
       started.set_value(false);
       return;
     }
+    // Win32 keeps the pointer in the window's user data
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
     taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     // the program's own icon, else Windows' one for applications

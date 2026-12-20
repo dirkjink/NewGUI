@@ -498,6 +498,8 @@ std::vector<extension::DragItem> items_of(void* data_object) {
         const std::vector<std::byte> text =
             up_to_zero(std::move(*bytes), sizeof(wchar_t));
         const std::string utf8 =
+            // the clipboard's UTF-16 text comes in a byte buffer
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
             to_utf8({reinterpret_cast<const wchar_t*>(text.data()),
                      text.size() / sizeof(wchar_t)});
         add("text/plain", to_bytes(utf8.data(), utf8.size()));

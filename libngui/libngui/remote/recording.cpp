@@ -105,6 +105,8 @@ std::expected<void*, Error> user_only_descriptor() {
   }
   LPWSTR sid = nullptr;
   if (!ConvertSidToStringSidW(
+          // GetTokenInformation() fills a TOKEN_USER into the byte buffer
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
           reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid)) {
     return failure(ErrorCode::io_error, "no SID of the user");
   }

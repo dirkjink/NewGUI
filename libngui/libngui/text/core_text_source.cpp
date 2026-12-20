@@ -11,6 +11,7 @@
 // does not give as an index.
 
 #include <libngui/error.hpp>
+#include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
 
@@ -112,7 +113,7 @@ std::string to_utf8(CFStringRef string) {
 
 Cf<CFStringRef> to_cf_string(std::string_view text) {
   return Cf<CFStringRef>(CFStringCreateWithBytes(
-      kCFAllocatorDefault, reinterpret_cast<const UInt8*>(text.data()),
+      kCFAllocatorDefault, ngui::details::byte_pointer<UInt8>(text.data()),
       static_cast<CFIndex>(text.size()), kCFStringEncodingUTF8, false));
 }
 
@@ -138,6 +139,8 @@ std::string path_of(CTFontDescriptorRef descriptor) {
   std::array<char, PATH_MAX> path{};
   if (!CFURLGetFileSystemRepresentation(
           static_cast<CFURLRef>(value.get()), true,
+          // CoreFoundation writes the path as UInt8
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
           reinterpret_cast<UInt8*>(path.data()), path.size())) {
     return {};
   }

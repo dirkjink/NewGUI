@@ -150,6 +150,8 @@ TEST(OleDragDropTest, DragsOfferTheirDataInWindowsFormats) {
 
   // Then
   ASSERT_GE(unicode.size(), 12u);
+  // the clipboard's UTF-16 text comes in a byte buffer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   EXPECT_EQ(std::wstring(reinterpret_cast<const wchar_t*>(unicode.data())),
             L"h\u00e9llo");
   EXPECT_EQ(file, L"C:\\x y.txt");

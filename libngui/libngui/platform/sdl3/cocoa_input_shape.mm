@@ -111,6 +111,8 @@ void monitor_mouse() {
 }  // namespace
 
 void set_input_shape_cocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& input) {
+  // the platform layer passes the NSWindow as an integer
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   NSWindow* window = (__bridge NSWindow*)reinterpret_cast<void*>(handle);
   if (window == nil) {
     return;
