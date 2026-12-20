@@ -119,7 +119,7 @@ std::expected<void*, Error> user_only_descriptor() {
 }
 #endif
 
-std::FILE* open_private(const std::filesystem::path& path) {
+File open_private(const std::filesystem::path& path) {
 #ifdef _WIN32
   std::error_code error;
   if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
@@ -131,11 +131,12 @@ std::FILE* open_private(const std::filesystem::path& path) {
     errno = EACCES;
     return nullptr;
   }
-  std::FILE* file = nullptr;
-  if (_wfopen_s(&file, path.c_str(), L"wb") != 0) {
+  std::FILE* opened = nullptr;
+  if (_wfopen_s(&opened, path.c_str(), L"wb") != 0) {
     LocalFree(*descriptor);
     return nullptr;
   }
+  File file(opened);
   // The access list is set by the file's name: the stream's handle may
   // write the file, not its access list. No one reads the file in between:
   // the stream shares it with nobody (_wfopen_s()), and it is empty still.
@@ -152,7 +153,7 @@ std::FILE* open_private(const std::filesystem::path& path) {
   LocalFree(*descriptor);
   if (!is_private) {
     // a file that cannot be made private is not written, and goes again
-    (void)std::fclose(file);
+    file.reset();
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
     errno = EACCES;
@@ -168,7 +169,7 @@ std::FILE* open_private(const std::filesystem::path& path) {
   if (fd < 0) {
     return nullptr;
   }
-  std::FILE* file = fdopen(fd, "wb");
+  File file(fdopen(fd, "wb"));
   if (file == nullptr) {
     (void)close(fd);
   }
@@ -307,12 +308,11 @@ std::expected<void, Error> Recording::save(
   partial += ".part";
   std::error_code stale;
   std::filesystem::remove(partial, stale);
-  std::FILE* file = details::open_private(partial);
-  bool written = file != nullptr && std::fwrite(bytes->data(), 1, bytes->size(),
-                                                file) == bytes->size();
-  // a C stream: closed where it ends
-  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-  if (file != nullptr && std::fclose(file) != 0) {
+  details::File file = details::open_private(partial);
+  const bool made = file != nullptr;
+  bool written = made && std::fwrite(bytes->data(), 1, bytes->size(),
+                                     file.get()) == bytes->size();
+  if (made && !details::close_file(file)) {
     written = false;
   }
   std::error_code error;
@@ -322,7 +322,7 @@ std::expected<void, Error> Recording::save(
   if (!written || error) {
     // only a file this save made: one it could not make is not its own
     std::error_code ignored;
-    if (file != nullptr) {
+    if (made) {
       std::filesystem::remove(partial, ignored);
     }
     return failure(ErrorCode::io_error,

@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <expected>
 #include <filesystem>
+#include <memory>
 
 namespace ngui {
 class Handler;
@@ -77,6 +78,27 @@ bool is_typing(std::uint32_t what);
 Message start_message(const RecordingStart& start);
 Message event_message(const RecordedEvent& event);
 
+// Closes a C stream; close_file() closes one by hand to see whether the
+// last bytes reached the file.
+struct FileClose {
+  void operator()(std::FILE* file) const {
+    // a C stream: closed where it ends
+    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+    (void)std::fclose(file);
+  }
+};
+// An open C stream, closed when it ends.
+using File = std::unique_ptr<std::FILE, FileClose>;
+
+// Closes \a file, which then holds nothing.
+// \return true if it was closed with every byte written; false if fclose()
+// failed (with errno set) or \a file held nothing.
+[[nodiscard]] inline bool close_file(File& file) {
+  // a C stream: closed where it ends
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+  return file != nullptr && std::fclose(file.release()) == 0;
+}
+
 // A new file only the user may read (it may hold what they typed), opened
 // for writing; nullptr, with errno set, if it cannot be. It must not exist
 // yet, nor a symbolic link of its name (POSIX makes the file in the same
@@ -86,7 +108,7 @@ Message event_message(const RecordedEvent& event);
 // - Windows: the file gets the access list of user_only_descriptor(); one
 //   that cannot get it (a file system without access lists) is removed again
 //   and not opened.
-[[nodiscard]] std::FILE* open_private(const std::filesystem::path& path);
+[[nodiscard]] File open_private(const std::filesystem::path& path);
 
 #ifdef _WIN32
 // A security descriptor whose access list grants only the user, all of it,
