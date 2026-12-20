@@ -236,7 +236,7 @@ class CoreTextSource final : public FontSource {
     }
   }
 
-  std::optional<FontLocation> fallback(
+  [[nodiscard]] std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const override {
     if (code_point > 0x10ffff ||
         (code_point >= 0xd800 && code_point <= 0xdfff)) {
@@ -337,7 +337,7 @@ class CoreTextSource final : public FontSource {
     return first_usable(matching.get(), characters, length, undrawable);
   }
 
-  std::vector<SourceFont> list() const override {
+  [[nodiscard]] std::vector<SourceFont> list() const override {
     std::vector<SourceFont> list;
     const Cf<CTFontCollectionRef> collection(
         CTFontCollectionCreateFromAvailableFonts(nullptr));

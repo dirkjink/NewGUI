@@ -56,7 +56,7 @@ class WinAccent final : public SystemAccent {
     CloseHandle(stop_);
   }
 
-  std::optional<gfx::Color> color() const override {
+  [[nodiscard]] std::optional<gfx::Color> color() const override {
     std::scoped_lock lock(lock_);
     return color_;
   }

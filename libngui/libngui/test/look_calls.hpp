@@ -446,7 +446,7 @@ struct LookCall {
 /// No flags and every state that changes the drawing: disabled, activated,
 /// focused, default button, hover, partially activated, and a mix.
 /// \return The states, the empty flags first.
-inline std::vector<look::ControlStateFlags> look_states() {
+[[nodiscard]] inline std::vector<look::ControlStateFlags> look_states() {
   return {{},
           look::ControlState::disabled,
           look::ControlState::activated,

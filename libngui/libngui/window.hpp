@@ -307,33 +307,33 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] std::unique_ptr<View> remove_child(View* child);
   /// The children of the root view.
   /// \return The number of direct children of the root view.
-  std::int32_t count_children() const;
+  [[nodiscard]] std::int32_t count_children() const;
   /// Child \a index of the root view.
   /// \param index The position among the root view's children, from 0.
   /// \return The child, owned by the root view; nullptr if \a index is out of
   /// range.
-  View* child_at(std::int32_t index) const;
+  [[nodiscard]] View* child_at(std::int32_t index) const;
   /// The first view called \a name.
   /// \param name The name to look for (Handler::name()), compared exactly.
   /// \return The view found, depth first from the root view, owned by its
   /// parent; nullptr if none.
-  View* find_view(std::string_view name) const;
+  [[nodiscard]] View* find_view(std::string_view name) const;
   /// The visible view deepest in the tree at \a where (content-area
   /// coordinates), the root view if no other; nullptr outside.
   /// \param where The point, in content-area coordinates.
   /// \return The view, owned by its parent; nullptr if \a where is outside
   /// the content area.
-  View* find_view(gfx::Point where) const;
+  [[nodiscard]] View* find_view(gfx::Point where) const;
   /// The view with the focus, nullptr if none.
   /// \return The focus view, owned by its parent; nullptr if none.
-  View* current_focus() const;
+  [[nodiscard]] View* current_focus() const;
   /// The view the mouse was last over in the content area (the one that got
   /// mouse_moved()), nullptr if none or it was removed. On the window's thread.
   /// \return The view, owned by its parent; nullptr if none.
-  View* last_mouse_moved_view() const;
+  [[nodiscard]] View* last_mouse_moved_view() const;
   /// The view that covers the content area.
   /// \return The root view, owned by the window; never nullptr.
-  View* root_view() const;
+  [[nodiscard]] View* root_view() const;
 
   // Look and default button
 
@@ -345,7 +345,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \return The look, not owned by the caller; valid until the next layout
   /// or drawing cycle or until the window's look changes, whichever comes
   /// first. View::look() refers to this bound.
-  const look::ControlLook& look() const;
+  [[nodiscard]] const look::ControlLook& look() const;
   /// Gives the window a look of its own that overrides the current one (18.5),
   /// e.g. for a live preview; an empty \a id goes back to the current one. Lays
   /// out and draws anew. not_found or not_supported as LookRegistry::find() for
@@ -358,7 +358,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The button Enter invokes, or nullptr; while the focus is in a popup, Enter
   /// goes to the focus.
   /// \return The default button, owned by its parent; nullptr if none.
-  widgets::Button* default_button() const;
+  [[nodiscard]] widgets::Button* default_button() const;
   /// Makes \a button (a view of this window) the default button, the old one an
   /// ordinary one; nullptr for none. A button that is in no window or in
   /// another one is a programming error: asserted, then ignored (ADR-138).
@@ -375,7 +375,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// The root view's layout, or nullptr.
   /// \return The layout, owned by the root view; nullptr if it has none.
-  layout::Layout* get_layout() const;
+  [[nodiscard]] layout::Layout* get_layout() const;
   /// Adds \a child to the root view's layout (View::add_child()).
   /// \param child The layout item to add, taken over by the layout; destroyed
   /// without a layout or when the layout refuses it.
@@ -419,19 +419,19 @@ class LIBNGUI_EXPORT Window : public Looper {
   void hide();
   /// Hidden.
   /// \return true while it is hidden; a new window is hidden until show().
-  bool is_hidden() const;
+  [[nodiscard]] bool is_hidden() const;
   /// The content area on the desktop.
   /// \return The content area, in screen coordinates.
-  gfx::Rect frame() const;
+  [[nodiscard]] gfx::Rect frame() const;
   /// The window with its frame (border and tab) on the desktop: the one NewGUI
   /// draws (WindowFrames::look), else the window system's if it tells it; else,
   /// as Haiku without decorator settings, a border of 5 (WindowLook::bordered:
   /// 1, WindowLook::no_border: none) and no tab.
   /// \return The frame with border and tab, in screen coordinates.
-  gfx::Rect decorator_frame() const;
+  [[nodiscard]] gfx::Rect decorator_frame() const;
   /// The content area in its own coordinates.
   /// \return The content area with its left top corner at 0, 0.
-  gfx::Rect bounds() const;
+  [[nodiscard]] gfx::Rect bounds() const;
   /// Moves the content area's left top corner. A coordinate that is no finite
   /// number (NaN or infinite) keeps its value (ADR-138).
   /// \param where The new left top corner, in screen coordinates.
@@ -469,19 +469,19 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \a point of the content area on the desktop.
   /// \param point A point, in content-area coordinates.
   /// \return The point, in screen coordinates.
-  gfx::Point convert_to_screen(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_to_screen(gfx::Point point) const;
   /// \a rect of the content area on the desktop.
   /// \param rect A rectangle, in content-area coordinates.
   /// \return The rectangle, in screen coordinates.
-  gfx::Rect convert_to_screen(const gfx::Rect& rect) const;
+  [[nodiscard]] gfx::Rect convert_to_screen(const gfx::Rect& rect) const;
   /// \a point of the desktop in the content area.
   /// \param point A point, in screen coordinates.
   /// \return The point, in content-area coordinates.
-  gfx::Point convert_from_screen(gfx::Point point) const;
+  [[nodiscard]] gfx::Point convert_from_screen(gfx::Point point) const;
   /// \a rect of the desktop in the content area.
   /// \param rect A rectangle, in screen coordinates.
   /// \return The rectangle, in content-area coordinates.
-  gfx::Rect convert_from_screen(const gfx::Rect& rect) const;
+  [[nodiscard]] gfx::Rect convert_from_screen(const gfx::Rect& rect) const;
   /// Haiku's Zoom(): makes the window as large as the screen allows without the
   /// system's panels (Haiku: Deskbar), within the zoom and size limits and with
   /// its frame, or puts it back where it was if it has that size; through the
@@ -499,22 +499,22 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_zoom_limits(float max_width, float max_height);
   /// The title.
   /// \return The title, UTF-8.
-  const std::string& title() const;
+  [[nodiscard]] const std::string& title() const;
   /// Changes the title.
   /// \param title The new title, UTF-8.
   void set_title(std::string_view title);
   /// Its flags.
   /// \return The flags given to the constructor or set since.
-  WindowFlags flags() const;
+  [[nodiscard]] WindowFlags flags() const;
   /// It has the focus of the window system.
   /// \return true while the window is active.
-  bool is_active() const;
+  [[nodiscard]] bool is_active() const;
   /// It is shown, not minimized, and in front of the application's other such
   /// windows (the one activated or shown last). Haiku asks the app_server for
   /// the front window of the whole screen; other programs' windows are not
   /// known here.
   /// \return true if it is the application's front window.
-  bool is_front() const;
+  [[nodiscard]] bool is_front() const;
   /// Minimizes it, or with false brings it back, as Haiku's: nothing happens
   /// for a modal (is_modal()), a floating (is_floating()) or a hidden window.
   /// Also the hook of msg_minimize: called so when the user minimizes it or
@@ -523,7 +523,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   virtual void minimize(bool minimize);
   /// It is minimized.
   /// \return true while the window is minimized.
-  bool is_minimized() const;
+  [[nodiscard]] bool is_minimized() const;
   /// Puts it right behind \a window, another window of the application (Haiku
   /// takes a Window*), or with an invalid messenger behind all windows;
   /// is_front() follows. invalid_argument for itself, not_found for a
@@ -549,7 +549,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// How it looks (Haiku's Look(); here look() is the control look of its
   /// views).
   /// \return The look of the window's frame.
-  WindowLook window_look() const;
+  [[nodiscard]] WindowLook window_look() const;
   /// Its look and feel as \a type says (Haiku's SetType()); nothing for
   /// WindowType::untyped.
   /// \param type The type whose look and feel to take.
@@ -557,19 +557,19 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The type of its look and feel, WindowType::untyped for a pair no type
   /// has.
   /// \return The type; WindowType::untyped if no type has this look and feel.
-  WindowType type() const;
+  [[nodiscard]] WindowType type() const;
   /// How it behaves towards the other windows.
   /// \param feel The new feel.
   void set_feel(WindowFeel feel);
   /// Its feel.
   /// \return The feel.
-  WindowFeel feel() const;
+  [[nodiscard]] WindowFeel feel() const;
   /// Its feel is modal (modal_app, modal_subset, modal_all).
   /// \return true for a modal feel.
-  bool is_modal() const;
+  [[nodiscard]] bool is_modal() const;
   /// Its feel is floating (floating_app, floating_all, floating_subset).
   /// \return true for a floating feel.
-  bool is_floating() const;
+  [[nodiscard]] bool is_floating() const;
   /// Always false: NewGUI has no windows that draw into a bitmap (Haiku: those
   /// of BBitmap's views).
   /// \return false.
@@ -594,10 +594,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The DisplayList of the last frame (for screenshots, specification 19.1);
   /// nullptr before the first.
   /// \return The list, shared; nullptr before the first frame.
-  gfx::DisplayListRef display_list() const;
+  [[nodiscard]] gfx::DisplayListRef display_list() const;
   /// Frames drawn so far.
   /// \return The number of frames drawn since the window was made.
-  std::uint64_t frame_count() const;
+  [[nodiscard]] std::uint64_t frame_count() const;
   /// Draws a frame now if one is due, as Haiku's.
   void update_if_needed();
   /// Draws no frames until enable_updates(), as Haiku's: the changes meanwhile
@@ -609,7 +609,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Whether a frame is due that has not been drawn yet (also one
   /// disable_updates() or a view transaction holds back).
   /// \return true if a frame is due.
-  bool needs_update() const;
+  [[nodiscard]] bool needs_update() const;
   /// Holds the frames back, like disable_updates(), until
   /// end_view_transaction(), so that changes to several views show together
   /// (Haiku: they reach the app_server together).
@@ -619,7 +619,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Between the two.
   /// \return true between begin_view_transaction() and
   /// end_view_transaction().
-  bool in_view_transaction() const;
+  [[nodiscard]] bool in_view_transaction() const;
   /// Nothing: NewGUI talks to no app_server; each frame goes out when it is
   /// drawn.
   void flush() const;
@@ -663,7 +663,7 @@ class LIBNGUI_EXPORT Window : public Looper {
       std::int32_t height_offset = 0);
   /// As set; no steps at first.
   /// \return The alignment of the last successful set_window_alignment().
-  WindowAlignmentInfo get_window_alignment() const;
+  [[nodiscard]] WindowAlignmentInfo get_window_alignment() const;
 
   /// The interval at which the views with ViewFlag::pulse_needed get
   /// View::pulse(); 0 stops it. 500 ms by default, as Haiku's. The pulse runs
@@ -673,7 +673,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_pulse_rate(Clock::Time rate);
   /// The interval of the views' pulse().
   /// \return The interval, in microseconds; 0 if stopped.
-  Clock::Time pulse_rate() const;
+  [[nodiscard]] Clock::Time pulse_rate() const;
 
   /// The window rendered anew into a bitmap (B_RGBA32, specification 19.1,
   /// level a): its current views, after pending layout and drawing (S1), as its
@@ -780,14 +780,15 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param key The character of the key, as given to add_shortcut().
   /// \param modifiers The modifier keys, as given to add_shortcut().
   /// \return true if the window has a shortcut for these keys.
-  bool has_shortcut(std::uint32_t key, ModifierFlags modifiers) const;
+  [[nodiscard]] bool has_shortcut(std::uint32_t key,
+                                  ModifierFlags modifiers) const;
 
   /// The menu bar Command+Escape opens (a menu bar sets itself when attached).
   /// \param bar The menu bar, a view of this window; nullptr for none.
   void set_key_menu_bar(widgets::MenuBar* bar);
   /// The menu bar Command+Escape opens, or nullptr.
   /// \return The menu bar, owned by its parent; nullptr if none.
-  widgets::MenuBar* key_menu_bar() const;
+  [[nodiscard]] widgets::MenuBar* key_menu_bar() const;
 
   // Popups (NewGUI): menus and tooltips of the window
 
@@ -810,12 +811,12 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] std::unique_ptr<View> close_popup(View* view);
   /// The open popups.
   /// \return The number of open popups, the window's own included.
-  std::int32_t count_popups() const;
+  [[nodiscard]] std::int32_t count_popups() const;
   /// The view of popup \a index, or nullptr.
   /// \param index The popup's position, from 0.
   /// \return The view, owned by the popup; nullptr if \a index is out of
   /// range.
-  View* popup_at(std::int32_t index) const;
+  [[nodiscard]] View* popup_at(std::int32_t index) const;
 
   // Hooks
 
@@ -898,7 +899,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// nearest exposed view it is in, focused while the window is active.
   /// accessible_action does an action of a node. On the window's thread.
   /// \return The tree, a snapshot of this moment.
-  accessibility::AccessibleTree get_accessible_tree() const;
+  [[nodiscard]] accessibility::AccessibleTree get_accessible_tree() const;
 
  private:
   friend class Application;
@@ -921,12 +922,13 @@ class LIBNGUI_EXPORT Window : public Looper {
 
   void add_dirty(const gfx::Rect& rect);
   void add_dirty(const View* root, const gfx::Rect& rect);
-  gfx::Point surface_origin(const View* root) const;
+  [[nodiscard]] gfx::Point surface_origin(const View* root) const;
   void root_frame_changed(View* root);
-  PopupSurface* popup_of(const View* root) const;
-  PopupSurface* next_popup(std::vector<std::int32_t>& visited) const;
-  bool in_popup(const View* view) const;
-  View* view_with_token(std::int32_t token) const;
+  [[nodiscard]] PopupSurface* popup_of(const View* root) const;
+  [[nodiscard]] PopupSurface* next_popup(
+      std::vector<std::int32_t>& visited) const;
+  [[nodiscard]] bool in_popup(const View* view) const;
+  [[nodiscard]] View* view_with_token(std::int32_t token) const;
   void accessible_action(Message* message);
   void update_accessibility();
   static void add_accessible_children(accessibility::AccessibleTree& tree,
@@ -963,7 +965,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void present_main_list(const gfx::extension::Caps& caps,
                          const text::TextSystem& text);
   bool create_main_surface();
-  std::vector<gfx::Rect> surface_areas() const;
+  [[nodiscard]] std::vector<gfx::Rect> surface_areas() const;
   bool draw_main_surface(const gfx::extension::Caps& caps,
                          const text::TextSystem& text);
   [[nodiscard]] std::expected<gfx::Bitmap, Error> take_snapshot(
@@ -978,13 +980,13 @@ class LIBNGUI_EXPORT Window : public Looper {
       const SnapshotOptions& options, View* view);
   void schedule_update();
   void update_system_menu_bar();
-  widgets::MenuItem* system_menu_item(std::uint64_t id) const;
+  [[nodiscard]] widgets::MenuItem* system_menu_item(std::uint64_t id) const;
   static Window* dispatching_window();
   void set_text_input_area(gfx::Rect rect, std::int32_t cursor);
   void clear_composition();
   void dispose_later(std::unique_ptr<View> view);
-  gfx::Rect platform_frame(gfx::Rect content) const;
-  gfx::Point content_offset() const;
+  [[nodiscard]] gfx::Rect platform_frame(gfx::Rect content) const;
+  [[nodiscard]] gfx::Point content_offset() const;
   void to_content(Message* message) const;
   bool frame_mouse(Message* message);
   void resize_by_borders(float dx, float dy);
@@ -1001,7 +1003,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   void post_shortcut_message(const Shortcut& shortcut);
   void add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
                          widgets::MenuItem* item);
-  Shortcut* find_shortcut(std::uint32_t key, ModifierFlags modifiers) const;
+  [[nodiscard]] Shortcut* find_shortcut(std::uint32_t key,
+                                        ModifierFlags modifiers) const;
   void remove_shortcut_to(std::uint32_t key, ModifierFlags modifiers,
                           const Handler* target);
   void view_detached(View* view);
@@ -1011,7 +1014,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void mouse_event(Message* message, View* root);
   void mouse_to_menus(std::uint32_t what, std::optional<std::uint32_t> pressed,
                       gfx::Point screen, bool exited);
-  bool is_surface_root(const View* root) const;
+  [[nodiscard]] bool is_surface_root(const View* root) const;
   void mouse_down_to_views(std::uint32_t buttons, View* under,
                            gfx::Point screen);
   void mouse_up_to_views(std::uint32_t buttons, View* under, gfx::Point screen);
@@ -1020,7 +1023,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   void key_event(Message* message);
   bool focus_context_menu();
   void key_to_views(std::uint32_t what, std::string_view bytes);
-  bool is_own_input(const Message& message, const Handler* handler) const;
+  [[nodiscard]] bool is_own_input(const Message& message,
+                                  const Handler* handler) const;
   void on_delayed_invalidate(Handler* handler);
   bool blocked_input(const Message& message, const Handler* handler);
   void on_minimize(const Message& message);
@@ -1047,41 +1051,43 @@ class LIBNGUI_EXPORT Window : public Looper {
                                                         bool get, bool set,
                                                         Message* reply);
   void keyboard_navigation();
-  View* find_next_navigable(View* focus, ViewFlags flags) const;
-  View* find_previous_navigable(View* focus, ViewFlags flags) const;
+  [[nodiscard]] View* find_next_navigable(View* focus, ViewFlags flags) const;
+  [[nodiscard]] View* find_previous_navigable(View* focus,
+                                              ViewFlags flags) const;
   static View* last_view_child(View* parent);
 
   static std::vector<Messenger> windows();
   void update_modal();
-  bool blocked_by_modal(Messenger* modal) const;
+  [[nodiscard]] bool blocked_by_modal(Messenger* modal) const;
   void resized(float width, float height, float scale);
   void layout_invalidated();
   void take_look();
-  std::shared_ptr<const look::ControlLook> frame_look() const;
-  std::optional<gfx::Rect> screen_area() const;
+  [[nodiscard]] std::shared_ptr<const look::ControlLook> frame_look() const;
+  [[nodiscard]] std::optional<gfx::Rect> screen_area() const;
   void need_pulse();
   void apply_feel();
-  bool front_in_subset() const;
+  [[nodiscard]] bool front_in_subset() const;
   void tell_floating_subsets() const;
   void set_event_mask(View* view, EventMaskFlags mask);
   void set_key_capture(View* view);
   void begin_rect_tracking(gfx::Rect rect, ngui::RectTracking style);
   void end_rect_tracking();
   void track_rect(gfx::Point screen);
-  gfx::DisplayListRef with_tracking(gfx::DisplayListRef content) const;
+  [[nodiscard]] gfx::DisplayListRef with_tracking(
+      gfx::DisplayListRef content) const;
   static void to_listeners(const std::vector<View*>& listeners,
                            const View* skip,
                            const std::function<void(View&)>& send);
   bool pulse(View* view);
   // The views from \a root down, parents first; with nullptr those of the
   // window and of its popups.
-  std::vector<View*> views_below(View* root) const;
+  [[nodiscard]] std::vector<View*> views_below(View* root) const;
   // Calls \a visit for each of \a views that still is a view of the window
   // when its turn comes: \a visit may take views out of the window and
   // destroy them, its own too.
   void visit_views_that_stay(std::vector<View*> views,
                              const std::function<void(View*)>& visit);
-  const look::Palette& frame_palette() const;
+  [[nodiscard]] const look::Palette& frame_palette() const;
   void look_changed();
 
   std::string title_;

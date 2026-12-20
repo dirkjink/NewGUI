@@ -266,7 +266,7 @@ class DirectWriteSource final : public FontSource {
         fallback_(std::move(fallback)),
         fonts_(std::move(fonts)) {}
 
-  std::optional<FontLocation> fallback(
+  [[nodiscard]] std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const override {
     std::wstring text;
     if (code_point >= 0x10000) {
@@ -306,7 +306,7 @@ class DirectWriteSource final : public FontSource {
     return location_of(font.get());
   }
 
-  std::vector<SourceFont> list() const override {
+  [[nodiscard]] std::vector<SourceFont> list() const override {
     std::scoped_lock lock(lock_);
     std::vector<SourceFont> list;
     std::set<std::pair<std::string, std::string>> seen;

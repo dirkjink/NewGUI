@@ -78,9 +78,9 @@ class LIBNGUI_EXPORT PropertyInfo {
   /// nullptr, left unchanged if nothing matches.
   /// \return The index of the matching entry in the table, from 0; -1 if none
   /// matches.
-  std::int32_t find_match(const Message& message, std::int32_t index,
-                          std::uint32_t form, std::string_view property,
-                          std::uint32_t* extra_data = nullptr) const;
+  [[nodiscard]] std::int32_t find_match(
+      const Message& message, std::int32_t index, std::uint32_t form,
+      std::string_view property, std::uint32_t* extra_data = nullptr) const;
   /// The table.
   /// \return The entries given to the constructor.
   [[nodiscard]] std::span<const PropertyInfoEntry> properties() const;

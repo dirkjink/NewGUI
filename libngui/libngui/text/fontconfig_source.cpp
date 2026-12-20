@@ -182,7 +182,7 @@ class FontconfigSource final : public FontSource {
   FontconfigSource(FontconfigSource&&) = delete;
   FontconfigSource& operator=(FontconfigSource&&) = delete;
 
-  std::optional<FontLocation> fallback(
+  [[nodiscard]] std::optional<FontLocation> fallback(
       char32_t code_point, const FontFamilyStyle& like) const override {
     // fontconfig's configuration is shared; one query at a time
     const std::scoped_lock lock(lock_);
@@ -233,7 +233,7 @@ class FontconfigSource final : public FontSource {
     return found;
   }
 
-  std::vector<SourceFont> list() const override {
+  [[nodiscard]] std::vector<SourceFont> list() const override {
     const std::scoped_lock lock(lock_);
     FcPattern* pattern = fc_->pattern_create();
     FcObjectSet* objects = fc_->object_set_create();

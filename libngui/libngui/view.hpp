@@ -1126,8 +1126,8 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param bar The scroll bar to move; may be nullptr.
   /// \param delta The wheel steps; negative scrolls up or left.
   /// \return false for no bar or a delta of 0, true otherwise.
-  bool scroll_with_mouse_wheel_delta(widgets::ScrollBar* bar,
-                                     float delta) const;
+  [[nodiscard]] bool scroll_with_mouse_wheel_delta(widgets::ScrollBar* bar,
+                                                   float delta) const;
   /// Hook: invalidate_layout() was called.
   /// \param descendants Whether the descendants' layouts are invalidated
   /// too.

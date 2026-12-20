@@ -94,10 +94,10 @@ class SkiaSurface : public extension::Surface {
   SkiaSurface(SkiaSurface&&) = delete;
   SkiaSurface& operator=(SkiaSurface&&) = delete;
 
-  Size device_size() const override;
-  float scale() const override;
-  extension::SurfaceKind kind() const override;
-  std::optional<extension::CpuPixels> pixels() const override;
+  [[nodiscard]] Size device_size() const override;
+  [[nodiscard]] float scale() const override;
+  [[nodiscard]] extension::SurfaceKind kind() const override;
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override;
   // A GPU surface's pixels are read back.
 
   // where a frame draws: the surface, or for a GPU surface that

@@ -192,7 +192,7 @@ class LIBNGUI_EXPORT Message {
   /// if it was not dropped; nullptr if not wanted.
   /// \return The drop point, in screen coordinates; (0, 0) if it was not
   /// dropped.
-  gfx::Point drop_point(gfx::Point* offset = nullptr) const;
+  [[nodiscard]] gfx::Point drop_point(gfx::Point* offset = nullptr) const;
 
   // Delivery and replies
 
