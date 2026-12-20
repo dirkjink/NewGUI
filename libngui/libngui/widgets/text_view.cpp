@@ -1443,24 +1443,24 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   }
   const std::string_view dropped(
       ngui::details::byte_pointer<char>(data->data()), data->size());
-  const std::string text = filter_disallowed_chars(dropped);
+  // the runs move with the text the filter leaves, as for a paste
+  // (paste_text())
+  std::optional<TextRunArray> run_array;
+  if (stylable_) {
+    if (auto runs = message->find_data(text_run_array_type, TypeCode::mime)) {
+      if (auto unflattened = unflatten_run_array(*runs)) {
+        run_array = std::move(*unflattened);
+      }
+    }
+  }
+  const std::string text = filter_disallowed_chars(
+      dropped, run_array.has_value() ? &*run_array : nullptr);
   // NewGUI: no beep() for nothing left, nor for a text that does not fit
   // (Haiku recorded the drop for undo, then insert() refused it)
   if (text.empty() ||
       exceeds_max_bytes(internal_drop ? sel_end_ - sel_start_ : 0,
                         text.size())) {
     return true;
-  }
-
-  // NewGUI: the runs only while the filter kept the text as it was (Haiku
-  // moved them with the removed characters)
-  std::optional<TextRunArray> run_array;
-  if (stylable_ && text.size() == dropped.size()) {
-    if (auto runs = message->find_data(text_run_array_type, TypeCode::mime)) {
-      if (auto unflattened = unflatten_run_array(*runs)) {
-        run_array = std::move(*unflattened);
-      }
-    }
   }
 
   if (undo_) {
