@@ -77,8 +77,7 @@ class LIBNGUI_EXPORT LocaleRoster {
   /// none is there.
   /// \param domain The catalog's name, the file name without ".mo".
   /// \param directories The directories to search, in order; empty for
-  /// catalog_directories() (NewGUI: std::filesystem::path, as every path of
-  /// the toolkit).
+  /// catalog_directories() (NewGUI: std::filesystem::path).
   /// \return Nothing if a catalog was set (or none is needed for English);
   /// ErrorCode::not_found if no preferred language has a catalog, and then the
   /// catalog is unset.

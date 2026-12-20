@@ -256,8 +256,8 @@ class LIBNGUI_EXPORT PrintJob {
   /// Ends the current page; the next drawing starts a new one.
   void spool_page();
   /// Ends the current page and prints the job; it is over then.
-  /// invalid_argument without a begun job or without pages, else what the
-  /// service reports.
+  /// invalid_argument without a begun job or without pages, not_supported
+  /// without a print service, else what the service reports.
   /// \return Nothing on success, or the error as above.
   [[nodiscard]] std::expected<void, Error> commit_job();
   /// Drops the job and its pages.

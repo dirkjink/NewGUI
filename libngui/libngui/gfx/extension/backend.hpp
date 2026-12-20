@@ -138,8 +138,9 @@ class LIBNGUI_EXPORT Surface {
 /// A shared surface.
 using SurfaceRef = std::shared_ptr<Surface>;
 
-/// The window a surface shows in. Defined by the platform layer (SDL3, GLFW,
-/// native handles; specification 12); the Canvas layer only passes it through.
+/// The window a surface shows in (gfx/extension/native_window.hpp), filled in
+/// by the platform layer (specification 12); the Canvas layer only passes it
+/// through.
 struct NativeWindow;
 
 /// Renders DisplayLists (specification 12). A backend implements the whole core
@@ -229,7 +230,9 @@ class LIBNGUI_EXPORT Backend {
   /// A CPU surface without a window, for tests.
   /// \param device The size, in device pixels.
   /// \param scale Device pixels per logical pixel, greater than 0.
-  /// \return The new surface, shared.
+  /// \return The new surface, shared; nullptr if \a device is not finite or
+  /// rounds to no pixel, \a scale is not finite and greater than 0, or the
+  /// pixels cannot be allocated.
   [[nodiscard]] virtual SurfaceRef create_offscreen_surface(Size device,
                                                             float scale) = 0;
   /// Changes size and scale of \a surface.
