@@ -9,7 +9,8 @@
 # against an installation (library, tests and tools; demo and benchmarks
 # with Skia) and codespell. Further jobs check that
 # the build is reproducible, that every test carries a well-formed rationale
-# block and that SDL stays inside the platform layer. The dependency scan and
+# block, that SDL stays inside the platform layer and that no C++ file grows
+# beyond 1,000 lines of code. The dependency scan and
 # Skia on Windows run alongside, outside the required check.
 # The job "Build" summarizes the others and is the required status check
 # for "main". A pull request that changes only documentation skips the
@@ -895,6 +896,31 @@ jobs:
       - name: Check the checker on its fixtures
         run: cmake -P .github/scripts/check-layout-fixtures.cmake
 
+  # No C++ file above 1,000 lines of code (ADR-149), except those named in
+  # .github/file-size-allowlist.txt; a listed file that is split must leave
+  # the list. Reads the sources only, so it runs for every change, like the
+  # layout check. tokei publishes no binaries: cargo builds the version of
+  # docs/TOOLSET.md from crates.io with the lock file it was released with.
+  file-size:
+    name: File size
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tokei
+        run: |
+          cargo install tokei --version 14.0.0 --locked --root "$RUNNER_TEMP/tokei"
+          echo "$RUNNER_TEMP/tokei/bin" >> "$GITHUB_PATH"
+
+      - name: Check the file sizes
+        run: |
+          tokei --version
+          python3 .github/scripts/check-file-sizes.py
+
   # Published advisories in the dependencies that ship (CONVENTION.md, section N5.2).
   # Deliberately not part of the required check "Build": a newly published
   # advisory must be visible at once, but it must not block unrelated pull
@@ -980,7 +1006,8 @@ jobs:
 
       # The scripts' own regression tests, as in the template: the
       # incremental clang-tidy selection, the test-evidence check, the SBOM
-      # and the dependency scan (with a stub for the OSV API).
+      # and the dependency scan (with a stub for the OSV API); and the file
+      # size check of this workspace.
       - name: Test the scripts
         run: |
           python3 .github/scripts/test-tidy-changed.py
@@ -1027,8 +1054,8 @@ jobs:
   # succeeded (a skipped or canceled one fails it too), except the dependency
   # scan and Skia on Windows, which run alongside. For a pull request that
   # changes only documentation, the jobs that "changes" leaves out count as
-  # passed when skipped; spelling, the layout and the rationale check must
-  # still pass.
+  # passed when skipped; spelling, the layout, the file sizes and the
+  # rationale check must still pass.
   build:
     name: Build
     if: always()
@@ -1046,6 +1073,7 @@ jobs:
       - skia-macos
       - style
       - layout
+      - file-size
       - test-rationale
       - sdl-boundary
       - nodiscard

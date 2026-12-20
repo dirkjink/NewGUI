@@ -35,6 +35,7 @@ def load(name: str, file: str):
 catalog = load("generate_test_catalog", "generate-test-catalog.py")
 sbom = load("vcpkg_sbom", "vcpkg-sbom.py")
 osv = load("osv_scan", "osv-scan.py")
+sizes = load("check_file_sizes", "check-file-sizes.py")
 
 
 class CatalogTests(unittest.TestCase):
@@ -160,6 +161,40 @@ class OsvTests(unittest.TestCase):
         found = osv.advisories([{"commit": "a"}, {"commit": "b"}])
         self.assertEqual(found, [{"X-1", "X-2"}, set()])
         self.assertEqual(calls[1], [{"commit": "a", "page_token": "t1"}])
+
+
+class FileSizeTests(unittest.TestCase):
+    REPORT = {
+        "C++": {"reports": [
+            {"name": "./a/big.cpp", "stats": {"code": 1001}},
+            {"name": "./a/edge.cpp", "stats": {"code": 1000}},
+        ]},
+        "C++ Header": {"reports": [{"name": ".\\b\\long.hpp", "stats": {"code": 2000}}]},
+        "Python": {"reports": [{"name": "./c/huge.py", "stats": {"code": 5000}}]},
+        "Total": {"reports": []},
+    }
+
+    def test_only_the_counted_languages_with_relative_paths(self):
+        self.assertEqual(sizes.code_lines(self.REPORT),
+                         {"a/big.cpp": 1001, "a/edge.cpp": 1000, "b/long.hpp": 2000})
+
+    def test_a_file_above_the_limit_must_be_listed(self):
+        counts = sizes.code_lines(self.REPORT)
+        errors = sizes.check(counts, {"b/long.hpp": 3})
+        self.assertEqual([(path, line) for path, line, _ in errors], [("a/big.cpp", None)])
+
+    def test_a_listed_file_at_the_limit_or_gone_must_leave_the_list(self):
+        counts = sizes.code_lines(self.REPORT)
+        listed = {"a/big.cpp": 1, "b/long.hpp": 2, "a/edge.cpp": 3, "a/gone.cpp": 4}
+        errors = sizes.check(counts, listed)
+        self.assertEqual([(path, line) for path, line, _ in errors],
+                         [("a/edge.cpp", 3), ("a/gone.cpp", 4)])
+
+    def test_the_list_takes_comments_and_refuses_duplicates(self):
+        listed, errors = sizes.read_allowlist(
+            "# heading\n\na/big.cpp   # 1,001\nb/long.hpp\na/big.cpp\n")
+        self.assertEqual(listed, {"a/big.cpp": 3, "b/long.hpp": 4})
+        self.assertEqual([line for line, _ in errors], [5])
 
 
 if __name__ == "__main__":

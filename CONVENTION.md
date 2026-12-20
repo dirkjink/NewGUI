@@ -437,6 +437,13 @@ checked in.
   and `PRIVATE`. On Linux `ngui::sdl3` also makes SDL's symbols local
   (`libngui/cmake/NguiHideSdl.cmake`, ADR-120). The job `sdl-boundary` checks
   both (`.github/scripts/check-sdl-boundary.py`).
+- **At most 1,000 lines of code per C++ file** (ADR-149), counted with
+  tokei (comment and blank lines not counted); the aim for a split file is
+  800. The files not split yet, and three that stay above the limit, are
+  named in `.github/file-size-allowlist.txt`; a file split below the limit
+  leaves the list in the same commit. A further translation unit of a
+  class is `<class>_<topic>.cpp` next to `<class>.cpp`. The job `file-size`
+  checks it (`.github/scripts/check-file-sizes.py`).
 - **Export macros** (ADR-131): every library builds with hidden visibility.
   A class in a public header with members in a source file or with virtual
   functions carries the macro of its library (`class LIBNGUI_EXPORT Button`;

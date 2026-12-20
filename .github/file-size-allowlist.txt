@@ -1,0 +1,42 @@
+# C++ files that may have more than 1,000 lines of code (ADR-149), checked by
+# .github/scripts/check-file-sizes.py. A file split below the limit leaves the
+# list in the same commit; the check fails for a listed file that is at or
+# below the limit, so the list only shrinks. Counted with tokei 14.0.0 on
+# 2026-12-20; the counts are for orientation, the check reads its own.
+
+# For good: generated, or a split would cost more than it gains (ADR-149).
+libngui/libngui/mime_table.cpp                    # 1,074, generated
+libngui/libngui/layout/layout_builder.hpp         # 1,040, public header, its templates refer to each other
+libngui/tests/api/text_view_keys_test.cpp         # 1,014, at the limit
+
+# Not split yet.
+libngui/libngui/window.cpp                        # 4,544
+libngui/libngui/widgets/text_view.cpp             # 3,700
+libngui/libngui/look/haiku/haiku_control_look.cpp # 3,136
+libngui/libngui/look/be/be_control_look.cpp       # 2,355
+libngui/libngui/platform/sdl3/sdl_platform.cpp    # 2,238
+libngui/tests/api/column_list_view_test.cpp       # 2,090
+libngui/tests/skia/text_skia_test.cpp             # 2,030
+libngui/libngui/widgets/menu.test.cpp             # 1,874
+libngui/libngui/widgets/column_list_view.cpp      # 1,867
+libngui/libngui/view.cpp                          # 1,735
+libngui/libngui/look/flat/flat_control_look.cpp   # 1,659
+libngui/libngui/widgets/list_view.cpp             # 1,503
+libngui/tests/api/list_view_test.cpp              # 1,497
+libngui/libngui/widgets/menu.cpp                  # 1,440
+libngui/libngui/message.cpp                       # 1,347
+libngui/tests/sdl3/sdl_x11_drag_drop_test.cpp     # 1,301
+libngui/libngui/remote/recording.test.cpp         # 1,265
+libngui/tests/api/view_test.cpp                   # 1,222
+libngui/tests/api/text_view_test.cpp              # 1,219
+libngui/tests/api/window_test.cpp                 # 1,207
+libngui/tests/api/text_view_api_test.cpp          # 1,193
+libngui/libngui/text/font_text_system.cpp         # 1,175
+libngui/tests/api/scroll_bar_test.cpp             # 1,147
+libngui/libngui/look/window_frames.test.cpp       # 1,138
+libngui/tests/api/abstract_spinner_test.cpp       # 1,137
+libngui/libngui/platform/sdl3/x11_drag_drop.cpp   # 1,075
+libngui/tests/api/message_test.cpp                # 1,073
+libngui/libngui/remote/remote_control.test.cpp    # 1,064
+libngui/libngui/widgets/abstract_spinner.cpp      # 1,056
+libngui/libngui/gfx/display_list.test.cpp         # 1,041

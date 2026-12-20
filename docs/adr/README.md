@@ -226,6 +226,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-145](145-template-scripts-kept-in-step.md) — The template's scripts, kept in step (Accepted)
 - [ADR-147](147-conventions-from-the-template.md) — The conventions page of the template (Accepted)
 - [ADR-148](148-comments-and-their-carriers.md) — Comments, their terms, references and carriers (Accepted)
+- [ADR-149](149-file-size-limit.md) — A limit of 1,000 lines of code per C++ file (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
 
 ## Obsolete (superseded)
