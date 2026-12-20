@@ -279,6 +279,7 @@ target_sources(libngui
         libngui/text/text_system.cpp
         libngui/widgets/text_view.cpp
         libngui/widgets/text_view_accessibility.cpp
+        libngui/widgets/text_view_mouse.cpp
         libngui/widgets/text_view_navigation.cpp
         libngui/widgets/text_view_run_array.cpp
         libngui/widgets/text_view_settings.cpp
