@@ -34,8 +34,8 @@ PaintRecord PaintRecord::from(const Paint& paint) {
   PaintRecord record = {};
   record.color = paint.color;
   record.stroke_width = paint.stroke_width;
-  record.cap = static_cast<std::uint8_t>(paint.cap);
-  record.join = static_cast<std::uint8_t>(paint.join);
+  record.cap = paint.cap;
+  record.join = paint.join;
   record.antialias = paint.antialias ? 1 : 0;
   if (paint.gradient.has_value()) {
     const LinearGradient& gradient = *paint.gradient;
@@ -53,8 +53,8 @@ Paint PaintRecord::to_paint() const {
   Paint paint;
   paint.color = color;
   paint.stroke_width = stroke_width;
-  paint.cap = static_cast<Paint::Cap>(cap);
-  paint.join = static_cast<Paint::Join>(join);
+  paint.cap = cap;
+  paint.join = join;
   paint.antialias = antialias != 0;
   if (has_gradient != 0) {
     LinearGradient result = {.p0 = gradient.p0,
@@ -202,9 +202,8 @@ void DisplayListBuilder::draw_path(OpCode code, std::uint32_t clip,
       .paint = PaintRecord::from(paint),
       .verb_count = static_cast<std::uint32_t>(verbs.size()),
       .point_count = static_cast<std::uint32_t>(points.size()),
-      .fill_rule = code == OpCode::fill_path
-                       ? static_cast<std::uint8_t>(path.fill_rule())
-                       : static_cast<std::uint8_t>(0),
+      .fill_rule =
+          code == OpCode::fill_path ? path.fill_rule() : FillRule::non_zero,
       .reserved = {0, 0, 0}};
   const std::size_t offset =
       begin_op(code, clip, record, verb_bytes + points.size_bytes());
@@ -232,7 +231,7 @@ void DisplayListBuilder::draw_lines(std::uint32_t clip,
                                     Paint::Cap cap) {
   const LinesRecord record = {
       .width = width,
-      .cap = static_cast<std::uint8_t>(cap),
+      .cap = cap,
       .reserved = {0, 0, 0},
       .count = static_cast<std::uint32_t>(lines.size())};
   const std::size_t offset =

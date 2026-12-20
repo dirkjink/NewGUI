@@ -243,8 +243,8 @@ TEST(PathTest, PathsAreRecordedSerializedAndDumped) {
   std::vector<Op> ops(list->ops().begin(), list->ops().end());
   EXPECT_EQ(ops[0].code(), OpCode::fill_path);
   EXPECT_EQ(ops[1].code(), OpCode::stroke_path);
-  EXPECT_EQ(ops[0].as<PathRecord>().fill_rule, 1);
-  EXPECT_EQ(ops[1].as<PathRecord>().fill_rule, 0);
+  EXPECT_EQ(ops[0].as<PathRecord>().fill_rule, FillRule::even_odd);
+  EXPECT_EQ(ops[1].as<PathRecord>().fill_rule, FillRule::non_zero);
   Path expected = path;
   expected.offset_by(10, 20);
   EXPECT_EQ(ops[0].to_path().points().size(), expected.points().size());

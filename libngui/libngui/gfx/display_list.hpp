@@ -98,8 +98,8 @@ struct GradientRecord {
 struct LIBNGUI_EXPORT PaintRecord {
   Color color;                ///< Paint::color.
   float stroke_width;         ///< Paint::stroke_width.
-  std::uint8_t cap;           ///< Paint::cap.
-  std::uint8_t join;          ///< Paint::join.
+  Paint::Cap cap;             ///< Paint::cap.
+  Paint::Join join;           ///< Paint::join.
   std::uint8_t antialias;     ///< Paint::antialias, 0 or 1.
   std::uint8_t has_gradient;  ///< Paint::gradient is set, 0 or 1.
   GradientRecord gradient;    ///< Paint::gradient; all zero if not set.
@@ -146,7 +146,8 @@ struct PathRecord {
   PaintRecord paint;          ///< How to fill or stroke.
   std::uint32_t verb_count;   ///< Number of verbs, at least 1.
   std::uint32_t point_count;  ///< Number of points the verbs need.
-  std::uint8_t fill_rule;     ///< fill_path: a FillRule; stroke_path: 0.
+  /// fill_path: how the path is filled; stroke_path: FillRule::non_zero.
+  FillRule fill_rule;
   std::array<std::uint8_t, 3> reserved;  ///< Zero.
 };
 
@@ -161,7 +162,7 @@ struct ArcRecord {
 /// Payload of draw_lines; the lines follow.
 struct LinesRecord {
   float width;                           ///< Line width.
-  std::uint8_t cap;                      ///< Paint::Cap of all lines.
+  Paint::Cap cap;                        ///< The cap of all lines.
   std::array<std::uint8_t, 3> reserved;  ///< Zero.
   std::uint32_t count;                   ///< Number of lines that follow.
 };

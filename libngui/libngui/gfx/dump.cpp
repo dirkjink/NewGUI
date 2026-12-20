@@ -11,6 +11,7 @@
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/dump_number.hpp>
@@ -102,16 +103,21 @@ std::size_t point_count(PathVerb verb) {
   return 1;
 }
 
-const char* cap_name(std::uint8_t cap) {
+// The name of \a cap, by its value as the index; "?" for a value that has no
+// enumerator.
+const char* cap_name(Paint::Cap cap) {
   static constexpr auto names =
       std::to_array<const char*>({"Butt", "Round", "Square"});
-  return cap < names.size() ? names.at(cap) : "?";
+  const auto index = std::to_underlying(cap);
+  return index < names.size() ? names.at(index) : "?";
 }
 
-const char* join_name(std::uint8_t join) {
+// The name of \a join, as cap_name().
+const char* join_name(Paint::Join join) {
   static constexpr auto names =
       std::to_array<const char*>({"Miter", "Round", "Bevel"});
-  return join < names.size() ? names.at(join) : "?";
+  const auto index = std::to_underlying(join);
+  return index < names.size() ? names.at(index) : "?";
 }
 
 // Appends the code point to UTF-8.
@@ -409,9 +415,8 @@ void TextWriter::append_path(const Op& op, std::string& text) {
     }
   }
   if (op.code() == OpCode::fill_path) {
-    text += static_cast<FillRule>(record.fill_rule) == FillRule::non_zero
-                ? " rule=nonzero"
-                : " rule=evenodd";
+    text += record.fill_rule == FillRule::non_zero ? " rule=nonzero"
+                                                   : " rule=evenodd";
   }
   text += " " + paint_text(record.paint);
 }
@@ -640,9 +645,8 @@ void JsonWriter::write_path(const Op& op) {
   }
   out_ += ']';
   if (op.code() == OpCode::fill_path) {
-    out_ += static_cast<FillRule>(record.fill_rule) == FillRule::non_zero
-                ? R"(,"rule":"nonzero")"
-                : R"(,"rule":"evenodd")";
+    out_ += record.fill_rule == FillRule::non_zero ? R"(,"rule":"nonzero")"
+                                                   : R"(,"rule":"evenodd")";
   }
   out_ += ",\"paint\":" + paint_json(record.paint);
 }

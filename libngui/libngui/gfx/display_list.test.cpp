@@ -152,6 +152,13 @@ std::string rejection(const std::vector<std::byte>& bytes) {
 constexpr float not_a_number = std::numeric_limits<float>::quiet_NaN();
 const std::string bad_payload = "operation payload invalid";
 
+// Values without an enumerator, as a list read from bytes may hold them.
+// NOLINTBEGIN(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
+constexpr auto no_cap = static_cast<Paint::Cap>(3);
+constexpr auto no_join = static_cast<Paint::Join>(3);
+constexpr auto no_fill_rule = static_cast<FillRule>(2);
+// NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
+
 std::vector<std::byte> every_operation_bytes() {
   return every_operation()->serialize();
 }
@@ -203,7 +210,7 @@ TEST(DisplayListTest, RecordsOperationsInOrder) {
       case OpCode::draw_lines:
         ASSERT_EQ(op.lines().size(), 2U);
         EXPECT_EQ(op.lines()[1].color, blue);
-        EXPECT_EQ(op.as<LinesRecord>().cap, std::uint8_t(Paint::Cap::square));
+        EXPECT_EQ(op.as<LinesRecord>().cap, Paint::Cap::square);
         break;
       case OpCode::draw_glyph_run:
         EXPECT_EQ(op.glyphs()[1], 72U);
@@ -800,10 +807,11 @@ TEST(DisplayListTest, DeserializeChecksEveryFieldOfAPaint) {
 
   // When / Then
   EXPECT_EQ(rejection(gradient), "");
-  EXPECT_EQ(rejection(paint_of(plain, [](PaintRecord& p) { p.cap = 3; })),
+  EXPECT_EQ(rejection(paint_of(plain, [](PaintRecord& p) { p.cap = no_cap; })),
             bad_payload);
-  EXPECT_EQ(rejection(paint_of(plain, [](PaintRecord& p) { p.join = 3; })),
-            bad_payload);
+  EXPECT_EQ(
+      rejection(paint_of(plain, [](PaintRecord& p) { p.join = no_join; })),
+      bad_payload);
   EXPECT_EQ(rejection(paint_of(plain, [](PaintRecord& p) { p.antialias = 2; })),
             bad_payload);
   EXPECT_EQ(
@@ -906,7 +914,7 @@ TEST(DisplayListTest, DeserializeChecksTheShapesOfEveryOperation) {
                 ring, [](RingRecord& r) { r.inner.radii.bl = not_a_number; })),
             bad_payload);
   EXPECT_EQ(rejection(patched_record<RingRecord>(
-                ring, [](RingRecord& r) { r.paint.cap = 9; })),
+                ring, [](RingRecord& r) { r.paint.cap = no_cap; })),
             bad_payload);
   EXPECT_EQ(rejection(patched_record<ArcRecord>(
                 arc, [](ArcRecord& r) { r.oval.x1 = not_a_number; })),
@@ -918,7 +926,7 @@ TEST(DisplayListTest, DeserializeChecksTheShapesOfEveryOperation) {
                 arc, [](ArcRecord& r) { r.sweep_deg = not_a_number; })),
             bad_payload);
   EXPECT_EQ(rejection(patched_record<ArcRecord>(
-                arc, [](ArcRecord& r) { r.paint.join = 7; })),
+                arc, [](ArcRecord& r) { r.paint.join = no_join; })),
             bad_payload);
   EXPECT_EQ(rejection(patched_record<ImageRecord>(
                 image, [](ImageRecord& r) { r.image = 0; })),
@@ -1040,14 +1048,15 @@ TEST(DisplayListTest, DeserializeChecksPointsPathsAndLines) {
         << "reserved " << i;
   }
   EXPECT_EQ(rejection(patched_record<PathRecord>(
-                fill, [](PathRecord& r) { r.fill_rule = 1; })),
+                fill, [](PathRecord& r) { r.fill_rule = FillRule::even_odd; })),
             "");
   EXPECT_EQ(rejection(patched_record<PathRecord>(
-                fill, [](PathRecord& r) { r.fill_rule = 2; })),
+                fill, [](PathRecord& r) { r.fill_rule = no_fill_rule; })),
             bad_payload);
-  EXPECT_EQ(rejection(patched_record<PathRecord>(
-                stroke, [](PathRecord& r) { r.fill_rule = 1; })),
-            bad_payload);
+  EXPECT_EQ(
+      rejection(patched_record<PathRecord>(
+          stroke, [](PathRecord& r) { r.fill_rule = FillRule::even_odd; })),
+      bad_payload);
   EXPECT_EQ(rejection(patched_record<PathRecord>(
                 fill, [](PathRecord& r) { r.point_count = 4; })),
             bad_payload);
@@ -1068,7 +1077,7 @@ TEST(DisplayListTest, DeserializeChecksPointsPathsAndLines) {
                 lines, [](LinesRecord& r) { r.width = -1; })),
             bad_payload);
   EXPECT_EQ(rejection(patched_record<LinesRecord>(
-                lines, [](LinesRecord& r) { r.cap = 3; })),
+                lines, [](LinesRecord& r) { r.cap = no_cap; })),
             bad_payload);
   for (std::size_t i = 0; i < 3; i++) {
     EXPECT_EQ(rejection(patched_record<LinesRecord>(
