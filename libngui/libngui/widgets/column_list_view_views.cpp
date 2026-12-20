@@ -15,6 +15,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>

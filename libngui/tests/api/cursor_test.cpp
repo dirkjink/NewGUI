@@ -18,6 +18,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -96,7 +97,7 @@ TEST(CursorTest, CursorsAreValues) {
   // Then
   EXPECT_EQ(copy, i_beam);
   EXPECT_FALSE(i_beam == Cursor(StandardCursor::system_default));
-  EXPECT_EQ(i_beam.shape().system, 2);
+  EXPECT_EQ(i_beam.shape().system, StandardCursor::i_beam);
   EXPECT_EQ(i_beam.shape().image, nullptr);
   ASSERT_TRUE(from_bitmap.init_check().has_value());
   const platform::extension::CursorImage& image = *from_bitmap.shape().image;

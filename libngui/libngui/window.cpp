@@ -46,6 +46,7 @@
 #include <libngui/private/window_list.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/remote/private/recorder.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -4239,17 +4240,15 @@ std::optional<look::WindowDecorator::Region> resize_area_at(
   return std::nullopt;
 }
 
-// The resize cursor (a StandardCursor) where \a decorator resizes, if it
-// does at \a where.
-std::optional<std::uint8_t> frame_resize_cursor(
+// The resize cursor where \a decorator resizes, if it does at \a where.
+std::optional<StandardCursor> frame_resize_cursor(
     const look::WindowDecorator& decorator, gfx::Point where) {
   if (const auto region = resize_area_at(decorator, where);
       region.has_value()) {
-    return static_cast<std::uint8_t>(resize_cursor(*region));
+    return resize_cursor(*region);
   }
   if (decorator.resize_rect().contains(where)) {
-    return static_cast<std::uint8_t>(
-        resize_cursor(look::WindowDecorator::Region::right_bottom_corner));
+    return resize_cursor(look::WindowDecorator::Region::right_bottom_corner);
   }
   return std::nullopt;
 }
@@ -4405,7 +4404,7 @@ void Window::frame_mouse_moved(const Message& message, gfx::Point where) {
   // NewGUI (18.9): the resize cursor where the frame resizes, also where
   // the window system does not show its own (SDL under macOS); the
   // cursor of the views elsewhere (update_cursor())
-  std::optional<std::uint8_t> cursor;
+  std::optional<StandardCursor> cursor;
   if (!exited && decorator_->is_resizable()) {
     cursor = frame_resize_cursor(*decorator_, where);
   }

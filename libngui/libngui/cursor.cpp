@@ -21,6 +21,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/cursor_state.hpp>
+#include <libngui/standard_cursor.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -41,9 +42,7 @@ constexpr std::size_t r5_cursor_size = 68;
 
 }  // namespace
 
-Cursor::Cursor(StandardCursor id) {
-  shape_.system = static_cast<std::uint8_t>(id);
-}
+Cursor::Cursor(StandardCursor id) { shape_.system = id; }
 
 Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
   if (!bitmap.is_valid()) {

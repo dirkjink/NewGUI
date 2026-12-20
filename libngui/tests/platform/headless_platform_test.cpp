@@ -22,6 +22,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/file_panel.hpp>
 #include <libngui/window.hpp>
@@ -428,10 +429,8 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   ASSERT_TRUE(panel.show().has_value());
   const bool answered = record->wait_for(3);
   (void)Application::set_cursor(Cursor(StandardCursor::i_beam));
-  const bool cursor = wait_until([&] {
-    return app.platform().cursor().system ==
-           static_cast<std::uint8_t>(StandardCursor::i_beam);
-  });
+  const bool cursor = wait_until(
+      [&] { return app.platform().cursor().system == StandardCursor::i_beam; });
   const std::vector<extension::DisplayInfo> displays =
       app.platform().displays();
   (void)inbox.send_message(msg_quit_requested);

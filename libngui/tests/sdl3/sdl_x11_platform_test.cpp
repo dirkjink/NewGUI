@@ -14,6 +14,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/standard_cursor.hpp>
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
@@ -218,18 +219,26 @@ TEST(SdlX11PlatformTest, EveryStandardCursorIsOneOfX11s) {
   // When
   std::vector<void*> shown;
   for (std::uint8_t id = 0; id < 28; id++) {
-    app.platform()->set_cursor({.system = id, .image = nullptr});
+    // 0 has no enumerator, on purpose
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    const auto cursor = static_cast<StandardCursor>(id);
+    app.platform()->set_cursor({.system = cursor, .image = nullptr});
     shown.push_back(current());
   }
-  app.platform()->set_cursor({.system = 2, .image = nullptr});
+  app.platform()->set_cursor(
+      {.system = StandardCursor::i_beam, .image = nullptr});
   void* const i_beam_again = current();
-  app.platform()->set_cursor({.system = 1, .image = image_of(2, 16, 0xff)});
+  app.platform()->set_cursor({.system = StandardCursor::system_default,
+                              .image = image_of(2, 16, 0xff)});
   void* const first_image = current();
-  app.platform()->set_cursor({.system = 1, .image = image_of(0, 0, 0xff)});
+  app.platform()->set_cursor({.system = StandardCursor::system_default,
+                              .image = image_of(0, 0, 0xff)});
   void* const after_empty = current();
-  app.platform()->set_cursor({.system = 1, .image = image_of(2, 12, 0xff)});
+  app.platform()->set_cursor({.system = StandardCursor::system_default,
+                              .image = image_of(2, 12, 0xff)});
   void* const after_short = current();
-  app.platform()->set_cursor({.system = 1, .image = image_of(2, 16, 0x80)});
+  app.platform()->set_cursor({.system = StandardCursor::system_default,
+                              .image = image_of(2, 16, 0x80)});
   void* const second_image = current();
   window.reset();
 

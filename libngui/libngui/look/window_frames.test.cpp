@@ -19,7 +19,6 @@
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
-#include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -36,6 +35,7 @@
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -1327,9 +1327,7 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
   // Given
   const LookFrames frames;
   const EdgeFrame look;
-  const auto cursor = [](FramedApp& app) {
-    return static_cast<StandardCursor>(app.host().cursor().system);
-  };
+  const auto cursor = [](FramedApp& app) { return app.host().cursor().system; };
 
   // When
   std::vector<StandardCursor> shown;
@@ -1379,9 +1377,7 @@ TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
   // Given
   const LookFrames frames;
   const EdgeFrame look;
-  const auto cursor = [](FramedApp& app) {
-    return static_cast<StandardCursor>(app.host().cursor().system);
-  };
+  const auto cursor = [](FramedApp& app) { return app.host().cursor().system; };
 
   // When
   StandardCursor on_strip = StandardCursor::system_default;

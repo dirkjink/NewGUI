@@ -24,6 +24,7 @@
 #include <libngui/look/material.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/standard_cursor.hpp>
 
 #include <chrono>
 #include <cstddef>
@@ -422,11 +423,10 @@ struct CursorImage {
   bool operator==(const CursorImage& other) const = default;
 };
 
-/// The mouse cursor to show: a system cursor by Haiku's BCursorID value, or an
-/// image.
+/// The mouse cursor to show: a system cursor, or an image.
 struct LIBNGUI_EXPORT CursorSpec {
-  /// A StandardCursor value; ignored with an image.
-  std::uint8_t system = 1;
+  /// The system cursor; ignored with an image.
+  StandardCursor system = StandardCursor::system_default;
   /// The image, or nullptr.
   std::shared_ptr<const CursorImage> image;
 

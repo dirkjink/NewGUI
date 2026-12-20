@@ -431,6 +431,7 @@ target_sources(libngui
         libngui/layout/space_layout_item.hpp
         libngui/widgets/spinner.hpp
         libngui/layout/split_view.hpp
+        libngui/standard_cursor.hpp
         libngui/widgets/status_bar.hpp
         libngui/widgets/string_item.hpp
         libngui/widgets/label.hpp

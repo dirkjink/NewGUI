@@ -17,6 +17,7 @@
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
 
 #include <chrono>
@@ -1174,10 +1175,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   std::vector<std::unique_ptr<View>> disposals_;
   // the view under the mouse whose cursor shows
   const View* cursor_view_ = nullptr;
-  // NewGUI (18.9): a resize cursor (a StandardCursor) over
+  // NewGUI (18.9): a resize cursor over
   // the part of NewGUI's frame that resizes, before
   // the cursor of the view under the mouse
-  std::optional<std::uint8_t> frame_cursor_;
+  std::optional<StandardCursor> frame_cursor_;
   std::vector<std::string> drop_paths_;
   std::string drop_text_;
   bool drop_text_seen_ = false;

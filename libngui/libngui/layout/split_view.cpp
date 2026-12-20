@@ -23,6 +23,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
 
 #include <cstdint>

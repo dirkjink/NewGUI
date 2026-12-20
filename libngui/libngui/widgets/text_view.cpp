@@ -61,6 +61,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/utf8_text.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
