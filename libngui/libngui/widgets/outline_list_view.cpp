@@ -1071,14 +1071,16 @@ std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
   }
   subtree[0] = take(item);
   if (subtree[0] == nullptr) {
-    // a hook destroyed the item: its subitems go with it
+    // a hook destroyed the item: its subitems go with it. The hooks that
+    // run while an item leaves are those of fixup_scroll_bar(): a scroll
+    // bar's value_changed() and an override of get_preferred_size()
     subtree.clear();
   }
   if (selection_changed) {
     update_selection_range();
   }
-  // a hook may have destroyed one; the others leave visible, as they come
-  // back when added again
+  // one of those hooks may have destroyed one; the others leave visible, as
+  // they come back when added again
   std::erase(subtree, nullptr);
   for (const std::unique_ptr<ListItem>& taken : subtree) {
     taken->set_item_visible(true);
