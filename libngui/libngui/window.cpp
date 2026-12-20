@@ -4560,12 +4560,13 @@ bool Window::create_main_surface() {
     return false;
   }
   frame_dirty_ = decorator_ != nullptr;
-  // Workaround (GCC, -Warray-bounds): not `dirty_ = {bounds()}`. GCC warned
-  // wrongly about the bounds of the initializer list in optimized builds
-  // when this was written (GCC 13 and 14 are in the matrix). Checked again on
+  // Workaround (GCC 13, -Warray-bounds): not `dirty_ = {bounds()}`. GCC 13,
+  // the host compiler when this was written (2026-11-23), warned wrongly about
+  // the bounds of the initializer list in optimized builds. Checked again on
   // 2026-12-19: GCC 13.3.0 accepts the short form in the preset `ci`; GCC 14
   // and the other presets were not tried. Remove once the short form builds
-  // on every GCC of docs/TOOLSET.md.
+  // on every GCC of docs/TOOLSET.md, here and in the test
+  // AccessibilityTest.EveryRoleHasAName, which has a copy.
   dirty_.clear();
   dirty_.push_back(bounds());
   return true;
