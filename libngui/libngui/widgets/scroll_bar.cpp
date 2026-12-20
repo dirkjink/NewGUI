@@ -231,11 +231,10 @@ class ScrollBar::Private {
         click_offset(0.0, 0.0),
 
         button_down(noarrow) {
-    scroll_bar_info.min_knob_size =
-        (std::int32_t)((float)scroll_bar_info.min_knob_size *
-                       (text::TextSystem::get_default().font_size(
-                            text::FontRole::plain) /
-                        12.0F));
+    scroll_bar_info.min_knob_size = static_cast<std::int32_t>(
+        static_cast<float>(scroll_bar_info.min_knob_size) *
+        (text::TextSystem::get_default().font_size(text::FontRole::plain) /
+         12.0F));
   }
 
   widgets::ScrollBar* scroll_bar;
@@ -1027,7 +1026,7 @@ bool ScrollBar::double_arrows() const {
   // double arrows is specified
   const Rect bounds = to_brect(this->bounds());
   const auto min_knob_size =
-      (float)private_data_->scroll_bar_info.min_knob_size;
+      static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   if (orientation_ == layout::Orientation::horizontal) {
     return bounds.width() > (bounds.height() + 1) * 4 + min_knob_size * 2;
   }
@@ -1040,7 +1039,8 @@ void ScrollBar::update_thumb_frame() {
 
   const Rect old_frame = private_data_->thumb_frame;
   private_data_->thumb_frame = bounds;
-  auto min_size = (float)private_data_->scroll_bar_info.min_knob_size;
+  auto min_size =
+      static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   float max_size = 0.0F;
   float button_size = 0.0F;
 
@@ -1307,7 +1307,7 @@ gfx::Size ScrollBar::minimum_size() const {
   // NewGUI: pixel counts
   gfx::Size min_size{};
   const auto min_knob_size =
-      (float)private_data_->scroll_bar_info.min_knob_size;
+      static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   // NewGUI: without arrows (18.13) the thumb's room alone
   const float arrows = this->arrows() ? 1.0F : 0.0F;
   if (orientation_ == layout::Orientation::horizontal) {

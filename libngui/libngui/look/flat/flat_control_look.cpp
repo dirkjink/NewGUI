@@ -770,14 +770,15 @@ void FlatControlLook::draw_slider_bar(CompatView* view, Rect rect,
     frame_light_alpha = 40;
     frame_shadow_alpha = 45;
 
-    fill_color.red = std::uint8_t((static_cast<float>(fill_color.red) * 0.4F) +
+    fill_color.red =
+        static_cast<std::uint8_t>((static_cast<float>(fill_color.red) * 0.4F) +
                                   (static_cast<float>(base.red) * 0.6F));
-    fill_color.green =
-        std::uint8_t((static_cast<float>(fill_color.green) * 0.4F) +
-                     (static_cast<float>(base.green) * 0.6F));
+    fill_color.green = static_cast<std::uint8_t>(
+        (static_cast<float>(fill_color.green) * 0.4F) +
+        (static_cast<float>(base.green) * 0.6F));
     fill_color.blue =
-        std::uint8_t((static_cast<float>(fill_color.blue) * 0.4F) +
-                     (static_cast<float>(base.blue) * 0.6F));
+        static_cast<std::uint8_t>((static_cast<float>(fill_color.blue) * 0.4F) +
+                                  (static_cast<float>(base.blue) * 0.6F));
   } else {
     edge_light_tint = 1.1F;
     edge_shadow_tint = 1.1F;

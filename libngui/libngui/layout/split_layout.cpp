@@ -650,7 +650,7 @@ void SplitLayout::get_splitter_value_range(std::int32_t index,
 
   // NewGUI: pixel counts (Haiku: distances + 1), within [0,
   // size_unlimited] as the layouters count them (Haiku cast to int32)
-  const auto unlimited = (std::int32_t)size_unlimited;
+  const auto unlimited = static_cast<std::int32_t>(size_unlimited);
   if (orientation_ == layout::Orientation::horizontal) {
     range.previous_min = layouter_size(previous_info->min.w);
     range.previous_max = layouter_size(previous_info->max.w, unlimited);
@@ -983,34 +983,35 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int64_t value) {
   if (orientation_ == layout::Orientation::horizontal) {
     // horizontal layout
     // previous item
-    float left = splitter_frame.x0 + (float)base_offset;
+    float left = splitter_frame.x0 + static_cast<float>(base_offset);
     previous_info->layout_frame = {left, splitter_frame.y0,
-                                   left + (float)previous_size,
+                                   left + static_cast<float>(previous_size),
                                    splitter_frame.y1};
 
     // next item
-    left = splitter_frame.x0 + (float)next_offset;
-    next_info->layout_frame = {left, splitter_frame.y0, left + (float)next_size,
+    left = splitter_frame.x0 + static_cast<float>(next_offset);
+    next_info->layout_frame = {left, splitter_frame.y0,
+                               left + static_cast<float>(next_size),
                                splitter_frame.y1};
 
     // splitter
-    splitter_info->layout_frame.x0 += (float)splitter_offset;
-    splitter_info->layout_frame.x1 += (float)splitter_offset;
+    splitter_info->layout_frame.x0 += static_cast<float>(splitter_offset);
+    splitter_info->layout_frame.x1 += static_cast<float>(splitter_offset);
   } else {
     // vertical layout
     // previous item
-    float top = splitter_frame.y0 + (float)base_offset;
+    float top = splitter_frame.y0 + static_cast<float>(base_offset);
     previous_info->layout_frame = {splitter_frame.x0, top, splitter_frame.x1,
-                                   top + (float)previous_size};
+                                   top + static_cast<float>(previous_size)};
 
     // next item
-    top = splitter_frame.y0 + (float)next_offset;
+    top = splitter_frame.y0 + static_cast<float>(next_offset);
     next_info->layout_frame = {splitter_frame.x0, top, splitter_frame.x1,
-                               top + (float)next_size};
+                               top + static_cast<float>(next_size)};
 
     // splitter
-    splitter_info->layout_frame.y0 += (float)splitter_offset;
-    splitter_info->layout_frame.y1 += (float)splitter_offset;
+    splitter_info->layout_frame.y0 += static_cast<float>(splitter_offset);
+    splitter_info->layout_frame.y1 += static_cast<float>(splitter_offset);
   }
 
   previous_info->is_visible = !previous_collapsed;

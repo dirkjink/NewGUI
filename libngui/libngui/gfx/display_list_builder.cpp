@@ -75,7 +75,7 @@ namespace ngui::gfx::details {
 namespace {
 
 constexpr std::size_t padded(std::size_t size) {
-  return (size + 3) & ~std::size_t(3);
+  return (size + 3) & ~static_cast<std::size_t>(3);
 }
 
 template <typename T>
@@ -196,14 +196,15 @@ void DisplayListBuilder::draw_path(OpCode code, std::uint32_t clip,
   // points.
   const std::span<const PathVerb> verbs = path.verbs();
   const std::span<const Point> points = path.points();
-  const std::size_t verb_bytes = (verbs.size() + 3) & ~std::size_t(3);
+  const std::size_t verb_bytes =
+      (verbs.size() + 3) & ~static_cast<std::size_t>(3);
   const PathRecord record = {
       .paint = PaintRecord::from(paint),
       .verb_count = static_cast<std::uint32_t>(verbs.size()),
       .point_count = static_cast<std::uint32_t>(points.size()),
       .fill_rule = code == OpCode::fill_path
                        ? static_cast<std::uint8_t>(path.fill_rule())
-                       : std::uint8_t(0),
+                       : static_cast<std::uint8_t>(0),
       .reserved = {0, 0, 0}};
   const std::size_t offset =
       begin_op(code, clip, record, verb_bytes + points.size_bytes());

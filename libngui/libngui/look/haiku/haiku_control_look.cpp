@@ -275,10 +275,10 @@ RgbColor blended_edge_color(bool shadow, look::ControlStateFlags flags) {
   auto value = static_cast<std::uint8_t>(shadow ? 0 : 255);
   if (flags.has(look::ControlState::default_button)) {
     if (flags.has(look::ControlState::disabled)) {
-      alpha = (std::uint8_t)(alpha * 0.3);
-      value = (std::uint8_t)(value * 0.9);
+      alpha = static_cast<std::uint8_t>(alpha * 0.3);
+      value = static_cast<std::uint8_t>(value * 0.9);
     } else {
-      alpha = (std::uint8_t)(alpha * 0.8);
+      alpha = static_cast<std::uint8_t>(alpha * 0.8);
     }
   } else {
     if (flags.has(look::ControlState::disabled)) {
@@ -1349,10 +1349,12 @@ void HaikuControlLook::draw_slider_bar(CompatView* view, Rect rect,
     frame_light_alpha = 40;
     frame_shadow_alpha = 45;
 
-    fill_color.red = std::uint8_t((fill_color.red * 0.4) + (base.red * 0.6));
-    fill_color.green =
-        std::uint8_t((fill_color.green * 0.4) + (base.green * 0.6));
-    fill_color.blue = std::uint8_t((fill_color.blue * 0.4) + (base.blue * 0.6));
+    fill_color.red =
+        static_cast<std::uint8_t>((fill_color.red * 0.4) + (base.red * 0.6));
+    fill_color.green = static_cast<std::uint8_t>((fill_color.green * 0.4) +
+                                                 (base.green * 0.6));
+    fill_color.blue =
+        static_cast<std::uint8_t>((fill_color.blue * 0.4) + (base.blue * 0.6));
   } else {
     edge_light_tint = 0.65F;
     edge_shadow_tint = 1.07F;
@@ -1688,7 +1690,7 @@ void HaikuControlLook::draw_slider_hash_marks(
     dark_color = tint_color(base, 1.14F);
   }
 
-  const std::int32_t hash_mark_count = std::max(count, (std::int32_t)2);
+  const std::int32_t hash_mark_count = std::max<std::int32_t>(count, 2);
   // draw at least two hash marks at min/max if there are any (Haiku: if
   // fHashMarks != B_HASH_MARKS_NONE)
   float factor = 0.0F;
@@ -3979,12 +3981,12 @@ bool HaikuControlLook::radio_button_and_check_box_mark_color(
     // simply activated or partially activated
   }
 
-  color.red = std::uint8_t((static_cast<float>(color.red) * mix) +
-                           (base.red * (1.0 - mix)));
-  color.green = std::uint8_t((static_cast<float>(color.green) * mix) +
-                             (base.green * (1.0 - mix)));
-  color.blue = std::uint8_t((static_cast<float>(color.blue) * mix) +
-                            (base.blue * (1.0 - mix)));
+  color.red = static_cast<std::uint8_t>((static_cast<float>(color.red) * mix) +
+                                        (base.red * (1.0 - mix)));
+  color.green = static_cast<std::uint8_t>(
+      (static_cast<float>(color.green) * mix) + (base.green * (1.0 - mix)));
+  color.blue = static_cast<std::uint8_t>(
+      (static_cast<float>(color.blue) * mix) + (base.blue * (1.0 - mix)));
 
   return true;
 }

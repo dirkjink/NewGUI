@@ -368,7 +368,7 @@ std::uint32_t shift_bits(std::uint32_t value, std::int32_t shift) {
 
 // The bits of a component of \a bits below \a shift.
 std::uint32_t component_mask(std::int32_t shift, std::int32_t bits) {
-  return ((std::uint32_t(1) << bits) - 1) << (shift - bits);
+  return ((static_cast<std::uint32_t>(1) << bits) - 1) << (shift - bits);
 }
 
 // The brightness of the red, green and blue bytes of \a rgb (Haiku's
@@ -398,8 +398,8 @@ bool read_pixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
         return false;
       }
       *pixel = buffer[cursor.byte] |
-               (std::uint32_t(buffer[cursor.byte + 1]) << 8) |
-               (std::uint32_t(buffer[cursor.byte + 2]) << 16);
+               (static_cast<std::uint32_t>(buffer[cursor.byte + 1]) << 8) |
+               (static_cast<std::uint32_t>(buffer[cursor.byte + 2]) << 16);
       cursor.byte += 3;
       return true;
     case gfx::ColorSpace::gray8:
@@ -744,8 +744,9 @@ std::expected<void, Error> convert_bits(
                    .columns = width};
   advance_offsets(area);
 
-  const std::int64_t src_bits_per_row = std::int64_t(source_bpr) * 8;
-  const std::int64_t dst_bits_per_row = std::int64_t(dest_bpr) * 8;
+  const std::int64_t src_bits_per_row =
+      static_cast<std::int64_t>(source_bpr) * 8;
+  const std::int64_t dst_bits_per_row = static_cast<std::int64_t>(dest_bpr) * 8;
 
   // Ensure that the width fits
   area.columns =

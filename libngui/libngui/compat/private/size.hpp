@@ -59,10 +59,12 @@ inline void Size::set_width(float new_width) { width = new_width; }
 
 inline void Size::set_height(float new_height) { height = new_height; }
 
-inline std::int32_t Size::integer_width() const { return (std::int32_t)width; }
+inline std::int32_t Size::integer_width() const {
+  return static_cast<std::int32_t>(width);
+}
 
 inline std::int32_t Size::integer_height() const {
-  return (std::int32_t)height;
+  return static_cast<std::int32_t>(height);
 }
 
 inline bool Size::is_width_set() const { return width != layout::size_unset; }

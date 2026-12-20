@@ -931,7 +931,7 @@ class EventColumn : public widgets::StringColumn {
                    gfx::Point point, std::int32_t buttons,
                    MouseTransit /*transit*/) override {
     events_->push_back("moved " + name_of(row) + " " +
-                       std::to_string(int(point.x)) + " " +
+                       std::to_string(static_cast<int>(point.x)) + " " +
                        std::to_string(buttons));
   }
 

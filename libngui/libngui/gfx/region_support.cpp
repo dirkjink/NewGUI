@@ -469,7 +469,7 @@ int Region::Support::mi_coalesce(
     while (p_reg_end[-1].top == p_reg_end->top) {
       p_reg_end--;
     }
-    cur_start = (int)(p_reg_end - p_reg->data_);
+    cur_start = static_cast<int>(p_reg_end - p_reg->data_);
     p_reg_end = p_reg->data_ + p_reg->count_;
   }
 

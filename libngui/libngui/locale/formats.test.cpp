@@ -220,7 +220,7 @@ TEST(FormatsTest, DigitsAreGroupedAsCSays) {
   const locale::details::NumberConventions once{
       .decimal = ".",
       .group = ",",
-      .grouping = std::string("\3") + char(CHAR_MAX),
+      .grouping = std::string("\3") + static_cast<char>(CHAR_MAX),
       .minus = "-"};
   const locale::details::NumberConventions none{
       .decimal = ".", .group = ",", .grouping = "", .minus = "-"};

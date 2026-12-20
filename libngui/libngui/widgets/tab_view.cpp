@@ -814,8 +814,8 @@ gfx::Rect TabView::tab_frame(std::int32_t index) const {
 
     case ButtonWidth::as_usual:
     default:
-      const float x =
-          tabs_offset((float)count_tabs() * width) + ((float)index * width);
+      const float x = tabs_offset(static_cast<float>(count_tabs()) * width) +
+                      (static_cast<float>(index) * width);
       switch (tab_side_) {
         case TabSide::top:
           return from_rect(Rect(x, 0.0F, x + width, height));

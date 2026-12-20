@@ -43,7 +43,7 @@ bool overlap(const gfx::Rect& a, const gfx::Rect& b) {
 // A maximum \a byte above \a minimum; FLT_MAX for 255 (no limit, beyond
 // what an int32 holds).
 float maximum(float minimum, int byte) {
-  return byte == 255 ? FLT_MAX : minimum + (float)byte;
+  return byte == 255 ? FLT_MAX : minimum + static_cast<float>(byte);
 }
 
 }  // namespace
@@ -64,18 +64,18 @@ LIBNGUI_FUZZ_TARGET(GridLayout) {
   // Given
   Bytes bytes(data);
   View owner({0, 0, 100, 100}, "owner");
-  const auto horizontal = (float)(bytes.next() % 8);
-  const auto vertical = (float)(bytes.next() % 8);
+  const auto horizontal = static_cast<float>(bytes.next() % 8);
+  const auto vertical = static_cast<float>(bytes.next() % 8);
   auto* grid = dynamic_cast<layout::GridLayout*>(owner.set_layout(
       std::make_unique<layout::GridLayout>(horizontal, vertical)));
-  const auto width = (float)(bytes.next() * 2);
-  const auto height = (float)(bytes.next() * 2);
+  const auto width = static_cast<float>(bytes.next() * 2);
+  const auto height = static_cast<float>(bytes.next() * 2);
   std::vector<View*> views;
   while (!bytes.at_end()) {
     const int kind = bytes.next() % 4;
     if (kind == 3) {
       const std::int32_t column = bytes.next() % 6;
-      grid->set_min_column_width(column, (float)(bytes.next() % 64));
+      grid->set_min_column_width(column, static_cast<float>(bytes.next() % 64));
       grid->set_max_column_width(column, maximum(64.0F, bytes.next()));
       continue;
     }
@@ -89,8 +89,8 @@ LIBNGUI_FUZZ_TARGET(GridLayout) {
       continue;
     }
     View* view = item->view();
-    const auto min_width = (float)(bytes.next() % 80);
-    const auto min_height = (float)(bytes.next() % 80);
+    const auto min_width = static_cast<float>(bytes.next() % 80);
+    const auto min_height = static_cast<float>(bytes.next() % 80);
     view->set_explicit_min_size({min_width, min_height});
     if (kind == 1) {
       const float max_width = maximum(min_width, bytes.next());

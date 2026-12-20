@@ -73,7 +73,7 @@ Rect to_brect(const gfx::Rect& rect) {
 // NewGUI: \a to - \a from without int32 overflow (Haiku subtracted the
 // limits in int32).
 float distance(std::int32_t from, std::int32_t to) {
-  return (float)((double)to - from);
+  return static_cast<float>(static_cast<double>(to) - from);
 }
 
 // The most hash marks drawn, however long the bar is.
@@ -238,7 +238,7 @@ void Slider::key_down(std::string_view bytes) {
 
   if (new_value != value()) {
     initial_location_ = location();
-    set_value((std::int32_t)new_value);
+    set_value(static_cast<std::int32_t>(new_value));
     if (modification_message() != nullptr) {
       (void)invoke(modification_message());
     }
@@ -410,9 +410,10 @@ std::int32_t Slider::value_for_point(gfx::Point location) const {
   // (Haiku overflowed for wide limits)
   const float value = std::round(
       ((position - min) * distance(min_value_, max_value_) / (max - min)) +
-      (float)min_value_);
-  return (std::int32_t)std::clamp((double)value, (double)min_value_,
-                                  (double)max_value_);
+      static_cast<float>(min_value_));
+  return static_cast<std::int32_t>(std::clamp(static_cast<double>(value),
+                                              static_cast<double>(min_value_),
+                                              static_cast<double>(max_value_)));
 }
 
 void Slider::set_position(float position) {
@@ -426,10 +427,10 @@ void Slider::set_position(float position) {
   } else if (position >= 1.0F) {
     set_value(max_value_);
   } else {
-    set_value((std::int32_t)std::clamp(
-        (double)((position * distance(min_value_, max_value_)) +
-                 (float)min_value_),
-        (double)min_value_, (double)max_value_));
+    set_value(static_cast<std::int32_t>(std::clamp(
+        static_cast<double>((position * distance(min_value_, max_value_)) +
+                            static_cast<float>(min_value_)),
+        static_cast<double>(min_value_), static_cast<double>(max_value_))));
   }
 }
 
@@ -1151,8 +1152,8 @@ gfx::Size Slider::horizontal_min_size(const text::FontHeight& font_height,
     rows++;
   }
 
-  height += (float)rows * (std::ceil(font_height.ascent) +
-                           std::ceil(font_height.descent) + 4.0F);
+  height += static_cast<float>(rows) * (std::ceil(font_height.ascent) +
+                                        std::ceil(font_height.descent) + 4.0F);
 
   return {width, height};
 }

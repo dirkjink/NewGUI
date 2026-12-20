@@ -586,8 +586,8 @@ TEST(RadioButtonTest, OnlyOneSiblingIsOn) {
   for (int i = 0; i < 3; i++) {
     radios.push_back(dynamic_cast<widgets::RadioButton*>(
         parent->add_child(std::make_unique<widgets::RadioButton>(
-            gfx::Rect{10.0F + (90.0F * float(i)), 10,
-                      90.0F + (90.0F * float(i)), 30},
+            gfx::Rect{10.0F + (90.0F * static_cast<float>(i)), 10,
+                      90.0F + (90.0F * static_cast<float>(i)), 30},
             "radio", "Radio", pressed()))));
     radios.back()->set_target(target.messenger());
   }

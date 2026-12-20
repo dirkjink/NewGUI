@@ -137,13 +137,13 @@ inline void Rect::set(float new_left, float new_top, float new_right,
 inline bool Rect::is_valid() const { return left <= right && top <= bottom; }
 
 inline std::int32_t Rect::integer_width() const {
-  return (std::int32_t)ceil(right - left);
+  return static_cast<std::int32_t>(ceil(right - left));
 }
 
 inline float Rect::width() const { return right - left; }
 
 inline std::int32_t Rect::integer_height() const {
-  return (std::int32_t)ceil(bottom - top);
+  return static_cast<std::int32_t>(ceil(bottom - top));
 }
 
 inline float Rect::height() const { return bottom - top; }

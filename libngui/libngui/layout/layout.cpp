@@ -207,7 +207,7 @@ std::unique_ptr<View> Layout::remove_view(View* child) {
   }
 
   // a view can have any number of layout items - we need to remove them all
-  auto remaining = (std::int32_t)child->layout_items_.size();
+  auto remaining = static_cast<std::int32_t>(child->layout_items_.size());
   for (std::int32_t i = count_items() - 1; i >= 0 && remaining > 0; i--) {
     if (item_at(i)->view() != child) {
       continue;
@@ -266,12 +266,14 @@ LayoutItem* Layout::item_at(std::int32_t index) const {
   return items_[static_cast<std::size_t>(index)].get();
 }
 
-std::int32_t Layout::count_items() const { return (std::int32_t)items_.size(); }
+std::int32_t Layout::count_items() const {
+  return static_cast<std::int32_t>(items_.size());
+}
 
 std::int32_t Layout::index_of_item(const LayoutItem* item) const {
   for (std::size_t i = 0; i < items_.size(); i++) {
     if (items_[i].get() == item) {
-      return (std::int32_t)i;
+      return static_cast<std::int32_t>(i);
     }
   }
   return -1;

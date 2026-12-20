@@ -191,7 +191,7 @@ bool is_valid_points_payload(OpCode code, std::span<const std::byte> payload) {
   if (record.count < (polygon ? 3U : 2U) ||
       record.closed > (polygon ? 0U : 1U) ||
       payload.size() !=
-          sizeof(PointsRecord) + std::uint64_t(record.count) * 8 ||
+          sizeof(PointsRecord) + static_cast<std::uint64_t>(record.count) * 8 ||
       !is_valid(record.paint)) {
     return false;
   }
@@ -208,12 +208,13 @@ bool is_valid_path_payload(OpCode code, std::span<const std::byte> payload) {
   }
   const auto record = read_value<PathRecord>(payload);
   const std::uint64_t verb_bytes =
-      (std::uint64_t(record.verb_count) + 3) & ~3ULL;
+      (static_cast<std::uint64_t>(record.verb_count) + 3) & ~3ULL;
   if (record.verb_count == 0 || record.reserved[0] != 0 ||
       record.reserved[1] != 0 || record.reserved[2] != 0 ||
       record.fill_rule > (code == OpCode::fill_path ? 1U : 0U) ||
-      payload.size() != sizeof(PathRecord) + verb_bytes +
-                            std::uint64_t(record.point_count) * 8 ||
+      payload.size() !=
+          sizeof(PathRecord) + verb_bytes +
+              static_cast<std::uint64_t>(record.point_count) * 8 ||
       !is_valid(record.paint)) {
     return false;
   }
@@ -241,7 +242,8 @@ bool is_valid_lines_payload(std::span<const std::byte> payload) {
       record.reserved[0] != 0 || record.reserved[1] != 0 ||
       record.reserved[2] != 0 || record.count == 0 ||
       payload.size() !=
-          sizeof(LinesRecord) + std::uint64_t(record.count) * sizeof(Line)) {
+          sizeof(LinesRecord) +
+              static_cast<std::uint64_t>(record.count) * sizeof(Line)) {
     return false;
   }
   const auto lines =
@@ -259,10 +261,10 @@ bool is_valid_glyph_run_payload(std::span<const std::byte> payload) {
   const auto record = read_value<GlyphRunRecord>(payload);
   const std::uint64_t glyphs = record.glyph_count;
   const std::uint64_t text_padded =
-      (std::uint64_t(record.text_bytes) + 3) & ~3ULL;
+      (static_cast<std::uint64_t>(record.text_bytes) + 3) & ~3ULL;
   const std::uint64_t expected =
       sizeof(GlyphRunRecord) + (glyphs * 4) + (glyphs * 8) +
-      (std::uint64_t(record.cluster_count) * 4) + text_padded;
+      (static_cast<std::uint64_t>(record.cluster_count) * 4) + text_padded;
   if (payload.size() != expected || !is_finite(record.size_px) ||
       record.size_px <= 0 || !record.origin.is_finite() ||
       !record.color.is_valid() || glyphs == 0 ||
@@ -273,7 +275,7 @@ bool is_valid_glyph_run_payload(std::span<const std::byte> payload) {
   const std::size_t positions_at = sizeof(GlyphRunRecord) + (glyphs * 4);
   const std::size_t clusters_at = positions_at + (glyphs * 8);
   const std::size_t text_at =
-      clusters_at + (std::size_t(record.cluster_count) * 4);
+      clusters_at + (static_cast<std::size_t>(record.cluster_count) * 4);
   const auto positions = read_array<Point>(payload, positions_at, glyphs);
   const auto clusters =
       read_array<std::uint32_t>(payload, clusters_at, record.cluster_count);
@@ -410,14 +412,14 @@ std::uint64_t drawn_items(const Op& op) {
       break;
     case OpCode::fill_path:
     case OpCode::stroke_path:
-      items = std::uint64_t(op.as<PathRecord>().verb_count) +
+      items = static_cast<std::uint64_t>(op.as<PathRecord>().verb_count) +
               op.as<PathRecord>().point_count;
       break;
     case OpCode::draw_lines:
       items = op.as<LinesRecord>().count;
       break;
     case OpCode::draw_glyph_run:
-      items = std::uint64_t(op.as<GlyphRunRecord>().glyph_count) +
+      items = static_cast<std::uint64_t>(op.as<GlyphRunRecord>().glyph_count) +
               op.as<GlyphRunRecord>().text_bytes;
       break;
     default:
@@ -491,7 +493,8 @@ std::expected<void, Error> read_clip_rects(ByteReader& reader,
     return invalid_list("clip table truncated");
   }
   const auto count = read_value<std::uint32_t>(*count_bytes);
-  const auto rect_bytes = reader.take(std::uint64_t(count) * sizeof(IntRect));
+  const auto rect_bytes =
+      reader.take(static_cast<std::uint64_t>(count) * sizeof(IntRect));
   if (!rect_bytes) {
     return invalid_list("clip table truncated");
   }
@@ -519,7 +522,7 @@ std::expected<void, Error> read_clip_shapes(ByteReader& reader,
   }
   const auto shape_count = read_value<std::uint32_t>(*shape_count_bytes);
   const auto shape_bytes =
-      reader.take(std::uint64_t(shape_count) * sizeof(RRect));
+      reader.take(static_cast<std::uint64_t>(shape_count) * sizeof(RRect));
   if (!shape_bytes) {
     return invalid_list("clip table truncated");
   }
@@ -628,8 +631,9 @@ std::expected<void, Error> check_op(const Op& op, const OpLimits& limits,
   note_resource(op, use);
   const std::uint32_t clip = op.clip_index();
   const std::uint64_t clip_parts =
-      std::uint64_t(limits.clip_starts[clip + 1]) - limits.clip_starts[clip] +
-      limits.clip_shape_starts[clip + 1] - limits.clip_shape_starts[clip];
+      static_cast<std::uint64_t>(limits.clip_starts[clip + 1]) -
+      limits.clip_starts[clip] + limits.clip_shape_starts[clip + 1] -
+      limits.clip_shape_starts[clip];
   use.drawn_units +=
       drawn_items(op) + std::max<std::uint64_t>(clip_parts, 1) - 1;
   if (use.drawn_units > DisplayList::max_drawn_op_count) {
@@ -641,7 +645,7 @@ std::expected<void, Error> check_op(const Op& op, const OpLimits& limits,
 // Reads \a n handles into \a out; false if the input is too short.
 bool read_handles(ByteReader& reader, std::uint32_t n,
                   std::vector<std::uint32_t>& out) {
-  const auto bytes = reader.take(std::uint64_t(n) * 4);
+  const auto bytes = reader.take(static_cast<std::uint64_t>(n) * 4);
   if (!bytes) {
     return false;
   }
@@ -718,7 +722,8 @@ std::span<const PathVerb> Op::path_verbs() const {
 std::span<const Point> Op::path_points() const {
   const auto& record = as<PathRecord>();
   const std::size_t verb_bytes =
-      (std::size_t(record.verb_count) + 3) & ~std::size_t(3);
+      (static_cast<std::size_t>(record.verb_count) + 3) &
+      ~static_cast<std::size_t>(3);
   // The points follow the verbs, written with memcpy as the record (as()).
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto* points = reinterpret_cast<const Point*>(

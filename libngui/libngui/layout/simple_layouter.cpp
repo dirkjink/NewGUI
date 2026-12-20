@@ -51,7 +51,7 @@ class SimpleLayouter::ElementInfo {
   ElementInfo()
       : index(0),
         min(0),
-        max((std::int32_t)size_unlimited),
+        max(static_cast<std::int32_t>(size_unlimited)),
         preferred(0),
         weight(1),
         temp_weight(0) {}
@@ -59,7 +59,7 @@ class SimpleLayouter::ElementInfo {
   ElementInfo(int element_index)
       : index(element_index),
         min(0),
-        max((std::int32_t)size_unlimited),
+        max(static_cast<std::int32_t>(size_unlimited)),
         preferred(0),
         weight(1),
         temp_weight(0) {}
@@ -88,7 +88,8 @@ class SimpleLayouter::MyLayoutInfo : public LayoutInfo {
       return 0;
     }
 
-    return (float)elements[static_cast<std::size_t>(element)].location;
+    return static_cast<float>(
+        elements[static_cast<std::size_t>(element)].location);
   }
 
   float element_size(std::int32_t element) override {
@@ -97,7 +98,7 @@ class SimpleLayouter::MyLayoutInfo : public LayoutInfo {
       return 0;
     }
 
-    return (float)elements[static_cast<std::size_t>(element)].size;
+    return static_cast<float>(elements[static_cast<std::size_t>(element)].size);
   }
 };
 
@@ -107,7 +108,7 @@ SimpleLayouter::SimpleLayouter(std::int32_t element_count, float spacing)
       spacing_(layouter_spacing(spacing)),
       elements_(static_cast<std::size_t>(element_count)),
 
-      max_((std::int32_t)size_unlimited) {
+      max_(static_cast<std::int32_t>(size_unlimited)) {
   for (int i = 0; i < element_count; i++) {
     elements_[static_cast<std::size_t>(i)].index = i;
   }
@@ -130,7 +131,7 @@ void SimpleLayouter::add_constraints(std::int32_t element, std::int32_t length,
   // NewGUI: within [0, size_unlimited]; NaN sets no limit
   const std::int32_t min = layouter_size(requested_min);
   const std::int32_t max =
-      layouter_size(requested_max, (std::int32_t)size_unlimited);
+      layouter_size(requested_max, static_cast<std::int32_t>(size_unlimited));
 
   ElementInfo& info = elements_[static_cast<std::size_t>(element)];
   info.min = std::max(info.min, min);
@@ -152,17 +153,17 @@ void SimpleLayouter::set_weight(std::int32_t element, float weight) {
 
 float SimpleLayouter::min_size() {
   validate_min_max();
-  return (float)min_;
+  return static_cast<float>(min_);
 }
 
 float SimpleLayouter::max_size() {
   validate_min_max();
-  return (float)max_;
+  return static_cast<float>(max_);
 }
 
 float SimpleLayouter::preferred_size() {
   validate_min_max();
-  return (float)preferred_;
+  return static_cast<float>(preferred_);
 }
 
 std::unique_ptr<LayoutInfo> SimpleLayouter::create_layout_info() {
@@ -193,14 +194,14 @@ void SimpleLayouter::layout(LayoutInfo& layout_info, float requested_size) {
   std::int64_t location = 0;
   for (int i = 0; i < element_count_; i++) {
     layout_info_->elements[static_cast<std::size_t>(i)].location = location;
-    location += (std::int64_t)spacing_ +
+    location += static_cast<std::int64_t>(spacing_) +
                 layout_info_->elements[static_cast<std::size_t>(i)].size;
   }
 }
 
 std::unique_ptr<Layouter> SimpleLayouter::clone_layouter() {
-  auto layouter =
-      std::make_unique<SimpleLayouter>(element_count_, (float)spacing_);
+  auto layouter = std::make_unique<SimpleLayouter>(
+      element_count_, static_cast<float>(spacing_));
 
   for (int i = 0; i < element_count_; i++) {
     layouter->elements_[static_cast<std::size_t>(i)].assign(
@@ -239,7 +240,9 @@ void SimpleLayouter::distribute_size(std::int32_t size,
     weight += info->temp_weight;
     const std::int32_t old_sum_size = sum_size;
     // no weight at all (no elements): nothing to share out
-    sum_size = sum_weight != 0 ? (std::int32_t)(size * weight / sum_weight) : 0;
+    sum_size = sum_weight != 0
+                   ? static_cast<std::int32_t>(size * weight / sum_weight)
+                   : 0;
     sizes[static_cast<std::size_t>(i)] = sum_size - old_sum_size;
   }
 }
@@ -249,7 +252,7 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
   if (element_infos.empty()) {
     return 0;
   }
-  auto count = (std::int32_t)element_infos.size();
+  auto count = static_cast<std::int32_t>(element_infos.size());
 
   // sum up the floating point weight, so we get a scale
   double scale = 0;
@@ -272,14 +275,14 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
     // give us ample resolution. If possible make the scale integer, so that
     // integer weights will produce exact results.
     if (scale >= 1 && scale <= 100000) {
-      scale = (double)std::lround(100000 / scale);
+      scale = static_cast<double>(std::lround(100000 / scale));
     } else {
       scale = 100000 / scale;
     }
 
     for (std::int32_t i = 0; i < count; i++) {
       ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
-      info->temp_weight = (std::int64_t)(info->weight * scale);
+      info->temp_weight = static_cast<std::int64_t>(info->weight * scale);
       weight += info->temp_weight;
     }
   }
@@ -292,9 +295,9 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
 // three elements left 32 bits (undefined), and kept in the range the sums
 // below count in.
 std::int32_t SimpleLayouter::total_spacing() const {
-  const auto limit = (std::int64_t)size_unlimited;
-  return (std::int32_t)std::clamp((std::int64_t)(element_count_ - 1) * spacing_,
-                                  -limit, limit);
+  const auto limit = static_cast<std::int64_t>(size_unlimited);
+  return static_cast<std::int32_t>(std::clamp(
+      static_cast<std::int64_t>(element_count_ - 1) * spacing_, -limit, limit));
 }
 
 void SimpleLayouter::validate_min_max() {
@@ -306,7 +309,7 @@ void SimpleLayouter::validate_min_max() {
 
   if (element_count_ == 0) {
     min_ = 0;
-    max_ = (std::int32_t)size_unlimited;
+    max_ = static_cast<std::int32_t>(size_unlimited);
     preferred_ = 0;
     return;
   }
@@ -346,7 +349,8 @@ void SimpleLayouter::layout_max() {
 
   // NewGUI: in 64 bits; with a negative spacing max_ may be as small as
   // -size_unlimited
-  const std::int64_t additional_space = (std::int64_t)layout_info_->size - max_;
+  const std::int64_t additional_space =
+      static_cast<std::int64_t>(layout_info_->size) - max_;
 
   // layout to the maximum first
   for (const ElementInfo& info : infos) {
@@ -364,7 +368,7 @@ void SimpleLayouter::layout_max() {
     const std::int64_t old_sum_size = sum_size;
     sum_size = additional_space * ++done / count;
     layout_info_->elements[static_cast<std::size_t>(info.index)].size +=
-        std::int32_t(sum_size - old_sum_size);
+        static_cast<std::int32_t>(sum_size - old_sum_size);
   }
 }
 
@@ -373,7 +377,8 @@ void SimpleLayouter::layout_standard() {
   // with a negative spacing the space is up to twice size_unlimited. Every
   // element's size is brought between its minimum and maximum before it is
   // stored, so the sizes stay within 32 bits.
-  std::int64_t space = (std::int64_t)layout_info_->size - total_spacing();
+  std::int64_t space =
+      static_cast<std::int64_t>(layout_info_->size) - total_spacing();
 
   std::vector<ElementInfo*> infos_to_layout;
   infos_to_layout.reserve(static_cast<std::size_t>(element_count_));
@@ -386,7 +391,7 @@ void SimpleLayouter::layout_standard() {
   std::vector<ElementInfo*> infos_over_min;
   while (!infos_to_layout.empty()) {
     std::int64_t remaining_space = 0;
-    auto info_count = (std::int32_t)infos_to_layout.size();
+    auto info_count = static_cast<std::int32_t>(infos_to_layout.size());
     const std::int64_t sum_weight = calculate_sum_weight(infos_to_layout);
     std::int64_t assigned_weight = 0;
     std::int64_t assigned_size = 0;
@@ -415,7 +420,7 @@ void SimpleLayouter::layout_standard() {
         remaining_space += element_size - info->max;
         element_size = info->max;
       }
-      layout_info.size = (std::int32_t)element_size;
+      layout_info.size = static_cast<std::int32_t>(element_size);
 
       if (layout_info.size > info->min) {
         infos_over_min.push_back(info);

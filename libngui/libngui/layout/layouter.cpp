@@ -42,14 +42,15 @@ std::int32_t layouter_size(float size, std::int32_t not_a_number) {
   if (std::isnan(size)) {
     return not_a_number;
   }
-  return (std::int32_t)std::clamp(size, 0.0F, size_unlimited);
+  return static_cast<std::int32_t>(std::clamp(size, 0.0F, size_unlimited));
 }
 
 std::int32_t layouter_spacing(float spacing) {
   if (std::isnan(spacing)) {
     return 0;
   }
-  return (std::int32_t)std::clamp(spacing, -size_unlimited, size_unlimited);
+  return static_cast<std::int32_t>(
+      std::clamp(spacing, -size_unlimited, size_unlimited));
 }
 
 float layouter_weight(float weight) {

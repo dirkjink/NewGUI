@@ -179,7 +179,8 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
     while (flags == 0 && std::chrono::steady_clock::now() < deadline) {
       flags = app.on_main([] {
         SDL_Window* sdl = window_titled("Framed");
-        return sdl != nullptr ? SDL_GetWindowFlags(sdl) : SDL_WindowFlags(0);
+        return sdl != nullptr ? SDL_GetWindowFlags(sdl)
+                              : static_cast<SDL_WindowFlags>(0);
       });
       if (flags == 0) {
         std::this_thread::sleep_for(20ms);

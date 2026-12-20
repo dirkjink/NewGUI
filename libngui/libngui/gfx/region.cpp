@@ -225,7 +225,7 @@ bool Region::contains(Point point) const {
         y < 2147483648.0F)) {
     return false;
   }
-  return contains((std::int32_t)x, (std::int32_t)y);
+  return contains(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
 }
 
 bool Region::contains(std::int32_t x, std::int32_t y) const {

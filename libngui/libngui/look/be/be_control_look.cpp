@@ -1491,7 +1491,7 @@ void BeControlLook::draw_slider_hash_marks(
     dark_color = tint_color(base, 1.14F);
   }
 
-  const std::int32_t hash_mark_count = std::max(count, (std::int32_t)2);
+  const std::int32_t hash_mark_count = std::max<std::int32_t>(count, 2);
   // draw at least two hash marks at min/max if there are any (Haiku: if
   // fHashMarks != B_HASH_MARKS_NONE)
   float factor = 0.0F;

@@ -75,7 +75,7 @@ class ComplexLayouter::MyLayoutInfo : public LayoutInfo {
       return 0;
     }
 
-    return (float)locations[static_cast<std::size_t>(element)];
+    return static_cast<float>(locations[static_cast<std::size_t>(element)]);
   }
 
   float element_size(std::int32_t element) override {
@@ -83,8 +83,9 @@ class ComplexLayouter::MyLayoutInfo : public LayoutInfo {
       return 0;
     }
 
-    return (float)(locations[static_cast<std::size_t>(element) + 1] -
-                   locations[static_cast<std::size_t>(element)] - spacing);
+    return static_cast<float>(locations[static_cast<std::size_t>(element) + 1] -
+                              locations[static_cast<std::size_t>(element)] -
+                              spacing);
   }
 
   float element_range_size(std::int32_t position,
@@ -93,9 +94,10 @@ class ComplexLayouter::MyLayoutInfo : public LayoutInfo {
       return 0;
     }
 
-    return (float)(locations[static_cast<std::size_t>(position) +
-                             static_cast<std::size_t>(length)] -
-                   locations[static_cast<std::size_t>(position)] - spacing);
+    return static_cast<float>(locations[static_cast<std::size_t>(position) +
+                                        static_cast<std::size_t>(length)] -
+                              locations[static_cast<std::size_t>(position)] -
+                              spacing);
   }
 
   std::int32_t count;
@@ -149,10 +151,10 @@ struct ComplexLayouter::Constraint {
 namespace {
 
 // No bound: larger than any sum of bounds, without overflowing a sum of two.
-constexpr std::int64_t infinite = (std::int64_t)1 << 50;
+constexpr std::int64_t infinite = static_cast<std::int64_t>(1) << 50;
 
 // The largest size, as the 64 bit distances count it.
-constexpr auto unlimited_distance = (std::int64_t)size_unlimited;
+constexpr auto unlimited_distance = static_cast<std::int64_t>(size_unlimited);
 
 }  // namespace
 
@@ -164,7 +166,7 @@ ComplexLayouter::ComplexLayouter(std::int32_t element_count, float spacing)
       weights_(static_cast<std::size_t>(element_count), 1.0F),
       optimizer_(std::make_unique<LayoutOptimizer>(element_count)),
 
-      unlimited_((std::int32_t)size_unlimited /
+      unlimited_(static_cast<std::int32_t>(size_unlimited) /
                  (element_count == 0 ? 1 : element_count)) {
   // NewGUI: every element starts with the constraint that it is at least
   // 0 and at most unlimited, see the comment at the top of this file.
@@ -193,7 +195,8 @@ void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
   }
 
   // NewGUI: in 64 bits; the spacing alone may be as large as size_unlimited.
-  const std::int64_t spacing = (std::int64_t)spacing_ * (length - 1);
+  const std::int64_t spacing =
+      static_cast<std::int64_t>(spacing_) * (length - 1);
   // NewGUI: within [0, size_unlimited] before the spacing is taken off;
   // NaN sets no limit. Both end within [0, unlimited_], the minimum as well
   // (Haiku limits only the maximum). Then every edge of the graph in
@@ -202,11 +205,12 @@ void ComplexLayouter::add_constraints(std::int32_t element, std::int32_t length,
   // -element_count_ * unlimited_, which is at least -size_unlimited. The
   // conversions of distances to 32 bits in validate_layout() and layout()
   // rely on that.
-  const auto min = (std::int32_t)std::clamp<std::int64_t>(
-      layouter_size(requested_min) - spacing, 0, unlimited_);
-  const auto max = (std::int32_t)std::clamp<std::int64_t>(
-      layouter_size(requested_max, (std::int32_t)size_unlimited) - spacing, 0,
-      unlimited_);
+  const auto min = static_cast<std::int32_t>(std::clamp<std::int64_t>(
+      layouter_size(requested_min) - spacing, 0, unlimited_));
+  const auto max = static_cast<std::int32_t>(std::clamp<std::int64_t>(
+      layouter_size(requested_max, static_cast<std::int32_t>(size_unlimited)) -
+          spacing,
+      0, unlimited_));
 
   const std::int32_t end = element + length - 1;
   Constraint** slot = &constraints_[static_cast<std::size_t>(end)];
@@ -270,16 +274,16 @@ void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
   // a minimum; a total that reaches size_unlimited stays at it.
   const std::int64_t smallest = -distance(distances_, element_count_, 0);
   assert(smallest >= 0 && smallest <= unlimited_distance);
-  const auto min = (std::int32_t)smallest;
-  const auto max = (std::int32_t)std::min(
-      distance(distances_, 0, element_count_), unlimited_distance);
+  const auto min = static_cast<std::int32_t>(smallest);
+  const auto max = static_cast<std::int32_t>(
+      std::min(distance(distances_, 0, element_count_), unlimited_distance));
 
   // NewGUI: in 64 bits; the spacing alone may be as large as size_unlimited.
   const std::int64_t without_spacing =
       layouter_size(requested_size) -
-      ((std::int64_t)(element_count_ - 1) * spacing_);
-  const auto size = (std::int32_t)std::min<std::int64_t>(
-      std::max<std::int64_t>(without_spacing, min), max);
+      (static_cast<std::int64_t>(element_count_ - 1) * spacing_);
+  const auto size = static_cast<std::int32_t>(std::min<std::int64_t>(
+      std::max<std::int64_t>(without_spacing, min), max));
 
   // fix the total: c[n] = size
   Distances distances = distances_;
@@ -299,8 +303,8 @@ void ComplexLayouter::layout(LayoutInfo& result_info, float requested_size) {
 }
 
 std::unique_ptr<Layouter> ComplexLayouter::clone_layouter() {
-  auto layouter =
-      std::make_unique<ComplexLayouter>(element_count_, (float)spacing_);
+  auto layouter = std::make_unique<ComplexLayouter>(
+      element_count_, static_cast<float>(spacing_));
   if (!layouter->optimizer_->add_constraints_from(optimizer_.get())) {
     return nullptr;
   }
@@ -354,8 +358,8 @@ bool ComplexLayouter::layout_elements(std::int32_t size,
   // fixed; they satisfy every constraint (triangle inequality).
   std::vector<double> values(static_cast<std::size_t>(element_count_));
   for (std::int32_t i = 0; i < element_count_; i++) {
-    values[static_cast<std::size_t>(i)] =
-        (double)(distance(distances, i, 0) - distance(distances, i + 1, 0));
+    values[static_cast<std::size_t>(i)] = static_cast<double>(
+        distance(distances, i, 0) - distance(distances, i + 1, 0));
   }
 
   // solve
@@ -382,7 +386,7 @@ bool ComplexLayouter::layout_elements(std::int32_t size,
       real_sum = rounded_real_sum;
     }
     sizes[static_cast<std::size_t>(i)] =
-        std::int32_t(rounded_real_sum - previous_sum);
+        static_cast<std::int32_t>(rounded_real_sum - previous_sum);
     previous_sum = rounded_real_sum;
   }
 
@@ -493,10 +497,11 @@ void ComplexLayouter::validate_layout() {
   }
 
   const std::int32_t nodes = element_count_ + 1;
-  distances_.assign((std::size_t)nodes * static_cast<std::size_t>(nodes),
-                    infinite);
+  distances_.assign(
+      static_cast<std::size_t>(nodes) * static_cast<std::size_t>(nodes),
+      infinite);
   for (std::int32_t i = 0; i < nodes; i++) {
-    distances_[((std::size_t)i * static_cast<std::size_t>(nodes)) +
+    distances_[(static_cast<std::size_t>(i) * static_cast<std::size_t>(nodes)) +
                static_cast<std::size_t>(i)] = 0;
   }
 
@@ -505,7 +510,7 @@ void ComplexLayouter::validate_layout() {
     for (Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
          constraint != nullptr; constraint = constraint->next) {
       add_bound(distances_, constraint->end + 1, constraint->start,
-                -(std::int64_t)constraint->min);
+                -static_cast<std::int64_t>(constraint->min));
     }
   }
 
@@ -516,11 +521,11 @@ void ComplexLayouter::validate_layout() {
       const std::int64_t smallest =
           -distance(distances_, constraint->end + 1, constraint->start);
       const std::int64_t max =
-          std::max((std::int64_t)constraint->max, smallest);
+          std::max(static_cast<std::int64_t>(constraint->max), smallest);
       // within 32 bits: a distance is at least -size_unlimited (see
       // add_constraints())
       assert(max >= 0 && max <= unlimited_distance);
-      constraint->effective_max = (std::int32_t)max;
+      constraint->effective_max = static_cast<std::int32_t>(max);
       add_bound(distances_, constraint->start, constraint->end + 1, max);
     }
   }
@@ -531,11 +536,14 @@ void ComplexLayouter::validate_layout() {
   } else {
     // NewGUI: in 64 bits; the spacing alone may be as large as
     // size_unlimited.
-    const std::int64_t spacing = (std::int64_t)(element_count_ - 1) * spacing_;
-    min_ = (float)(-distance(distances_, element_count_, 0) + spacing);
-    max_ = (float)std::min(distance(distances_, 0, element_count_) + spacing,
-                           (std::int64_t)size_unlimited);
-    if (max_ >= (float)unlimited_) {
+    const std::int64_t spacing =
+        static_cast<std::int64_t>(element_count_ - 1) * spacing_;
+    min_ =
+        static_cast<float>(-distance(distances_, element_count_, 0) + spacing);
+    max_ = static_cast<float>(
+        std::min(distance(distances_, 0, element_count_) + spacing,
+                 static_cast<std::int64_t>(size_unlimited)));
+    if (max_ >= static_cast<float>(unlimited_)) {
       max_ = size_unlimited;
     }
   }
@@ -563,9 +571,9 @@ void ComplexLayouter::add_bound(Distances& distances, std::int32_t from,
       if (from_to >= infinite) {
         continue;
       }
-      std::int64_t& distance =
-          distances[((std::size_t)a * static_cast<std::size_t>(nodes)) +
-                    static_cast<std::size_t>(b)];
+      std::int64_t& distance = distances[(static_cast<std::size_t>(a) *
+                                          static_cast<std::size_t>(nodes)) +
+                                         static_cast<std::size_t>(b)];
       distance = std::min(distance, to_from + bound + from_to);
     }
   }
@@ -574,7 +582,7 @@ void ComplexLayouter::add_bound(Distances& distances, std::int32_t from,
 std::int64_t ComplexLayouter::distance(const Distances& distances,
                                        std::int32_t from,
                                        std::int32_t to) const {
-  return distances[((std::size_t)from *
+  return distances[(static_cast<std::size_t>(from) *
                     (static_cast<std::size_t>(element_count_ + 1))) +
                    static_cast<std::size_t>(to)];
 }

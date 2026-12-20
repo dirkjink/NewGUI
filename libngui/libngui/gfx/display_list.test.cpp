@@ -1288,9 +1288,10 @@ TEST(DisplayListTest, DeserializeRejectsWhatDoesNotAddUp) {
   const auto short_payload = [&rect](OpCode code) {
     std::vector<std::byte> bytes = rect;
     const auto removed = static_cast<std::uint32_t>(sizeof(RectRecord) - 4);
-    bytes.erase(bytes.begin() + std::ptrdiff_t(first_payload_at + 4),
-                bytes.begin() + std::ptrdiff_t(first_payload_at) +
-                    std::ptrdiff_t(sizeof(RectRecord)));
+    bytes.erase(
+        bytes.begin() + static_cast<std::ptrdiff_t>(first_payload_at + 4),
+        bytes.begin() + static_cast<std::ptrdiff_t>(first_payload_at) +
+            static_cast<std::ptrdiff_t>(sizeof(RectRecord)));
     bytes = patched_at(std::move(bytes), first_op_at, code);
     bytes = patched_at(std::move(bytes), first_op_at + 4, std::uint32_t{4});
     return patched_at(
