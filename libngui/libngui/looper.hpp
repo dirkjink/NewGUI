@@ -267,13 +267,17 @@ class LIBNGUI_EXPORT Looper : public Handler {
   ///
   /// The loop calls process_events() and wait_for_events() on its thread;
   /// wake() comes from any thread, at any time. **wake() is latched:** a
-  /// wake() that finds no wait_for_events() in progress is not lost, it makes
-  /// the next wait_for_events() return at once. The loop depends on that. It
-  /// looks at its queue and then calls wait_for_events(); a message queued in
-  /// between calls wake() before the wait has begun, and with a wake() that
-  /// only ends a wait in progress that message would stay in the queue until
-  /// the source's next event. One wait may use up any number of wake() calls
-  /// made before it.
+  /// wake() that comes after process_events() returned and finds no
+  /// wait_for_events() in progress is not lost, it makes the next
+  /// wait_for_events() return at once. The loop depends on that. It looks at
+  /// its queue and then calls wait_for_events(); a message queued in between
+  /// calls wake() before the wait has begun, and with a wake() that only ends
+  /// a wait in progress that message would stay in the queue until the
+  /// source's next event. One wait may use up any number of wake() calls made
+  /// before it. A wake() while process_events() runs may be used up by it
+  /// (platform::SdlPlatform does so); that loses nothing, since the loop looks
+  /// at its queue after process_events(). This is the bound of
+  /// platform::extension::Platform::wake(), to which Application forwards it.
   class LIBNGUI_EXPORT EventSource {
    public:
     /// Default.
@@ -286,8 +290,8 @@ class LIBNGUI_EXPORT Looper : public Handler {
     /// Handles the pending events without waiting.
     virtual void process_events() = 0;
     /// Blocks until an event arrives or wake() is called; returns at once if
-    /// wake() was called since the previous wait_for_events() returned (the
-    /// latch of the class description).
+    /// wake() was called since process_events() last returned (the latch of
+    /// the class description).
     virtual void wait_for_events() = 0;
     /// Ends the wait_for_events() in progress, or else the next one, at once;
     /// from any thread.

@@ -93,10 +93,13 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// \param target Where its events go; an invalid messenger for nowhere.
   void set_target(Messenger target) override;
   /// Puts it right behind \a other (a window of this platform), or with nullptr
-  /// behind all, in HeadlessPlatform::stacking_order().
+  /// behind all, in HeadlessPlatform::stacking_order(). A HeadlessWindow that
+  /// is not in that order (one never shown, activated or sent behind, or one
+  /// of another HeadlessPlatform) is taken as nullptr: the window goes behind
+  /// all, and the call succeeds.
   /// \param other The window to go behind, not owned; nullptr for behind all.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a other is
-  /// this window or no window of this platform.
+  /// this window or no HeadlessWindow.
   [[nodiscard]] std::expected<void, Error> send_behind(
       extension::PlatformWindow* other) override;
   /// Records it (is_always_on_top()).
@@ -181,9 +184,9 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// Made transparent where it draws nothing (WindowSpec::transparent).
   /// \return true if it was made transparent, false otherwise.
   bool is_transparent() const;
-  /// The window of a popup, nullptr otherwise.
-  /// \return The window of a popup, not owned; nullptr for a window that is no
-  /// popup.
+  /// WindowSpec::parent as the window was made with: the window of a popup.
+  /// \return The window of a popup, not owned; for a window that is no popup
+  /// what its spec named, normally nullptr.
   extension::PlatformWindow* parent() const;
   /// The limits set last.
   /// \return The smallest and the largest size, in logical pixels; both (0, 0)
@@ -413,7 +416,8 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// \return The active window, not owned; nullptr if none is active.
   [[nodiscard]] HeadlessWindow* active_window() const;
   /// Its windows from front to back, as show(), activate() and send_behind()
-  /// put them; valid while the windows live.
+  /// put them; valid while the windows live. A window enters the order with
+  /// the first of these calls: one only made is in windows() and not here.
   /// \return The windows, not owned, front first; empty if there is none.
   [[nodiscard]] std::vector<HeadlessWindow*> stacking_order() const;
   /// Acts as a user switching to another application: msg_window_activated with

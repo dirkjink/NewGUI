@@ -107,6 +107,11 @@ namespace {
 //   belong to frame_lock or to the main thread alone, as they say. What
 //   only the main thread writes (window, gl, the geometry) it writes under
 //   the lock and may read without it; other threads read it under the lock.
+// - A third kind is set before register_window() publishes the window and
+//   not changed while its SdlWindow lives (id, parent, native, x11_drops,
+//   cocoa, the accessibility pointer): any thread may read it without the
+//   lock through the SdlWindow. Only the task of ~SdlWindow resets one of
+//   them, when no member of the SdlWindow runs any more.
 // - Only the main thread holds two of these locks at once. Any other thread
 //   takes one at a time: present() and present_list() leave the window's
 //   lock before they queue work, which takes PlatformState::lock.
@@ -174,13 +179,18 @@ struct WindowState {
   gfx::DisplayListRef shown_frame;
   gfx::Color shown_clear = {1, 1, 1, 1};
 #ifdef LIBNGUI_WITH_ACCESSKIT
-  // assistive technology (windows, not popups); made and freed on the
-  // main thread
+  // assistive technology (windows, not popups): made by register_window()
+  // before the window is published and freed by the task of ~SdlWindow,
+  // both on the main thread. The pointer is read without the lock on the
+  // caller's thread (is_accessibility_active(), update_accessibility()),
+  // since it does not change while the SdlWindow lives; the bridge's own
+  // members may be called from any thread.
   std::unique_ptr<details::AccessKitBridge> accessibility;
 #endif
 #ifdef _WIN32
-  // NewGUI's OLE drop target in place of SDL's (windows, not
-  // popups); main thread
+  // NewGUI's OLE drop target in place of SDL's (windows, not popups):
+  // registered and revoked on the main thread under `lock`; other threads
+  // test it for nullptr under `lock` (can_drag_to_system())
   void* drop_target = nullptr;
 #endif
 #ifdef LIBNGUI_WITH_X11_DND
@@ -637,13 +647,14 @@ class details::PlatformState {
   // the window whose menus the menu bar shows (main thread only)
   std::weak_ptr<WindowState> menu_owner;
 #endif
-  // the system's notifications, made on first use, under
-  // notify_lock: the desktop's over D-Bus on Linux, the icon in the
-  // notification area on Windows, UNUserNotificationCenter on macOS
+  // guards app_id and notifications
   std::mutex notify_lock;
   // the application's ID (set_app_metadata()), under notify_lock: the
   // notifications' desktop-entry
   std::string app_id;
+  // the system's notifications, made on first use, under notify_lock: the
+  // desktop's over D-Bus on Linux, the icon in the notification area on
+  // Windows, UNUserNotificationCenter on macOS
 #ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
   std::unique_ptr<details::DbusNotifications> notifications;
 #elif defined(_WIN32)
@@ -651,10 +662,12 @@ class details::PlatformState {
 #elif defined(__APPLE__)
   std::unique_ptr<details::CocoaNotifications> notifications;
 #endif
-  // the system's accent color, asked on first use, under
-  // accent_lock; nullptr where it cannot be asked
+  // guards accent_asked and accent
   std::mutex accent_lock;
+  // whether accent was asked for (accent_color()), under accent_lock
   bool accent_asked = false;
+  // the system's accent color, asked on first use, under accent_lock;
+  // nullptr where it cannot be asked
   std::unique_ptr<details::SystemAccent> accent;
 
   // The backend with GPU surfaces that renders GPU windows, or nullptr;
@@ -734,11 +747,14 @@ class details::PlatformState {
   // takes the queue any more. NewGUI's own callers hold the platform for
   // the length of their call (ADR-003), and the windows are gone by then.
   //
-  // A promise, not std::packaged_task: the packaged task moves the
-  // result out of a temporary and destroys that, and GCC 13 at -O3
-  // misreads the destruction of a moved-from std::vector in it as
-  // operator delete on an object not on the heap (-Wfree-nonheap-object,
-  // for read_shown_frame()'s ShownFrame).
+  // Workaround (GCC 13, -Wfree-nonheap-object): a promise, not
+  // std::packaged_task: the packaged task moves the result out of a
+  // temporary and destroys that, and GCC 13 at -O3 misreads the
+  // destruction of a moved-from std::vector in it as operator delete on an
+  // object not on the heap (-Wfree-nonheap-object, for
+  // read_shown_frame()'s ShownFrame). It can go once every GCC of the
+  // matrix builds std::packaged_task here with warnings as errors; whether
+  // GCC 14 and later still warn was not tried.
   template <typename Task>
   auto on_main(Task task) -> decltype(task()) {
     using Result = decltype(task());
@@ -2248,7 +2264,9 @@ void deliver_events(details::PlatformState& data,
   const details::TranslationContext context = translation_context(data);
   std::vector<details::TranslatedEvent> messages =
       details::translate(events, context);
-  // the payloads of drops are translated now
+  // the payloads of drops are translated now (translate() only reads
+  // them): free each here, the one release that pairs with the drop
+  // targets' SDL_PushEvent() (details::DropPayload)
   for (const SDL_Event& taken : events) {
     if (data.drop_data_event != 0 && taken.type == data.drop_data_event) {
       const std::unique_ptr<details::DropPayload> payload(
@@ -2566,6 +2584,7 @@ bool SdlPlatform::has_transparent_windows() const {
   }
 #ifdef LIBNGUI_WITH_X11_DND
   if (driver == "x11") {
+    // on the caller's thread: it opens a display connection of its own
     return details::x11_has_compositor();
   }
 #endif
@@ -2654,7 +2673,10 @@ std::expected<void, Error> SdlPlatform::set_clipboard(
       // here after a failure: that would free it a second time. SDL leaves
       // an offer untaken only without a video subsystem or without MIME
       // types; the platform has the one as long as it lives, and \a data
-      // is not empty here.
+      // is not empty here. This is SDL_SetClipboardData() as SDL 3.4.20 of
+      // the vcpkg baseline implements it (SDL_clipboard.c), not its
+      // documented contract: check it again with an SDL update. The test
+      // AClipboardOfferSdlCannotKeepIsFreedOnce covers the first failure.
       done = SDL_SetClipboardData(&ClipboardOffer::serve,
                                   &ClipboardOffer::cleanup, offer.release(),
                                   mime_types.data(), mime_types.size());

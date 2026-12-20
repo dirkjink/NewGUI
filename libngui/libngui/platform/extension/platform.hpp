@@ -267,7 +267,11 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \return The window with its frame, in logical pixels on the desktop;
   /// std::nullopt if the window system does not tell it.
   [[nodiscard]] virtual std::optional<gfx::Rect> outer_frame() const;
-  /// Device pixels per logical pixel.
+  /// Device pixels per logical pixel. Its Window asks once, when the window
+  /// is made; from then on it follows the float "be:scale" of
+  /// msg_window_resized. An implementation whose scale changes later sends
+  /// msg_window_resized with the new scale, also when the logical size stays;
+  /// otherwise the Window goes on drawing at the old one.
   /// \return The scale, device pixels per logical pixel.
   [[nodiscard]] virtual float scale() const = 0;
   /// For Backend::create_window_surface().
