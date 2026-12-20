@@ -250,14 +250,12 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
   // Then
   ASSERT_EQ(messages.size(), 4U);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "n");
-  EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(alt_modifier).raw()));
+  EXPECT_EQ(modifiers_of(messages[0].message), ModifierFlags(alt_modifier));
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "w");
-  EXPECT_EQ(messages[1].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(Modifier::control).raw()));
+  EXPECT_EQ(modifiers_of(messages[1].message),
+            ModifierFlags(Modifier::control));
   EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "k");
-  EXPECT_EQ(messages[2].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(gui_modifier).raw()));
+  EXPECT_EQ(modifiers_of(messages[2].message), ModifierFlags(gui_modifier));
   EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "");
 }
 
@@ -638,11 +636,9 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
 #endif
   ASSERT_EQ(messages.size(), 2U);
   EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "c");
-  EXPECT_EQ(messages[0].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(from_ctrl).raw()));
+  EXPECT_EQ(modifiers_of(messages[0].message), ModifierFlags(from_ctrl));
   EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "c");
-  EXPECT_EQ(messages[1].message.get_int32("modifiers", 0),
-            static_cast<std::int32_t>(ModifierFlags(from_alt).raw()));
+  EXPECT_EQ(modifiers_of(messages[1].message), ModifierFlags(from_alt));
   EXPECT_EQ(ctrl, ModifierFlags(from_ctrl).raw());
   EXPECT_EQ(alt, ModifierFlags(from_alt).raw());
   EXPECT_EQ(super, ModifierFlags(gui_modifier).raw());

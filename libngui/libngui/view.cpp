@@ -683,8 +683,7 @@ void View::scroll_by_wheel(Message* message) {
     return;
   }
 
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const auto modifiers = modifiers_of(*message);
   if (modifiers.has(Modifier::control)) {
     std::swap(horizontal, vertical);
   }
@@ -749,8 +748,8 @@ bool View::scroll_with_mouse_wheel_delta(widgets::ScrollBar* scroll_bar,
   // NewGUI: the modifiers of the current message instead of modifiers()
   const Message* current =
       window() != nullptr ? window()->current_message() : nullptr;
-  const auto modifiers = ModifierFlags::from_raw(static_cast<std::uint32_t>(
-      current != nullptr ? current->get_int32("modifiers", 0) : 0));
+  const auto modifiers =
+      current != nullptr ? modifiers_of(*current) : ModifierFlags{};
   if (modifiers.has(Modifier::shift)) {
     delta *= large_step;
   } else {

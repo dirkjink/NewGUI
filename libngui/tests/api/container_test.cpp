@@ -193,8 +193,7 @@ Message event(std::uint32_t what, gfx::Point where, std::int32_t buttons = 0,
   Message message(what);
   (void)message.add_point("where", where);
   (void)message.add_int32("buttons", buttons);
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(modifiers.raw()));
+  (void)add_modifiers(message, modifiers);
   return message;
 }
 
@@ -202,8 +201,7 @@ Message wheel(float delta_y, ModifierFlags modifiers = {}) {
   Message message(msg_mouse_wheel_changed);
   (void)message.add_float("be:wheel_delta_x", 0);
   (void)message.add_float("be:wheel_delta_y", delta_y);
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(modifiers.raw()));
+  (void)add_modifiers(message, modifiers);
   return message;
 }
 

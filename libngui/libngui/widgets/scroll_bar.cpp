@@ -64,6 +64,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <string_view>
 #include <tuple>
 #include <utility>
 
@@ -135,8 +136,7 @@ Point to_bpoint(gfx::Point point) { return {point.x, point.y}; }
 ModifierFlags current_modifiers(const View& view) {
   const Message* message =
       view.window() != nullptr ? view.window()->current_message() : nullptr;
-  return ModifierFlags::from_raw(static_cast<std::uint32_t>(
-      message != nullptr ? message->get_int32("modifiers", 0) : 0));
+  return message != nullptr ? modifiers_of(*message) : ModifierFlags{};
 }
 
 // button_for() of a vertical bar: the arrow at \a where in \a bounds, the

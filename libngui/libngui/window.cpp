@@ -2837,8 +2837,7 @@ gfx::DisplayListRef Window::with_tracking(gfx::DisplayListRef content) const {
 }
 
 void Window::wheel_to_menus(const Message* message) {
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const auto modifiers = modifiers_of(*message);
   menu_tracking_->track_wheel(message->get_float("be:wheel_delta_y", 0),
                               modifiers.has(Modifier::shift));
 }
@@ -3497,8 +3496,7 @@ void Window::key_event(Message* message) {
   // the key after the focus view.
   const std::uint32_t what = message->what;
   const std::string bytes(message->get_string("bytes", ""));
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const auto modifiers = modifiers_of(*message);
   const std::int32_t key_code = message->get_int32("key", 0);
   // A key hides a tooltip that is not sticky (Haiku's ToolTipView::KeyDown()).
   if (what == msg_key_down && tool_tip_ != nullptr) {
@@ -3576,8 +3574,7 @@ void Window::keyboard_navigation() {
   if (message == nullptr || message->get_string("bytes", "") != "\t") {
     return;
   }
-  const auto modifiers = ModifierFlags::from_raw(
-      static_cast<std::uint32_t>(message->get_int32("modifiers", 0)));
+  const auto modifiers = modifiers_of(*message);
   const ViewFlags jump_groups = modifiers.has(Modifier::option)
                                     ? ViewFlags(ViewFlag::navigable_jump)
                                     : ViewFlags(ViewFlag::navigable);

@@ -1691,8 +1691,7 @@ ModifierFlags ListView::modifiers() const {
   // Haiku's modifiers(): those of the event being handled
   const Message* current =
       window() != nullptr ? window()->current_message() : nullptr;
-  return ModifierFlags::from_raw(static_cast<std::uint32_t>(
-      current != nullptr ? current->get_int32("modifiers", 0) : 0));
+  return current != nullptr ? modifiers_of(*current) : ModifierFlags{};
 }
 
 namespace {

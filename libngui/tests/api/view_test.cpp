@@ -1757,8 +1757,7 @@ Message wheel_message(float dx, float dy, ModifierFlags modifiers = {}) {
   Message message(msg_mouse_wheel_changed);
   (void)message.add_float("be:wheel_delta_x", dx);
   (void)message.add_float("be:wheel_delta_y", dy);
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(modifiers.raw()));
+  (void)add_modifiers(message, modifiers);
   return message;
 }
 

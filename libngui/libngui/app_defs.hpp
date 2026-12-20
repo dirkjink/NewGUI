@@ -6,11 +6,15 @@
 #pragma once
 
 /// \file
-/// \brief Message codes of the application kit, such as msg_quit_requested.
+/// \brief Message codes of the application kit, such as msg_quit_requested, and
+/// the modifier keys of their events (modifiers_of()).
 
+#include <libngui/error.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 
 #include <cstdint>
+#include <expected>
 #include <string_view>
 
 namespace ngui {
@@ -126,6 +130,26 @@ inline constexpr std::uint32_t msg_key_down = four_char_code("_KYD");
 
 /// A key went up (B_KEY_UP): "key", "bytes", "modifiers".
 inline constexpr std::uint32_t msg_key_up = four_char_code("_KYU");
+
+/// NewGUI: the modifier keys of a mouse or key event (msg_mouse_down ...,
+/// msg_key_down ...), read from its int32 "modifiers".
+/// \param event The event.
+/// \return The keys held down; the empty set if \a event has no "modifiers".
+[[nodiscard]] inline ModifierFlags modifiers_of(const Message& event) {
+  return ModifierFlags::from_raw(
+      static_cast<std::uint32_t>(event.get_int32("modifiers", 0)));
+}
+
+/// NewGUI: adds the int32 "modifiers" of a mouse or key event to \a event, as
+/// modifiers_of() reads it.
+/// \param event The event to add to.
+/// \param modifiers The modifier keys held down.
+/// \return As Message::add_int32().
+[[nodiscard]] inline std::expected<void, Error> add_modifiers(
+    Message& event, ModifierFlags modifiers) {
+  return event.add_int32("modifiers",
+                         static_cast<std::int32_t>(modifiers.raw()));
+}
 
 /// The content area changed its size or its scale (B_WINDOW_RESIZED): the
 /// floats "width" and "height", logical pixels, and the float "be:scale"

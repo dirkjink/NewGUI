@@ -1562,4 +1562,32 @@ TEST(MessageTest, NoOperationLeavesAFieldWithoutItems) {
             (std::vector<FieldInfo>{{"kept", TypeCode::boolean, 1}}));
 }
 
+TEST(MessageTest, TheModifiersOfAnEventComeBackAsAdded) {
+  // What is tested: add_modifiers() and modifiers_of(), the int32
+  // "modifiers" of mouse and key events, with Shift and Command, with
+  // no_command (bit 30) and on a message without the field.
+  // Success criteria: The keys come back as added; the field holds the
+  // bits as an int32; a message without the field has no keys.
+  // Why it matters: Views, the window, the recorder and the platforms read
+  // and write the field only through this pair, so a wrong conversion
+  // would change every key and mouse event at once.
+  //
+  // Given
+  Message key(msg_key_down);
+  Message shortcut(msg_key_down);
+  const Message none(msg_key_down);
+  const ModifierFlags shift_command = Modifier::shift | Modifier::command;
+
+  // When
+  ASSERT_TRUE(add_modifiers(key, shift_command).has_value());
+  ASSERT_TRUE(add_modifiers(shortcut, Modifier::option | Modifier::no_command)
+                  .has_value());
+
+  // Then
+  EXPECT_EQ(modifiers_of(key), shift_command);
+  EXPECT_EQ(key.get_int32("modifiers", 0), 3);
+  EXPECT_EQ(modifiers_of(shortcut), Modifier::option | Modifier::no_command);
+  EXPECT_TRUE(modifiers_of(none).is_empty());
+}
+
 }  // namespace

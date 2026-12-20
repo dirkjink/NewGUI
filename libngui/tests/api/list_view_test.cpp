@@ -269,8 +269,7 @@ class RunningList {
   void key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", bytes);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
@@ -279,8 +278,7 @@ class RunningList {
     Message message(what);
     (void)message.add_point("where", {20, (static_cast<float>(item) * 17) + 8});
     (void)message.add_int32("buttons", buttons);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
@@ -1021,9 +1019,7 @@ TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   const auto key = [&window](char byte) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
-    (void)message.add_int32(
-        "modifiers",
-        static_cast<std::int32_t>(ModifierFlags(Modifier::shift).raw()));
+    (void)add_modifiers(message, ModifierFlags(Modifier::shift));
     EXPECT_TRUE(window.send_message(message).has_value());
   };
   const auto ask = [&window] {
@@ -1617,8 +1613,7 @@ class DrivenList {
     const gfx::Point offset = platform->frame_layout().content_offset;
     (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
     (void)message.add_int32("buttons", what == msg_mouse_up ? 0 : buttons);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     if (what == msg_mouse_down) {
       (void)message.add_int32("clicks", 1);
     }

@@ -842,7 +842,7 @@ class FocusView : public View {
 Message tab(ModifierFlags modifiers = {}) {
   Message key(msg_key_down);
   (void)key.add_string("bytes", "\t");
-  (void)key.add_int32("modifiers", static_cast<std::int32_t>(modifiers.raw()));
+  (void)add_modifiers(key, modifiers);
   return key;
 }
 

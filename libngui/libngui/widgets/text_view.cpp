@@ -4243,8 +4243,7 @@ void TextView::activate() {
     for (const NavigationShortcut& shortcut : pair) {
       auto message = std::make_unique<Message>(shortcut.what);
       (void)message->add_int32("key", shortcut.key);
-      (void)message->add_int32(
-          "modifiers", static_cast<std::int32_t>(shortcut.modifiers.raw()));
+      (void)add_modifiers(*message, shortcut.modifiers);
       window->add_shortcut(shortcut.key, shortcut.modifiers, std::move(message),
                            this);
       installed_shortcuts_.emplace_back(shortcut.key, shortcut.modifiers);

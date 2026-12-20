@@ -248,8 +248,7 @@ void send_mouse(const WindowRef& window, std::uint32_t what, gfx::Point where,
   const gfx::Point offset = platform->frame_layout().content_offset;
   (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});
   (void)message.add_int32("buttons", buttons);
-  (void)message.add_int32("modifiers",
-                          static_cast<std::int32_t>(modifiers.raw()));
+  (void)add_modifiers(message, modifiers);
   if (what == msg_mouse_down) {
     (void)message.add_int32("clicks", 1);
   }

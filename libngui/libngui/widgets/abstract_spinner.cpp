@@ -417,13 +417,11 @@ class AbstractSpinner::Field : public TextView {
 
     // NewGUI: the modifiers of the message being handled (Haiku:
     // modifiers())
-    std::int32_t modifiers = 0;
+    ModifierFlags modifiers;
     if (window() != nullptr && window()->current_message() != nullptr) {
-      modifiers = window()->current_message()->get_int32("modifiers", 0);
+      modifiers = modifiers_of(*window()->current_message());
     }
-    const bool control =
-        ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
-            .has(Modifier::control);
+    const bool control = modifiers.has(Modifier::control);
 
     // Every case ends with its call: a step or the text may change the
     // value, and the spinner's value_changed() may remove the spinner from

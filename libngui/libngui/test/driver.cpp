@@ -844,8 +844,7 @@ std::expected<void, Error> Driver::send_key(const InputTarget& target,
     Message key(what);
     (void)key.add_int64("when", Clock::get_default().now().count());
     (void)key.add_int32("key", 0);
-    (void)key.add_int32("modifiers",
-                        static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(key, modifiers);
     (void)key.add_string("bytes", bytes);
     if (what == msg_key_down) {
       (void)key.add_int32("be:key_repeat", 0);

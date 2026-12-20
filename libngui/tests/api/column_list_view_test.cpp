@@ -584,8 +584,7 @@ class RunningList {
   void key(char byte, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
     (void)message.add_string("bytes", std::string(1, byte));
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
@@ -594,8 +593,7 @@ class RunningList {
     Message message(what);
     (void)message.add_point("where", where);
     (void)message.add_int32("buttons", buttons);
-    (void)message.add_int32("modifiers",
-                            static_cast<std::int32_t>(modifiers.raw()));
+    (void)add_modifiers(message, modifiers);
     EXPECT_TRUE(window_.send_message(message).has_value());
   }
 
@@ -1107,9 +1105,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
     Message message(what);
     (void)message.add_point("where", {where.x, titles_height + where.y});
     (void)message.add_int32("buttons", buttons);
-    (void)message.add_int32(
-        "modifiers",
-        static_cast<std::int32_t>(ModifierFlags(Modifier::command).raw()));
+    (void)add_modifiers(message, ModifierFlags(Modifier::command));
     EXPECT_TRUE(window.send_message(message).has_value());
   };
 

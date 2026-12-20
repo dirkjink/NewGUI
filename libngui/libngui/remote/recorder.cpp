@@ -386,8 +386,7 @@ bool is_typing(std::uint32_t what) {
 Message mask_typing(const Message& event) {
   Message masked(event);
   if (event.what == msg_key_down || event.what == msg_key_up) {
-    const auto modifiers = ModifierFlags::from_raw(
-        static_cast<std::uint32_t>(event.get_int32("modifiers", 0)));
+    const auto modifiers = modifiers_of(event);
     // A key down with Command is the one key with a character that no view
     // gets: the window keeps it for its shortcuts
     // (Window::handle_key_down()), so its character names a shortcut and

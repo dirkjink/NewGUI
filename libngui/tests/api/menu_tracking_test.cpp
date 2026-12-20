@@ -436,10 +436,8 @@ TEST(MenuTrackingTest, SubmenusMoveWhereTheyFit) {
 void wheel(Session& session, HeadlessWindow* popup, float delta_y, bool shift) {
   Message message(msg_mouse_wheel_changed);
   (void)message.add_float("be:wheel_delta_y", delta_y);
-  (void)message.add_int32(
-      "modifiers",
-      shift ? static_cast<std::int32_t>(ModifierFlags(Modifier::shift).raw())
-            : 0);
+  (void)add_modifiers(message,
+                      shift ? ModifierFlags(Modifier::shift) : ModifierFlags{});
   (void)popup->send(message);
   (void)session.driver().wait_for_idle();
 }
