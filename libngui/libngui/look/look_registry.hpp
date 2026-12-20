@@ -55,12 +55,15 @@ struct LookPluginReport {
 /// The looks a program can choose from, and the current one (specification
 /// 18.4, module M17a). Built-in looks and plugins register a factory; the
 /// registry makes each look once, when it is first needed, and keeps it, since
-/// looks are immutable (L4).
+/// looks are immutable (L4). A factory whose look is refused is called again
+/// the next time the look is needed (add()).
 ///
-/// Thread-safe (\ref threads). The members that find or list looks may wait
-/// while another thread's call runs a look's factory, which the registry calls
-/// with its lock held. current() does not: it copies the shared pointer under a
-/// lock of its own, held for that copy only (it is not lock-free). A window
+/// Thread-safe (\ref threads). Every member but current() and default_look()
+/// takes the registry's lock and may therefore wait while another thread's
+/// call runs a look's factory, which the registry calls with that lock held
+/// (add(), ids(), backend_caps() as well as the members that find or list
+/// looks). current() does not: it copies the shared pointer under a lock of
+/// its own, held for that copy only (it is not lock-free). A window
 /// takes a snapshot with it at the start of each layout and drawing cycle
 /// (L10).
 /// set_current() replaces it; the registry of the process then tells every
@@ -98,7 +101,9 @@ class LIBNGUI_EXPORT LookRegistry {
   /// \param id The look's id, not empty and not yet registered.
   /// \param factory Makes the look when it is first needed; not empty. The
   /// registry calls it while it holds its lock: it must not call into this
-  /// registry.
+  /// registry. A look it returns is kept; nullptr, or a look whose
+  /// LookInfo::id is not \a id, is refused and not remembered, so every later
+  /// available(), find() and set_current() calls the factory again.
   /// \return Nothing if the look was registered; ErrorCode::invalid_argument
   /// if \a id or \a factory is empty, ErrorCode::already_exists if \a id is
   /// taken (NewGUI: false before, API consistency finding 56).
@@ -205,8 +210,11 @@ class LIBNGUI_EXPORT LookRegistry {
   mutable std::mutex lock_;
   mutable std::vector<Entry> entries_;
   gfx::extension::Caps caps_;
-  // Workaround (libc++, Xcode's): a lock and a pointer, not
-  // std::atomic<std::shared_ptr>, which it does not have.
+  // Workaround (libc++ without __cpp_lib_atomic_shared_ptr, Xcode's): a lock
+  // and a pointer, not std::atomic<std::shared_ptr>, which that libc++ does
+  // not have. It can go once the oldest libc++ of the matrix (Xcode 16's)
+  // defines __cpp_lib_atomic_shared_ptr; which LLVM release brings it is not
+  // verified here (CONVENTION.md, N1, says LLVM 20).
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;
   // get_default(): set_current() sends msg_look_changed.
