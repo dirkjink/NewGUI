@@ -17,7 +17,8 @@
  *   invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
  * - draw() does not fill the background; the view does (its view color).
  * - Text is measured with TextSystem::get_default() and drawn with the
- *   DrawContext's text system, plain font role.
+ *   DrawContext's text system, in the view's font (the plain role until
+ *   View::set_font()).
  *
  * Authors (Haiku):
  *      Stephan Aßmus <superstippi@gmx.de>

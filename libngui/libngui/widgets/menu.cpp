@@ -17,8 +17,9 @@
  *   belong to the window, MenuFrame instead of BMenuWindow); while shown,
  *   the popup's frame owns it, afterwards its superitem again. A menu
  *   higher than the screen scrolls in its frame (MenuFrame's scrollers).
- * - The menu font is the plain font of TextSystem::get_default(); triggers
- *   are hidden by default, as with Haiku's default menu_info.
+ * - The menu font is the view's font (the plain role of
+ *   TextSystem::get_default() until View::set_font()); triggers are hidden by
+ *   default, as with Haiku's default menu_info.
  * - Automatic triggers: Unicode case folding and spaces only for ASCII
  *   and the common Unicode spaces (Haiku: BUnicodeChar).
  *

@@ -5,9 +5,9 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/OptionPopUp.cpp (commit
- * b1d497bb69), without archiving. NewGUI: the menu field is owned as a
- * child; strings measured with the plain font of the text system; sizes
- * are pixel counts (Haiku's plus 1).
+ * b1d497bb69), without archiving. NewGUI: the menu field is owned as a child;
+ * strings measured with the view's font (the plain role until
+ * View::set_font()); sizes are pixel counts (Haiku's plus 1).
  *
  * Authors (Haiku):
  *      Stefano Ceccherini (burton666@libero.it)
