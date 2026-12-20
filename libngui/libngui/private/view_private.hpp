@@ -6,13 +6,18 @@
 #pragma once
 
 // Messages between a view and its window that applications do not see, and
-// what the two use to go on after a hook of a view.
+// what the two use to go on after a hook of a view, the walk over children
+// the translation units of View share (view.cpp, view_*.cpp) included.
 
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <vector>
 
 namespace ngui::details {
 
@@ -97,6 +102,42 @@ inline void invalidate_descendants(View& view) {
     View* child = view.child_at(i);
     child->invalidate();
     invalidate_descendants(*child);
+  }
+}
+
+// Calls \a visit with each child of \a children that is still one when its
+// turn comes: \a visit may call hooks, and those may add children, remove
+// them or destroy the removed ones. Children added meanwhile are not
+// visited. The pointers of a copy of the list are looked up in the list
+// before each visit, not followed. A hook may also destroy the view the
+// children belong to, which \a parent watches: the walk ends then, and the
+// caller asks \a parent before it goes on with that view.
+template <typename Visit>
+void for_each_child_still_there(
+    const details::ViewWatch& parent,
+    const std::vector<std::unique_ptr<View>>& children, Visit visit) {
+  if (children.empty()) {
+    return;
+  }
+  std::vector<View*> then;
+  then.reserve(children.size());
+  for (const std::unique_ptr<View>& child : children) {
+    then.push_back(child.get());
+  }
+  for (std::size_t i = 0; i < then.size(); i++) {
+    if (parent.destroyed()) {
+      return;
+    }
+    View* const child = then[i];
+    const bool there =
+        (i < children.size() && children[i].get() == child) ||
+        std::ranges::any_of(children,
+                            [child](const std::unique_ptr<View>& other) {
+                              return other.get() == child;
+                            });
+    if (there) {
+      visit(child);
+    }
   }
 }
 
