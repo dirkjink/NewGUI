@@ -15,6 +15,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -312,10 +313,18 @@ class LIBNGUI_EXPORT Looper : public Handler {
   void dispatch_nested(std::unique_ptr<Message> message, Handler* target);
 
  private:
+  friend class Application;
   friend class Handler;
   friend class Messenger;
 
+  // Whether the calling thread owns the looper: its own thread once run()
+  // started it, the thread that made it before (\ref threads), no thread
+  // while run() hands it over.
   bool on_own_thread() const;
+  // Application::run(): the thread that calls it takes the looper over
+  // before its loop starts, since that thread is the main thread (\ref
+  // threads).
+  void take_over_for_this_thread();
   Handler* target(const Message& message);
   // Whether \a handler is one of this looper's, without reading it: a filter
   // may have destroyed it.
@@ -336,8 +345,14 @@ class LIBNGUI_EXPORT Looper : public Handler {
   std::vector<std::unique_ptr<MessageFilter>> common_filters_;
   Handler* preferred_ = nullptr;
   std::unique_ptr<Message> current_;
-  std::thread::id thread_;
-  bool running_ = false;
+  // Invariant: the thread in maker_ owns the looper until run() or
+  // run_on_this_thread() sets running_; then the one in thread_, which is
+  // std::thread::id() until the looper's thread wrote it. maker_ is the
+  // thread that made the looper, or the one that called Application::run().
+  // Atomic, since a member form of Window asks from any thread.
+  std::atomic<std::thread::id> maker_ = std::this_thread::get_id();
+  std::atomic<std::thread::id> thread_;
+  std::atomic<bool> running_ = false;
   bool own_thread_ = false;
   bool quitting_ = false;
 };

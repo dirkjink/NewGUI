@@ -130,7 +130,7 @@ std::expected<Messenger, Error> Looper::run(std::unique_ptr<Looper> looper) {
       details::LooperThreads::entered(serial);
       std::unique_ptr<Looper> owned(hand_over);
       owned->thread_ = std::this_thread::get_id();
-      owned->port_->set_thread(owned->thread_);
+      owned->port_->set_thread(std::this_thread::get_id());
       owned->port_->set_name(owned->name());
       owned->loop();
       // The looper dies on its own thread; afterwards anyone waiting in
@@ -159,7 +159,7 @@ void Looper::run_on_this_thread(EventSource* source) {
   running_ = true;
   thread_ = std::this_thread::get_id();
   port_->set_started(true);
-  port_->set_thread(thread_);
+  port_->set_thread(std::this_thread::get_id());
   port_->set_name(name());
   if (source == nullptr) {
     loop();
@@ -240,7 +240,16 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
 }
 
 bool Looper::on_own_thread() const {
-  return !running_ || std::this_thread::get_id() == thread_;
+  if (!running_) {
+    return std::this_thread::get_id() == maker_;
+  }
+  return std::this_thread::get_id() == thread_;
+}
+
+void Looper::take_over_for_this_thread() {
+  if (!running_) {
+    maker_ = std::this_thread::get_id();
+  }
 }
 
 Handler* Looper::target(const Message& message) {

@@ -485,6 +485,9 @@ int Application::run() {
   if (!init_check().has_value()) {
     return 1;
   }
+  // The calling thread is the main thread from here on, also when another
+  // thread made the application (the test kit's Driver does).
+  take_over_for_this_thread();
   // Started from here, before the messages below are posted: the test
   // kit's wait_for_idle() waits only for loopers that run.
   if (const std::shared_ptr<details::LooperPort> port =

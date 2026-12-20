@@ -4930,9 +4930,10 @@ std::future<std::expected<T, Error>> on_window_thread(
 }  // namespace
 
 // The member forms: at once on the window's thread, which for a window that
-// does not run yet is the caller's (Handler::on_looper_thread()); a window
-// that does not run answers no message, so the Messenger form would report
-// it as not found. From another thread as the Messenger form.
+// does not run yet is the thread that made it (Handler::on_looper_thread());
+// a window that does not run answers no message, so the Messenger form would
+// report it as not found to that thread. From another thread as the
+// Messenger form, also before the window runs.
 std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
     const SnapshotOptions& options) {
   if (on_looper_thread()) {
