@@ -21,11 +21,17 @@
 #   of GCC 13, NewGUI's oldest compiler (docs/TOOLSET.md), does not have.
 # - performance-enum-size: the flag types are std::uint32_t as in Haiku and
 #   travel in Messages; a smaller type would change the API and the ABI.
+# Taken on by name from a group that is not: google-explicit-constructor and
+# google-readability-casting check the "MUST" rules CODE-26 (explicit
+# single-argument constructors) and CODE-27 (no C-style casts), which no
+# other check covers for arithmetic values.
 Checks: >
   -*,
   bugprone-*,
   clang-analyzer-*,
   cppcoreguidelines-*,
+  google-explicit-constructor,
+  google-readability-casting,
   misc-*,
   modernize-*,
   performance-*,
