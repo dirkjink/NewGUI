@@ -543,9 +543,16 @@ void View::targeted_by_scroll_view(widgets::ScrollView* /* scroll_view*/) {}
 
 namespace {
 
+// The indices of the entries of view_properties that property_result()
+// answers: they have to follow the order of the table.
+constexpr std::int32_t frame_entry = 0;
+constexpr std::int32_t hidden_entry = 1;
+constexpr std::int32_t name_entry = 2;
+constexpr std::int32_t count_children_entry = 3;
+
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69),
-// sViewPropInfo without "Shelf" and with "Name" (specification 20.7); the
-// indices are those of BView::MessageReceived().
+// sViewPropInfo without "Shelf" and with "Name" (specification 20.7), in the
+// order of BView::MessageReceived().
 const std::vector<PropertyInfoEntry> view_properties = {
     {.name = "Frame",
      .commands = {msg_get_property, msg_set_property},
@@ -588,10 +595,10 @@ std::expected<void, Error> View::property_result(Message* message,
                                                  std::int32_t match,
                                                  Message& reply) {
   const bool get = message->what == msg_get_property;
-  if (match == 0 && get) {
+  if (match == frame_entry && get) {
     return reply.add_rect("result", frame());
   }
-  if (match == 0) {
+  if (match == frame_entry) {
     const auto frame = message->find_rect("data");
     if (frame.has_value()) {
       move_and_resize_to(*frame);
@@ -599,10 +606,10 @@ std::expected<void, Error> View::property_result(Message* message,
     return frame.has_value() ? std::expected<void, Error>()
                              : std::unexpected(frame.error());
   }
-  if (match == 1 && get) {
+  if (match == hidden_entry && get) {
     return reply.add_bool("result", is_hidden());
   }
-  if (match == 1) {
+  if (match == hidden_entry) {
     const auto hide = message->find_bool("data");
     if (hide.has_value()) {
       if (*hide) {
@@ -614,7 +621,7 @@ std::expected<void, Error> View::property_result(Message* message,
     return hide.has_value() ? std::expected<void, Error>()
                             : std::unexpected(hide.error());
   }
-  if (match == 2) {
+  if (match == name_entry) {
     return reply.add_string("result", name());
   }
   return reply.add_int32("result", count_children());
@@ -633,7 +640,7 @@ bool View::reply_to_property(Message* message) {
                 .find_match(*message, specifier->index, specifier->form,
                             specifier->property)
           : -1;
-  if (match < 0 || match > 3) {
+  if (match < frame_entry || match > count_children_entry) {
     return false;
   }
   Message reply(msg_reply);

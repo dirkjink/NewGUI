@@ -5514,9 +5514,15 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
 
 namespace {
 
+// The indices of the entries of window_properties that message_received()
+// answers: they have to follow the order of the table.
+constexpr std::int32_t active_entry = 0;
+constexpr std::int32_t frame_entry = 1;
+constexpr std::int32_t hidden_entry = 2;
+constexpr std::int32_t title_entry = 3;
+
 // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69),
-// sWindowPropInfo with the properties NewGUI's windows have; the indices
-// are those of message_received().
+// sWindowPropInfo with the properties NewGUI's windows have.
 const std::vector<PropertyInfoEntry> window_properties = {
     {.name = "Active",
      .commands = {msg_get_property, msg_set_property},
@@ -5657,16 +5663,16 @@ void Window::message_received(Message* message) {
   switch (PropertyInfo(window_properties)
               .find_match(*message, specifier->index, specifier->form,
                           specifier->property)) {
-    case 0:
+    case active_entry:
       result = script_active(*message, get, set, &reply);
       break;
-    case 1:
+    case frame_entry:
       result = script_frame(*message, get, set, &reply);
       break;
-    case 2:
+    case hidden_entry:
       result = script_hidden(*message, get, set, &reply);
       break;
-    case 3:
+    case title_entry:
       result = script_title(*message, get, set, &reply);
       break;
     default:

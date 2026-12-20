@@ -1697,8 +1697,18 @@ ModifierFlags ListView::modifiers() const {
 
 namespace {
 
+// The indices of the entries of list_view_properties that
+// message_received() answers: they have to follow the order of the table.
+constexpr std::int32_t count_items_entry = 0;
+constexpr std::int32_t execute_items_entry = 1;
+constexpr std::int32_t count_selection_entry = 2;
+constexpr std::int32_t execute_selection_entry = 3;
+constexpr std::int32_t get_selection_entry = 4;
+constexpr std::int32_t set_selection_entry = 5;
+constexpr std::int32_t set_whole_selection_entry = 6;
+
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
-// sProperties; the indices are those of ListView::message_received().
+// sProperties.
 const std::vector<PropertyInfoEntry> list_view_properties = {
     {.name = "Item",
      .commands = {msg_count_properties},
@@ -1856,13 +1866,13 @@ void ListView::message_received(Message* message) {
   Message reply(msg_reply);
   std::expected<void, Error> result;
   switch (match) {
-    case 0:
+    case count_items_entry:
       result = reply.add_int32("result", count_items());
       break;
-    case 1:
+    case execute_items_entry:
       result = execute_specified_items(specifier->specifier, specifier->form);
       break;
-    case 2: {
+    case count_selection_entry: {
       std::int32_t count = 0;
       for (std::int32_t i = 0; i < count_items(); i++) {
         count += item_at(i)->is_selected() ? 1 : 0;
@@ -1870,21 +1880,21 @@ void ListView::message_received(Message* message) {
       result = reply.add_int32("result", count);
       break;
     }
-    case 3:
+    case execute_selection_entry:
       result = invoke();
       break;
-    case 4:
+    case get_selection_entry:
       for (std::int32_t i = 0; result.has_value() && i < count_items(); i++) {
         if (item_at(i)->is_selected()) {
           result = reply.add_int32("result", i);
         }
       }
       break;
-    case 5:
+    case set_selection_entry:
       result = set_specified_selection(*message, specifier->specifier,
                                        specifier->form);
       break;
-    case 6:
+    case set_whole_selection_entry:
       result = set_whole_selection(*message);
       break;
     default:
