@@ -543,6 +543,7 @@ target_sources(libngui
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
         libngui/private/view_text.hpp
+        libngui/private/window_internal.hpp
         libngui/private/window_list.hpp
         libngui/compat/private/bitmap.hpp
         libngui/compat/private/compat_view.hpp
