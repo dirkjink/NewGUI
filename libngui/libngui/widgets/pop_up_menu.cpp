@@ -57,15 +57,14 @@ std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
   Window* window = Window::dispatching_window();
   if (window == nullptr) {
     return failure(ErrorCode::invalid_argument,
-                   "Go() outside a window's message");
+                   "go() outside a window's message");
   }
   if (tracker_->is_tracking() || window->menu_tracking_ != nullptr) {
     return failure(ErrorCode::invalid_argument, "menus are open");
   }
 
-  // I know, this doesn't look senseful, but don't be fooled,
-  // use_where_ is used in screen_location(), which is a virtual
-  // called by BMenu::Track()
+  // use_where_ is read by screen_location(), a virtual that
+  // Menu::show_menu() calls
   where_ = where;
   use_where_ = true;
 

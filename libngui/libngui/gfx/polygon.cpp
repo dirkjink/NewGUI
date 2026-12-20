@@ -6,7 +6,7 @@
  */
 
 // Ported from Haiku: src/kits/interface/Polygon.cpp (commit b1d497bb69).
-// Differences: see the class Polygon. The frame is computed from the points
+// Differences: see the class gfx::Polygon. bounds() is computed from the points
 // after map_to() (Haiku mapped its corners, which flipped it for a mirroring
 // destination).
 

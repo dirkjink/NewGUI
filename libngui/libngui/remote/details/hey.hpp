@@ -47,7 +47,7 @@ namespace ngui::remote::details {
 [[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> add_hey_value(
     Message& message, const std::string& value);
 
-// \a reply as hey prints it: "Reply Message(B_REPLY):" and a line per item;
+// \a reply as hey prints it: "Reply BMessage(B_REPLY):" and a line per item;
 // property tables of msg_get_supported_suites as a table.
 LIBNGUI_EXPORT
 std::string describe_reply(const Message& reply);

@@ -56,7 +56,7 @@ struct SystemIcon {
 };
 
 // The icons NewGUI shows itself, built into the library (the list in
-// src/CMakeLists.txt).
+// libngui/CMakeLists.txt).
 const std::array<SystemIcon, 7> system_icons = {{
     {.name = "Alert_Info", .bytes = gfx::embedded::alert_info},
     {.name = "Alert_Idea", .bytes = gfx::embedded::alert_idea},

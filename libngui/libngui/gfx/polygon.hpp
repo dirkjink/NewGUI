@@ -22,10 +22,11 @@ namespace ngui::gfx {
 
 /// A polygon (Haiku's BPolygon): points in order, drawn closed as to_path().
 ///
-/// Differences to Haiku: no PrintToStream(); frame() is the half-open rectangle
-/// around the points ({0, 0, 0, 0} for none); map_to() scales by half-open
-/// widths and leaves an axis of zero source size where it maps to (Haiku
-/// divided by zero); points() gives the points (Haiku: only BView could).
+/// Differences to Haiku: no PrintToStream(); bounds() is the half-open
+/// rectangle around the points ({0, 0, 0, 0} for none); map_to() scales by
+/// half-open widths and leaves an axis of zero source size where it maps to
+/// (Haiku divided by zero); points() gives the points (Haiku: only BView
+/// could).
 class LIBNGUI_EXPORT Polygon {
  public:
   /// No points.

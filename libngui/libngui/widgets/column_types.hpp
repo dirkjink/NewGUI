@@ -108,7 +108,7 @@ class LIBNGUI_EXPORT StringField : public Field {
   std::string string_;
 };
 
-/// A column of BStringFields (Haiku's BStringColumn): each string is shortened
+/// A column of StringFields (Haiku's BStringColumn): each string is shortened
 /// to fit the column; they sort without regard to the case of ASCII letters,
 /// then by bytes.
 ///
@@ -189,7 +189,7 @@ class LIBNGUI_EXPORT DateField : public Field {
   std::time_t time_;
 };
 
-/// A column of BDateFields (Haiku's BDateColumn): each time in the local time
+/// A column of DateFields (Haiku's BDateColumn): each time in the local time
 /// zone, written as the user's locale writes it (DateFormat, TimeFormat), as
 /// long as it fits: the long date with the time, the short date with the time,
 /// the short date, then the short date shortened. They sort by time.
@@ -270,7 +270,7 @@ class LIBNGUI_EXPORT SizeField : public Field {
   std::uint64_t size_;
 };
 
-/// A column of BSizeFields (Haiku's BSizeColumn): "512 bytes", "1.50 KiB", ...
+/// A column of SizeFields (Haiku's BSizeColumn): "512 bytes", "1.50 KiB", ...
 /// up to TiB, with two decimals in the user's locale (NumberFormat). They sort
 /// by size.
 class LIBNGUI_EXPORT SizeColumn : public TitledColumn {
@@ -351,7 +351,7 @@ class LIBNGUI_EXPORT IntegerField : public Field {
   std::int32_t value_;
 };
 
-/// A column of BIntegerFields (Haiku's BIntegerColumn): each number in the
+/// A column of IntegerFields (Haiku's BIntegerColumn): each number in the
 /// user's locale (NumberFormat); they sort by value.
 class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
  public:
@@ -409,7 +409,7 @@ class LIBNGUI_EXPORT IntegerColumn : public TitledColumn {
   locale::NumberFormat number_format_;
 };
 
-/// A column that shows BIntegerFields of 0 to 100 as a bar (Haiku's
+/// A column that shows IntegerFields of 0 to 100 as a bar (Haiku's
 /// GraphColumn): filled in the control highlight color as far as the value,
 /// with the value and "%" centered on it.
 class LIBNGUI_EXPORT GraphColumn : public IntegerColumn {

@@ -1,4 +1,4 @@
-BWindow "Clean" (0, 0, 200, 100)
+Window "Clean" (0, 0, 200, 100)
   GroupBox "box" (10, 10, 190, 90)
     Button "ok" (10, 10, 90, 35)
     Label "label" (10, 45, 50, 65)

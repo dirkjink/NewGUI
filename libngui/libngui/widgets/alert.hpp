@@ -57,7 +57,7 @@ enum class ButtonSpacing : std::uint8_t {
 /// button is pressed, which it reports with the button's index ("which", 0 for
 /// the first).
 ///
-/// Differences to Haiku: Go() is asynchronous only, as NewGUI's
+/// Differences to Haiku: go() is asynchronous only, as
 /// PopUpMenu::go(): it shows the alert and returns at once, the result arrives
 /// through the invoker's message or a callback (Haiku's blocking go() returned
 /// the index). It is static, as the alert is handed to its thread. The type

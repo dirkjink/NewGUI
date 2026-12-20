@@ -25,7 +25,7 @@
 namespace ngui::locale {
 
 /// The languages of the user and the catalog of the application (Haiku's
-/// LocaleRoster): LIBNGUI_TRANSLATE() translates with Catalog().
+/// BLocaleRoster): LIBNGUI_TRANSLATE() translates with catalog().
 ///
 /// preferred_languages() come from the environment: NGUI_LANGUAGE (a list
 /// separated by ":", e.g. "x-pseudo" for pseudo-localization), then as gettext

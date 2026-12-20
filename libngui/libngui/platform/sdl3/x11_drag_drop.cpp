@@ -1049,7 +1049,7 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
     }
     if (bytes.size() > incr_chunk) {
       // in pieces: INCR with the size, then a piece each time the
-      // requestor deleted the last one (TransferOf())
+      // requestor deleted the last one (property_of())
       const long size = static_cast<long>(bytes.size());
       const bool selected =
           select_property_changes(x, drag.display, request.requestor);

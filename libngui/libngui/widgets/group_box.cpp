@@ -118,7 +118,6 @@ void GroupBox::set_border(BorderStyle border) {
 
 BorderStyle GroupBox::border() const { return style_; }
 
-//! This function is not part of the R5 API and is not yet finalized yet
 float GroupBox::top_border_offset() {
   validate_layout_data();
 
@@ -133,7 +132,6 @@ float GroupBox::top_border_offset() {
   return 0;
 }
 
-//! This function is not part of the R5 API and is not yet finalized yet
 gfx::Rect GroupBox::inner_frame() {
   validate_layout_data();
 

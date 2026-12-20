@@ -133,7 +133,7 @@ void Canvas::set_text_turn(QuarterTurn turn, Point pivot) {
   const Point moved = translated(pivot);
   if (builder_ == nullptr ||
       !accept(moved.is_finite() && static_cast<std::uint8_t>(turn) <= 3,
-              "SetTextTurn")) {
+              "set_text_turn()")) {
     return;
   }
   state_.text_turn = turn;
@@ -144,7 +144,7 @@ void Canvas::translate(float dx, float dy) {
   const Point moved = state_.translation + Point{dx, dy};
   // after finish() a call does nothing and counts nothing, as every other
   // state operation (API consistency analysis 2026-12-16T15-02-14, finding 64)
-  if (builder_ == nullptr || !accept(moved.is_finite(), "Translate")) {
+  if (builder_ == nullptr || !accept(moved.is_finite(), "translate()")) {
     return;
   }
   state_.translation = moved;
@@ -152,7 +152,7 @@ void Canvas::translate(float dx, float dy) {
 
 void Canvas::clip_rect(const Rect& rect) {
   const Rect moved = translated(rect);
-  if (builder_ == nullptr || !accept(moved.is_finite(), "ClipRect")) {
+  if (builder_ == nullptr || !accept(moved.is_finite(), "clip_rect()")) {
     return;
   }
   state_.clip.intersect_with(Region(IntRect::rounded_from(moved)));
@@ -160,7 +160,7 @@ void Canvas::clip_rect(const Rect& rect) {
 
 void Canvas::clip_rrect(const RRect& rrect) {
   const RRect moved = translated(rrect);
-  if (builder_ == nullptr || !accept(is_finite(moved), "ClipRRect")) {
+  if (builder_ == nullptr || !accept(is_finite(moved), "clip_rrect()")) {
     return;
   }
   state_.clip.intersect_with(Region(IntRect::rounded_from(moved.rect)));
@@ -171,7 +171,7 @@ void Canvas::clip_rrect(const RRect& rrect) {
 
 void Canvas::clip_out_rect(const Rect& rect) {
   const Rect moved = translated(rect);
-  if (builder_ == nullptr || !accept(moved.is_finite(), "ClipOutRect")) {
+  if (builder_ == nullptr || !accept(moved.is_finite(), "clip_out_rect()")) {
     return;
   }
   state_.clip.exclude(IntRect::rounded_from(moved));
@@ -181,7 +181,7 @@ void Canvas::fill_rect(const Rect& rect, const Paint& paint) {
   const Rect moved = translated(rect);
   const Paint moved_paint = translated(paint);
   if (!can_draw() ||
-      !accept(moved.is_finite() && moved_paint.is_valid(), "FillRect") ||
+      !accept(moved.is_finite() && moved_paint.is_valid(), "fill_rect()") ||
       moved.is_empty()) {
     return;
   }
@@ -192,7 +192,7 @@ void Canvas::fill_rrect(const RRect& rrect, const Paint& paint) {
   const RRect moved = translated(rrect);
   const Paint moved_paint = translated(paint);
   if (!can_draw() ||
-      !accept(is_finite(moved) && moved_paint.is_valid(), "FillRRect") ||
+      !accept(is_finite(moved) && moved_paint.is_valid(), "fill_rrect()") ||
       moved.rect.is_empty()) {
     return;
   }
@@ -219,7 +219,7 @@ void Canvas::fill_ellipse(const Rect& rect, const Paint& paint) {
   const Rect moved = translated(rect);
   const Paint moved_paint = translated(paint);
   if (!can_draw() ||
-      !accept(moved.is_finite() && moved_paint.is_valid(), "FillEllipse") ||
+      !accept(moved.is_finite() && moved_paint.is_valid(), "fill_ellipse()") ||
       moved.is_empty()) {
     return;
   }
@@ -285,7 +285,7 @@ void Canvas::stroke_rect(const Rect& rect, const Paint& paint) {
   const Rect moved = translated(rect);
   const Paint moved_paint = translated(paint);
   if (!can_draw() ||
-      !accept(moved.is_finite() && moved_paint.is_valid(), "StrokeRect") ||
+      !accept(moved.is_finite() && moved_paint.is_valid(), "stroke_rect()") ||
       moved.is_empty()) {
     return;
   }
@@ -296,7 +296,7 @@ void Canvas::stroke_rrect(const RRect& rrect, const Paint& paint) {
   const RRect moved = translated(rrect);
   const Paint moved_paint = translated(paint);
   if (!can_draw() ||
-      !accept(is_finite(moved) && moved_paint.is_valid(), "StrokeRRect") ||
+      !accept(is_finite(moved) && moved_paint.is_valid(), "stroke_rrect()") ||
       moved.rect.is_empty()) {
     return;
   }
@@ -353,7 +353,7 @@ void Canvas::draw_lines(std::span<const Line> lines, float width,
                        return line.p0.is_finite() && line.p1.is_finite() &&
                               line.color.is_valid();
                      });
-  if (!accept(valid, "DrawLines")) {
+  if (!accept(valid, "draw_lines()")) {
     return;
   }
   builder_->draw_lines(clip(), scratch_lines_, width, cap);
@@ -377,7 +377,7 @@ void Canvas::draw_glyph_run(const GlyphRun& run, Point origin,
   const Point moved = translated(origin);
   if (!can_draw() ||
       !accept(moved.is_finite() && paint.color.is_valid() && is_valid_run(run),
-              "DrawGlyphRun")) {
+              "draw_glyph_run()")) {
     return;
   }
   GlyphRun recorded = run;
@@ -405,7 +405,7 @@ void Canvas::draw_glyph_run(const GlyphRun& run, Point origin,
       break;
   }
   // far from the pivot the turned origin may be beyond float
-  if (!accept(turned.is_finite(), "DrawGlyphRun")) {
+  if (!accept(turned.is_finite(), "draw_glyph_run()")) {
     return;
   }
   builder_->draw_glyph_run(clip(), recorded, turned, paint.color,

@@ -198,7 +198,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   LIBNGUI_EXPECT_LINT_CLEAN(report);
   EXPECT_TRUE(report.findings.empty()) << report.text();
   EXPECT_EQ(layout,
-            "BWindow \"Clean\" (0, 0, 200, 100)\n"
+            "Window \"Clean\" (0, 0, 200, 100)\n"
             "  GroupBox \"box\" (10, 10, 190, 90)\n"
             "    Button \"ok\" (10, 10, 90, 35)\n"
             "    Label \"label\" (10, 45, 50, 65)\n");

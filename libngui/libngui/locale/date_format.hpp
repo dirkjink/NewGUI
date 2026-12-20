@@ -38,11 +38,11 @@ enum class TimeFormatStyle : std::uint8_t {
 
 /// Dates written as a locale writes them (Haiku's BDateFormat), by
 /// the system: the C library's strftime_l() with the locale's patterns (D_FMT;
-/// for Long its date and time pattern D_T_FMT without the time), under Windows
-/// GetDateFormatEx(). The default is the user's locale (POSIX: LC_ALL, LC_TIME,
-/// LANG); a locale by name is in gettext's form or a BCP 47 tag; one the system
-/// lacks, and "C", write as C does ("11/25/26", "Wed Nov 25 2026"). The time is
-/// the local one, or UTC.
+/// for long_form its date and time pattern D_T_FMT without the time), under
+/// Windows GetDateFormatEx(). The default is the user's locale (POSIX: LC_ALL,
+/// LC_TIME, LANG); a locale by name is in gettext's form or a BCP 47 tag; one
+/// the system lacks, and "C", write as C does ("11/25/26", "Wed Nov 25 2026").
+/// The time is the local one, or UTC.
 ///
 /// Differences to Haiku: format() returns the text; only the short and long
 /// styles (Windows has no others); no parsing, no time zones but the local one
@@ -71,7 +71,7 @@ class LIBNGUI_EXPORT DateFormat {
 };
 
 /// Times written as a locale writes them (Haiku's BTimeFormat): the C library's
-/// T_FMT (Short without its seconds), under Windows GetTimeFormatEx(). As
+/// T_FMT (short_form without its seconds), under Windows GetTimeFormatEx(). As
 /// DateFormat otherwise ("C": "21:05:09").
 class LIBNGUI_EXPORT TimeFormat {
  public:

@@ -263,7 +263,7 @@ std::int32_t OptionPopUp::selected_option(std::string_view* out_name,
   if (out_name != nullptr) {
     *out_name = marked->label();
   }
-  // NewGUI: left as it is without a value, as in get_option_at()
+  // NewGUI: left as it is without a value, as in option_at()
   if (out_value != nullptr && marked->message() != nullptr) {
     if (const auto value = marked->message()->find_int32("be:value")) {
       *out_value = *value;
