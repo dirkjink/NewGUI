@@ -287,6 +287,7 @@ target_sources(libngui
         libngui/window.cpp
         libngui/window_frame.cpp
         libngui/window_geometry.cpp
+        libngui/window_keyboard.cpp
         libngui/window_mouse.cpp
         libngui/window_popup.cpp
         libngui/window_registry.cpp
