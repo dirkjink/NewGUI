@@ -22,7 +22,10 @@ namespace ngui::locale {
 
 /// Numbers written as a locale writes them (Haiku's BNumberFormat):
 /// its decimal and grouping separators, its grouping and minus sign, from the
-/// system (the C library's locale data, under Windows GetLocaleInfoEx()).
+/// system as far as it tells them. Under Windows all four come from
+/// GetLocaleInfoEx(). Elsewhere the C library's locale data gives the
+/// separators, glibc the grouping as well; the C library names no minus sign,
+/// so it is "-" there, and without glibc (macOS) the grouping is in threes.
 ///
 /// The default is the user's locale (POSIX: LC_ALL, LC_NUMERIC, LANG; Windows:
 /// the user's format settings). A locale by name is in gettext's form or as a
@@ -61,7 +64,10 @@ class LIBNGUI_EXPORT NumberFormat {
   /// anything else (Haiku's Parse(): B_BAD_DATA).
   /// \param text The text to read.
   /// \return The number, or ErrorCode::bad_data if \a text is not a number in
-  /// this locale.
+  /// this locale. The number is not always the double nearest to \a text: the
+  /// first 19 significant digits are scaled by powers of ten, which rounds
+  /// more than once and may miss by a few units in the last place, so
+  /// parse(format(x)) does not always give x back.
   [[nodiscard]] std::expected<double, Error> parse(std::string_view text) const;
 
   /// E.g. "," in German.
