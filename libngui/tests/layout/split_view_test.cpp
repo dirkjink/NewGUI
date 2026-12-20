@@ -323,6 +323,42 @@ TEST(SplitViewTest, AWeightOfAnItemTakesEffectAtOnce) {
   EXPECT_EQ(split.length(split.b), 150.0F);
 }
 
+TEST(SplitViewTest, TheWeightsShareTheWholeRoomWithinTheMinimums) {
+  // What is tested: A horizontal split view, 206 wide, of two panes of
+  //   weight 1: a of minimum 10 and preferred 120, b of minimum 10 and
+  //   preferred 20. Then a second one of weights 1 and 3 whose pane a has
+  //   the minimum 80.
+  // Success criteria: The first divides the 200 pixels 1 : 1 (100 and 100),
+  //   whatever the preferred sizes (given first, a would get 150). The
+  //   second gives a its minimum of 80 instead of the 50 of its weight, b
+  //   the rest (120).
+  // Why it matters: The class block of SplitView says which size limits
+  //   an item against its weight and which setter changes it; it said the
+  //   preferred size, which the split layout's layouter does not read.
+  //
+  // Given
+  layout::SplitView even(layout::Orientation::horizontal, 0.0F);
+  auto wide = pane("a", 10);
+  wide->set_explicit_preferred_size({120, 20});
+  View* const a = even.add_view(std::move(wide), 1.0F)->view();
+  View* const b = even.add_view(pane("b", 10), 1.0F)->view();
+  layout::SplitView weighted(layout::Orientation::horizontal, 0.0F);
+  View* const held = weighted.add_view(pane("a", 80), 1.0F)->view();
+  View* const rest = weighted.add_view(pane("b", 10), 3.0F)->view();
+
+  // When
+  even.resize_to(206, 50);
+  even.layout(true);
+  weighted.resize_to(206, 50);
+  weighted.layout(true);
+
+  // Then
+  EXPECT_EQ(a->frame().width(), 100.0F);
+  EXPECT_EQ(b->frame().width(), 100.0F);
+  EXPECT_EQ(held->frame().width(), 80.0F);
+  EXPECT_EQ(rest->frame().width(), 120.0F);
+}
+
 TEST(SplitViewTest, AVerticalSplitterDragsAndCollapses) {
   // What is tested: A vertical split view of 50 × 200 with panes of
   // minimum 40 and 20: the splitter dragged down by 20, then far up and
