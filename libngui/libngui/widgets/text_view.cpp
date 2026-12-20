@@ -744,10 +744,9 @@ void TextView::mouse_down(gfx::Point where) {
 
   stop_mouse_tracking();
 
-  std::int32_t modifiers = 0;
+  const ModifierFlags modifiers = current_modifiers();
   std::int32_t buttons = 0;
   if (window() != nullptr && window()->current_message() != nullptr) {
-    modifiers = window()->current_message()->get_int32("modifiers", 0);
     buttons = window()->current_message()->get_int32("buttons", 0);
   }
 
@@ -769,9 +768,7 @@ void TextView::mouse_down(gfx::Point where) {
     tracking_mouse_->runner = std::make_unique<MessageRunner>(
         Messenger(this), Message(msg_track_ping), auto_scroll_rate);
   }
-  tracking_mouse_->shift_down =
-      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers))
-          .has(Modifier::shift);
+  tracking_mouse_->shift_down = modifiers.has(Modifier::shift);
 
   const Clock::Time click_time = Clock::get_default().now();
   const bool multiple_click =
@@ -1051,12 +1048,12 @@ void TextView::message_received(Message* message) {
 
     case msg_navigate_arrow:
       handle_arrow_key(static_cast<std::uint8_t>(message->get_int32("key", 0)),
-                       message->get_int32("modifiers", 0));
+                       modifiers_of(*message));
       break;
 
     case msg_navigate_page:
       handle_page_key(static_cast<std::uint8_t>(message->get_int32("key", 0)),
-                      message->get_int32("modifiers", 0));
+                      modifiers_of(*message));
       break;
 
     case msg_remove_word:
@@ -1153,7 +1150,7 @@ void TextView::on_remove_word(const Message& message) {
   }
 
   const std::int32_t key = message.get_int32("key", 0);
-  const std::int32_t modifiers = message.get_int32("modifiers", 0);
+  const ModifierFlags modifiers = modifiers_of(message);
   if (key == keys::del) {
     handle_delete(modifiers);
   } else if (key == keys::backspace) {
@@ -2834,24 +2831,20 @@ void TextView::refresh(std::optional<std::int32_t> scroll_to) {
   }
 }
 
-std::int32_t TextView::current_modifiers() const {
+ModifierFlags TextView::current_modifiers() const {
   const Message* current_message =
       window() != nullptr ? window()->current_message() : nullptr;
-  return current_message != nullptr ? current_message->get_int32("modifiers", 0)
-                                    : 0;
+  return current_message != nullptr ? modifiers_of(*current_message)
+                                    : ModifierFlags{};
 }
 
-void TextView::handle_backspace(std::int32_t modifiers) {
+void TextView::handle_backspace(std::optional<ModifierFlags> modifiers) {
   if (!editable_) {
     return;
   }
 
-  if (modifiers < 0) {
-    modifiers = current_modifiers();
-  }
-
-  const auto flags =
-      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const ModifierFlags flags =
+      modifiers.has_value() ? *modifiers : current_modifiers();
   const bool control_key_down = flags.has(Modifier::control);
   const bool option_key_down = flags.has(Modifier::option);
   const bool command_key_down = flags.has(Modifier::command);
@@ -2891,7 +2884,7 @@ void TextView::select_from_anchor(std::int32_t previous_caret,
 }
 
 void TextView::handle_arrow_key(std::uint8_t arrow_key,
-                                std::int32_t modifiers) {
+                                std::optional<ModifierFlags> modifiers) {
   // return if there's nothing left to do
   if (text_length() == 0) {
     return;
@@ -2900,12 +2893,8 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
   std::int32_t sel_start = sel_start_;
   std::int32_t sel_end = sel_end_;
 
-  if (modifiers < 0) {
-    modifiers = current_modifiers();
-  }
-
-  const auto flags =
-      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const ModifierFlags flags =
+      modifiers.has_value() ? *modifiers : current_modifiers();
   const bool shift_key_down = flags.has(Modifier::shift);
 
   switch (arrow_key) {
@@ -3123,17 +3112,13 @@ void TextView::move_caret_down(ModifierFlags flags, std::int32_t* sel_start,
   }
 }
 
-void TextView::handle_delete(std::int32_t modifiers) {
+void TextView::handle_delete(std::optional<ModifierFlags> modifiers) {
   if (!editable_) {
     return;
   }
 
-  if (modifiers < 0) {
-    modifiers = current_modifiers();
-  }
-
-  const auto flags =
-      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+  const ModifierFlags flags =
+      modifiers.has_value() ? *modifiers : current_modifiers();
   const bool control_key_down = flags.has(Modifier::control);
   const bool option_key_down = flags.has(Modifier::option);
   const bool command_key_down = flags.has(Modifier::command);
@@ -3162,13 +3147,10 @@ void TextView::handle_delete(std::int32_t modifiers) {
   refresh(caret_offset_);
 }
 
-void TextView::handle_page_key(std::uint8_t page_key, std::int32_t modifiers) {
-  if (modifiers < 0) {
-    modifiers = current_modifiers();
-  }
-
-  const auto flags =
-      ModifierFlags::from_raw(static_cast<std::uint32_t>(modifiers));
+void TextView::handle_page_key(std::uint8_t page_key,
+                               std::optional<ModifierFlags> modifiers) {
+  const ModifierFlags flags =
+      modifiers.has_value() ? *modifiers : current_modifiers();
   const bool shift_key_down = flags.has(Modifier::shift);
 
   std::int32_t sel_start = sel_start_;

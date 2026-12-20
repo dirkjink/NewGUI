@@ -855,8 +855,11 @@ class LIBNGUI_EXPORT TextView : public View {
   void on_track_ping();
   void on_caret_blink();
   void paste_text(const Message& clip, std::string_view pasted);
-  void handle_backspace(std::int32_t modifiers = -1);
-  void handle_arrow_key(std::uint8_t arrow_key, std::int32_t modifiers = -1);
+  // The handlers of keys take the modifiers of the event, or without them
+  // those of the message being handled (current_modifiers()).
+  void handle_backspace(std::optional<ModifierFlags> modifiers = std::nullopt);
+  void handle_arrow_key(std::uint8_t arrow_key,
+                        std::optional<ModifierFlags> modifiers = std::nullopt);
   void select_from_anchor(std::int32_t previous_caret, std::int32_t* sel_start,
                           std::int32_t* sel_end) const;
   void extend_selection_backward(std::int32_t last_click_offset,
@@ -873,8 +876,9 @@ class LIBNGUI_EXPORT TextView : public View {
                      std::int32_t* sel_end);
   void move_caret_down(ModifierFlags flags, std::int32_t* sel_start,
                        std::int32_t* sel_end);
-  void handle_delete(std::int32_t modifiers = -1);
-  void handle_page_key(std::uint8_t page_key, std::int32_t modifiers = -1);
+  void handle_delete(std::optional<ModifierFlags> modifiers = std::nullopt);
+  void handle_page_key(std::uint8_t page_key,
+                       std::optional<ModifierFlags> modifiers = std::nullopt);
   void move_caret_home(ModifierFlags flags, std::int32_t* sel_start,
                        std::int32_t* sel_end);
   void move_caret_end(ModifierFlags flags, std::int32_t* sel_start,
@@ -942,7 +946,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void scroll_text_to(float x, float y);
   void activate();
   void deactivate();
-  [[nodiscard]] std::int32_t current_modifiers() const;
+  [[nodiscard]] ModifierFlags current_modifiers() const;
   [[nodiscard]] CharClass char_classification(std::int32_t offset) const;
   // The start of the grapheme after the one at \a offset, and of the one
   // before \a offset; the ends of the text where there is none.
