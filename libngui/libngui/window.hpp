@@ -425,8 +425,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   gfx::Rect frame() const;
   /// The window with its frame (border and tab) on the desktop: the one NewGUI
   /// draws (WindowFrames::look), else the window system's if it tells it; else,
-  /// as Haiku without decorator settings, a border of 5 (Bordered: 1,
-  /// no_border: none) and no tab.
+  /// as Haiku without decorator settings, a border of 5 (WindowLook::bordered:
+  /// 1, WindowLook::no_border: none) and no tab.
   /// \return The frame with border and tab, in screen coordinates.
   gfx::Rect decorator_frame() const;
   /// The content area in its own coordinates.

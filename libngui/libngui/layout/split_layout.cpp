@@ -1096,9 +1096,9 @@ void SplitLayout::update_splitter_weights() {
   }
 
   // Just updating the splitter weights is fine in principle. The next
-  // layout_items() will use the correct values. But, if our orientation is
-  // vertical, the cached height for width info needs to be flushed, or the
-  // obsolete cached values will be used.
+  // layout pass (do_layout()) will use the correct values. But, if our
+  // orientation is vertical, the cached height for width info needs to be
+  // flushed, or the obsolete cached values will be used.
   if (orientation_ == layout::Orientation::vertical) {
     invalidate_cached_height_for_width();
   }

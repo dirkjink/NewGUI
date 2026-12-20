@@ -531,13 +531,13 @@ void ListView::get_preferred_size(float* width, float* height) {
 }
 
 gfx::Size ListView::min_size() {
-  // We need a stable min size: the BView implementation uses
+  // We need a stable min size: View's implementation uses
   // get_preferred_size(), which by default just returns the current size.
   return layout::LayoutUtils::compose_size(explicit_min_size(), {10, 10});
 }
 
 gfx::Size ListView::preferred_size() {
-  // We need a stable preferred size: the BView implementation uses
+  // We need a stable preferred size: View's implementation uses
   // get_preferred_size(), which by default just returns the current size.
   return layout::LayoutUtils::compose_size(explicit_preferred_size(),
                                            {100, 50});
@@ -1166,8 +1166,8 @@ look::ListKind ListView::look_kind() const {
   return outline ? look::ListKind::outline : look::ListKind::list;
 }
 
-// NewGUI (18.17): \a item's state for the look: Activated when it is
-// selected, focused while the list has the focus in the active window.
+// NewGUI (18.17): \a item's state for the look: ControlState::activated when it
+// is selected, focused while the list has the focus in the active window.
 look::ControlStateFlags ListView::row_flags(const ListItem* item) const {
   look::ControlStateFlags flags;
   if (item->is_selected()) {

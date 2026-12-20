@@ -232,7 +232,7 @@ class LIBNGUI_TESTKIT_EXPORT WindowRef {
   /// \return The views of type \a T, depth first; empty if there is none.
   template <typename T = View>
   [[nodiscard]] std::vector<ViewRef> find_all() const;
-  /// The first view whose label (or a string view's text) is \a label.
+  /// The first view whose label (or the text of a widgets::Label) is \a label.
   /// \param label The label of a Control or the text of a Label.
   /// \return The first match, depth first; an empty reference if there is none.
   [[nodiscard]] ViewRef find_by_label(std::string_view label) const;

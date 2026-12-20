@@ -2700,7 +2700,8 @@ void Window::set_mouse_capture(View* view) {
 }
 
 void Window::set_key_capture(View* view) {
-  // the keys until the buttons are up (set_mouse_event_mask(Keyboard))
+  // the keys until the buttons are up
+  // (set_mouse_event_mask(EventMask::keyboard))
   if (buttons_ != 0) {
     key_capture_ = view;
   }
@@ -3296,7 +3297,7 @@ void Window::mouse_down_to_views(std::uint32_t buttons, View* under,
   if (target != nullptr) {
     target->mouse_down(target->convert_from_screen(screen));
   }
-  // set_event_mask(Pointer): the listeners hear it too
+  // set_event_mask(EventMask::pointer): the listeners hear it too
   to_listeners(pointer_listeners_, target, [&screen](View& view) {
     view.mouse_down(view.convert_from_screen(screen));
   });
@@ -3324,7 +3325,7 @@ void Window::mouse_up_to_views(std::uint32_t buttons, View* under,
 // if one does.
 bool Window::mouse_moved_to_capture(View* under, gfx::Point screen,
                                     bool exited) {
-  // set_event_mask(Pointer): the listeners hear it, inside or
+  // set_event_mask(EventMask::pointer): the listeners hear it, inside or
   // outside them (not the view that captures the mouse or, without one,
   // the view under the mouse, which hears it anyway)
   to_listeners(pointer_listeners_, capture_ != nullptr ? capture_ : under,
@@ -3551,8 +3552,8 @@ void Window::key_event(Message* message) {
 // The key to the focus view, then to the views that hear keys besides it;
 // without a focus the window navigates, as Haiku's MessageReceived().
 void Window::key_to_views(std::uint32_t what, std::string_view bytes) {
-  // set_mouse_event_mask(Keyboard) while the buttons are down, and
-  // set_event_mask(Keyboard): they hear the key besides the focus
+  // set_mouse_event_mask(EventMask::keyboard) while the buttons are down, and
+  // set_event_mask(EventMask::keyboard): they hear the key besides the focus
   const auto to_listener = [what, bytes](View& view) {
     if (what == msg_key_down) {
       view.key_down(bytes);
@@ -5457,8 +5458,8 @@ bool Window::handle_shortcut(std::uint32_t key, ModifierFlags modifiers) {
         (void)shortcut->menu_item->invoke();
       } else {
         // Process disabled shortcuts as if they did not exist.
-        // (This lets B_NO_COMMAND_KEY shortcuts fall back to
-        // regular key events.)
+        // (This lets shortcuts without Command, Haiku's B_NO_COMMAND_KEY
+        // ones, fall back to regular key events.)
         shortcut = nullptr;
       }
     } else {

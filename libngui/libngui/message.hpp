@@ -1551,8 +1551,8 @@ class LIBNGUI_EXPORT Message {
 
   // Raw data of an application's own type
 
-  /// Appends bytes of \a type; bad_type for Any and the types with typed
-  /// methods.
+  /// Appends bytes of \a type; bad_type for TypeCode::any and the types with
+  /// typed methods.
   /// \param name The field's name; not empty.
   /// \param type The type of the bytes: an application's own, not TypeCode::any
   /// and none with typed methods.
@@ -1562,7 +1562,7 @@ class LIBNGUI_EXPORT Message {
   /// if \a name is empty.
   [[nodiscard]] std::expected<void, Error> add_data(
       std::string_view name, TypeCode type, std::span<const std::byte> data);
-  /// The bytes of item \a index; \a type may be Any.
+  /// The bytes of item \a index; \a type may be TypeCode::any.
   /// \param name The field's name.
   /// \param type The type the field must hold; TypeCode::any for every type.
   /// \param index The item's index, from 0.

@@ -1670,7 +1670,7 @@ TEST(ViewTest, HidingNestsAndHidesTheSubtree) {
   // Success criteria: The parent stays hidden until shown as often as
   // hidden; its child counts as hidden through it; a hidden child is left
   // out of the parent's recording.
-  // Why it matters: Haiku's nested hide()/Show() is relied on by views
+  // Why it matters: Haiku's nested Hide()/Show() is relied on by views
   // that hide parts of themselves temporarily.
   //
   // Given

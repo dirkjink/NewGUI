@@ -62,7 +62,7 @@ std::string at(gfx::Point point) {
 
 // A view that notes its mouse and key events and counts its draw() calls;
 // with \a press_keys it asks for the keys while pressed
-// (set_mouse_event_mask(Keyboard)); it ignores all its messages.
+// (set_mouse_event_mask(EventMask::keyboard)); it ignores all its messages.
 class HearingView : public View {
  public:
   HearingView(gfx::Rect frame, const char* name, Heard& heard,
@@ -226,7 +226,7 @@ TEST(EventMaskTest, ListenersHearTheMouseEverywhere) {
 TEST(EventMaskTest, ListenersHearTheKeysBesidesTheFocus) {
   // What is tested: "right" has the focus, "left" asks for all key events;
   // a key. Then "presser" is pressed (it asks for the keys while pressed,
-  // set_mouse_event_mask(Keyboard)), a key, the release, a key.
+  // set_mouse_event_mask(EventMask::keyboard)), a key, the release, a key.
   // Success criteria: The focus hears the key first, then "left"; while
   // "presser" is pressed it hears the key too, after the release not.
   // Why it matters: Haiku's views watch the keyboard without the focus

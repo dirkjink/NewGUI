@@ -299,7 +299,7 @@ ColumnListView::ColumnListView(std::string_view name, ViewFlags flags,
 }
 
 ColumnListView::~ColumnListView() {
-  // the child views go with BView; they must not look at the rows then
+  // the child views go with ~View(); they must not look at the rows then
   focus_row_ = nullptr;
   anchor_row_ = nullptr;
   if (row_view_ != nullptr) {

@@ -30,7 +30,7 @@ namespace ngui::widgets {
 /// collapsed one.
 ///
 /// The inherited methods work on the visible items (item_at(),
-/// current_selection(), select() ...); the FullList methods on all items.
+/// current_selection(), select() ...); the full_list_*() methods on all items.
 /// add_item(), remove_item() and add_list() take indices into the full list.
 ///
 /// Differences to Haiku:

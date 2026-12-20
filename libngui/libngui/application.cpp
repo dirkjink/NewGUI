@@ -111,7 +111,7 @@ platform::extension::Platform*& running_platform() {
   static platform::extension::Platform* value = nullptr;
   return value;
 }
-// the calls of other threads that hold running_platform (detail::PlatformUse);
+// the calls of other threads that hold running_platform (details::PlatformUse);
 // signaled as the last one ends
 int& platform_uses() {
   static int value = 0;

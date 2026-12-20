@@ -758,7 +758,7 @@ void TabView::draw_box(look::DrawContext& context,
     look().draw_border(context, frame, base, BorderStyle::plain, {},
                        borders_to_draw);
   }
-  // B_NO_BORDER draws no box
+  // BorderStyle::none draws no box
 }
 
 gfx::Rect TabView::tab_frame(std::int32_t index) const {

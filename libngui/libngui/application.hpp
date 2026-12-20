@@ -305,13 +305,15 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// which stops the pulse; API consistency analysis 2026-12-16T15-02-14,
   /// finding 61).
   void set_pulse_rate(Clock::Time rate);
-  /// NewGUI: who draws the frames of the windows made from now on; System by
-  /// default, Look with the environment variable NGUI_WINDOW_FRAMES=look. With
-  /// Look, each window's frame is its own look's. From any thread, at any
+  /// NewGUI: who draws the frames of the windows made from now on;
+  /// WindowFrames::system by default, WindowFrames::look with the environment
+  /// variable NGUI_WINDOW_FRAMES=look. With WindowFrames::look, each window's
+  /// frame is its own look's. From any thread, at any
   /// time; windows already open keep their frames.
   /// \param frames Who draws the frames: the system or the look.
   static void set_window_frames(WindowFrames frames);
-  /// NewGUI: as set_window_frames(frames), but with Look the frames of the look
+  /// NewGUI: as set_window_frames(frames), but with WindowFrames::look the
+  /// frames of the look
   /// \a frame_look (its id in LookRegistry::get_default()), whatever look the
   /// windows draw their controls in, as Haiku chooses its decorator apart from
   /// its control look; also NGUI_WINDOW_FRAMES=look:haiku for "haiku". An empty
@@ -319,40 +321,42 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// no frame, leaves each window its own look's frame. A window keeps this
   /// frame when the looks change.
   /// \param frames Who draws the frames: the system or the look.
-  /// \param frame_look The id of the look whose frames windows get with Look;
-  /// empty for each window's own look.
+  /// \param frame_look The id of the look whose frames windows get with
+  /// WindowFrames::look; empty for each window's own look.
   static void set_window_frames(WindowFrames frames,
                                 std::string_view frame_look);
   /// Who draws the frames of new windows.
-  /// \return Who draws the frames of new windows: System unless set otherwise.
+  /// \return Who draws the frames of new windows: WindowFrames::system unless
+  /// set otherwise.
   [[nodiscard]] static WindowFrames window_frames();
-  /// The id of the look whose frames new windows get with Look; empty for each
-  /// window's own look.
+  /// The id of the look whose frames new windows get with WindowFrames::look;
+  /// empty for each window's own look.
   /// \return The look's id; empty for each window's own look.
   [[nodiscard]] static std::string window_frames_look();
-  /// NewGUI: which colors the application shows (Palette::current()); System by
-  /// default, or as the environment variable NGUI_COLOR_SCHEME=light, dark or
-  /// system says. With System the colors follow the user's choice while the
+  /// NewGUI: which colors the application shows (Palette::current());
+  /// ColorScheme::system by default, or as the environment variable
+  /// NGUI_COLOR_SCHEME=light, dark or system says. With ColorScheme::system the
+  /// colors follow the user's choice while the
   /// application runs, with the system's accent color (Palette::with_accent()).
-  /// From any thread, at any time; without a running application System shows
-  /// the light colors. Setting the scheme it has changes nothing. A change
-  /// to System, while an application runs, asks the platform for the
-  /// system's colors, which may wait for the main thread: the caller must
-  /// not hold a lock that the main thread waits for (a Locker is fine, its
-  /// waits go on with the platform's work).
+  /// From any thread, at any time; without a running application
+  /// ColorScheme::system shows the light colors. Setting the scheme it has
+  /// changes nothing. A change to ColorScheme::system, while an application
+  /// runs, asks the platform for the system's colors, which may wait for the
+  /// main thread: the caller must not hold a lock that the main thread waits
+  /// for (a Locker is fine, its waits go on with the platform's work).
   /// \param scheme Light, dark, or following the system.
   static void set_color_scheme(ColorScheme scheme);
   /// Which colors the application shows.
-  /// \return The color scheme last set; System by default.
+  /// \return The color scheme last set; ColorScheme::system by default.
   [[nodiscard]] static ColorScheme color_scheme();
   /// NewGUI: whose accent color the application shows while it follows the
-  /// system's colors: System by default, or as the environment variable
-  /// NGUI_ACCENT_COLOR=system or look says; Custom with the color of
-  /// set_accent_color(const gfx::Color&). The colors change at once. From any
-  /// thread, at any time; setting the accent it has changes nothing. While
-  /// the colors follow the system (ColorScheme::system) and an application
-  /// runs, a change asks the platform, which may wait for the main thread, as
-  /// set_color_scheme() says.
+  /// system's colors: AccentColor::system by default, or as the environment
+  /// variable NGUI_ACCENT_COLOR=system or look says; AccentColor::custom with
+  /// the color of set_accent_color(const gfx::Color&). The colors change at
+  /// once. From any thread, at any time; setting the accent it has changes
+  /// nothing. While the colors follow the system (ColorScheme::system) and an
+  /// application runs, a change asks the platform, which may wait for the main
+  /// thread, as set_color_scheme() says.
   /// \param accent Whose accent color: the system's, the look's, or the custom
   /// one.
   static void set_accent_color(AccentColor accent);
@@ -366,35 +370,39 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \param color The accent color; also selects AccentColor::custom.
   static void set_accent_color(const gfx::Color& color);
   /// Whose accent color the application shows.
-  /// \return Whose accent color the application shows; System by default.
+  /// \return Whose accent color the application shows; AccentColor::system by
+  /// default.
   [[nodiscard]] static AccentColor accent_color();
   /// The color of the last set_accent_color() with a color, or of
-  /// NGUI_ACCENT_COLOR=\#rrggbb; what accent_color() Custom shows. Transparent
+  /// NGUI_ACCENT_COLOR=\#rrggbb; what AccentColor::custom shows. Transparent
   /// black before any.
   /// \return The custom accent color; transparent black if none was set.
   [[nodiscard]] static gfx::Color custom_accent_color();
   /// NewGUI: how the windows blend colors and interpolate gradients
-  /// (specification 24.1): Encoded (gamma-naive, as Haiku's app_server) by
-  /// default, or as the environment variable NGUI_BLENDING=encoded or linear
-  /// says. Every window draws anew, on a change only; a backend without
-  /// gfx::Caps::linear_blending stays encoded. Icons always blend in linear
-  /// light, as Haiku's. From any thread, at any time.
+  /// (specification 24.1): gfx::extension::Blending::encoded (gamma-naive, as
+  /// Haiku's app_server) by default, or as the environment variable
+  /// NGUI_BLENDING=encoded or linear says. Every window draws anew, on a change
+  /// only; a backend without gfx::Caps::linear_blending stays encoded. Icons
+  /// always blend in linear light, as Haiku's. From any thread, at any time.
   /// \param blending Encoded or linear blending.
   static void set_blending(gfx::extension::Blending blending);
   /// How the windows blend.
-  /// \return The blending last set; Encoded by default.
+  /// \return The blending last set; gfx::extension::Blending::encoded by
+  /// default.
   [[nodiscard]] static gfx::extension::Blending blending();
   /// NewGUI: which key of a PC keyboard is Command, for the keys pressed from
-  /// now on: Alt by default (as Haiku), or as the environment variable
-  /// NGUI_COMMAND_KEY=alt or ctrl says. With Control, Ctrl and Alt swap their
+  /// now on: CommandKey::alt by default (as Haiku), or as the environment
+  /// variable NGUI_COMMAND_KEY=alt or ctrl says. With CommandKey::control, Ctrl
+  /// and Alt swap their
   /// roles: Ctrl+C copies and Alt is Control. Menus show the key's symbol
   /// beside their shortcuts; on a change every window measures and draws its
   /// views anew (NewGUI). Without effect on macOS, whose keyboards have
   /// their own Command key (Cmd, ⌘ in menus). From any thread, at any time.
-  /// \param key The key that acts as Command: Alt or Control.
+  /// \param key The key that acts as Command: CommandKey::alt or
+  /// CommandKey::control.
   static void set_command_key(CommandKey key);
   /// Which key of a PC keyboard is Command.
-  /// \return The key that acts as Command; Alt by default.
+  /// \return The key that acts as Command; CommandKey::alt by default.
   [[nodiscard]] static CommandKey command_key();
   /// The interval of pulse(), 0 if stopped.
   /// \return The interval of pulse(); 0 if the pulse is stopped.
@@ -502,7 +510,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// Typing into password fields and views marked private
   /// (View::set_input_private()) is masked. invalid_argument while a recording
   /// runs, io_error if \a file cannot be removed or written.
-  /// Test::Driver::replay() plays it back.
+  /// test::Driver::replay() plays it back.
   /// \param file The file to record into; replaced if it exists, readable only
   /// by the user.
   /// \return Nothing once the recording runs; ErrorCode::invalid_argument while
