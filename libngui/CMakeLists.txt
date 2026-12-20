@@ -200,6 +200,7 @@ target_sources(libngui
         libngui/gfx/color_conversion.cpp
         libngui/widgets/color_well.cpp
         libngui/widgets/column_list_view.cpp
+        libngui/widgets/column_list_view_tree.cpp
         libngui/widgets/column_list_view_views.cpp
         libngui/widgets/column_types.cpp
         libngui/widgets/control.cpp
