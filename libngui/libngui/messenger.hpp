@@ -161,7 +161,9 @@ class LIBNGUI_EXPORT Messenger {
   /// message is destroyed unanswered. timed_out after \a reply_timeout;
   /// invalid_argument on the target's own thread, where it would deadlock;
   /// NewGUI: not_found at once if the target was not started (Looper::run(),
-  /// Application::run()), since nothing would answer (Haiku waits).
+  /// Application::run()), since nothing would answer (Haiku waits). On the
+  /// main thread of a running application the wait goes on with the
+  /// platform's work, as a Locker's does.
   /// \param message The message to send; a copy is sent.
   /// \param reply Receives the reply (msg_no_reply if there is none); must
   /// not be nullptr.

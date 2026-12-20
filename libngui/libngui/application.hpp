@@ -335,7 +335,11 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// system says. With System the colors follow the user's choice while the
   /// application runs, with the system's accent color (Palette::with_accent()).
   /// From any thread, at any time; without a running application System shows
-  /// the light colors. Setting the scheme it has changes nothing.
+  /// the light colors. Setting the scheme it has changes nothing. A change
+  /// to System, while an application runs, asks the platform for the
+  /// system's colors, which may wait for the main thread: the caller must
+  /// not hold a lock that the main thread waits for (a Locker is fine, its
+  /// waits go on with the platform's work).
   /// \param scheme Light, dark, or following the system.
   static void set_color_scheme(ColorScheme scheme);
   /// Which colors the application shows.
@@ -345,7 +349,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// system's colors: System by default, or as the environment variable
   /// NGUI_ACCENT_COLOR=system or look says; Custom with the color of
   /// set_accent_color(const gfx::Color&). The colors change at once. From any
-  /// thread, at any time; setting the accent it has changes nothing.
+  /// thread, at any time; setting the accent it has changes nothing. While
+  /// the colors follow the system (ColorScheme::system) and an application
+  /// runs, a change asks the platform, which may wait for the main thread, as
+  /// set_color_scheme() says.
   /// \param accent Whose accent color: the system's, the look's, or the custom
   /// one.
   static void set_accent_color(AccentColor accent);
@@ -353,7 +360,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// (AccentColor::custom), light and dark, in every color scheme; a change of
   /// the system's accent or scheme keeps it. As the environment variable
   /// NGUI_ACCENT_COLOR=\#rrggbb. The colors change at once. From any thread, at
-  /// any time; the custom color it has already changes nothing.
+  /// any time; the custom color it has already changes nothing. While the
+  /// colors follow the system and an application runs, a change asks the
+  /// platform, which may wait for the main thread, as set_color_scheme() says.
   /// \param color The accent color; also selects AccentColor::custom.
   static void set_accent_color(const gfx::Color& color);
   /// Whose accent color the application shows.
