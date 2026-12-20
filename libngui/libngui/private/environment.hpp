@@ -29,7 +29,7 @@ std::optional<std::string> environment_variable(const char* name);
 /// per variable on stderr, as `ngui: NGUI_X = "value": unknown, not a, b or c;
 /// ignored`.
 
-/// Whether \a a and \b b are the same but for the case of ASCII letters.
+/// Whether \a a and \a b are the same but for the case of ASCII letters.
 LIBNGUI_EXPORT
 bool equals_ignoring_case(std::string_view a, std::string_view b);
 

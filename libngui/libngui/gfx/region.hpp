@@ -57,11 +57,10 @@ class LIBNGUI_EXPORT Region {
   /// The region covering \a rect; empty if \a rect is.
   /// \param rect The rectangle, in whole pixels, right and bottom exclusive.
   explicit Region(const IntRect& rect);
-  /// Takes over the rectangles of \a other, which becomes empty.
+  /// Takes over the rectangles of \a other, which becomes empty. NewGUI:
+  /// noexcept; a move throws nothing, it calls malloc() at most.
   /// \param other The region to take the rectangles from.
   Region(Region&& other) noexcept;
-  // NewGUI: noexcept; a move throws nothing, it calls
-  // malloc() at most.
   ~Region();
 
   /// Copies \a other.

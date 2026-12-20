@@ -39,14 +39,14 @@
 namespace ngui::locale {
 
 struct Catalog::Data {
-  std::unordered_map<std::string, std::string> entries;
   // msgid (with its context) to its translation
+  std::unordered_map<std::string, std::string> entries;
   std::string language;
   details::PluralForms plural;
   bool pseudo = false;
   mutable std::mutex lock;
-  mutable std::unordered_map<std::string, std::string> pseudo_texts;
   // pseudo: the texts made so far, by original
+  mutable std::unordered_map<std::string, std::string> pseudo_texts;
 };
 
 namespace {

@@ -24,7 +24,7 @@
  *      Nahuel Tello, ntello@unarix.com.ar
  */
 
-/*! FlatControlLook flat Haiku */
+// The flat control look of Haiku.
 
 #include <libngui/look/flat/private/flat_control_look.hpp>
 

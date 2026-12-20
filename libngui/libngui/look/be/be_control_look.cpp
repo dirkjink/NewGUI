@@ -30,7 +30,7 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
-/*! BControlLook resembling BeOS R5 */
+// The control look resembling BeOS R5.
 
 #include <libngui/look/be/private/be_control_look.hpp>
 

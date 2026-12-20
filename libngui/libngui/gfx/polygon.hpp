@@ -38,12 +38,12 @@ class LIBNGUI_EXPORT Polygon {
 
   /// The smallest rectangle around the points (NewGUI: Haiku's Frame(), named
   /// as Path's and Shape's).
-  /// \return The half-open rectangle from the smallest to the largest
-  /// coordinates of the points; {0, 0, 0, 0} without points.
   /// These are geometric bounds, the extremes of the points: a line or a single
   /// point has an empty Rect (is_empty()), which Rect::operator| leaves out,
   /// and the largest point lies on the edge, not inside (contains() is false).
   /// Outset them by the stroke before joining them with other areas.
+  /// \return The half-open rectangle from the smallest to the largest
+  /// coordinates of the points; {0, 0, 0, 0} without points.
   [[nodiscard]] gfx::Rect bounds() const;
   /// Appends \a points; none of them if the polygon would then have more than
   /// 10 000 000 points.

@@ -98,8 +98,8 @@ class SkiaSurface : public extension::Surface {
   [[nodiscard]] Size device_size() const override;
   [[nodiscard]] float scale() const override;
   [[nodiscard]] extension::SurfaceKind kind() const override;
-  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override;
   // A GPU surface's pixels are read back.
+  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override;
 
   // where a frame draws: the surface, or for a GPU surface that
   // blends in linear light the target it is copied from
@@ -317,8 +317,8 @@ SkPaint::Join to_sk_join(Paint::Join join) {
 struct Transform {
   Point offset;
   float scale;
-  bool vector = false;
   // device units mapped by the canvas matrix (PDF)
+  bool vector = false;
 
   [[nodiscard]] SkMatrix matrix() const;
   [[nodiscard]] float device(float logical, float shift) const;
