@@ -359,8 +359,9 @@ void Decorator::get_button_size_and_offset(const Rect& tab_rect, float* offset,
                       : std::floor(font_.size() / 2.3F);
   *inset = small_tab ? std::floor(font_.size() / 5.0F)
                      : std::floor(font_.size() / 6.0F);
-  // "+ 2" so that the rects are centered within the solid area
-  // (without the 2 pixels for the top border)
+  // Haiku's comment here speaks of "+ 2", to center the buttons within the
+  // solid area without the 2 pixels of the top border; the code adds the
+  // inset, as here
   *size = tab_size - 2 * *offset + *inset;
 }
 

@@ -1624,7 +1624,7 @@ void FlatControlLook::draw_button_background_with_radii(
   // save the clipping constraints of the view
   view->push_state();
 
-  // set clipping constraints to updateRect
+  // set clipping constraints to rect (Haiku's comment: updateRect)
   view->clip_to_rect(rect);
 
   // If the button is flat and neither activated nor otherwise highlighted

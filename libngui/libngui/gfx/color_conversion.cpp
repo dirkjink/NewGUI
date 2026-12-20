@@ -380,8 +380,7 @@ std::uint32_t brightness(std::uint32_t rgb) {
   return (red * 308 + green * 600 + blue * 116) >> 10;
 }
 
-// A buffer with a position in bytes and, for one bit pixels, the pixel's
-// index in its row.
+// The position in bytes of the next pixel read_pixel() reads.
 struct Cursor {
   std::size_t byte;
 };
