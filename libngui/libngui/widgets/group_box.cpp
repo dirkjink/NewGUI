@@ -163,13 +163,23 @@ std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {
   // finding 49; Haiku deleted it)
   std::unique_ptr<View> old = clear_label();
 
+  // NewGUI: the attach hooks of the label view and layout_invalidated() may
+  // destroy this group box; then nothing is touched afterwards.
+  const details::ViewWatch watch(this);
   if (view_label) {
     view_label->move_to({10.0F, 0.0F});
     // NewGUI: not into the layout
-    label_view_ = attach_child(std::move(view_label), child_at(0));
+    View* const added = attach_child(std::move(view_label), child_at(0));
+    if (watch.destroyed()) {
+      return old;
+    }
+    label_view_ = added;
   }
 
   invalidate_layout();
+  if (watch.destroyed()) {
+    return old;
+  }
   invalidate();
   return old;
 }
@@ -302,17 +312,29 @@ layout::Alignment GroupBox::layout_alignment() {
 
 layout::Layout* GroupBox::set_layout(std::unique_ptr<layout::Layout> layout) {
   // NewGUI: the label view stays out of the layout; View::set_layout()
-  // adds all children.
+  // adds all children. The hooks that removing, setting and attaching run
+  // may destroy this group box; then nothing is touched afterwards.
+  const details::ViewWatch watch(this);
   std::unique_ptr<View> label_view;
   if (label_view_ != nullptr) {
     label_view = remove_child(label_view_);
+    if (watch.destroyed()) {
+      return nullptr;
+    }
   }
 
   layout::Layout* result = View::set_layout(std::move(layout));
+  if (watch.destroyed()) {
+    return nullptr;
+  }
 
   if (label_view != nullptr) {
     disable_layout_invalidation();
-    label_view_ = attach_child(std::move(label_view), child_at(0));
+    View* const added = attach_child(std::move(label_view), child_at(0));
+    if (watch.destroyed()) {
+      return nullptr;
+    }
+    label_view_ = added;
     enable_layout_invalidation();
   }
 

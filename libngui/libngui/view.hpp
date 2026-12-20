@@ -236,8 +236,10 @@ struct MouseState {
 /// Hooks and the tree: a hook that the tree is walked with
 /// (attached_to_window(), all_attached(), detached_from_window(),
 /// all_detached(), draw(), draw_after_children(), frame_moved(),
-/// frame_resized(), layout_invalidated(), do_layout(), layout_changed()) may
-/// add, remove and destroy views, its own view included. The walk goes on with
+/// frame_resized(), layout_invalidated(), do_layout(), layout_changed(), and
+/// in a window pulse(), window_activated() and message_received() for the
+/// messages every view of the window hears) may add, remove and destroy
+/// views, its own view included. The walk goes on with
 /// the views that are still there: a view that such a hook destroyed is not
 /// touched again, one that it took out gets no further hook of that walk
 /// (but all_detached(), if it was leaving its window), and a child added to
@@ -304,13 +306,15 @@ class LIBNGUI_EXPORT View : public Handler {
   /// a pointer the caller kept to it is dangling then, so test the result
   /// before using such a pointer. In a window the attach hooks of \a child
   /// run before this returns; nullptr also if one of them took the child out
-  /// again, which then belongs to whoever took it.
+  /// again, which then belongs to whoever took it. The call ends with
+  /// layout_invalidated(): nullptr as well if that hook destroyed this view or
+  /// took the child out.
   /// \param child The view to add, taken over; destroyed when \a before is
   /// not a child.
   /// \param before The child to insert it before; nullptr appends it.
   /// \return The added view, owned by this view until remove_child() gives it
-  /// back or this view is destroyed; nullptr when the call was refused or an
-  /// attach hook took the child out again.
+  /// back or this view is destroyed; nullptr when the call was refused or a
+  /// hook took the child out again or destroyed this view.
   View* add_child(std::unique_ptr<View> child, View* before = nullptr);
   /// Adds \a child to its layout (Layout::add_item()); nullptr if it has none
   /// or the layout refuses the item. An item that is refused is destroyed, not
@@ -873,10 +877,13 @@ class LIBNGUI_EXPORT View : public Handler {
   /// of an owned object (\ref ownership), it does not hand the old layout
   /// back. The old layout is destroyed with its items; the views stay
   /// children. A pointer to the old layout (get_layout()) or to one of its
-  /// items is dangling afterwards.
+  /// items is dangling afterwards. The view's flags get
+  /// ViewFlag::supports_layout, for nullptr too, and keep it, as in Haiku: its
+  /// children no longer follow their resizing modes.
   /// \param layout The new layout, taken over; nullptr removes the layout.
   /// \return The new layout, owned by the view until the next set_layout()
-  /// or until the view is destroyed; nullptr if \a layout was nullptr.
+  /// or until the view is destroyed; nullptr if \a layout was nullptr or if
+  /// layout_invalidated(), which the call ends with, destroyed the view.
   virtual layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// Its layout, or nullptr.
   /// \return The layout, owned by the view and valid until the next

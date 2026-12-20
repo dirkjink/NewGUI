@@ -21,6 +21,7 @@
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/view_layout_item.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/view.hpp>
 
 #include <algorithm>
@@ -150,8 +151,21 @@ LayoutItem* Layout::add_item(std::int32_t index,
     // NewGUI: in a window this runs the attach hooks of the view, which may
     // add or remove items of this layout. An item that was to go to the end
     // still goes there; any other index is limited to the items now there.
+    // The hooks, and layout_invalidated() of the target, may also destroy
+    // the target, and this layout with it, or take the view out again: then
+    // nothing is touched, and the item is not added; the view belongs to
+    // whoever took it.
     const bool append = index == count_items();
-    target_->attach_child(std::move(item->removed_view_), nullptr);
+    const ngui::details::ViewWatch target_watch(target_);
+    const ngui::details::ViewWatch view_watch(view);
+    View* const target = target_;
+    target->attach_child(std::move(item->removed_view_), nullptr);
+    if (target_watch.destroyed()) {
+      return nullptr;
+    }
+    if (view_watch.left_parent() || target_ != target) {
+      return nullptr;
+    }
     view_added = true;
     index = append ? count_items() : std::min(index, count_items());
   }

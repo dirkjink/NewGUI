@@ -175,9 +175,23 @@ View::~View() {
 }
 
 View* View::add_child(std::unique_ptr<View> child, View* before) {
+  // NewGUI: attach_child() ends with invalidate_layout(), whose hook may
+  // destroy this view or take the child out again: then neither is touched,
+  // and the child is not added to the layout.
+  if (child == nullptr) {
+    return nullptr;
+  }
+  const details::ViewWatch watch(this);
+  const details::ViewWatch added_watch(child.get());
   View* added = attach_child(std::move(child), before);
-  if (added != nullptr && layout_) {
+  if (added == nullptr || watch.destroyed() || added_watch.left_parent()) {
+    return nullptr;
+  }
+  if (layout_) {
     (void)layout_->add_view(added);
+    if (watch.destroyed() || added_watch.left_parent()) {
+      return nullptr;
+    }
   }
   return added;
 }
@@ -1297,12 +1311,21 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
   // it: a view that is gone is not touched afterwards, and the list
   // recorded so far is what the caller gets.
   const details::ViewWatch watch(this);
+  // A view that a hook took out of its parent or its window and that lives
+  // on is not part of this walk any more: its children are not drawn, and it
+  // gets no draw_after_children().
+  const auto taken_out = [&watch] {
+    return watch.left_parent() || watch.left_window();
+  };
   if (list_ == nullptr) {
     gfx::DisplayListRef own = record_own(environment);
     if (watch.destroyed()) {
       return own;
     }
     list_ = std::move(own);
+    if (taken_out()) {
+      return list_;
+    }
   }
   if (children_.empty() && !flags_.has(ViewFlag::draw_on_children)) {
     return list_;
@@ -1315,7 +1338,7 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
   // each child that is still one when its turn comes; those added
   // meanwhile are drawn with the next frame, which adding them asks for
   for_each_child_still_there(watch, children_, [&](View* child) {
-    if (child->hide_level_ > 0) {
+    if (child->hide_level_ > 0 || taken_out()) {
       return;
     }
     const gfx::Rect frame = child->frame();
@@ -1346,7 +1369,7 @@ gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {
                      {frame.x0 - child_bounds.x0, frame.y0 - child_bounds.y0});
     canvas.restore();
   });
-  if (watch.destroyed()) {
+  if (watch.destroyed() || taken_out()) {
     return canvas.finish();
   }
   if (flags_.has(ViewFlag::draw_on_children)) {
@@ -1774,7 +1797,13 @@ layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
     }
   }
 
+  // NewGUI: the last step; layout_invalidated() is a hook, which may destroy
+  // this view, and then nothing is touched afterwards.
+  const details::ViewWatch watch(this);
   invalidate_layout();
+  if (watch.destroyed()) {
+    return nullptr;
+  }
   return layout_.get();
 }
 

@@ -1009,7 +1009,8 @@ class EndsItselfIn : public View {
     draw_after_children,
     frame_moved,
     frame_resized,
-    layout_changed
+    layout_changed,
+    layout_invalidated
   };
 
   EndsItselfIn(Hook hook, gfx::Rect frame, ResizingMode mode, bool* ended,
@@ -1045,6 +1046,10 @@ class EndsItselfIn : public View {
   }
 
   void layout_changed() override { end_in(Hook::layout_changed); }
+
+  void layout_invalidated(bool /*descendants*/) override {
+    end_in(Hook::layout_invalidated);
+  }
 
  private:
   void end_in(Hook hook) {
@@ -1317,6 +1322,132 @@ TEST(ViewTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
   EXPECT_EQ(laid_out, 2);
   EXPECT_EQ(changed, 1);
   EXPECT_EQ(inner_layouts, 1);
+}
+
+TEST(ViewTest, AViewMayEndItselfWhenItsLayoutIsInvalidated) {
+  // What is tested: Three children of a parent, each of which removes and
+  // destroys itself in layout_invalidated() while it has a parent: one is
+  // given a layout with set_layout(), one with a layout and a valid size gets
+  // a child through add_child(), and one with a layout and a valid size gets
+  // a new view through its layout's add_view().
+  // Success criteria: No destroyed view or layout is touched (the address
+  // sanitizer tells). All three are destroyed, the three calls return
+  // nullptr, and the parent has no children left.
+  // Why it matters: The class block lets layout_invalidated() destroy its
+  // own view. set_layout() and add_child() end with invalidate_layout() and
+  // read the view's layout afterwards, and the layout's add_view() went on
+  // with the layout of the destroyed view (a heap use after free).
+  //
+  // Given
+  View parent({0, 0, 100, 100}, "parent");
+  bool ended_in_set_layout = false;
+  bool ended_in_add_child = false;
+  bool ended_in_add_view = false;
+  // the hook ends a view only while it has a parent, so the layouts of the
+  // second and the third view are set before they are added
+  auto ends_in_add_child = std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::layout_invalidated, gfx::Rect{0, 0, 10, 10},
+      follow_left_top, &ended_in_add_child);
+  (void)ends_in_add_child->set_layout(
+      std::make_unique<ngui::test::StackLayout>());
+  auto ends_in_add_view = std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::layout_invalidated, gfx::Rect{0, 0, 10, 10},
+      follow_left_top, &ended_in_add_view);
+  layout::Layout* layout_of_third =
+      ends_in_add_view->set_layout(std::make_unique<ngui::test::StackLayout>());
+  View* first = parent.add_child(std::make_unique<EndsItselfIn>(
+      EndsItselfIn::Hook::layout_invalidated, gfx::Rect{0, 0, 10, 10},
+      follow_left_top, &ended_in_set_layout));
+  View* second = parent.add_child(std::move(ends_in_add_child));
+  View* third = parent.add_child(std::move(ends_in_add_view));
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  ASSERT_NE(third, nullptr);
+  ASSERT_NE(layout_of_third, nullptr);
+  second->reset_layout_invalidation();
+  third->reset_layout_invalidation();
+
+  // When
+  layout::Layout* const set =
+      first->set_layout(std::make_unique<ngui::test::StackLayout>());
+  View* const added = second->add_child(std::make_unique<View>("inner"));
+  layout::LayoutItem* const item =
+      layout_of_third->add_view(std::make_unique<View>("inner"));
+
+  // Then
+  EXPECT_TRUE(ended_in_set_layout);
+  EXPECT_TRUE(ended_in_add_child);
+  EXPECT_TRUE(ended_in_add_view);
+  EXPECT_EQ(set, nullptr);
+  EXPECT_EQ(added, nullptr);
+  EXPECT_EQ(item, nullptr);
+  EXPECT_EQ(parent.count_children(), 0);
+}
+
+// A view that takes itself out of its parent in draw() and goes to \a keeps;
+// it counts its draw_after_children().
+class LeavesWhenDrawn : public View {
+ public:
+  LeavesWhenDrawn(std::unique_ptr<View>* keeps, int* after_children)
+      : View(gfx::Rect{10, 0, 40, 30}, "leaves", follow_left_top,
+             ViewFlags(ViewFlag::will_draw) | ViewFlag::draw_on_children),
+        keeps_(keeps),
+        after_children_(after_children) {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (parent() != nullptr) {
+      *keeps_ = remove_self();
+    }
+  }
+
+  void draw_after_children(look::DrawContext& /*context*/) override {
+    ++*after_children_;
+  }
+
+ private:
+  std::unique_ptr<View>* keeps_;
+  int* after_children_;
+};
+
+TEST(ViewTest, AViewTakenOutInDrawHearsNoMoreOfTheWalk) {
+  // What is tested: record_tree() of a parent with the children "first", a
+  // view with a child of its own and draw_on_children that takes itself out
+  // of the parent in draw() and keeps itself, and "last".
+  // Success criteria: The view was kept and has no parent; it heard no
+  // draw_after_children() and its child was not drawn; "first" and "last"
+  // were drawn once.
+  // Why it matters: A view that a hook took out of its parent gets no
+  // further hook of that walk (view.hpp, "Hooks and the tree"). The drawing
+  // walk only asked whether the view was destroyed, so one that lived on
+  // still had its children drawn and heard draw_after_children(), outside
+  // the tree it was drawn for.
+  //
+  // Given
+  const Environment environment;
+  View parent({0, 0, 100, 100}, "parent");
+  std::unique_ptr<View> kept;
+  int after_children = 0;
+  auto* first = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "first")));
+  View* leaves = parent.add_child(
+      std::make_unique<LeavesWhenDrawn>(&kept, &after_children));
+  auto* inner = dynamic_cast<Probe*>(leaves->add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 5, 5}, "inner")));
+  auto* last = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{40, 0, 50, 10}, "last")));
+  ASSERT_NE(inner, nullptr);
+
+  // When
+  (void)parent.record_tree(environment.environment);
+
+  // Then
+  EXPECT_EQ(kept.get(), leaves);
+  EXPECT_EQ(leaves->parent(), nullptr);
+  EXPECT_EQ(after_children, 0);
+  EXPECT_EQ(inner->draws, 0);
+  EXPECT_EQ(first->draws, 1);
+  EXPECT_EQ(last->draws, 1);
+  EXPECT_EQ(parent.count_children(), 2);
 }
 
 TEST(ViewTest, GeometryIsHalfOpen) {
