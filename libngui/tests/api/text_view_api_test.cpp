@@ -1275,6 +1275,34 @@ TEST(TextViewApiTest, AReadOnlyViewOnADarkBackgroundIsLightened) {
   EXPECT_EQ(view.text_rect(), rect);
 }
 
+TEST(TextViewApiTest, AReadOnlyViewOnALightRedBackgroundIsDarkened) {
+  // What is tested: A text view under a palette whose document background is
+  //   pure red (255, 0, 0), made read-only.
+  // Success criteria: Its background is darker than the document background:
+  //   its red is below 255.
+  // Why it matters: Haiku's _UneditableTint() darkens a background that
+  //   rgb_color::IsLight() calls light, by the perceived brightness (139 for
+  //   pure red); a plain weighted sum (76) called it dark and lightened it,
+  //   which leaves the red at 255.
+  //
+  // Given
+  const FixedText fixed;
+  look::Palette red = look::Palette::light();
+  const gfx::Color background = gfx::Color::from_rgba8(255, 0, 0);
+  red.set(look::ColorRole::document_background, background);
+  look::Palette::set_current(red);
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_text("abc");
+
+  // When
+  view.make_editable(false);
+  const gfx::Color read_only = view.view_color().value_or(background);
+  look::Palette::set_current(look::Palette::light());
+
+  // Then
+  EXPECT_LT(read_only.r, background.r);
+}
+
 TEST(TextViewApiTest, QueriesOutsideTheTextAnswerNothing) {
   // What is tested: A text view "abc": get_text() before the text, of no
   //   length, after it and of 2 bytes from 1; byte_at() before and after

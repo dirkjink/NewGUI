@@ -488,6 +488,7 @@ target_sources(libngui
     BASE_DIRS "${PROJECT_SOURCE_DIR}"
     FILES
         libngui/private/application_private.hpp
+        libngui/look/private/brightness.hpp
         libngui/private/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
         libngui/widgets/private/column_list_view_private.hpp

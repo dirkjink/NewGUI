@@ -55,6 +55,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
@@ -4549,13 +4550,14 @@ float TextView::full_text_height() const {
 }
 
 float TextView::uneditable_tint() {
-  // Haiku's rgb_color::IsLight(): brightness above 127
+  // Haiku's _UneditableTint(): darker on a light document background, else
+  // a little lighter (Haiku's literal 0.853, between no_tint and lighten1)
+  constexpr float lighten_uneditable_tint = 0.853F;
   const gfx::Color background =
       look::Palette::current().get(look::ColorRole::document_background);
-  const float brightness =
-      (background.r * 299 + background.g * 587 + background.b * 114) * 255 /
-      1000;
-  return brightness > 127 ? look::darken1_tint : 0.853F;
+  return look::details::perceived_brightness(background) > 127
+             ? look::darken1_tint
+             : lighten_uneditable_tint;
 }
 
 namespace {
