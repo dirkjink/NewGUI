@@ -229,6 +229,7 @@ target_sources(libngui
         libngui/layout/layout_views.cpp
         libngui/widgets/list_item.cpp
         libngui/widgets/list_view.cpp
+        libngui/widgets/list_view_scripting.cpp
         libngui/widgets/list_view_selection.cpp
         libngui/locker.cpp
         libngui/look/look_plugins.cpp
