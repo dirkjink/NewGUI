@@ -2014,7 +2014,12 @@ void Window::add_dirty(const gfx::Rect& rect) {
   const bool covered = std::ranges::any_of(
       dirty_, [&](const gfx::Rect& noted) { return noted.contains(clipped); });
   if (!covered) {
-    std::erase_if(dirty_, [&](const gfx::Rect& noted) {
+    // Workaround (GCC 13, -Wdangling-pointer): `clipped` by value, not [&].
+    // Once window.cpp was split into several files (2026-12-20), GCC 13.3.0
+    // at -O3 (preset `ci`) wrongly reported a dangling pointer to `clipped` in
+    // the push_back() below; GCC 14.2.0 accepts [&]. Remove once every GCC of
+    // docs/TOOLSET.md builds [&] here with warnings as errors.
+    std::erase_if(dirty_, [clipped](const gfx::Rect& noted) {
       return clipped.contains(noted);
     });
     dirty_.push_back(clipped);
