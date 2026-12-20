@@ -190,10 +190,10 @@ class LIBNGUI_EXPORT Messenger {
   /// timed_out after \a timeout. On the main thread of a running application
   /// the wait goes on with the platform's work, as a Locker's does.
   ///
-  /// The looper's thread is not gone yet when the wait ends: it still
-  /// destroys its thread_local objects (a view's cached look, say). Only the
-  /// end of Application::run() waits for that as well (ADR-004). A program
-  /// without a running application, a tool or a test, that returns from
+  /// The looper's thread is not gone yet when the wait ends: it still destroys
+  /// its thread_local objects (a view's cached look, say). Only the end of
+  /// Application::run() waits for that as well, as far as it says (ADR-004). A
+  /// program without a running application, a tool or a test, that returns from
   /// main() or unloads a plugin right after this wait can still meet those
   /// destructors.
   /// \param timeout How long to wait at most; infinite_timeout for no limit,

@@ -201,7 +201,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   ///    way, those started meanwhile too, and run() waits until every looper
   ///    thread has ended, its thread_local objects destroyed, so that nothing
   ///    of theirs runs while the process destroys its static objects and
-  ///    unloads look plugins.
+  ///    unloads look plugins. That reaches as far as one order of
+  ///    thread_local destruction does: on Linux and macOS over every module;
+  ///    with a shared libngui built with MSVC, where each module destroys its
+  ///    own thread_local objects, only over libngui's, and those of the
+  ///    program and of a look plugin may still be destroyed after run()
+  ///    returned (ADR-004; no test covers that configuration).
   /// -# run() waits for the calls of other threads that use the platform
   ///    (platform::extension::current()), which goes with the application.
   ///
