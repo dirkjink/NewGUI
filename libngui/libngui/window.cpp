@@ -467,11 +467,9 @@ struct Window::Shortcut {
   }
 
   static ModifierFlags prepare_modifiers(ModifierFlags modifiers) {
-    const ModifierFlags allowed =
-        ModifierFlags::from_raw(modifiers.raw() & allowed_modifiers().raw());
+    ModifierFlags allowed = modifiers & allowed_modifiers();
     if (modifiers.has(Modifier::no_command)) {
-      return ModifierFlags::from_raw(allowed.raw() &
-                                     ~ModifierFlags(Modifier::command).raw());
+      return allowed.clear(Modifier::command);
     }
     return allowed | Modifier::command;
   }
