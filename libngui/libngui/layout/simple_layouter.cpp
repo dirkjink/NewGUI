@@ -56,7 +56,7 @@ class SimpleLayouter::ElementInfo {
         weight(1),
         temp_weight(0) {}
 
-  ElementInfo(int element_index)
+  explicit ElementInfo(int element_index)
       : index(element_index),
         min(0),
         max(static_cast<std::int32_t>(size_unlimited)),
@@ -79,7 +79,7 @@ class SimpleLayouter::MyLayoutInfo : public LayoutInfo {
   std::vector<ElementLayoutInfo> elements;
   std::int32_t element_count;
 
-  MyLayoutInfo(std::int32_t count)
+  explicit MyLayoutInfo(std::int32_t count)
       : elements(static_cast<std::size_t>(count)), element_count(count) {}
 
   float element_location(std::int32_t element) override {

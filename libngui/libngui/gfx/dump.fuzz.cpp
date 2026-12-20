@@ -21,7 +21,7 @@ namespace {
 // false, null.
 class JsonChecker {
  public:
-  JsonChecker(std::string_view text);
+  explicit JsonChecker(std::string_view text);
 
   bool is_valid();
 

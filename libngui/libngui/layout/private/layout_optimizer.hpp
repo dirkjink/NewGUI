@@ -29,6 +29,8 @@ class Matrix {
   Matrix& operator=(Matrix&&) = default;
   ~Matrix() = default;
 
+  // NOLINTNEXTLINE(google-explicit-constructor): the ported solver passes
+  // the matrix where Haiku passes its double**
   operator double**();
 
  private:

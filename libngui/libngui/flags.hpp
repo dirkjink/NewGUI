@@ -39,6 +39,7 @@ class Flags {
   constexpr Flags() = default;
   /// The set with the single \a flag; implicit, so that an `E` converts.
   /// \param flag The flag to contain; may itself combine several bits.
+  // NOLINTNEXTLINE(google-explicit-constructor): an E is a set of one flag
   constexpr Flags(E flag);
 
   /// The set whose value is \a bits.

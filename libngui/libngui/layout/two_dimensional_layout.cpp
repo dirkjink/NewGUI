@@ -74,7 +74,7 @@ using details::LayoutInfo;
 class TwoDimensionalLayout::CompoundLayouter
     : public std::enable_shared_from_this<CompoundLayouter> {
  public:
-  CompoundLayouter(layout::Orientation orientation);
+  explicit CompoundLayouter(layout::Orientation orientation);
   virtual ~CompoundLayouter();
   CompoundLayouter(const CompoundLayouter&) = delete;
   CompoundLayouter& operator=(const CompoundLayouter&) = delete;
@@ -161,7 +161,7 @@ class TwoDimensionalLayout::VerticalCompoundLayouter
 
 class TwoDimensionalLayout::LocalLayouter : private LayoutContextListener {
  public:
-  LocalLayouter(TwoDimensionalLayout* layout);
+  explicit LocalLayouter(TwoDimensionalLayout* layout);
   ~LocalLayouter() override;
   LocalLayouter(const LocalLayouter&) = delete;
   LocalLayouter& operator=(const LocalLayouter&) = delete;

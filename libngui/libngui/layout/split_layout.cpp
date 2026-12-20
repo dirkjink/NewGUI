@@ -74,7 +74,7 @@ class SplitLayout::ValueRange {
 
 class SplitLayout::SplitterItem : public LayoutItem {
  public:
-  SplitterItem(SplitLayout* layout) : layout_(layout), frame_() {}
+  explicit SplitterItem(SplitLayout* layout) : layout_(layout), frame_() {}
 
   gfx::Size min_size() override {
     // NewGUI: pixel counts

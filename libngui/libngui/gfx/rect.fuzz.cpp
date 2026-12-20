@@ -29,7 +29,7 @@ using ngui::gfx::RRect;
 // Reads the next float from the input; missing bytes count as zero.
 class FloatReader {
  public:
-  FloatReader(std::span<const std::uint8_t> data);
+  explicit FloatReader(std::span<const std::uint8_t> data);
 
   float next();
 

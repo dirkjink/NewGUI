@@ -45,7 +45,7 @@ constexpr std::uint32_t msg_marker = four_char_code("MARK");
 // An application that records its hooks.
 class TestApp : public Application {
  public:
-  TestApp(std::shared_ptr<LooperRecord> record, int argc = 0,
+  explicit TestApp(std::shared_ptr<LooperRecord> record, int argc = 0,
           char** argv = nullptr)
       : Application("application/x-vnd.ngui-test", argc, argv),
         record_(std::move(record)) {}

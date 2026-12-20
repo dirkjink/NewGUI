@@ -246,7 +246,7 @@ class ListWindow : public Window {
 // system for the duration of a test.
 class RunningList {
  public:
-  RunningList(widgets::ListViewType type, bool disable_item2 = false) {
+  explicit RunningList(widgets::ListViewType type, bool disable_item2 = false) {
     Clock::set_default(&clock_);
     text::TextSystem::set_default(&text_);
     window_ = *Looper::run(std::make_unique<ListWindow>(type, disable_item2));
