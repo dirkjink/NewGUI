@@ -26,25 +26,18 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/scripting_support.hpp>
-#include <libngui/private/view_text.hpp>
-#include <libngui/property_info.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -52,17 +45,11 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <expected>
 #include <memory>
-#include <optional>
-#include <string>
 #include <string_view>
-#include <utility>
-#include <vector>
 
 namespace ngui::widgets {
 

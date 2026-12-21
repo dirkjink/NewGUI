@@ -26,7 +26,6 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
