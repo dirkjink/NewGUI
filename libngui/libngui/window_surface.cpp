@@ -176,6 +176,21 @@ std::future<std::expected<T, Error>> on_window_thread(
   }
 }
 
+// A backend of its own for an export or a snapshot (specification 19): the
+// one \a options name, or the preferred one when they name none and the
+// window has none (\a window_backend is nullptr); nullptr when the window's
+// serves.
+std::expected<std::unique_ptr<gfx::extension::Backend>, Error> backend_for(
+    const SnapshotOptions& options,
+    const gfx::extension::Backend* window_backend) {
+  if (options.backend.empty() && window_backend != nullptr) {
+    return nullptr;
+  }
+  return options.backend.empty()
+             ? gfx::BackendRegistry::get_default().create_preferred({})
+             : gfx::BackendRegistry::get_default().create(options.backend);
+}
+
 }  // namespace
 
 // The platform renders the frame (phase G): the content's list goes to it,
@@ -502,19 +517,12 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
 // (specification 19): with the capabilities of the options' backend.
 std::expected<gfx::DisplayListRef, Error> Window::record_for_export(
     const SnapshotOptions& options, View* view) {
-  gfx::extension::Caps caps;
-  if (!options.backend.empty() || backend_ == nullptr) {
-    auto made =
-        options.backend.empty()
-            ? gfx::BackendRegistry::get_default().create_preferred({})
-            : gfx::BackendRegistry::get_default().create(options.backend);
-    if (!made.has_value()) {
-      return std::unexpected(made.error());
-    }
-    caps = (*made)->capabilities();
-  } else {
-    caps = backend_->capabilities();
+  const auto own = backend_for(options, backend_.get());
+  if (!own.has_value()) {
+    return std::unexpected(own.error());
   }
+  const gfx::extension::Caps caps =
+      (*own != nullptr ? **own : *backend_).capabilities();
   return record_display_list(options, view, caps,
                              options.scale > 0 ? options.scale : scale_, true);
 }
@@ -543,19 +551,13 @@ std::expected<gfx::DisplayListRef, Error> Window::record_for_print(
 // offscreen CPU surface (specification 19.1, level a).
 std::expected<gfx::Bitmap, Error> Window::take_snapshot(
     const SnapshotOptions& options, View* view) {
-  std::unique_ptr<gfx::extension::Backend> own;
-  gfx::extension::Backend* backend = backend_.get();
-  if (!options.backend.empty() || backend == nullptr) {
-    auto made =
-        options.backend.empty()
-            ? gfx::BackendRegistry::get_default().create_preferred({})
-            : gfx::BackendRegistry::get_default().create(options.backend);
-    if (!made.has_value()) {
-      return std::unexpected(made.error());
-    }
-    own = std::move(*made);
-    backend = own.get();
+  auto made = backend_for(options, backend_.get());
+  if (!made.has_value()) {
+    return std::unexpected(made.error());
   }
+  const std::unique_ptr<gfx::extension::Backend> own = std::move(*made);
+  gfx::extension::Backend* backend =
+      own != nullptr ? own.get() : backend_.get();
   const text::TextSystem& text = text::TextSystem::get_default();
   if (own != nullptr) {
     for (const text::FontFile& font : text.fonts()) {
