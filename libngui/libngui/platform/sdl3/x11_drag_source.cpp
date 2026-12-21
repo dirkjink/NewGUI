@@ -9,31 +9,17 @@
 // it asks for, in one piece or in pieces. The other parts are in
 // x11_drag_drop.cpp and x11_drop_target.cpp.
 
-#include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/sdl3/private/drop_payload.hpp>
-#include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/private/function_symbol.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
-#include <cstdint>
-#include <deque>
 #include <initializer_list>
-#include <iterator>
-#include <map>
-#include <memory>
 #include <optional>
 #include <span>
-#include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
-
-#include <dlfcn.h>
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
