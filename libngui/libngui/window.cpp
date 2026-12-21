@@ -16,6 +16,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/look/control_look.hpp>
@@ -402,7 +403,7 @@ bool Window::pulse(View* view) {
   // the pulsing one too (a display that ran out): each one still in the
   // window when its turn comes pulses
   // (WindowPlacementTest.AViewMayEndItselfInItsPulse).
-  visit_views_that_stay(std::move(pulsing), [](View* node) {
+  visit_views_that_stay(pulsing, [](View* node) {
     if (node->flags().has(ViewFlag::pulse_needed)) {
       node->pulse();
     }
@@ -424,30 +425,59 @@ std::vector<View*> Window::views_below(View* root) const {
   return views;
 }
 
-void Window::visit_views_that_stay(std::vector<View*> views,
+void Window::visit_views_that_stay(const std::vector<View*>& views,
                                    const std::function<void(View*)>& visit) {
   // The views are listed before the first hook runs, not walked from
   // inside the tree: a hook may take views out of the window and destroy
   // them, and the walk would go on with the children of a view that is
   // gone. Once a view left (views_detached_), the rest of the list is
-  // looked up among the views the window has now, not followed.
-  std::uint64_t detached = views_detached_;
-  for (std::size_t i = 0; i < views.size(); i++) {
-    if (views_detached_ != detached) {
-      detached = views_detached_;
-      std::vector<View*> attached = views_below(nullptr);
-      std::ranges::sort(attached, std::less<>());
-      const auto gone = [&attached](View* node) {
-        return !std::ranges::binary_search(attached, node, std::less<>());
+  // looked up among the views the window has now.
+  visit_views_still_there(
+      views, &views_detached_, [this] { return views_below(nullptr); }, visit);
+}
+
+// The walk over views of a window whose hooks may take views out of it and
+// destroy them (ADR-150): calls \a visit with each of \a views that is
+// still among current() when its turn comes. A view is told apart by its
+// handler token, never by its address, which a view made meanwhile may get
+// again. Whenever \a changes, a count of the changes that may take views
+// out, has grown (nullptr: before each visit), the views left are looked up
+// among current() by their tokens; those still there are the views they
+// were, and their pointers hold.
+void Window::visit_views_still_there(
+    const std::vector<View*>& views, const std::uint64_t* changes,
+    const std::function<std::vector<View*>()>& current,
+    const std::function<void(View*)>& visit) {
+  struct Entry {
+    View* view;
+    std::int32_t token;
+  };
+  std::vector<Entry> entries;
+  entries.reserve(views.size());
+  for (View* view : views) {
+    entries.push_back({view, details::handler_token(*view)});
+  }
+  std::uint64_t seen = changes != nullptr ? *changes : 0;
+  for (std::size_t i = 0; i < entries.size(); i++) {
+    if (changes == nullptr || *changes != seen) {
+      seen = changes != nullptr ? *changes : 0;
+      std::vector<std::int32_t> present;
+      for (const View* view : current()) {
+        present.push_back(details::handler_token(*view));
+      }
+      std::ranges::sort(present);
+      const auto gone = [&present](const Entry& entry) {
+        return !std::ranges::binary_search(present, entry.token);
       };
-      views.erase(std::remove_if(views.begin() + static_cast<std::ptrdiff_t>(i),
-                                 views.end(), gone),
-                  views.end());
-      if (i >= views.size()) {
+      entries.erase(
+          std::remove_if(entries.begin() + static_cast<std::ptrdiff_t>(i),
+                         entries.end(), gone),
+          entries.end());
+      if (i >= entries.size()) {
         break;
       }
     }
-    visit(views[i]);
+    visit(entries[i].view);
   }
 }
 
@@ -1011,15 +1041,18 @@ void Window::set_event_mask(View* view, EventMaskFlags mask) {
 
 void Window::to_listeners(const std::vector<View*>& listeners, const View* skip,
                           const std::function<void(View&)>& send) {
-  // a copy: a hook may change the views; each still listening hears it
-  // once
-  // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): see above
-  const std::vector<View*> copy = listeners;
-  for (View* view : copy) {
-    if (view != skip && std::ranges::find(listeners, view) != listeners.end()) {
-      send(*view);
+  // a hook may change the views and the listeners; each still listening
+  // hears it once (ADR-150)
+  std::vector<View*> others;
+  others.reserve(listeners.size());
+  for (View* view : listeners) {
+    if (view != skip) {
+      others.push_back(view);
     }
   }
+  visit_views_still_there(
+      others, nullptr, [&listeners] { return listeners; },
+      [&send](View* view) { send(*view); });
 }
 
 Window* Window::dispatching_window() { return window_dispatching_now(); }

@@ -1092,8 +1092,12 @@ class LIBNGUI_EXPORT Window : public Looper {
   // Calls \a visit for each of \a views that still is a view of the window
   // when its turn comes: \a visit may take views out of the window and
   // destroy them, its own too.
-  void visit_views_that_stay(std::vector<View*> views,
+  void visit_views_that_stay(const std::vector<View*>& views,
                              const std::function<void(View*)>& visit);
+  static void visit_views_still_there(
+      const std::vector<View*>& views, const std::uint64_t* changes,
+      const std::function<std::vector<View*>()>& current,
+      const std::function<void(View*)>& visit);
   [[nodiscard]] const look::Palette& frame_palette() const;
   void look_changed();
 

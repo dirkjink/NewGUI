@@ -708,6 +708,71 @@ TEST(ViewHookTest, AViewMadeWhereADestroyedOneWasIsNotTakenForIt) {
   EXPECT_EQ(replacer->frame(), (gfx::Rect{0, 0, 110, 110}));
 }
 
+// A RecycledView that counts the window_activated() it hears.
+class CountsActivations : public RecycledView {
+ public:
+  using RecycledView::RecycledView;
+
+  void window_activated(bool /*active*/) override { activations++; }
+
+  int activations = 0;
+};
+
+// A view whose window_activated() destroys its sibling "victim" and adds
+// "newcomer" where it was, once: both are RecycledViews.
+class ReplacesWhenActivated : public View {
+ public:
+  ReplacesWhenActivated() : View(gfx::Rect{0, 0, 10, 10}, "replacer") {}
+
+  void window_activated(bool /*active*/) override {
+    if (newcomer != nullptr) {
+      return;
+    }
+    if (View* found = parent()->find_view("victim")) {
+      victim_address = found;
+      found->remove_self().reset();
+    }
+    newcomer = dynamic_cast<CountsActivations*>(
+        parent()->add_child(std::make_unique<CountsActivations>(
+            gfx::Rect{0, 0, 10, 10}, "newcomer")));
+  }
+
+  const View* victim_address = nullptr;
+  CountsActivations* newcomer = nullptr;
+};
+
+TEST(ViewHookTest, AViewMadeWhereADestroyedOneWasDoesNotHearTheWindowsWalk) {
+  // What is tested: A window that does not run with the views "replacer"
+  // and "victim"; msg_window_activated dispatched to it, and the
+  // replacer's window_activated() destroys "victim" and adds "newcomer",
+  // made in the storage "victim" had.
+  // Success criteria: "newcomer" has the address "victim" had and hears
+  // no window_activated() of that message: the walk over the window's
+  // views does not take it for "victim".
+  // Why it matters: ADR-150: a view added during a walk is not visited by
+  // it, and views are told apart by their tokens. The walk looked the
+  // views left up among the window's views by their addresses, and a view
+  // made at the address of a destroyed one heard the message as if it had
+  // been there.
+  //
+  // Given
+  Window window({0, 0, 200, 100}, "Activated");
+  auto* replacer = dynamic_cast<ReplacesWhenActivated*>(
+      window.add_child(std::make_unique<ReplacesWhenActivated>()));
+  (void)window.add_child(
+      std::make_unique<CountsActivations>(gfx::Rect{0, 0, 10, 10}, "victim"));
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", false);
+
+  // When
+  window.dispatch_message(&activated, &window);
+
+  // Then
+  ASSERT_NE(replacer->newcomer, nullptr);
+  EXPECT_EQ(replacer->newcomer, replacer->victim_address);
+  EXPECT_EQ(replacer->newcomer->activations, 0);
+}
+
 // A view whose first layout_changed() changes its siblings: it removes and
 // destroys the one named "victim" and adds eight new ones.
 class ChangesSiblingsWhenLaidOut : public View {
