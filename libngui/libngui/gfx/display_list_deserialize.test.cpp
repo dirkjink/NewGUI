@@ -96,7 +96,7 @@ constexpr auto no_fill_rule = static_cast<FillRule>(2);
 
 // NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
 
-TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
+TEST(DisplayListDeserializeTest, DeserializeRejectsDamagedInput) {
   // What is tested: deserialize() with every truncation of a valid list, a
   // trailing byte, and with single fields made invalid: magic, version, a
   // NaN coordinate, a clip index, an image list.
@@ -141,7 +141,7 @@ TEST(DisplayListTest, DeserializeRejectsDamagedInput) {
   EXPECT_EQ(patched(first_op, std::uint16_t{1}), bytes);
 }
 
-TEST(DisplayListTest, UnknownOpcodesAreKept) {
+TEST(DisplayListDeserializeTest, UnknownOpcodesAreKept) {
   // What is tested: A serialized list with an operation whose opcode this
   // version does not know.
   // Success criteria: deserialize() accepts it, the iterator yields it with
@@ -172,7 +172,8 @@ TEST(DisplayListTest, UnknownOpcodesAreKept) {
   EXPECT_EQ((*list)->serialize(), bytes);
 }
 
-TEST(DisplayListTest, DeserializeRejectsFlagsOnOperationsThatHaveNone) {
+TEST(DisplayListDeserializeTest,
+     DeserializeRejectsFlagsOnOperationsThatHaveNone) {
   // What is tested: deserialize() of a list with one operation of every
   // kind of the core profile and of lists with a filled and a stroked
   // path, with the flags of one operation at a time set to 1; and of the
@@ -242,7 +243,7 @@ TEST(DisplayListTest, DeserializeRejectsFlagsOnOperationsThatHaveNone) {
   EXPECT_EQ((*kept)->serialize(), strange);
 }
 
-TEST(DisplayListTest, DeserializeChecksEveryFieldOfAPaint) {
+TEST(DisplayListDeserializeTest, DeserializeChecksEveryFieldOfAPaint) {
   // What is tested: deserialize() of a fill_rect whose paint has, one at a
   // time, a cap, join, antialias or gradient flag out of range, gradient
   // bytes without a gradient, a gradient of 1 or 5 stops, a used stop
@@ -309,7 +310,7 @@ TEST(DisplayListTest, DeserializeChecksEveryFieldOfAPaint) {
             bad_payload);
 }
 
-TEST(DisplayListTest, DeserializeChecksTheShapesOfEveryOperation) {
+TEST(DisplayListDeserializeTest, DeserializeChecksTheShapesOfEveryOperation) {
   // What is tested: deserialize() of single operations, each with one
   // field made invalid: a NaN edge or corner radius of a rectangle, a
   // rounded rectangle and both edges of a ring; a NaN oval, start or sweep
@@ -435,7 +436,7 @@ TEST(DisplayListTest, DeserializeChecksTheShapesOfEveryOperation) {
   EXPECT_EQ(rejection(relabeled(image, OpCode::fill_rect)), bad_payload);
 }
 
-TEST(DisplayListTest, DeserializeChecksPointsPathsAndLines) {
+TEST(DisplayListDeserializeTest, DeserializeChecksPointsPathsAndLines) {
   // What is tested: deserialize() of a polygon, a polyline, a fill and a
   // stroke path and draw_lines, each with one field made invalid: too few
   // points, a closed flag out of range, a count that does not match the
@@ -567,7 +568,7 @@ TEST(DisplayListTest, DeserializeChecksPointsPathsAndLines) {
   EXPECT_EQ(rejection(patched_at(lines, first_line + 16, 2.0F)), bad_payload);
 }
 
-TEST(DisplayListTest, DeserializeChecksGlyphRuns) {
+TEST(DisplayListDeserializeTest, DeserializeChecksGlyphRuns) {
   // What is tested: deserialize() of glyph runs with a size that does not
   // match the counts, a NaN or zero size, a NaN origin, a color out of
   // range, no glyphs, clusters for only some glyphs, clusters without
@@ -641,7 +642,7 @@ TEST(DisplayListTest, DeserializeChecksGlyphRuns) {
   EXPECT_EQ(rejection(patched_at(good, padding, std::uint8_t{1})), bad_payload);
 }
 
-TEST(DisplayListTest, DeserializeChecksTheStructureOfTheList) {
+TEST(DisplayListDeserializeTest, DeserializeChecksTheStructureOfTheList) {
   // What is tested: deserialize() with the reserved header field set,
   // NaN bounds, an operation size not a multiple of 4 or past the end, an
   // operation count that does not match, a font list that does not match,
@@ -742,7 +743,7 @@ TEST(DisplayListTest, DeserializeChecksTheStructureOfTheList) {
   EXPECT_EQ(clipped(canonical, large_radii), bad_shape);
 }
 
-TEST(DisplayListTest, DeserializeRejectsWhatDoesNotAddUp) {
+TEST(DisplayListDeserializeTest, DeserializeRejectsWhatDoesNotAddUp) {
   // What is tested: deserialize() of a 4-byte payload labeled as each
   // operation with a trailing array, an operation stream too short for an
   // operation header, a clip whose rounded rectangles are cut off, a

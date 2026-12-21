@@ -947,7 +947,7 @@ TEST(SvgExportTest, RoundedClipsDeepNestingAndUnknownOperations) {
   arc.stroke_arc({0, 0, 10, 10}, 0, 90, {.color = {0, 0, 0, 1}});
   std::vector<std::byte> bytes = arc.finish()->serialize();
   // the operation behind the header and the clip (one rectangle, no
-  // rounded rectangles), as in DisplayListTest.UnknownOpcodesAreKept
+  // rounded rectangles), as in DisplayListDeserializeTest.UnknownOpcodesAreKept
   const std::uint16_t unknown = 999;
   std::memcpy(&bytes.at(48 + 24), &unknown, sizeof(unknown));
   const auto strange = DisplayList::deserialize(bytes);

@@ -845,7 +845,7 @@ TEST(Blend2DBackendTest, ClipsThatLeaveNothingDrawNothing) {
   arc.fill_rect({0, 0, 10, 10}, red_paint);
   std::vector<std::byte> bytes = arc.finish()->serialize();
   // the arc behind the header and the clip (one rectangle, no rounded
-  // rectangles), as in DisplayListTest.UnknownOpcodesAreKept
+  // rectangles), as in DisplayListDeserializeTest.UnknownOpcodesAreKept
   const std::uint16_t unknown = 999;
   std::memcpy(&bytes.at(48 + 24), &unknown, sizeof(unknown));
   const auto strange = DisplayList::deserialize(bytes);
