@@ -11,11 +11,9 @@
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_look.hpp"
-#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
-#include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
@@ -33,16 +31,13 @@
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
-#include <array>
 #include <chrono>
 #include <cstdint>
-#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
