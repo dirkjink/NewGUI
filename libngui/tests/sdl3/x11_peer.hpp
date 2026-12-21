@@ -12,30 +12,25 @@
 // None and others as macros.
 
 #include "running_app.hpp"
-#include "support/bytes.hpp"
-#include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
 #include <SDL3/SDL.h>
-#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
 #include <memory>
-#include <mutex>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -46,10 +41,7 @@
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
 #include <X11/X.h>
-#include <X11/Xatom.h>
 #include <X11/Xlib.h>
-#include <X11/extensions/XTest.h>
-#include <X11/extensions/Xfixes.h>
 
 namespace ngui::test {
 

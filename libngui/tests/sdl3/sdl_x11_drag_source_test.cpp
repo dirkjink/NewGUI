@@ -13,31 +13,19 @@
 #include "running_app.hpp"
 #include "support/bytes.hpp"
 #include "support/scoped_environment.hpp"
-#include <libngui/app_defs.hpp>
-#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
-#include <libngui/message.hpp>
-#include <libngui/view.hpp>
-#include <libngui/window.hpp>
 
 #include <SDL3/SDL.h>
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
-#include <iterator>
 #include <memory>
-#include <mutex>
-#include <optional>
 #include <span>
 #include <string>
-#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>

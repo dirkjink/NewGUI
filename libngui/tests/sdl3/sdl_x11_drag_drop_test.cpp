@@ -15,7 +15,6 @@
 #include "support/bytes.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
-#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
@@ -32,7 +31,6 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
-#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -49,7 +47,6 @@
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
-#include <X11/extensions/Xfixes.h>
 
 // after NewGUI's other headers, as it includes Xlib's
 #include "x11_peer.hpp"
