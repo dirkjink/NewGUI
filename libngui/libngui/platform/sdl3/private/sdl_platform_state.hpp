@@ -15,6 +15,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
+#include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/text/text_system.hpp>
@@ -40,15 +41,6 @@
 #include <vector>
 #ifdef LIBNGUI_WITH_X11_DND
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#endif
-#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
-#include <libngui/platform/sdl3/private/dbus_notifications.hpp>
-#endif
-#ifdef _WIN32
-#include <libngui/platform/sdl3/private/win_notifications.hpp>
-#endif
-#ifdef __APPLE__
-#include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 #endif
 
 namespace ngui::platform {
@@ -107,16 +99,9 @@ class details::PlatformState {
   // the application's ID (set_app_metadata()), under notify_lock: the
   // notifications' desktop-entry
   std::string app_id;
-  // the system's notifications, made on first use, under notify_lock: the
-  // desktop's over D-Bus on Linux, the icon in the notification area on
-  // Windows, UNUserNotificationCenter on macOS
-#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
-  std::unique_ptr<details::DbusNotifications> notifications;
-#elif defined(_WIN32)
-  std::unique_ptr<details::WinNotifications> notifications;
-#elif defined(__APPLE__)
-  std::unique_ptr<details::CocoaNotifications> notifications;
-#endif
+  // the system's notifications (system_notifications.hpp), made on first
+  // use, under notify_lock
+  std::unique_ptr<details::SystemNotifications> notifications;
   // guards accent_asked and accent
   std::mutex accent_lock;
   // whether accent was asked for (accent_color()), under accent_lock

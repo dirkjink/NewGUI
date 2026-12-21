@@ -644,6 +644,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/sdl_window.hpp
         libngui/platform/sdl3/private/sdl_window_state.hpp
         libngui/platform/sdl3/private/system_accent.hpp
+        libngui/platform/sdl3/private/system_notifications.hpp
         libngui/platform/sdl3/private/win_accent.hpp
         libngui/platform/sdl3/private/win_notifications.hpp
         libngui/platform/sdl3/private/window_stacking.hpp
@@ -924,7 +925,8 @@ if(LIBNGUI_WITH_SDL3)
     endif()
     # The desktop's notifications on Linux and its accent color
     # (through the portal): D-Bus's headers only, the system's
-    # libdbus comes with dlopen() as SDL loads it.
+    # libdbus comes with dlopen() as SDL loads it. Without the headers
+    # neither (system_notifications.hpp, system_accent.hpp).
     if(UNIX AND NOT APPLE)
         find_package(DBus1 CONFIG QUIET)
         if(TARGET dbus-1)
@@ -932,8 +934,10 @@ if(LIBNGUI_WITH_SDL3)
                 libngui/platform/sdl3/dbus_notifications.cpp libngui/platform/sdl3/dbus_accent.cpp)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
                 "$<TARGET_PROPERTY:dbus-1,INTERFACE_INCLUDE_DIRECTORIES>")
-            target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_DBUS_NOTIFICATIONS=1)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
+        else()
+            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/null_notifications.cpp
+                libngui/platform/sdl3/null_accent.cpp)
         endif()
     endif()
     # The application's menu bar, drag & drop with other programs, the

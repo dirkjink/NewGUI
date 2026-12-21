@@ -6,13 +6,18 @@
 
 #include <libngui/platform/sdl3/private/win_notifications.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/private/wide_text.hpp>
 
 #include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <deque>
+#include <expected>
 #include <future>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -362,5 +367,16 @@ void WinNotifications::show(const extension::NotificationSpec& spec) {
 void* WinNotifications::window() const { return impl_->window; }
 
 std::size_t WinNotifications::count_shown() const { return impl_->shown; }
+
+std::expected<void, Error> WinNotifications::notify(
+    const extension::NotificationSpec& spec, std::string_view /*app_id*/) {
+  show(spec);
+  return {};
+}
+
+std::expected<std::unique_ptr<SystemNotifications>, Error>
+create_system_notifications() {
+  return WinNotifications::create();
+}
 
 }  // namespace ngui::platform::details

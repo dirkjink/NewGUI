@@ -11,6 +11,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/dbus.hpp>
+#include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/private/utf8_text.hpp>
 
 #include <algorithm>
@@ -326,6 +327,16 @@ std::expected<void, Error> DbusNotifications::show(
 bool DbusNotifications::is_connected() const {
   const std::scoped_lock guard(impl_->lock);
   return !impl_->lost;
+}
+
+std::expected<void, Error> DbusNotifications::notify(
+    const extension::NotificationSpec& spec, std::string_view app_id) {
+  return show(spec, app_id);
+}
+
+std::expected<std::unique_ptr<SystemNotifications>, Error>
+create_system_notifications() {
+  return DbusNotifications::create();
 }
 
 }  // namespace ngui::platform::details

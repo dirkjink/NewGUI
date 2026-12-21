@@ -19,6 +19,7 @@
 #include <libngui/platform/sdl3/private/sdl_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
+#include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/private/byte_view.hpp>
 
@@ -37,15 +38,6 @@
 #include <vector>
 #ifdef LIBNGUI_WITH_X11_DND
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#endif
-#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
-#include <libngui/platform/sdl3/private/dbus_notifications.hpp>
-#endif
-#ifdef _WIN32
-#include <libngui/platform/sdl3/private/win_notifications.hpp>
-#endif
-#ifdef __APPLE__
-#include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 #endif
 
 namespace ngui::platform {
@@ -207,8 +199,6 @@ extension::SystemColorScheme SdlPlatform::color_scheme() const {
 }
 
 std::optional<gfx::Color> SdlPlatform::accent_color() const {
-#if defined(LIBNGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || \
-    defined(__APPLE__)
   // Made without accent_lock, which a thread asking meanwhile must not wait
   // for: on macOS the making waits for the main thread, which may be the
   // one asking, and on Linux its D-Bus calls may take long. Threads asking
@@ -242,9 +232,6 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
 #endif
   const std::scoped_lock lock(data_->accent_lock);
   return data_->accent != nullptr ? data_->accent->color() : std::nullopt;
-#else
-  return std::nullopt;
-#endif
 }
 
 bool SdlPlatform::has_materials() const {
@@ -286,39 +273,20 @@ void SdlPlatform::set_app_metadata(const extension::AppMetadata& metadata) {
 
 std::expected<void, Error> SdlPlatform::show_notification(
     const extension::NotificationSpec& spec) {
-#if defined(LIBNGUI_WITH_DBUS_NOTIFICATIONS) || defined(_WIN32) || \
-    defined(__APPLE__)
   const std::scoped_lock lock(data_->notify_lock);
-#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
-  // the session bus went away (D-Bus restarted): a new connection
+  // the system's service went away (D-Bus restarted, say): a new connection
   if (data_->notifications != nullptr &&
       !data_->notifications->is_connected()) {
     data_->notifications.reset();
   }
-#endif
   if (data_->notifications == nullptr) {
-#ifdef _WIN32
-    auto connected = details::WinNotifications::create();
-#elif defined(__APPLE__)
-    auto connected = details::CocoaNotifications::create();
-#else
-    auto connected = details::DbusNotifications::create();
-#endif
+    auto connected = details::create_system_notifications();
     if (!connected.has_value()) {
       return std::unexpected(connected.error());
     }
     data_->notifications = std::move(*connected);
   }
-#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
-  return data_->notifications->show(spec, data_->app_id);
-#else
-  data_->notifications->show(spec);
-  return {};
-#endif
-#else
-  (void)spec;
-  return failure(ErrorCode::not_supported, "no notifications");
-#endif
+  return data_->notifications->notify(spec, data_->app_id);
 }
 
 std::expected<void, Error> SdlPlatform::set_clipboard(

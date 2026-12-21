@@ -12,10 +12,12 @@
 
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/system_notifications.hpp>
 
 #include <expected>
 #include <memory>
 #include <string>
+#include <string_view>
 
 namespace ngui::platform::details {
 
@@ -39,16 +41,24 @@ CocoaNotificationContent content_of(const extension::NotificationSpec& spec);
 /// request per notification; a click on one (its default action) sends its
 /// on_click to its target. macOS keeps a notification until the user removes
 /// it, so the timeout is not used.
-class CocoaNotifications {
+class CocoaNotifications final : public SystemNotifications {
  public:
   /// not_supported outside an application bundle (no bundle identifier).
   [[nodiscard]] static std::expected<std::unique_ptr<CocoaNotifications>, Error>
   create();
   /// No more clicks.
-  ~CocoaNotifications();
+  ~CocoaNotifications() override;
+  CocoaNotifications(const CocoaNotifications&) = delete;
+  CocoaNotifications& operator=(const CocoaNotifications&) = delete;
+  CocoaNotifications(CocoaNotifications&&) = delete;
+  CocoaNotifications& operator=(CocoaNotifications&&) = delete;
 
   /// Hands \a spec to the notification center; from any thread.
   void show(const extension::NotificationSpec& spec);
+  /// show(); macOS names the sender by the bundle, so \a app_id is not used.
+  [[nodiscard]] std::expected<void, Error> notify(
+      const extension::NotificationSpec& spec,
+      std::string_view app_id) override;
 
   // For tests
   /// Acts as the user clicking the notification \a identifier: its on_click

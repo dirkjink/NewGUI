@@ -89,10 +89,9 @@ Nobody sets these by hand. CMake defines them when it finds the system headers a
 | `LIBNGUI_WITH_X11_DND` | `X11/Xlib.h` found | drag and drop with other programs under X11 (XDND) |
 | `LIBNGUI_WITH_WAYLAND_INPUT_SHAPE` | `wayland-client-core.h` found | where transparent windows take the mouse, under Wayland |
 | `LIBNGUI_WITH_X11_INPUT_SHAPE` | `X11/extensions/shape.h` and Xlib found | the same under X11 |
-| `LIBNGUI_WITH_DBUS_NOTIFICATIONS` | the CMake target `dbus-1` exists | desktop notifications and the accent color through D-Bus |
 | `LIBNGUI_WITH_ACCESSKIT` | the option `LIBNGUI_WITH_ACCESSKIT` | the AccessKit bridge |
 
-The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files.
+The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files. Nor do the desktop's notifications and accent color on Linux: when the CMake target `dbus-1` exists, `dbus_notifications.cpp` and `dbus_accent.cpp` are compiled, else `null_notifications.cpp` and `null_accent.cpp`, which offer none.
 
 Programs outside the library:
 

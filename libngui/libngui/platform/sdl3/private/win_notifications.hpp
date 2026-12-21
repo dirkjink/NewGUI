@@ -13,12 +13,14 @@
 
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/system_notifications.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <string>
+#include <string_view>
 
 namespace ngui::platform::details {
 
@@ -44,16 +46,24 @@ inline constexpr unsigned int notification_icon_message = 0x8001;
 /// The icon in the notification area, with a hidden window on a thread of its
 /// own: show() shows a balloon, which takes the place of the one before; a
 /// click on it sends its on_click to its target.
-class WinNotifications {
+class WinNotifications final : public SystemNotifications {
  public:
   /// Adds the icon; not_supported if the shell takes none (no taskbar).
   [[nodiscard]] static std::expected<std::unique_ptr<WinNotifications>, Error>
   create();
   /// Takes the icon away and ends the thread.
-  ~WinNotifications();
+  ~WinNotifications() override;
+  WinNotifications(const WinNotifications&) = delete;
+  WinNotifications& operator=(const WinNotifications&) = delete;
+  WinNotifications(WinNotifications&&) = delete;
+  WinNotifications& operator=(WinNotifications&&) = delete;
 
   /// Shows \a spec on the thread, at once; from any thread.
   void show(const extension::NotificationSpec& spec);
+  /// show(); a balloon names no sender, so \a app_id is not used.
+  [[nodiscard]] std::expected<void, Error> notify(
+      const extension::NotificationSpec& spec,
+      std::string_view app_id) override;
 
   /// The hidden window (HWND) the icon's events go to, for tests.
   void* window() const;

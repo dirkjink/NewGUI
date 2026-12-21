@@ -6,13 +6,20 @@
 
 #include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 
+#include <libngui/error.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/system_notifications.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #import <AppKit/AppKit.h>
@@ -231,6 +238,16 @@ void CocoaNotifications::remember(const std::string& identifier, const Notificat
     clicks.erase(
         std::ranges::min_element(clicks, {}, [](const auto& entry) { return entry.second.order; }));
   }
+}
+
+std::expected<void, Error> CocoaNotifications::notify(const NotificationSpec& spec,
+                                                      std::string_view /*app_id*/) {
+  show(spec);
+  return {};
+}
+
+std::expected<std::unique_ptr<SystemNotifications>, Error> create_system_notifications() {
+  return CocoaNotifications::create();
 }
 
 }  // namespace ngui::platform::details
