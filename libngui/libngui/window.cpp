@@ -33,7 +33,6 @@
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/remote/private/recorder.hpp>
-#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>  // IWYU pragma: keep, MenuBar* as View*
@@ -122,17 +121,10 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
         look != WindowLook::no_border && platform->has_transparent_windows()) {
       const std::shared_ptr<const look::ControlLook> frame_look =
           this->frame_look();
-      decorator_ =
-          frame_look->create_window_decorator(text::TextSystem::get_default());
+      decorator_ = make_decorator(*frame_look);
       if (decorator_ != nullptr) {
         decorator_look_ = frame_look;
       }
-    }
-    if (decorator_ != nullptr) {
-      decorator_->set_window_look(look);
-      decorator_->set_flags(flags);
-      decorator_->set_title(title_);
-      decorator_->set_content_size({frame.width(), frame.height()});
     }
     platform::extension::WindowSpec spec;
     spec.title = title_;

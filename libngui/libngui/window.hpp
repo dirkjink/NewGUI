@@ -1070,6 +1070,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   void layout_invalidated();
   void take_look();
   [[nodiscard]] std::shared_ptr<const look::ControlLook> frame_look() const;
+  // NewGUI: a decorator of \a frame_look with the window's look, flags,
+  // title, focus and content size; nullptr if the look has none
+  [[nodiscard]] std::unique_ptr<look::WindowDecorator> make_decorator(
+      const look::ControlLook& frame_look) const;
   [[nodiscard]] std::optional<gfx::Rect> screen_area() const;
   void need_pulse();
   void apply_feel();

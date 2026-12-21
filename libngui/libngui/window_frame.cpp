@@ -253,6 +253,20 @@ std::expected<void, Error> Window::set_control_look(std::string_view id) {
   return {};
 }
 
+std::unique_ptr<look::WindowDecorator> Window::make_decorator(
+    const look::ControlLook& frame_look) const {
+  std::unique_ptr<look::WindowDecorator> made =
+      frame_look.create_window_decorator(text::TextSystem::get_default());
+  if (made != nullptr) {
+    made->set_window_look(window_look_);
+    made->set_flags(flags_);
+    made->set_title(title_);
+    made->set_focus(active_);
+    made->set_content_size({frame_.width(), frame_.height()});
+  }
+  return made;
+}
+
 // Rule L11: the metrics may have changed, so the layout is redone, and every
 // view records its DisplayList anew with the new look, popups included.
 void Window::look_changed() {
@@ -262,14 +276,8 @@ void Window::look_changed() {
   const std::shared_ptr<const look::ControlLook> frame_look =
       this->frame_look();
   if (decorator_ != nullptr && frame_look != decorator_look_) {
-    std::unique_ptr<look::WindowDecorator> next =
-        frame_look->create_window_decorator(text::TextSystem::get_default());
+    std::unique_ptr<look::WindowDecorator> next = make_decorator(*frame_look);
     if (next != nullptr) {
-      next->set_window_look(decorator_->window_look());
-      next->set_flags(decorator_->window_flags());
-      next->set_title(decorator_->title());
-      next->set_focus(decorator_->is_focus());
-      next->set_content_size({frame_.width(), frame_.height()});
       // the old frame goes before the look that made it
       decorator_ = std::move(next);
       decorator_look_ = frame_look;
@@ -354,16 +362,11 @@ void Window::set_look(WindowLook look) {
     if (decorator_ == nullptr) {
       const std::shared_ptr<const look::ControlLook> frame_look =
           this->frame_look();
-      decorator_ =
-          frame_look->create_window_decorator(text::TextSystem::get_default());
+      decorator_ = make_decorator(*frame_look);
       if (decorator_ == nullptr) {
         return;
       }
       decorator_look_ = frame_look;
-      decorator_->set_flags(flags_);
-      decorator_->set_title(title_);
-      decorator_->set_focus(active_);
-      decorator_->set_content_size({frame_.width(), frame_.height()});
     }
     decorator_->set_window_look(look);
   }
