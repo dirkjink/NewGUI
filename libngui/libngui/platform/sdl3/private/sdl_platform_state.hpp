@@ -11,6 +11,7 @@
 
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>

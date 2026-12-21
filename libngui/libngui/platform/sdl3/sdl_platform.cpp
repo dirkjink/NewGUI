@@ -6,70 +6,47 @@
 
 #include <libngui/platform/sdl_platform.hpp>
 
-#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
-#include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/platform/cpu_presenter.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
-#include <libngui/platform/sdl3/private/frame_hit.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
-#include <libngui/platform/sdl3/private/system_accent.hpp>
-#include <libngui/platform/sdl3/private/window_stacking.hpp>
-#include <libngui/private/byte_view.hpp>
 #include <libngui/private/environment.hpp>
-#include <libngui/private/frame_trace.hpp>
-#include <libngui/private/function_symbol.hpp>
 #include <libngui/private/platform_event.hpp>
-#include <libngui/standard_cursor.hpp>
-#include <libngui/text/text_system.hpp>
 
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <array>
-#include <atomic>
-#include <bit>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
 #include <deque>
-#include <exception>
 #include <expected>
 #include <format>
 #include <functional>
-#include <future>
-#include <iterator>
-#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <thread>
-#include <type_traits>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 #ifdef LIBNGUI_WITH_ACCESSKIT
@@ -78,22 +55,12 @@
 #ifdef LIBNGUI_WITH_X11_DND
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 #endif
-#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
-#include <libngui/platform/sdl3/private/dbus_notifications.hpp>
-#endif
-#ifdef _WIN32
-#include <libngui/platform/sdl3/private/win_notifications.hpp>
-#endif
 #if defined(LIBNGUI_WITH_WAYLAND_INPUT_SHAPE) || \
     defined(LIBNGUI_WITH_X11_INPUT_SHAPE)
 #include <libngui/platform/sdl3/private/linux_input_shape.hpp>
 #endif
 #ifdef __APPLE__
 #include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
-#include <libngui/platform/sdl3/private/cocoa_input_shape.hpp>
-#include <libngui/platform/sdl3/private/cocoa_materials.hpp>
-#include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
-#include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
 #endif
 #ifdef _WIN32
 #include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
