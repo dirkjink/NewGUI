@@ -634,6 +634,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/sdl_gpu.hpp
         libngui/platform/sdl3/private/sdl_native_window.hpp
         libngui/platform/sdl3/private/sdl_platform_state.hpp
+        libngui/platform/sdl3/private/sdl_window.hpp
         libngui/platform/sdl3/private/sdl_window_state.hpp
         libngui/platform/sdl3/private/system_accent.hpp
         libngui/platform/sdl3/private/win_accent.hpp
@@ -856,6 +857,7 @@ if(LIBNGUI_WITH_SDL3)
             libngui/platform/sdl3/sdl_gpu.cpp
             libngui/platform/sdl3/sdl_native_window.cpp
             libngui/platform/sdl3/sdl_platform.cpp
+            libngui/platform/sdl3/sdl_window.cpp
         PUBLIC FILE_SET HEADERS
         BASE_DIRS "${PROJECT_SOURCE_DIR}"
         FILES
