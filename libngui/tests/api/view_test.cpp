@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "api/view_probe.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/stack_layout.hpp"
 #include <libngui/accessibility/accessibility.hpp>
@@ -44,63 +45,7 @@ namespace {
 
 using namespace ngui;
 using ngui::test::FixedTextSystem;
-
-// A view that counts its draw() calls and fills a red square, and records
-// its frame events.
-class Probe : public View {
- public:
-  Probe(gfx::Rect frame, std::string_view name,
-        ResizingMode mode = follow_left_top,
-        ViewFlags flags = ViewFlag::will_draw)
-      : View(frame, name, mode, flags) {}
-
-  ~Probe() override {
-    if (destroyed != nullptr) {
-      *destroyed = true;
-    }
-  }
-  Probe(const Probe&) = delete;
-  Probe& operator=(const Probe&) = delete;
-  Probe(Probe&&) = delete;
-  Probe& operator=(Probe&&) = delete;
-
-  void draw(look::DrawContext& context) override {
-    draws++;
-    if (counted_draws != nullptr) {
-      (*counted_draws)++;
-    }
-    context.canvas.fill_rect({1, 1, 3, 3}, gfx::Paint{.color = {1, 0, 0, 1}});
-  }
-
-  void draw_after_children(look::DrawContext& context) override {
-    context.canvas.stroke_rect(bounds(), gfx::Paint{.color = {0, 0, 1, 1}});
-  }
-
-  void frame_moved(gfx::Point where) override {
-    events.push_back("moved " + std::to_string(static_cast<int>(where.x)) +
-                     "," + std::to_string(static_cast<int>(where.y)));
-  }
-
-  void frame_resized(float width, float height) override {
-    events.push_back("resized " + std::to_string(static_cast<int>(width)) +
-                     "x" + std::to_string(static_cast<int>(height)));
-  }
-
-  int draws = 0;
-  // the draws counted outside, where they outlive the view
-  int* counted_draws = nullptr;
-  bool* destroyed = nullptr;
-  std::vector<std::string> events;
-};
-
-struct Environment {
-  const gfx::extension::Caps caps;
-  const FixedTextSystem text;
-  const DrawEnvironment environment{.caps = caps,
-                                    .palette = look::Palette::light(),
-                                    .text = text,
-                                    .scale = 1};
-};
+using namespace ngui::test;
 
 TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   // What is tested: add_child() at the end and before a sibling,
