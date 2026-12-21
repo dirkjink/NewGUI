@@ -38,11 +38,13 @@ class FlatControlLook : public HaikuControlLook {
   FlatControlLook& operator=(FlatControlLook&&) = delete;
 
   // Haiku's overloads that only pass on to an overload or hook Flat
-  // overrides (draw_scroll_bar_background() of one rectangle,
-  // draw_button_background_with_radii(), draw_menu_field_background_outside())
+  // overrides (draw_scroll_bar_background() and draw_slider_bar() of one
+  // rectangle or color, draw_button_background_with_radii(),
+  // draw_menu_field_background_outside())
   using HaikuControlLook::draw_button_with_pop_up_background;
   using HaikuControlLook::draw_menu_field_background;
   using HaikuControlLook::draw_scroll_bar_background;
+  using HaikuControlLook::draw_slider_bar;
 
   void draw_button_frame(
       CompatView* view, Rect& rect, const Rect& update_rect,
@@ -122,11 +124,6 @@ class FlatControlLook : public HaikuControlLook {
 
   RgbColor slider_bar_color(const RgbColor& base) override;
 
-  void draw_slider_bar(CompatView* view, Rect rect, const Rect& update_rect,
-                       const RgbColor& base, RgbColor left_fill_color,
-                       RgbColor right_fill_color, float slider_scale,
-                       look::ControlStateFlags flags,
-                       layout::Orientation orientation) override;
   void draw_slider_bar(CompatView* view, Rect rect, const Rect& update_rect,
                        const RgbColor& base, RgbColor fill_color,
                        look::ControlStateFlags flags,
