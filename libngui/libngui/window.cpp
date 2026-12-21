@@ -30,6 +30,7 @@
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/view_private.hpp>
+#include <libngui/private/window_drop.hpp>  // IWYU pragma: keep, destroys Window::drop_
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_shortcuts.hpp>

@@ -65,6 +65,7 @@ class ToolTipPopup;
 }  // namespace ngui::widgets::details
 
 namespace ngui::details {
+class ExternalDrop;
 class ShortcutTable;
 struct Shortcut;
 struct WindowAccess;
@@ -948,7 +949,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void check_tool_tip_owner(const View* under);
   void update_cursor(const View* under);
   void drop_event(Message* message);
-  void take_drop_data(const Message& message);
+  details::ExternalDrop& external_drop();
   void drag_moved(gfx::Point where, const Message& drag);
   void start_drag(const Message& message, std::unique_ptr<gfx::Bitmap> image,
                   gfx::Point offset, Messenger reply_to);
@@ -1174,11 +1175,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   // the part of NewGUI's frame that resizes, before
   // the cursor of the view under the mouse
   std::optional<StandardCursor> frame_cursor_;
-  std::vector<std::string> drop_paths_;
-  std::string drop_text_;
-  bool drop_text_seen_ = false;
-  // MIME data of a drop from another application
-  Message drop_data_;
+  // a drop from another application, while the platform reports it
+  std::unique_ptr<details::ExternalDrop> drop_;
   // the view a drag is over (from outside or from a
   // window of the application)
   View* drag_view_ = nullptr;

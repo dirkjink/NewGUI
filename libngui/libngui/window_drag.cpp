@@ -22,6 +22,7 @@
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/private/window_drop.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/remote/private/recorder.hpp>
@@ -140,9 +141,9 @@ class DragImageView final : public View {
 
 }  // namespace
 
-// Notes the data of a drop from another application, and the paths of its
-// "text/uri-list".
-void Window::take_drop_data(const Message& message) {
+namespace details {
+
+void ExternalDrop::add_data(const Message& message) {
   // everything at once, by MIME type
   for (const FieldInfo& field : message.fields(TypeCode::mime)) {
     const auto data = message.find_data(field.name, TypeCode::mime);
@@ -152,13 +153,46 @@ void Window::take_drop_data(const Message& message) {
     if (field.name == "text/uri-list") {
       const std::string_view list(
           ngui::details::byte_pointer<char>(data->data()), data->size());
-      for (std::string& path : details::paths_of(list)) {
-        drop_paths_.push_back(std::move(path));
+      for (std::string& path : paths_of(list)) {
+        paths_.push_back(std::move(path));
       }
     }
-    (void)drop_data_.add_data(field.name, TypeCode::mime, *data);
+    (void)data_.add_data(field.name, TypeCode::mime, *data);
   }
 }
+
+void ExternalDrop::add_path(std::string_view path) {
+  paths_.emplace_back(path);
+}
+
+void ExternalDrop::add_text(std::string_view text) {
+  text_ += text;
+  text_seen_ = true;
+}
+
+std::optional<Message> ExternalDrop::dropped() const {
+  if (paths_.empty() && !text_seen_ && data_.is_empty()) {
+    return std::nullopt;
+  }
+  Message dropped(paths_.empty() ? msg_mime_data : msg_simple_data);
+  for (const std::string& path : paths_) {
+    (void)dropped.add_string("paths", path);
+  }
+  if (text_seen_ && !data_.has_data("text/plain", TypeCode::mime)) {
+    (void)dropped.add_data(
+        "text/plain", TypeCode::mime,
+        std::as_bytes(std::span(text_.data(), text_.size())));
+  }
+  for (const FieldInfo& field : data_.fields(TypeCode::mime)) {
+    if (auto data = data_.find_data(field.name, TypeCode::mime);
+        data.has_value()) {
+      (void)dropped.add_data(field.name, TypeCode::mime, *data);
+    }
+  }
+  return dropped;
+}
+
+}  // namespace details
 
 void Window::drop_event(Message* message) {
   // NewGUI: files and text dragged from other applications.
@@ -168,26 +202,22 @@ void Window::drop_event(Message* message) {
   const gfx::Point where = message->get_point("where", {0, 0});
   switch (message->what) {
     case msg_drop_begin:
-      drop_paths_.clear();
-      drop_text_.clear();
-      drop_text_seen_ = false;
-      drop_data_.make_empty();
+      drop_ = std::make_unique<details::ExternalDrop>();
       return;
     case platform::extension::drop_data:
-      take_drop_data(*message);
+      external_drop().add_data(*message);
       return;
     case msg_drop_position:
       drag_moved(where, Message(msg_simple_data));
       return;
     case msg_drop_file:
       if (auto path = message->find_string("path")) {
-        drop_paths_.emplace_back(*path);
+        external_drop().add_path(*path);
       }
       return;
     case msg_drop_text:
       if (auto text = message->find_string("text")) {
-        drop_text_ += *text;
-        drop_text_seen_ = true;
+        external_drop().add_text(*text);
       }
       return;
     default:
@@ -201,39 +231,29 @@ void Window::drop_event(Message* message) {
                             MouseTransit::exited, &drag);
     drag_view_ = nullptr;
   }
-  if (drop_paths_.empty() && !drop_text_seen_ && drop_data_.is_empty()) {
+  const std::unique_ptr<details::ExternalDrop> drop = std::move(drop_);
+  std::optional<Message> dropped =
+      drop != nullptr ? drop->dropped() : std::nullopt;
+  if (!dropped.has_value()) {
     return;
   }
-
-  // files as msg_simple_data with "paths", other data as msg_mime_data; the
-  // MIME fields of the drop are kept in both
-  Message dropped(drop_paths_.empty() ? msg_mime_data : msg_simple_data);
-  for (const std::string& path : drop_paths_) {
-    (void)dropped.add_string("paths", path);
-  }
-  if (drop_text_seen_ && !drop_data_.has_data("text/plain", TypeCode::mime)) {
-    (void)dropped.add_data(
-        "text/plain", TypeCode::mime,
-        std::as_bytes(std::span(drop_text_.data(), drop_text_.size())));
-  }
-  for (const FieldInfo& field : drop_data_.fields(TypeCode::mime)) {
-    if (auto data = drop_data_.find_data(field.name, TypeCode::mime);
-        data.has_value()) {
-      (void)dropped.add_data(field.name, TypeCode::mime, *data);
-    }
-  }
-  drop_data_.make_empty();
-  dropped.drop_point_ = gfx::Point{where.x + frame_.x0, where.y + frame_.y0};
-  drop_paths_.clear();
-  drop_text_.clear();
-  drop_text_seen_ = false;
+  dropped->drop_point_ = gfx::Point{where.x + frame_.x0, where.y + frame_.y0};
 
   // to the view under the drop point, through the filters as a message
   // of the queue; its parents and the window get it if it does not handle
   // it (Handler's next handler)
   View* target = details::view_at(root_.get(), where);
-  dispatch_nested(std::make_unique<Message>(std::move(dropped)),
+  dispatch_nested(std::make_unique<Message>(std::move(*dropped)),
                   target != nullptr ? static_cast<Handler*>(target) : this);
+}
+
+// The drop from another application under way, a new one if the platform
+// began none (msg_drop_begin).
+details::ExternalDrop& Window::external_drop() {
+  if (drop_ == nullptr) {
+    drop_ = std::make_unique<details::ExternalDrop>();
+  }
+  return *drop_;
 }
 
 void Window::drag_moved(gfx::Point where, const Message& drag) {
