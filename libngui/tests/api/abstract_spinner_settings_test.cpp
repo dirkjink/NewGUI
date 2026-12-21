@@ -71,7 +71,7 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 using namespace ngui::test::abstract_spinner;
 
-TEST(AbstractSpinnerTest, SizeDividerLabelAndStateFollowTheirSetters) {
+TEST(AbstractSpinnerSettingsTest, SizeDividerLabelAndStateFollowTheirSetters) {
   // What is tested: A spinner "Count:" 200 × 24 in a window: its maximum
   //   size and alignment; resize_to_preferred(); set_divider() 60.4, 60
   //   again; set_label("Longer label:"); resize_to(250, 24); disabled and
@@ -186,7 +186,7 @@ void scripted_spinners(Window& window) {
       gfx::Rect{10, 40, 210, 64}, "zoom", "Zoom:", nullptr));
 }
 
-TEST(AbstractSpinnerTest, ScriptingCoversEveryProperty) {
+TEST(AbstractSpinnerSettingsTest, ScriptingCoversEveryProperty) {
   // What is tested: Scripting the window's spinners: "Align" set to 2
   //   (right) and read; "ButtonStyle" and "Divider" set without data;
   //   "Divider" set to 70 and read; the spinner's "MinValue" set to 4,
@@ -269,7 +269,8 @@ TEST(AbstractSpinnerTest, ScriptingCoversEveryProperty) {
   EXPECT_EQ(scripting_result(bad_precision).error().code, ErrorCode::bad_type);
 }
 
-TEST(AbstractSpinnerTest, AScriptedAlignmentOutsideTheEnumerationIsRefused) {
+TEST(AbstractSpinnerSettingsTest,
+     AScriptedAlignmentOutsideTheEnumerationIsRefused) {
   // What is tested: Scripting the window's spinner: "Align" set to 1
   //   (right), then to 99 and to -1, and read.
   // Success criteria: 99 and -1 are no alignment: out_of_range, and Align
@@ -306,7 +307,8 @@ TEST(AbstractSpinnerTest, AScriptedAlignmentOutsideTheEnumerationIsRefused) {
   EXPECT_EQ(align.get_int32("result", -1), 1);
 }
 
-TEST(AbstractSpinnerTest, ScriptedNumbersOutsideTheirDomainChangeNothing) {
+TEST(AbstractSpinnerSettingsTest,
+     ScriptedNumbersOutsideTheirDomainChangeNothing) {
   // What is tested: Scripting the window's spinners: "Divider" set to 70,
   //   then to NaN; the decimal spinner's "Value" set to 2.5, then "Value",
   //   "Step", "MinValue" and "MaxValue" set to NaN; its "Precision" set to
@@ -376,7 +378,7 @@ TEST(AbstractSpinnerTest, ScriptedNumbersOutsideTheirDomainChangeNothing) {
   EXPECT_DOUBLE_EQ(typed, 7.25);
 }
 
-TEST(AbstractSpinnerTest, SuitesNeedAMessage) {
+TEST(AbstractSpinnerSettingsTest, SuitesNeedAMessage) {
   // What is tested: get_supported_suites(nullptr) of a spinner and a
   //   decimal spinner; the decimal spinner's suites.
   // Success criteria: Without a message invalid_argument; the decimal
@@ -407,7 +409,7 @@ TEST(AbstractSpinnerTest, SuitesNeedAMessage) {
   EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Haiku-decimal-spinner");
 }
 
-TEST(AbstractSpinnerTest, AssistiveTechnologySeesOneNode) {
+TEST(AbstractSpinnerSettingsTest, AssistiveTechnologySeesOneNode) {
   // What is tested: The accessibility tree of a window with a spinner (0
   //   to 5, at 0); the actions focus, decrement at the minimum and expand;
   //   get_accessible_info(nullptr).
