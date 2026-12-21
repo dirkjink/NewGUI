@@ -9,31 +9,22 @@
 // welcome a client needs, the timeouts of clients, and bad paths and
 // tokens.
 
-#include "support/fixed_text_system.hpp"
 #include "support/remote_directory.hpp"
-#include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/property_info.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/remote_server.hpp>
 #include <libngui/remote/remote_control.hpp>
 #include <libngui/test/driver.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/check_box.hpp>
-#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <array>
-#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -42,10 +33,7 @@
 #include <expected>
 #include <filesystem>
 #include <fstream>
-#include <future>
 #include <ios>
-#include <memory>
-#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
@@ -60,14 +48,8 @@
 #endif
 #include <windows.h>
 #include <aclapi.h>
-#include <process.h>
 #else
-#include <sys/resource.h>
-#include <sys/socket.h>
 #include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/un.h>
-#include <unistd.h>
 #endif
 
 namespace {
