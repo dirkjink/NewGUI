@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace ngui::details {
@@ -105,13 +106,44 @@ inline void invalidate_descendants(View& view) {
   }
 }
 
-// Calls \a visit with each child of \a children that is still one when its
-// turn comes: \a visit may call hooks, and those may add children, remove
-// them or destroy the removed ones. Children added meanwhile are not
-// visited. The pointers of a copy of the list are looked up in the list
-// before each visit, not followed. A hook may also destroy the view the
-// children belong to, which \a parent watches: the walk ends then, and the
-// caller asks \a parent before it goes on with that view.
+// The walk over the children of a view whose hooks may change the tree
+// (ADR-150): calls \a visit with each child of \a children that is
+// \a pending when its turn comes, by index. A child is told apart by its
+// handler token, never by its address, which a view made meanwhile may get
+// again. A hook that removes the visited child or an earlier sibling moves
+// the rest forward: the walk then starts over, and \a pending skips the
+// children visited already. False, and the walk ends, when \a stopped is
+// true after a visit: a hook took the view the children belong to out of
+// its window or destroyed it, and \a children is not touched again.
+template <typename Pending, typename Visit, typename Stopped>
+bool visit_children(const std::vector<std::unique_ptr<View>>& children,
+                    Pending pending, Visit visit, Stopped stopped) {
+  std::size_t i = 0;
+  while (i < children.size()) {
+    View* child = children[i].get();
+    if (!pending(*child)) {
+      i++;
+      continue;
+    }
+    const std::int32_t token = handler_token(*child);
+    visit(child);
+    if (stopped()) {
+      return false;
+    }
+    if (i < children.size() && handler_token(*children[i]) == token) {
+      i++;
+    } else {
+      i = 0;
+    }
+  }
+  return true;
+}
+
+// visit_children() over the children of the moment it is called: \a visit
+// is called with each of them that is still a child when its turn comes,
+// once; children added meanwhile are not visited. A hook may also destroy
+// the view the children belong to, which \a parent watches: the walk ends
+// then, and the caller asks \a parent before it goes on with that view.
 template <typename Visit>
 void for_each_child_still_there(
     const details::ViewWatch& parent,
@@ -119,58 +151,30 @@ void for_each_child_still_there(
   if (children.empty()) {
     return;
   }
-  std::vector<View*> then;
+  // the tokens of the children, sorted, each with whether it was visited
+  std::vector<std::pair<std::int32_t, bool>> then;
   then.reserve(children.size());
   for (const std::unique_ptr<View>& child : children) {
-    then.push_back(child.get());
+    then.emplace_back(handler_token(*child), false);
   }
-  for (std::size_t i = 0; i < then.size(); i++) {
-    if (parent.destroyed()) {
-      return;
-    }
-    View* const child = then[i];
-    const bool there =
-        (i < children.size() && children[i].get() == child) ||
-        std::ranges::any_of(children,
-                            [child](const std::unique_ptr<View>& other) {
-                              return other.get() == child;
-                            });
-    if (there) {
-      visit(child);
-    }
-  }
-}
-
-// Calls \a visit with each child of \a children that is \a pending, by
-// index, as attach() and detach() walk them; \a visit may call hooks, and
-// those may change the children. A hook that removes the child or an
-// earlier sibling moves the rest forward: the walk then starts over, and
-// \a pending skips the children visited already. Children added meanwhile
-// are visited when they are pending. False, and the walk ends, when
-// \a stopped is true after a visit: a hook took the view the children
-// belong to out of its window or destroyed it, and \a children is not
-// touched again.
-template <typename Pending, typename Visit, typename Stopped>
-bool visit_pending_children(const std::vector<std::unique_ptr<View>>& children,
-                            Pending pending, Visit visit, Stopped stopped) {
-  std::size_t i = 0;
-  while (i < children.size()) {
-    View* child = children[i].get();
-    if (!pending(child)) {
-      i++;
-      continue;
-    }
-    visit(child);
-    if (stopped()) {
-      return false;
-    }
-    if (i < children.size() && children[i].get() == child) {
-      i++;
-    } else {
-      i = 0;
-    }
-  }
-  return true;
+  std::ranges::sort(then);
+  const auto entry = [&then](const View& child) {
+    const std::int32_t token = handler_token(child);
+    const auto found = std::ranges::lower_bound(
+        then, token, {}, &std::pair<std::int32_t, bool>::first);
+    return found != then.end() && found->first == token ? &*found : nullptr;
+  };
+  (void)visit_children(
+      children,
+      [&entry](const View& child) {
+        const auto* found = entry(child);
+        return found != nullptr && !found->second;
+      },
+      [&entry, &visit](View* child) {
+        entry(*child)->second = true;
+        visit(child);
+      },
+      [&parent] { return parent.destroyed(); });
 }
 
 }  // namespace ngui::details

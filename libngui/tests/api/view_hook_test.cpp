@@ -28,6 +28,8 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -632,6 +634,78 @@ TEST(ViewHookTest, AFrameHookMayChangeTheSiblingsThatFollow) {
   for (std::int32_t i = 3; i < parent.count_children(); i++) {
     EXPECT_EQ(parent.child_at(i)->frame(), (gfx::Rect{0, 0, 10, 10}));
   }
+}
+
+// A view that always lives in the same storage: one destroyed and one made
+// afterwards have the same address.
+class RecycledView : public View {
+ public:
+  using View::View;
+
+  static void* operator new(std::size_t size) {
+    alignas(std::max_align_t) static std::array<std::byte, 4096> storage{};
+    EXPECT_LE(size, storage.size());
+    return storage.data();
+  }
+  static void operator delete(void* /*pointer*/) {}
+};
+
+// A view whose first frame_resized() destroys its sibling "victim" and adds
+// "newcomer" where it was: both are RecycledViews.
+class ReplacesAtTheSameAddress : public View {
+ public:
+  explicit ReplacesAtTheSameAddress(gfx::Rect frame)
+      : View(frame, "replacer", follow_all, ViewFlag::frame_events) {}
+
+  void frame_resized(float /* width*/, float /* height*/) override {
+    if (replaced_) {
+      return;
+    }
+    replaced_ = true;
+    if (View* found = parent()->find_view("victim")) {
+      victim_address = found;
+      found->remove_self().reset();
+    }
+    newcomer = parent()->add_child(std::make_unique<RecycledView>(
+        gfx::Rect{0, 0, 10, 10}, "newcomer", follow_all));
+  }
+
+  const View* victim_address = nullptr;
+  View* newcomer = nullptr;
+
+ private:
+  bool replaced_ = false;
+};
+
+TEST(ViewHookTest, AViewMadeWhereADestroyedOneWasIsNotTakenForIt) {
+  // What is tested: A parent of 100 × 100 without a layout, with the
+  // children "replacer" and "victim", both following every side; the
+  // parent grown by 10 × 10, and the replacer's frame_resized() destroys
+  // "victim" and adds "newcomer" of 10 × 10, made in the storage "victim"
+  // had.
+  // Success criteria: "newcomer" has the address "victim" had and stays
+  // 10 × 10: the walk over the children does not take it for "victim".
+  // Why it matters: ADR-150: a view added during a walk is not visited by
+  // it, and views are told apart by their tokens. The walk compared
+  // addresses, and a view made at the address of a destroyed one followed
+  // the parent as if it had been there.
+  //
+  // Given
+  View parent({0, 0, 100, 100}, "parent");
+  const gfx::Rect frame{0, 0, 100, 100};
+  auto* replacer = dynamic_cast<ReplacesAtTheSameAddress*>(
+      parent.add_child(std::make_unique<ReplacesAtTheSameAddress>(frame)));
+  (void)parent.add_child(
+      std::make_unique<RecycledView>(frame, "victim", follow_all));
+
+  // When
+  parent.resize_by(10, 10);
+
+  // Then
+  ASSERT_NE(replacer->newcomer, nullptr);
+  EXPECT_EQ(replacer->newcomer, replacer->victim_address);
+  EXPECT_EQ(replacer->newcomer->frame(), (gfx::Rect{0, 0, 10, 10}));
+  EXPECT_EQ(replacer->frame(), (gfx::Rect{0, 0, 110, 110}));
 }
 
 // A view whose first layout_changed() changes its siblings: it removes and

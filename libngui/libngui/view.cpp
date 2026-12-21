@@ -559,8 +559,8 @@ void View::attach(Window* window) {
   // forward; the walk then starts over, past the children attached
   // already, as the one of detach() does. Every child of an attached view
   // is attached that way, so that the window hears when it leaves.
-  const bool attached = details::visit_pending_children(
-      children_, [](const View* child) { return child->window_ == nullptr; },
+  const bool attached = details::visit_children(
+      children_, [](const View& child) { return child.window_ == nullptr; },
       [window](View* child) { child->attach(window); },
       // a child's hook took this view out of the window
       [&watch] { return watch.left_window(); });
@@ -585,10 +585,10 @@ void View::detach() {
   // is detached already. NewGUI: a hook that removes an earlier sibling
   // moves the rest forward; the walk then starts over, past the children
   // detached already (finding 12 of the defect analysis of 2026-12-06).
-  const bool detached = details::visit_pending_children(
+  const bool detached = details::visit_children(
       children_,
-      [](const View* child) {
-        return child->window_ != nullptr && !child->detaching_;
+      [](const View& child) {
+        return child.window_ != nullptr && !child.detaching_;
       },
       [](View* child) { child->detach(); },
       // a child's hook destroyed this view
