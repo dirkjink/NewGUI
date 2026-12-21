@@ -16,6 +16,7 @@
 #include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/private/embedded_fonts.hpp>
+#include <libngui/text/private/font_text_system_font.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
 #include <libngui/text/private/truncate_string.hpp>
 #include <libngui/text/text_system.hpp>
@@ -53,8 +54,6 @@ namespace {
 
 using details::HbBlob;
 using details::HbBuffer;
-using details::HbFace;
-using details::HbFont;
 using details::HbSet;
 
 // The bundled fonts: Noto Sans, Bold and Mono (ids 1 to 3), then the BeOS
@@ -85,20 +84,6 @@ std::vector<CodePoint> decoded_code_points(std::string_view text) {
         {static_cast<char32_t>(info.codepoint), info.cluster});
   }
   return code_points;
-}
-
-// Characters a font need not have: control characters and Unicode's
-// default ignorables (joiners, variation selectors, format characters),
-// which HarfBuzz hides without a glyph.
-bool ignorable(char32_t c) {
-  return c < 0x20 || (c >= 0x7f && c <= 0x9f) || c == 0xad || c == 0x34f ||
-         c == 0x61c || (c >= 0x115f && c <= 0x1160) ||
-         (c >= 0x17b4 && c <= 0x17b5) || (c >= 0x180b && c <= 0x180f) ||
-         (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) ||
-         (c >= 0x2060 && c <= 0x206f) || c == 0x3164 ||
-         (c >= 0xfe00 && c <= 0xfe0f) || c == 0xfeff || c == 0xffa0 ||
-         (c >= 0xfff0 && c <= 0xfff8) || (c >= 0x1bca0 && c <= 0x1bca3) ||
-         (c >= 0x1d173 && c <= 0x1d17a) || (c >= 0xe0000 && c <= 0xe0fff);
 }
 
 // The styles of the bundled fonts, 1 to bundled_fonts.
@@ -423,44 +408,6 @@ bool is_fixed_pitch(hb_face_t* face) {
 }
 
 }  // namespace
-
-// One font: HarfBuzz's face and font over the embedded bytes or a mapped
-// file, scaled to font units (the sizes are applied when measuring).
-struct FontTextSystem::Font {
-  FontFile file;
-  FontFamilyStyle look;
-  // Destroyed in reverse order: the font, the face, the blob.
-  HbBlob blob;
-  HbFace face;
-  HbFont font;
-  float units_per_em = 1000;
-
-  // HarfBuzz's objects over face \a index of \a font_blob, which it takes
-  // over; false if it is no font there.
-  bool open(HbBlob font_blob, unsigned int index) {
-    blob = std::move(font_blob);
-    if (blob == nullptr || index >= hb_face_count(blob.get())) {
-      return false;
-    }
-    face.reset(hb_face_create(blob.get(), index));
-    const unsigned int units = hb_face_get_upem(face.get());
-    if (hb_face_get_glyph_count(face.get()) == 0 || units == 0) {
-      return false;
-    }
-    units_per_em = static_cast<float>(units);
-    font.reset(hb_font_create(face.get()));
-    hb_font_set_scale(font.get(), static_cast<int>(units),
-                      static_cast<int>(units));
-    hb_font_make_immutable(font.get());
-    return true;
-  }
-
-  [[nodiscard]] bool has(char32_t code_point) const {
-    hb_codepoint_t glyph = 0;
-    return ignorable(code_point) ||
-           (hb_font_get_nominal_glyph(font.get(), code_point, &glyph) != 0);
-  }
-};
 
 // A font of the source: listed (with its look) or found as a fallback,
 // loaded on first use.

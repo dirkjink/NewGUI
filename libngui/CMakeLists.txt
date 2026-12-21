@@ -547,6 +547,7 @@ target_sources(libngui
         libngui/text/private/embedded_fonts.hpp
         libngui/gfx/private/embedded_icons.hpp
         libngui/private/environment.hpp
+        libngui/text/private/font_text_system_font.hpp
         libngui/private/frame_trace.hpp
         libngui/private/function_symbol.hpp
         libngui/text/private/harfbuzz_holders.hpp
