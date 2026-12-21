@@ -279,43 +279,6 @@ class Window::PopupSurface : public Handler {
   }
 };
 
-// A keyboard shortcut (Haiku's BWindow::Shortcut): a key with prepared
-// modifiers and either a menu item or a message for a target.
-struct Window::Shortcut {
-  std::uint32_t key = 0;
-  ModifierFlags modifiers;
-  widgets::MenuItem* menu_item = nullptr;
-  std::unique_ptr<Message> message;
-  Handler* target = nullptr;
-  // The target's token (Handler::token_), 0 without a target: what the
-  // target is looked up by when the key comes. The pointer is only
-  // compared, never followed: a handler that is no view may be destroyed
-  // while its shortcut stays.
-  std::int32_t target_token = 0;
-
-  static ModifierFlags allowed_modifiers() {
-    // NewGUI: no Menu key
-    return Modifier::command | Modifier::option | Modifier::shift |
-           Modifier::control;
-  }
-
-  static std::uint32_t prepare_key(std::uint32_t key) {
-    // NewGUI: ASCII only (Haiku: BUnicodeChar::ToUpper())
-    if (key >= 'a' && key <= 'z') {
-      return key - 'a' + 'A';
-    }
-    return key;
-  }
-
-  static ModifierFlags prepare_modifiers(ModifierFlags modifiers) {
-    ModifierFlags allowed = modifiers & allowed_modifiers();
-    if (modifiers.has(Modifier::no_command)) {
-      return allowed.clear(Modifier::command);
-    }
-    return allowed | Modifier::command;
-  }
-};
-
 // What a drag started in this window keeps (drag_message()).
 struct Window::Drag {
   Message message;

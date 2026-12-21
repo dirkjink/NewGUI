@@ -65,6 +65,8 @@ class ToolTipPopup;
 }  // namespace ngui::widgets::details
 
 namespace ngui::details {
+class ShortcutTable;
+struct Shortcut;
 struct WindowAccess;
 struct WindowPictures;
 }  // namespace ngui::details
@@ -909,7 +911,6 @@ class LIBNGUI_EXPORT Window : public Looper {
   friend class View;
 
   class PopupSurface;
-  struct Shortcut;
   friend class widgets::details::MenuTracker;
   friend class widgets::Menu;
   friend class widgets::MenuItem;
@@ -987,11 +988,9 @@ class LIBNGUI_EXPORT Window : public Looper {
                                  const DrawEnvironment& environment);
   bool handle_key_down(std::string_view bytes, ModifierFlags modifiers);
   bool handle_shortcut(std::uint32_t key, ModifierFlags modifiers);
-  void post_shortcut_message(const Shortcut& shortcut);
+  void post_shortcut_message(const details::Shortcut& shortcut);
   void add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
                          widgets::MenuItem* item);
-  [[nodiscard]] Shortcut* find_shortcut(std::uint32_t key,
-                                        ModifierFlags modifiers) const;
   void remove_shortcut_to(std::uint32_t key, ModifierFlags modifiers,
                           const Handler* target);
   void view_detached(View* view);
@@ -1163,9 +1162,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   std::vector<std::unique_ptr<PopupSurface>> popups_;
   // the menu tracking that gets the events, while it runs
   widgets::details::MenuTracking* menu_tracking_ = nullptr;
-  std::vector<std::unique_ptr<Shortcut>> shortcuts_;
+  std::unique_ptr<details::ShortcutTable> shortcuts_;
   widgets::MenuBar* key_menu_bar_ = nullptr;
-  bool no_quit_shortcut_ = false;
   // on the screen, from the last mouse event
   std::optional<gfx::Point> last_mouse_;
   // destroyed after the message being dispatched

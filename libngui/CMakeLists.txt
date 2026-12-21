@@ -586,6 +586,7 @@ target_sources(libngui
         libngui/private/window_internal.hpp
         libngui/private/window_list.hpp
         libngui/private/window_pictures.hpp
+        libngui/private/window_shortcuts.hpp
         libngui/compat/private/bitmap.hpp
         libngui/compat/private/compat_view.hpp
         libngui/compat/private/control_look.hpp

@@ -32,6 +32,7 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_shortcuts.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -97,7 +98,8 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       title_(title),
       flags_(flags),
       frame_(frame),
-      window_look_(look) {
+      window_look_(look),
+      shortcuts_(std::make_unique<details::ShortcutTable>()) {
   {
     details::WindowRegistry& registry = details::window_registry();
     const std::scoped_lock lock(registry.lock);
@@ -983,9 +985,7 @@ void Window::view_detached(View* view) {
   }
   // NewGUI: a shortcut for the view goes with it (Haiku keeps the
   // pointer)
-  std::erase_if(shortcuts_, [view](const std::unique_ptr<Shortcut>& shortcut) {
-    return shortcut->target == view;
-  });
+  shortcuts_->remove_all_to(view);
   views_detached_++;
 }
 

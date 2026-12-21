@@ -12,13 +12,14 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_shortcuts.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -294,61 +295,21 @@ void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
 
 void Window::add_shortcut(std::uint32_t key, ModifierFlags modifiers,
                           std::unique_ptr<Message> message, Handler* target) {
-  if (message == nullptr) {
-    return;
-  }
-
-  auto shortcut = std::make_unique<Shortcut>();
-  shortcut->key = Shortcut::prepare_key(key);
-  shortcut->modifiers = Shortcut::prepare_modifiers(modifiers);
-  shortcut->message = std::move(message);
-  shortcut->target = target;
-  shortcut->target_token = target != nullptr ? target->token_ : 0;
-
-  // removes the shortcut if it already exists!
-  (void)remove_shortcut(shortcut->key,
-                        shortcut->modifiers.has(Modifier::command)
-                            ? shortcut->modifiers
-                            : shortcut->modifiers | Modifier::no_command);
-  shortcuts_.push_back(std::move(shortcut));
+  shortcuts_->add(key, modifiers, std::move(message), target);
 }
 
 std::expected<void, Error> Window::remove_shortcut(std::uint32_t key,
                                                    ModifierFlags modifiers) {
-  Shortcut* shortcut = find_shortcut(key, modifiers);
-  if (shortcut != nullptr) {
-    std::erase_if(shortcuts_,
-                  [shortcut](const std::unique_ptr<Shortcut>& entry) {
-                    return entry.get() == shortcut;
-                  });
-    return {};
-  }
-  if (Shortcut::prepare_key(key) == 'Q' &&
-      Shortcut::prepare_modifiers(modifiers) ==
-          ModifierFlags(Modifier::command) &&
-      !no_quit_shortcut_) {
-    no_quit_shortcut_ = true;  // the quit shortcut is a fake shortcut
-    return {};
-  }
-  return failure(ErrorCode::not_found, "no such shortcut");
+  return shortcuts_->remove(key, modifiers);
 }
 
-// Removes the shortcut for these keys only if it still goes to \a target:
-// one the application added for the same keys in the meantime stays
-// (TextView::deactivate()).
 void Window::remove_shortcut_to(std::uint32_t key, ModifierFlags modifiers,
                                 const Handler* target) {
-  const Shortcut* shortcut = find_shortcut(key, modifiers);
-  if (shortcut == nullptr || shortcut->target != target) {
-    return;
-  }
-  std::erase_if(shortcuts_, [shortcut](const std::unique_ptr<Shortcut>& entry) {
-    return entry.get() == shortcut;
-  });
+  shortcuts_->remove_to(key, modifiers, target);
 }
 
 bool Window::has_shortcut(std::uint32_t key, ModifierFlags modifiers) const {
-  return find_shortcut(key, modifiers) != nullptr;
+  return shortcuts_->find(key, modifiers) != nullptr;
 }
 
 void Window::set_key_menu_bar(widgets::MenuBar* bar) { key_menu_bar_ = bar; }
@@ -386,41 +347,12 @@ widgets::MenuItem* Window::system_menu_item(std::uint64_t id) const {
 
 void Window::add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
                                widgets::MenuItem* item) {
-  auto shortcut = std::make_unique<Shortcut>();
-  shortcut->key = Shortcut::prepare_key(*key);
-  shortcut->modifiers = Shortcut::prepare_modifiers(*modifiers);
-  shortcut->menu_item = item;
-
-  // removes the shortcut if it already exists!
-  (void)remove_shortcut(shortcut->key,
-                        shortcut->modifiers.has(Modifier::command)
-                            ? shortcut->modifiers
-                            : shortcut->modifiers | Modifier::no_command);
-
-  // pass the prepared key and modifiers back to caller (Haiku's
-  // Shortcut::Modifiers(): with B_NO_COMMAND_KEY if without Command)
-  *key = shortcut->key;
-  *modifiers = shortcut->modifiers.has(Modifier::command)
-                   ? shortcut->modifiers
-                   : shortcut->modifiers | Modifier::no_command;
-  shortcuts_.push_back(std::move(shortcut));
-}
-
-Window::Shortcut* Window::find_shortcut(std::uint32_t key,
-                                        ModifierFlags modifiers) const {
-  key = Shortcut::prepare_key(key);
-  const ModifierFlags prepared = Shortcut::prepare_modifiers(modifiers);
-  for (const std::unique_ptr<Shortcut>& shortcut : shortcuts_) {
-    if (shortcut->key == key && shortcut->modifiers == prepared) {
-      return shortcut.get();
-    }
-  }
-  return nullptr;
+  shortcuts_->add_item(key, modifiers, item);
 }
 
 // Posts the message of \a shortcut, to its target or else to the focus or
 // the window.
-void Window::post_shortcut_message(const Shortcut& shortcut) {
+void Window::post_shortcut_message(const details::Shortcut& shortcut) {
   Handler* target = nullptr;
   if (shortcut.target == nullptr) {
     target = current_focus();
@@ -432,7 +364,7 @@ void Window::post_shortcut_message(const Shortcut& shortcut) {
     // pointer it kept).
     for (std::int32_t i = 0; i < count_handlers() && target == nullptr; i++) {
       Handler* const candidate = handler_at(i);
-      if (candidate->token_ == shortcut.target_token) {
+      if (details::handler_token(*candidate) == shortcut.target_token) {
         target = candidate;
       }
     }
@@ -459,7 +391,7 @@ bool Window::handle_shortcut(std::uint32_t key, ModifierFlags modifiers) {
     menus_beginning();
   }
 
-  Shortcut* shortcut = find_shortcut(
+  const details::Shortcut* shortcut = shortcuts_->find(
       key, modifiers.has(Modifier::command) ? modifiers
                                             : modifiers | Modifier::no_command);
   if (shortcut != nullptr) {
@@ -493,7 +425,7 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   }
 
   const std::uint32_t key =
-      Shortcut::prepare_key(static_cast<unsigned char>(bytes[0]));
+      details::Shortcut::prepare_key(static_cast<unsigned char>(bytes[0]));
 
   // handle MenuBar key
   if (key == static_cast<std::uint32_t>(keys::escape) &&
@@ -506,7 +438,7 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   if (modifiers.has(Modifier::command)) {
     // Command+q has been pressed, so, we will quit
     // the shortcut mechanism doesn't allow handlers outside the window
-    if (!no_quit_shortcut_ && key == 'Q') {
+    if (!shortcuts_->quit_removed() && key == 'Q') {
       Message message(msg_quit_requested);
       (void)message.add_bool("shortcut", true);
       (void)app_messenger().send_message(message);
@@ -522,5 +454,103 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   // we always eat the event if the command key was pressed
   return modifiers.has(Modifier::command);
 }
+
+// details::ShortcutTable
+
+namespace details {
+
+void ShortcutTable::add(std::uint32_t key, ModifierFlags modifiers,
+                        std::unique_ptr<Message> message, Handler* target) {
+  if (message == nullptr) {
+    return;
+  }
+
+  auto shortcut = std::make_unique<Shortcut>();
+  shortcut->key = Shortcut::prepare_key(key);
+  shortcut->modifiers = Shortcut::prepare_modifiers(modifiers);
+  shortcut->message = std::move(message);
+  shortcut->target = target;
+  shortcut->target_token = target != nullptr ? handler_token(*target) : 0;
+
+  // removes the shortcut if it already exists!
+  (void)remove(shortcut->key, shortcut->modifiers.has(Modifier::command)
+                                  ? shortcut->modifiers
+                                  : shortcut->modifiers | Modifier::no_command);
+  shortcuts_.push_back(std::move(shortcut));
+}
+
+void ShortcutTable::add_item(std::uint32_t* key, ModifierFlags* modifiers,
+                             widgets::MenuItem* item) {
+  auto shortcut = std::make_unique<Shortcut>();
+  shortcut->key = Shortcut::prepare_key(*key);
+  shortcut->modifiers = Shortcut::prepare_modifiers(*modifiers);
+  shortcut->menu_item = item;
+
+  // removes the shortcut if it already exists!
+  (void)remove(shortcut->key, shortcut->modifiers.has(Modifier::command)
+                                  ? shortcut->modifiers
+                                  : shortcut->modifiers | Modifier::no_command);
+
+  // pass the prepared key and modifiers back to caller (Haiku's
+  // Shortcut::Modifiers(): with B_NO_COMMAND_KEY if without Command)
+  *key = shortcut->key;
+  *modifiers = shortcut->modifiers.has(Modifier::command)
+                   ? shortcut->modifiers
+                   : shortcut->modifiers | Modifier::no_command;
+  shortcuts_.push_back(std::move(shortcut));
+}
+
+std::expected<void, Error> ShortcutTable::remove(std::uint32_t key,
+                                                 ModifierFlags modifiers) {
+  const Shortcut* shortcut = find(key, modifiers);
+  if (shortcut != nullptr) {
+    erase(shortcut);
+    return {};
+  }
+  if (Shortcut::prepare_key(key) == 'Q' &&
+      Shortcut::prepare_modifiers(modifiers) ==
+          ModifierFlags(Modifier::command) &&
+      !quit_removed_) {
+    quit_removed_ = true;  // the quit shortcut is a fake shortcut
+    return {};
+  }
+  return failure(ErrorCode::not_found, "no such shortcut");
+}
+
+void ShortcutTable::remove_to(std::uint32_t key, ModifierFlags modifiers,
+                              const Handler* target) {
+  const Shortcut* shortcut = find(key, modifiers);
+  if (shortcut == nullptr || shortcut->target != target) {
+    return;
+  }
+  erase(shortcut);
+}
+
+void ShortcutTable::remove_all_to(const Handler* target) {
+  std::erase_if(shortcuts_,
+                [target](const std::unique_ptr<Shortcut>& shortcut) {
+                  return shortcut->target == target;
+                });
+}
+
+Shortcut* ShortcutTable::find(std::uint32_t key,
+                              ModifierFlags modifiers) const {
+  key = Shortcut::prepare_key(key);
+  const ModifierFlags prepared = Shortcut::prepare_modifiers(modifiers);
+  for (const std::unique_ptr<Shortcut>& shortcut : shortcuts_) {
+    if (shortcut->key == key && shortcut->modifiers == prepared) {
+      return shortcut.get();
+    }
+  }
+  return nullptr;
+}
+
+void ShortcutTable::erase(const Shortcut* shortcut) {
+  std::erase_if(shortcuts_, [shortcut](const std::unique_ptr<Shortcut>& entry) {
+    return entry.get() == shortcut;
+  });
+}
+
+}  // namespace details
 
 }  // namespace ngui
