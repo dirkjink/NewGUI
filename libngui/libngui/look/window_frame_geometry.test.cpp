@@ -12,26 +12,19 @@
 
 #include "look/stub_decorator.hpp"
 #include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 #include "support/framed_app.hpp"
-#include "support/pixel_backend.hpp"
-#include "support/scoped_environment.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
 #include <libngui/look/private/decorator.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
@@ -45,15 +38,11 @@
 
 #include <algorithm>
 #include <array>
-#include <atomic>
-#include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <expected>
 #include <limits>
 #include <memory>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
