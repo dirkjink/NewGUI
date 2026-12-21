@@ -128,6 +128,11 @@ bool SDLCALL hook(void* /* userdata*/, XEvent* event) {
         event->xselection.property != found->second.atoms.property) {
       return true;
     }
+    // a late answer of a drop that was given up is not the data asked for now
+    if (event->xselection.selection != found->second.atoms.selection ||
+        event->xselection.target != found->second.pending.front().first) {
+      return false;
+    }
     selection_of(*x, event->xselection, found->second);
     return false;
   }

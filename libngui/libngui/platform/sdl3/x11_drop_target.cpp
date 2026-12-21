@@ -60,7 +60,9 @@ std::string name_of(const Xlib& x, Display* display, Atom atom) {
 
 // The MIME type of an offered type, empty for one without.
 std::string mime_of(const std::string& name) {
-  if (name == "UTF8_STRING" || name.starts_with("text/plain")) {
+  // with parameters or without; "text/plain-x" is another type
+  if (name == "UTF8_STRING" || name == "text/plain" ||
+      name.starts_with("text/plain;")) {
     return "text/plain";
   }
   if (name.find('/') != std::string::npos) {
@@ -91,6 +93,7 @@ void send(const Xlib& x, const Target& target, ::Window ours, Atom type,
 void finish(const Xlib& x, ::Window ours, Target& target) {
   const Atoms& atoms = target.atoms;
   const bool any = !target.items.empty();
+  bool queued = false;
   SDL_Event event{};
   event.type = drop_event();
   event.user.windowID = target.id;
@@ -100,10 +103,13 @@ void finish(const Xlib& x, ::Window ours, Target& target) {
   if (SDL_PushEvent(&event)) {
     // the platform takes it back from SDL's queue
     (void)payload.release();
+    queued = true;
   }
-  // XdndFinished: accepted in l[1], the action in l[2]
-  send(x, target, ours, atoms.finished, any ? 1 : 0, 0,
-       any ? static_cast<long>(atoms.action_copy) : 0);
+  // XdndFinished: accepted in l[1], the action in l[2]; not accepted if SDL's
+  // queue took no more
+  const bool accepted = any && queued;
+  send(x, target, ours, atoms.finished, accepted ? 1 : 0, 0,
+       accepted ? static_cast<long>(atoms.action_copy) : 0);
   target.source = 0;
   target.begun = false;
   target.items.clear();

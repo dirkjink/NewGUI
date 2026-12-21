@@ -188,14 +188,10 @@ Message::~Message() = default;
 
 Message& Message::operator=(const Message& other) {
   if (this != &other) {
-    what = other.what;
-    fields_ = other.fields_;
-    delivery_.reset();
-    drop_point_ = other.drop_point_;
-    drop_offset_ = other.drop_offset_;
-    current_specifier_ = other.current_specifier_;
-    platform_event_ = other.platform_event_;
-    from_remote_ = other.from_remote_;
+    // copied whole first: this message may own \a other, as a nested message
+    // or as the one it answers (previous())
+    Message copy(other);
+    *this = std::move(copy);
   }
   return *this;
 }

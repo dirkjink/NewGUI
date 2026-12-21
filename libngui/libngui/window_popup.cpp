@@ -167,7 +167,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
       auto window = platform->create_platform_window(spec);
       if (window.has_value()) {
         popup->platform_window = std::move(*window);
-        popup->scale = popup->platform_window->scale();
+        popup->scale = details::usable_scale(popup->platform_window->scale());
         popup->set_input_shape(frame);
         popup->set_material(frame, palette_.is_dark());
         popup->platform_window->show();
@@ -271,7 +271,7 @@ void Window::popup_event(details::PopupSurface* popup, Message* message) {
     case msg_window_resized: {
       const float scale = message->get_float("be:scale", popup->scale);
       if (scale != popup->scale) {
-        popup->scale = scale > 0 ? scale : 1;
+        popup->scale = details::usable_scale(scale);
         popup->surface.reset();
         details::for_each_view(popup->root.get(),
                                [](View* view) { view->invalidate(); });

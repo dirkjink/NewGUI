@@ -305,7 +305,9 @@ void BeControlLook::draw_inactive_tab(
   }
 
   const bool is_first = index == first;
-  const bool is_full = index != selected - 1;
+  // NewGUI: not `selected - 1`, which overflows for the least int32
+  const bool is_full = static_cast<std::int64_t>(index) + 1 !=
+                       static_cast<std::int64_t>(selected);
 
   view->push_state();
 

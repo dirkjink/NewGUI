@@ -576,6 +576,12 @@ std::expected<gfx::Bitmap, Error> details::WindowPictures::snapshot(
   }
   const gfx::DisplayListRef& list = *recorded;
   const gfx::Rect area = list->bounds();
+  // NewGUI: a draw() may give the window another backend before its first
+  // frame (use_backend()), which destroys the one asked above
+  if (own == nullptr) {
+    backend = window.backend_.get();
+    backend->set_blending(Application::blending());
+  }
   // fonts the recording loaded (fallbacks) for the window's backend too
   if (own == nullptr) {
     window.add_fonts(text);

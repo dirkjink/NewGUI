@@ -351,7 +351,7 @@ void Window::resized(float width, float height, float scale) {
   }
   frame_ = {frame_.x0, frame_.y0, frame_.x0 + width, frame_.y0 + height};
   publish_place(false);
-  scale_ = scale > 0 ? scale : 1;
+  scale_ = details::usable_scale(scale);
   surface_.reset();
   if (sized) {
     root_->resize_to(width, height);

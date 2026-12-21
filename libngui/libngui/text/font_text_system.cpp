@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -164,9 +165,9 @@ FontTextSystem::create_bundled(float size) {
 
 std::expected<std::unique_ptr<FontTextSystem>, Error> FontTextSystem::create(
     std::unique_ptr<FontSource> fonts, float size) {
-  if (!(size > 0)) {
+  if (!(size > 0) || !std::isfinite(size)) {
     return failure(ErrorCode::invalid_argument,
-                   "the font size must be positive");
+                   "the font size must be positive and finite");
   }
   std::unique_ptr<FontTextSystem> system(new FontTextSystem());
   system->size_ = size;

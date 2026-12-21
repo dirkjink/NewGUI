@@ -389,6 +389,10 @@ std::expected<void, Error> SdlWindow::send_behind(
     std::uintptr_t sibling = 0;
     if (behind != nullptr) {
       const std::scoped_lock lock(behind->lock);
+      // destroyed since: its handle names no window any more
+      if (behind->window == nullptr) {
+        return;
+      }
       sibling = behind->native.window;
     }
     const std::scoped_lock lock(state->lock);

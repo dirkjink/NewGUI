@@ -144,7 +144,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
     auto window = platform->create_platform_window(spec);
     if (window.has_value()) {
       platform_window_ = std::move(*window);
-      scale_ = platform_window_->scale();
+      scale_ = details::usable_scale(platform_window_->scale());
       details::WindowRegistry& registry = details::window_registry();
       const std::scoped_lock lock(registry.lock);
       if (details::WindowRecord* own = registry.find(Messenger(this))) {
@@ -603,7 +603,8 @@ void Window::on_window_resized(const Message& message) {
 // it goes on to \a handler, unless a view took the message.
 void Window::on_colors_updated(Message* message, Handler* handler) {
   take_look();
-  const bool still_dispatched = tell_views(message);
+  const details::DispatchedMessage dispatched(this, message);
+  const bool still_dispatched = tell_views(message, *message, dispatched);
   if (decorator_ != nullptr) {
     frame_changed();
   }
@@ -613,14 +614,13 @@ void Window::on_colors_updated(Message* message, Handler* handler) {
 }
 
 // Lets the views of the window and of its popups hear \a message; false if
-// one of them took it (Looper::detach_current_message()), so that the caller
-// does not use it any more.
-bool Window::tell_views(Message* message) {
+// a hook took it (Looper::detach_current_message()) since \a dispatched was
+// made, so that the caller does not use it any more.
+bool Window::tell_views(Message* message, Message copy,
+                        const details::DispatchedMessage& dispatched) {
   // The message is the taker's then, who may destroy it at once: the views
-  // after it hear a copy. Such a message comes seldom (the colors or the
+  // after it hear \a copy. Such a message comes seldom (the colors or the
   // look changed), so the copy does not count.
-  const details::DispatchedMessage dispatched(this, message);
-  Message copy = *message;
   // a view may take views out of the window as it hears it
   const auto tell = [&dispatched, &copy, message](View* view) {
     view->message_received(dispatched.taken() ? &copy : message);
@@ -636,6 +636,10 @@ bool Window::tell_views(Message* message) {
 // msg_look_changed: the window and its views take the application's look.
 // Then it goes on to \a handler, unless a view took the message.
 void Window::on_look_changed(Message* message, Handler* handler) {
+  // before the first hook: the new layout reaches layout_invalidated() of the
+  // views, which may take the message like any hook called for it
+  const details::DispatchedMessage dispatched(this, message);
+  Message copy = *message;
   // a window with a look of its own keeps it (18.5)
   if (own_look_ == nullptr) {
     look_changed();
@@ -645,7 +649,7 @@ void Window::on_look_changed(Message* message, Handler* handler) {
     invalidate_all_views();
   }
   // the views hear it: a text view takes the new role fonts
-  if (tell_views(message)) {
+  if (tell_views(message, std::move(copy), dispatched)) {
     Looper::dispatch_message(message, handler);
   }
 }

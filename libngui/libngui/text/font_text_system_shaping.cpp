@@ -581,6 +581,9 @@ std::string FontTextSystem::do_truncate(std::string_view text, float width,
   // character in the font it comes in, in em, and the width of the
   // ellipsis.
   const Font& primary = font(spec.font);
+  // One advance for each character as details::truncate_string() counts them,
+  // by the bytes that begin one. HarfBuzz makes a U+FFFD of each ill-formed
+  // byte: a stray continuation byte belongs to the character before it.
   std::vector<float> escapements;
   for (const CodePoint& code_point : decoded_code_points(text)) {
     const auto single = std::to_array<char32_t>({code_point.value});
@@ -590,9 +593,14 @@ std::string FontTextSystem::do_truncate(std::string_view text, float width,
     }
     hb_codepoint_t glyph = 0;
     (void)hb_font_get_nominal_glyph(font->font.get(), code_point.value, &glyph);
-    escapements.push_back(static_cast<float>(hb_font_get_glyph_h_advance(
-                              font->font.get(), glyph)) /
-                          font->units_per_em);
+    const float escapement = static_cast<float>(hb_font_get_glyph_h_advance(
+                                 font->font.get(), glyph)) /
+                             font->units_per_em;
+    if ((static_cast<unsigned char>(text[code_point.offset]) & 0xc0) != 0x80) {
+      escapements.push_back(escapement);
+    } else if (!escapements.empty()) {
+      escapements.back() += escapement;
+    }
   }
   return details::truncate_string(text, mode, width, escapements, spec.size,
                                   do_string_width("\xE2\x80\xA6", spec));

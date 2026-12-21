@@ -20,6 +20,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -38,8 +39,24 @@ class ControlLook {
     return rect.is_valid() && rect.intersects(update_rect);
   }
 
-  // The parts that the ports of Be's and Haiku's looks share word for word,
-  // with the port that draws as \a port: they have no virtual base in
+  // NewGUI: how many hash marks of \a count a slider's look draws along
+  // \a rect: at least the two at its ends, as Haiku, and at most one for each
+  // pixel. Every mark is two lines, so a number from a computation must not
+  // decide how long the window's thread draws (ADR-138); Haiku drew them all.
+  static std::int32_t hash_marks_along(const Rect& rect, std::int32_t count,
+                                       layout::Orientation orientation) {
+    constexpr float most = 65536.0F;
+    // inclusive bounds: a rectangle of width() 0 is a pixel wide
+    const float pixels = std::ceil(
+        (orientation == layout::Orientation::horizontal ? rect.width()
+                                                        : rect.height()) +
+        1);
+    const auto limit = static_cast<std::int32_t>(pixels < most ? pixels : most);
+    return std::max<std::int32_t>(std::min(count, limit), 2);
+  }
+
+  // NewGUI: the parts that the ports of Be's and Haiku's looks share word for
+  // word, with the port that draws as \a port: they have no virtual base in
   // common (each is a 1:1 port of its own class).
 
   // A slider's bar with the part left of (below) \a slider_scale in

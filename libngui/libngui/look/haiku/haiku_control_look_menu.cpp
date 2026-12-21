@@ -27,6 +27,7 @@
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 #include <libngui/look/haiku/private/haiku_control_look_constants.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace ngui::compat {
@@ -247,7 +248,10 @@ void HaikuControlLook::draw_menu_field_background_outside(
                                 std::floor(right_rect.top - spacing));
     const Point left_bottom_corner(std::floor(right_rect.left - spacing),
                                    std::floor(right_rect.bottom + spacing));
-    for (int i = 0; static_cast<float>(i) < spacing; i++) {
+    // NewGUI: no more lines than the field has columns, however large the
+    // font is that the spacing comes from
+    const float lines = std::min(spacing, rect.width() + 1);
+    for (int i = 0; static_cast<float>(i) < lines; i++) {
       const Point offset(static_cast<float>(i), 0);
       view->stroke_line(left_top_corner + offset, left_bottom_corner + offset);
     }

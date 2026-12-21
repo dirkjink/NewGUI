@@ -195,9 +195,12 @@ LayoutItem* Layout::add_item(std::int32_t index,
   if (!ancestors_visible_) {
     added->ancestor_visibility_changed(ancestors_visible_);
   }
+  // NewGUI: the owner's layout_invalidated() may destroy this layout, and
+  // the item with it, or take the item out.
+  const std::weak_ptr<const bool> alive = alive_;
   invalidate_layout();
 
-  return added;
+  return !alive.expired() && index_of_item(added) >= 0 ? added : nullptr;
 }
 
 std::unique_ptr<View> Layout::remove_view(View* child) {
@@ -207,13 +210,21 @@ std::unique_ptr<View> Layout::remove_view(View* child) {
   }
 
   // a view can have any number of layout items - we need to remove them all
+  // NewGUI: removing one invalidates the layout, and the owner's
+  // layout_invalidated() may remove further items or destroy this layout.
+  const std::weak_ptr<const bool> alive = alive_;
   auto remaining = static_cast<std::int32_t>(child->layout_items_.size());
   for (std::int32_t i = count_items() - 1; i >= 0 && remaining > 0; i--) {
-    if (item_at(i)->view() != child) {
+    LayoutItem* candidate = item_at(i);
+    if (candidate == nullptr || candidate->view() != child) {
       continue;
     }
 
     std::unique_ptr<LayoutItem> item = remove_item(i);
+    if (alive.expired()) {
+      return removed_view != nullptr ? std::move(removed_view)
+                                     : std::move(item->removed_view_);
+    }
     if (item->removed_view_) {
       removed_view = std::move(item->removed_view_);
     }
@@ -246,10 +257,15 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   // that BView now needs to be removed. UNLESS target_ is NULL,
   // in which case we leave the view as is. (See set_target() for more info)
   // NewGUI: the item takes the view along.
+  // The hooks this reaches may destroy this layout, with its owner or alone.
   View* view = item->view();
   if ((target_ != nullptr) && (view != nullptr) &&
       view->layout_items_.empty() && view->parent_ == target_) {
+    const std::weak_ptr<const bool> alive = alive_;
     item->removed_view_ = view->remove_self();
+    if (alive.expired()) {
+      return item;
+    }
   }
 
   // from the destructor the layout's own function is meant
@@ -320,14 +336,26 @@ void Layout::invalidate_layout(bool children) {
   state_ |= layout_necessary;
   layout_invalidated(children);
 
+  // NewGUI: the views of the items and the owner have the hook
+  // layout_invalidated(), which may change the items, set another layout or
+  // destroy the owner: this layout is not touched any more once it is gone.
+  const std::weak_ptr<const bool> alive = alive_;
   if (children) {
     for (std::int32_t i = count_items() - 1; i >= 0; i--) {
-      item_at(i)->invalidate_layout(children);
+      if (LayoutItem* item = item_at(i)) {
+        item->invalidate_layout(children);
+        if (alive.expired()) {
+          return;
+        }
+      }
     }
   }
 
   if (owner_ != nullptr) {
     owner_->invalidate_layout(children);
+    if (alive.expired()) {
+      return;
+    }
   }
 
   if (Layout* nested_in = layout()) {

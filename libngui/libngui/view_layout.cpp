@@ -44,18 +44,25 @@ layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
 
   layout_ = std::move(layout);
 
+  // NewGUI: adding an item and the last step invalidate the layout;
+  // layout_invalidated() is a hook, which may change the children, set
+  // another layout or destroy this view, and then nothing is touched
+  // afterwards.
+  const details::ViewWatch watch(this);
   if (layout_) {
     layout_->set_owner(this);
 
     // add all children
-    for (const std::unique_ptr<View>& child : children_) {
-      (void)layout_->add_view(child.get());
+    details::for_each_child_still_there(watch, children_, [this](View* child) {
+      if (layout_) {
+        (void)layout_->add_view(child);
+      }
+    });
+    if (watch.destroyed()) {
+      return nullptr;
     }
   }
 
-  // NewGUI: the last step; layout_invalidated() is a hook, which may destroy
-  // this view, and then nothing is touched afterwards.
-  const details::ViewWatch watch(this);
   invalidate_layout();
   if (watch.destroyed()) {
     return nullptr;
@@ -356,11 +363,19 @@ void View::invalidate_parent_layout() {
   if (layout_parent != nullptr) {
     layout_parent->invalidate_layout();
   } else if (!layout_items_.empty()) {
-    // NewGUI: a copy, since invalidation may not change the list, but
-    // should not depend on that.
+    // NewGUI: a copy, since the invalidation reaches layout_invalidated() of
+    // the views above, a hook that may take this view out, which destroys
+    // its items, or destroy it. An item is asked only while it still is
+    // one of this view's.
+    const details::ViewWatch watch(this);
     const std::vector<layout::LayoutItem*> items = layout_items_;
     for (layout::LayoutItem* item : items) {
-      item->layout()->invalidate_layout();
+      if (watch.left_parent()) {
+        return;
+      }
+      if (std::ranges::find(layout_items_, item) != layout_items_.end()) {
+        item->layout()->invalidate_layout();
+      }
     }
   } else {
     parent_->invalidate_layout();

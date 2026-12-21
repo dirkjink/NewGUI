@@ -346,7 +346,8 @@ class HaikuControlLook : public ControlLook {
                          const RgbColor& left_bottom,
                          look::BorderFlags borders = look::all_borders);
 
-  // Hooks: FlatControlLook overrides them, so that the overloads of
+  // NewGUI: hooks, not virtual in Haiku: FlatControlLook overrides this one
+  // and draw_menu_field_background_outside() below, so that the overloads of
   // draw_button_with_pop_up_background() and draw_menu_field_background()
   // it takes over from here draw with its own.
   virtual void draw_button_background_with_radii(
@@ -374,6 +375,7 @@ class HaikuControlLook : public ControlLook {
                                  const RgbColor& base,
                                  look::ControlStateFlags flags);
 
+  // NewGUI: a hook, see draw_button_background_with_radii()
   virtual void draw_menu_field_background_outside(
       CompatView* view, Rect& rect, const Rect& update_rect,
       float left_top_radius, float right_top_radius, float left_bottom_radius,

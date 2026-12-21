@@ -17,6 +17,9 @@
  * - ui_color() without a view reads the Palette given to the constructor.
  * - DrawSliderBar() fills each side of the thumb with its own color, as
  *   HaikuControlLook does; Haiku's flat look swaps them.
+ * - Overloads that only pass on to others are HaikuControlLook's (using
+ *   declarations in the header), which reach Flat's own through virtual
+ *   hooks.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
