@@ -403,37 +403,13 @@ void TextView::set_text(std::string_view text, const TextRunArray* runs) {
     text = kept;
   }
 
-  cancel_input_method();
-
-  if (active_) {
-    if (sel_start_ != sel_end_) {
-      if (selectable_) {
-        highlight(sel_start_, sel_end_);
-      }
-    } else {
-      hide_caret();
-    }
-  }
-
-  if (!text_.empty()) {
-    delete_text(0, text_length());
-  }
-
-  if (!text.empty()) {
-    insert_text(text, 0, runs);
-  }
+  replace_range(0, text_length(), text, runs, CaretAfterEdit::at_start, false);
 
   // NewGUI: the recorded step belongs to the text that is gone; undo()
   // would apply its offsets and its text to the new one (Haiku keeps it)
   if (undo_ != nullptr) {
     undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
   }
-
-  caret_offset_ = sel_start_ = sel_end_ = 0;
-  refresh();
-
-  // draw the caret
-  show_caret();
 }
 
 void TextView::insert(std::string_view text, const TextRunArray* runs) {
@@ -466,15 +442,28 @@ void TextView::erase(std::int32_t start_offset, std::int32_t end_offset) {
     return;
   }
 
-  // NewGUI: a deletion ends a composition, as an insertion does
-  // (do_insert_text()); its offsets would no longer hold, and its next
-  // update deleted the user's text (open question Q14 of the defect
-  // analysis of 2026-11-30). Undo, Cut and assistive technology delete
-  // through here.
+  // Undo, Cut and assistive technology delete through here.
+  replace_range(start_offset, end_offset, {}, nullptr,
+                CaretAfterEdit::follows_text, true);
+}
+
+// NewGUI: the one way the text changes, but for an input method's
+// composition (finding 6 of the architecture review of 2026-12-20): ends
+// the composition, hides the caret or selection, replaces from..to with
+// text through the delete_text() and insert_text() hooks, leaves the caret
+// as caret says, then lays the text out once, scrolls to the caret if
+// scroll says so and shows the caret. lay_out false leaves the last three
+// to the caller (insert_styled()).
+void TextView::replace_range(std::int32_t from, std::int32_t to,
+                             std::string_view text, const TextRunArray* runs,
+                             CaretAfterEdit caret, bool scroll, bool lay_out) {
+  // NewGUI: an edit ends a composition; its offsets would no longer hold,
+  // and its next update deleted the user's text (open question Q14 of the
+  // defect analysis of 2026-11-30)
   cancel_input_method();
 
   // hide the caret/selection
-  if (active_) {
+  if (lay_out && active_) {
     if (sel_start_ != sel_end_) {
       if (selectable_) {
         highlight(sel_start_, sel_end_);
@@ -484,20 +473,40 @@ void TextView::erase(std::int32_t start_offset, std::int32_t end_offset) {
     }
   }
 
-  // remove data from buffer
-  delete_text(start_offset, end_offset);
+  if (from < to) {
+    // remove data from buffer
+    delete_text(from, to);
 
-  // check if the caret needs to be moved
-  if (caret_offset_ >= end_offset) {
-    caret_offset_ -= (end_offset - start_offset);
-  } else if (caret_offset_ >= start_offset && caret_offset_ < end_offset) {
-    caret_offset_ = start_offset;
+    // check if the caret needs to be moved (erase())
+    if (caret == CaretAfterEdit::follows_text) {
+      if (caret_offset_ >= to) {
+        caret_offset_ -= (to - from);
+      } else if (caret_offset_ >= from) {
+        caret_offset_ = from;
+      }
+      sel_end_ = sel_start_ = caret_offset_;
+    }
   }
 
-  sel_end_ = sel_start_ = caret_offset_;
+  // copy data into buffer; insert_text() moves the caret behind the text if
+  // it was not before it
+  if (!text.empty()) {
+    insert_text(text, from, runs);
+  }
 
-  // recalc line breaks and draw what's left
-  refresh(caret_offset_);
+  if (caret == CaretAfterEdit::at_start) {
+    caret_offset_ = sel_start_ = sel_end_ = from;
+  } else if (caret == CaretAfterEdit::behind_text) {
+    caret_offset_ = sel_start_ = sel_end_ =
+        from + static_cast<std::int32_t>(text.size());
+  }
+
+  if (!lay_out) {
+    return;
+  }
+
+  // recalc line breaks and draw the text
+  refresh(scroll ? std::optional<std::int32_t>(caret_offset_) : std::nullopt);
 
   // draw the caret
   show_caret();

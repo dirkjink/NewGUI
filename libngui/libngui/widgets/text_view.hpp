@@ -890,6 +890,15 @@ class LIBNGUI_EXPORT TextView : public View {
   void handle_alpha_key(std::string_view bytes);
   void do_insert_text(std::string_view text, std::int32_t offset,
                       const TextRunArray* runs = nullptr, bool refresh = true);
+  // Where replace_range() leaves the caret, collapsed.
+  enum class CaretAfterEdit : std::uint8_t {
+    at_start,      // at the start of the range (set_text())
+    behind_text,   // behind the text put in (typing, paste)
+    follows_text,  // where the text moved it (erase(), insert())
+  };
+  void replace_range(std::int32_t from, std::int32_t to, std::string_view text,
+                     const TextRunArray* runs, CaretAfterEdit caret,
+                     bool scroll, bool lay_out = true);
   [[nodiscard]] bool exceeds_max_bytes(std::int32_t removed_bytes,
                                        std::size_t inserted_bytes) const;
   [[nodiscard]] std::string fitting_max_bytes(std::string text,

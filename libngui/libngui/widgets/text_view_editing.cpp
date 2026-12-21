@@ -339,12 +339,11 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
     undo_ = std::make_shared<PasteUndoBuffer>(this, text, run_array);
   }
 
-  if (sel_start_ != sel_end_) {
-    erase();
-  }
-
-  insert(text, run_array.has_value() ? &*run_array : nullptr);
-  scroll_to_offset(sel_end_);
+  // NewGUI: the selection is replaced in one step, laid out once (Haiku
+  // erased it, then inserted)
+  replace_range(sel_start_, sel_end_, text,
+                run_array.has_value() ? &*run_array : nullptr,
+                CaretAfterEdit::behind_text, true);
 }
 
 void TextView::clear() {

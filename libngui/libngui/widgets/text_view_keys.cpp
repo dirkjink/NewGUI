@@ -253,18 +253,12 @@ void TextView::handle_backspace(std::optional<ModifierFlags> modifiers) {
     undo_buffer->backward_erase();
   }
 
-  if (sel_start_ == sel_end_) {
-    if (sel_start_ != 0) {
-      sel_start_ = previous_grapheme_start(sel_start_);
-    }
-  } else {
-    highlight(sel_start_, sel_end_);
+  if (sel_start_ == sel_end_ && sel_start_ != 0) {
+    sel_start_ = previous_grapheme_start(sel_start_);
   }
 
-  delete_text(sel_start_, sel_end_);
-  caret_offset_ = sel_end_ = sel_start_;
-
-  refresh(caret_offset_);
+  replace_range(sel_start_, sel_end_, {}, nullptr, CaretAfterEdit::behind_text,
+                true);
 }
 
 // NewGUI: the selection between its anchor and the caret, after the caret
@@ -530,18 +524,12 @@ void TextView::handle_delete(std::optional<ModifierFlags> modifiers) {
     undo_buffer->forward_erase();
   }
 
-  if (sel_start_ == sel_end_) {
-    if (sel_end_ != text_length()) {
-      sel_end_ = next_grapheme_start(sel_end_);
-    }
-  } else {
-    highlight(sel_start_, sel_end_);
+  if (sel_start_ == sel_end_ && sel_end_ != text_length()) {
+    sel_end_ = next_grapheme_start(sel_end_);
   }
 
-  delete_text(sel_start_, sel_end_);
-  caret_offset_ = sel_end_ = sel_start_;
-
-  refresh(caret_offset_);
+  replace_range(sel_start_, sel_end_, {}, nullptr, CaretAfterEdit::behind_text,
+                true);
 }
 
 void TextView::handle_page_key(std::uint8_t page_key,
@@ -754,18 +742,12 @@ void TextView::handle_alpha_key(std::string_view bytes) {
         static_cast<std::int32_t>(bytes.size() + indent.size()));
   }
 
-  if (sel_start_ != sel_end_) {
-    highlight(sel_start_, sel_end_);
-    delete_text(sel_start_, sel_end_);
-  }
-
-  do_insert_text(bytes, sel_start_);
-  if (!indent.empty()) {
-    do_insert_text(indent, sel_start_);
-  }
-
-  caret_offset_ = sel_end_;
-  scroll_to_offset(caret_offset_);
+  // NewGUI: the key and the indent go in as one text, laid out once (Haiku
+  // inserted and laid out each)
+  std::string typed(bytes);
+  typed += indent;
+  replace_range(sel_start_, sel_end_, typed, nullptr,
+                CaretAfterEdit::behind_text, true);
 }
 
 // NewGUI: not limited by max_bytes(). What the user enters is checked
@@ -781,14 +763,9 @@ void TextView::do_insert_text(std::string_view text, std::int32_t offset,
 
   offset = std::min(offset, text_length());
 
-  // copy data into buffer
-  insert_text(text, offset, runs);
-
-  // recalc line breaks and draw the text (NewGUI: unless the caller
-  // does)
-  if (refresh) {
-    this->refresh();
-  }
+  // NewGUI: laid out unless the caller does
+  replace_range(offset, offset, text, runs, CaretAfterEdit::follows_text, false,
+                refresh);
 }
 
 void TextView::activate() {

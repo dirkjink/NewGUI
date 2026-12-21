@@ -1111,4 +1111,74 @@ TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
   EXPECT_EQ(text.layouts, 1);
 }
 
+TEST(TextViewTest, APasteOverASelectionLaysTheTextOutOnce) {
+  // What is tested: A text view (not in a window) with "Hello world",
+  // "world" selected and "there" pasted over it from a clipboard of its
+  // own.
+  // Success criteria: The text is "Hello there" with the caret behind the
+  // pasted text, laid out once (it was laid out after the selection was
+  // erased and again after the text was inserted).
+  // Why it matters: Finding 6 of the architecture review of 2026-12-20:
+  // an edit replaces its range in one step (replace_range()), and every
+  // layout of a long text costs.
+  //
+  // Given
+  LayoutCounter text;
+  text::TextSystem::set_default(&text);
+  Clipboard clipboard("paste-layout");
+  widgets::TextView source({0, 0, 200, 100}, "source", {0, 0, 200, 100});
+  source.set_text("there");
+  source.select_all();
+  source.copy(&clipboard);
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_text("Hello world");
+  view.select(6, 11);
+
+  // When
+  text.layouts = 0;
+  view.paste(&clipboard);
+  std::int32_t start = -1;
+  std::int32_t end = -1;
+  view.get_selection(&start, &end);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(view.text(), "Hello there");
+  EXPECT_EQ(start, 11);
+  EXPECT_EQ(end, 11);
+  EXPECT_EQ(text.layouts, 1);
+}
+
+TEST(TextViewTest, EnterWithAutoindentLaysTheTextOutOnce) {
+  // What is tested: A text view (not in a window) with set_autoindent(true)
+  // and "  ab", Enter typed at its end.
+  // Success criteria: The text is "  ab\n  " with the caret at its end,
+  // laid out once (it was laid out after the line break and again after
+  // the indent).
+  // Why it matters: Finding 6 of the architecture review of 2026-12-20:
+  // the key and its indent are one step, which undo takes back as one.
+  //
+  // Given
+  LayoutCounter text;
+  text::TextSystem::set_default(&text);
+  widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
+  view.set_autoindent(true);
+  view.set_text("  ab");
+  view.select(4, 4);
+
+  // When
+  text.layouts = 0;
+  view.key_down(std::string(1, keys::enter));
+  std::int32_t start = -1;
+  std::int32_t end = -1;
+  view.get_selection(&start, &end);
+  text::TextSystem::set_default(nullptr);
+
+  // Then
+  EXPECT_EQ(view.text(), "  ab\n  ");
+  EXPECT_EQ(start, 7);
+  EXPECT_EQ(end, 7);
+  EXPECT_EQ(text.layouts, 1);
+}
+
 }  // namespace
