@@ -857,6 +857,7 @@ if(LIBNGUI_WITH_SDL3)
             libngui/platform/sdl3/sdl_gpu.cpp
             libngui/platform/sdl3/sdl_native_window.cpp
             libngui/platform/sdl3/sdl_platform.cpp
+            libngui/platform/sdl3/sdl_platform_services.cpp
             libngui/platform/sdl3/sdl_window.cpp
         PUBLIC FILE_SET HEADERS
         BASE_DIRS "${PROJECT_SOURCE_DIR}"
