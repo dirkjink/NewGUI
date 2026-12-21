@@ -14,7 +14,6 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
-#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
@@ -22,7 +21,6 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
-#include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>

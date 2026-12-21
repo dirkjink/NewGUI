@@ -9,50 +9,29 @@
 // current message, and a draw hook that resizes its window.
 
 #include "api/window_events.hpp"
-#include "support/fake_platform.hpp"
-#include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
 #include "support/recording_looper.hpp"
-#include "support/stack_layout.hpp"
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
 #include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
-#include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/button.hpp>
-#include <libngui/widgets/label.hpp>
 #include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
-#include <array>
 #include <chrono>
-#include <cstddef>
 #include <cstdint>
-#include <expected>
-#include <limits>
 #include <memory>
 #include <mutex>
-#include <span>
 #include <string>
 #include <string_view>
-#include <thread>
 #include <utility>
 #include <vector>
 
