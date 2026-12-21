@@ -254,7 +254,7 @@ void send_mouse(const WindowRef& window, std::uint32_t what, gfx::Point where,
   EXPECT_TRUE(platform->send(message).has_value());
 }
 
-TEST(ScrollBarTest, StepsAndProportionAreKeptInShape) {
+TEST(ScrollBarLookTest, StepsAndProportionAreKeptInShape) {
   // What is tested: A horizontal scroll bar from 0 to 100 in a window with
   //   the look "bar-arrows": set_steps() with 1.4 and 20.6, the same again,
   //   get_steps() with one place only; set_proportion() to -1, 2, 0.5 and
@@ -341,7 +341,7 @@ TEST(ScrollBarTest, StepsAndProportionAreKeptInShape) {
   EXPECT_FALSE(border.flags.has(look::ControlState::disabled));
 }
 
-TEST(ScrollBarTest, ItsSizeLeavesRoomForArrowsAndThumb) {
+TEST(ScrollBarLookTest, ItsSizeLeavesRoomForArrowsAndThumb) {
   // What is tested: get_preferred_size() (also with one place only),
   //   preferred_size(), min_size() and max_size() of a vertical and a
   //   horizontal scroll bar in the look "bar-arrows" (5 pixel wide bars)
@@ -528,7 +528,7 @@ class RunningBars {
   WindowRef window_;
 };
 
-TEST(ScrollBarTest, ArrowsAndTheEmptyAreaStepTheValue) {
+TEST(ScrollBarLookTest, ArrowsAndTheEmptyAreaStepTheValue) {
   // What is tested: In the window "Bars" (single arrows): clicks on the
   //   vertical bar's lower arrow, the same with Shift, its upper arrow, the
   //   empty area below the thumb and above it; on the horizontal bar's
@@ -572,7 +572,7 @@ TEST(ScrollBarTest, ArrowsAndTheEmptyAreaStepTheValue) {
   EXPECT_EQ(left_of_thumb, 1);
 }
 
-TEST(ScrollBarTest, TheThumbFollowsTheMouse) {
+TEST(ScrollBarLookTest, TheThumbFollowsTheMouse) {
   // What is tested: In the window "Bars": the vertical bar at 10 (thumb at
   //   y 27 to 69), its thumb pressed at y 40, moved to y 104 and released;
   //   a click with the secondary button at y 150; on the horizontal bar a
@@ -604,7 +604,7 @@ TEST(ScrollBarTest, TheThumbFollowsTheMouse) {
   EXPECT_EQ(jumped_across, 53);
 }
 
-TEST(ScrollBarTest, AHeldArrowRepeatsWhileTheMouseIsOnIt) {
+TEST(ScrollBarLookTest, AHeldArrowRepeatsWhileTheMouseIsOnIt) {
   // What is tested: In the window "Bars": the vertical bar's lower arrow
   //   pressed and held: 275 ms, then four times 25 ms; the mouse moved off
   //   the arrow for 50 ms, back onto it for 25 ms; released, 50 ms more.
@@ -643,7 +643,7 @@ TEST(ScrollBarTest, AHeldArrowRepeatsWhileTheMouseIsOnIt) {
   EXPECT_EQ(stopped, 6);
 }
 
-TEST(ScrollBarTest, AHeldArrowStopsWhenTheWindowIsDeactivated) {
+TEST(ScrollBarLookTest, AHeldArrowStopsWhenTheWindowIsDeactivated) {
   // What is tested: In the window "Bars": the vertical bar's lower arrow
   //   pressed and held for 375 ms; the window deactivated without a release,
   //   100 ms more; the window activated again, 100 ms more.
@@ -677,7 +677,7 @@ TEST(ScrollBarTest, AHeldArrowStopsWhenTheWindowIsDeactivated) {
   EXPECT_EQ(active_again, 5);
 }
 
-TEST(ScrollBarTest, AHeldEmptyAreaPagesTowardTheMouse) {
+TEST(ScrollBarLookTest, AHeldEmptyAreaPagesTowardTheMouse) {
   // What is tested: In the window "Bars": the vertical bar's empty area
   //   pressed at y 150 and held for 300 ms and 10 × 25 ms; the mouse moved
   //   above the thumb, 10 × 25 ms more; released. Then at 50 the empty area
@@ -717,7 +717,7 @@ TEST(ScrollBarTest, AHeldEmptyAreaPagesTowardTheMouse) {
   EXPECT_EQ(turned_down, 90);
 }
 
-TEST(ScrollBarTest, DoubleArrowsStepBothWaysAtEachEnd) {
+TEST(ScrollBarLookTest, DoubleArrowsStepBothWaysAtEachEnd) {
   // What is tested: In the window "Bars" with double arrows: on each bar
   //   the four arrows clicked, from the outer one at the start to the outer
   //   one at the end; each arrow pressed, the mouse moved off it and back
@@ -776,7 +776,7 @@ TEST(ScrollBarTest, DoubleArrowsStepBothWaysAtEachEnd) {
   EXPECT_EQ(dragged, 49);
 }
 
-TEST(ScrollBarTest, TheWheelScrollsAndAnInactiveBarIgnoresTheMouse) {
+TEST(ScrollBarLookTest, TheWheelScrollsAndAnInactiveBarIgnoresTheMouse) {
   // What is tested: In the window "Bars": the wheel turned over the
   //   vertical bar by 2 down, by 1 sideways only, by 2 sideways and 1 down
   //   and by nothing; its "Frame" asked by scripting; the window
@@ -832,7 +832,7 @@ TEST(ScrollBarTest, TheWheelScrollsAndAnInactiveBarIgnoresTheMouse) {
   EXPECT_EQ(without_range, 0);
 }
 
-TEST(ScrollBarTest, ANewLookGivesOrTakesTheArrows) {
+TEST(ScrollBarLookTest, ANewLookGivesOrTakesTheArrows) {
   // What is tested: The window "Bars" told that the application's look
   //   changed while it has the look "bar-no-arrows", then the look
   //   "bar-arrows"; the vertical bar's thumb at 0 each time, and a click at
@@ -897,7 +897,7 @@ TEST(ScrollBarTest, ANewLookGivesOrTakesTheArrows) {
   EXPECT_EQ(on_arrow, 4);
 }
 
-TEST(ScrollBarTest, TheLookDrawsArrowsGapsAndThumb) {
+TEST(ScrollBarLookTest, TheLookDrawsArrowsGapsAndThumb) {
   // What is tested: What a vertical and a horizontal scroll bar ask the look
   //   "bar-arrows" to draw with single arrows, with double arrows, with
   //   double arrows but too short for them, and in the look "bar-no-arrows";
@@ -975,7 +975,7 @@ TEST(ScrollBarTest, TheLookDrawsArrowsGapsAndThumb) {
   EXPECT_TRUE(inactive_thumb.flags.has(look::ControlState::disabled));
 }
 
-TEST(ScrollBarTest, ABarOutsideAWindowStepsWithoutRepeating) {
+TEST(ScrollBarLookTest, ABarOutsideAWindowStepsWithoutRepeating) {
   // What is tested: A vertical scroll bar 15 x 200 from 0 to 100 outside a
   //   window: its lower arrow pressed twice without a release, released;
   //   the mouse moved over it with the range 0 .. 0; with a proportion of 1
@@ -1043,7 +1043,7 @@ TEST(ScrollBarTest, ABarOutsideAWindowStepsWithoutRepeating) {
   EXPECT_EQ(fixed_thumb.rect.height(), 15);
 }
 
-TEST(ScrollBarTest, AnOverlayBarShowsWhileItIsUsed) {
+TEST(ScrollBarLookTest, AnOverlayBarShowsWhileItIsUsed) {
   // What is tested: Overlay scroll bars (ScrollBarInfo::style overlay) on a
   //   manual clock: one outside a window, scrolled and drawn 1.1 s later
   //   (into its fade); one in a window of the look "bar-arrows" with a
