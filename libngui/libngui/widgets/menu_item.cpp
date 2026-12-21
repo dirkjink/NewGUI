@@ -39,7 +39,9 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 #include <libngui/private/view_text.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/private/menu_symbols.hpp>
@@ -243,7 +245,8 @@ void MenuItem::set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers) {
   }
 
   if (shortcut != 0 && window_ != nullptr) {
-    window_->add_item_shortcut(&shortcut, &modifiers, this);
+    ngui::details::WidgetWindowAccess::add_item_shortcut(*window_, &shortcut,
+                                                         &modifiers, this);
   }
 
   shortcut_ = shortcut;
@@ -462,7 +465,8 @@ void MenuItem::install(Window* window) {
   ModifierFlags modifiers = modifiers_;
 
   if (shortcut != 0 && window_ != nullptr) {
-    window_->add_item_shortcut(&shortcut, &modifiers, this);
+    ngui::details::WidgetWindowAccess::add_item_shortcut(*window_, &shortcut,
+                                                         &modifiers, this);
   }
 
   shortcut_ = shortcut;

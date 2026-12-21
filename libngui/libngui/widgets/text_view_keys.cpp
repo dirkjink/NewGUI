@@ -32,6 +32,7 @@
 #include <libngui/message_runner.hpp>  // IWYU pragma: keep, destroys a MessageRunner
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -818,7 +819,8 @@ void TextView::deactivate() {
   if (Window* window = this->window()) {
     // Only those still the view's: the application may have replaced one.
     for (const auto& [key, modifiers] : installed_shortcuts_) {
-      window->remove_shortcut_to(key, modifiers, this);
+      ngui::details::WidgetWindowAccess::remove_shortcut_to(*window, key,
+                                                            modifiers, this);
     }
   }
   installed_shortcuts_.clear();

@@ -18,7 +18,6 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 

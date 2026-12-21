@@ -20,6 +20,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/utf8_path.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/window.hpp>
 
 #include <atomic>
@@ -197,8 +198,9 @@ std::expected<void, Error> FilePanel::show() {
   spec.many = mode_ == FilePanelMode::open && multiple_;
   // Haiku's modal panel: modal to the window whose thread shows it
   if (modal_) {
-    if (Window* window = Window::dispatching_window()) {
-      spec.parent = window->platform_window_.get();
+    if (Window* window =
+            ngui::details::WidgetWindowAccess::dispatching_window()) {
+      spec.parent = ngui::details::WidgetWindowAccess::platform_window(*window);
     }
   }
 

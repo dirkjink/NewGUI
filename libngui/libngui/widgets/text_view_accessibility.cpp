@@ -20,7 +20,6 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/text_undo_buffer.hpp>
 #include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cassert>

@@ -42,24 +42,13 @@ class PlatformWindow;
 struct SystemMenuItem;
 }  // namespace ngui::platform::extension
 
-namespace ngui::print {
-class PrintJob;
-}  // namespace ngui::print
-
 namespace ngui::widgets {
-class Alert;
 class Button;
-class FilePanel;
-class Menu;
 class MenuBar;
 class MenuItem;
-class PopUpMenu;
-class TextView;
-class ToolTipManager;
 }  // namespace ngui::widgets
 
 namespace ngui::widgets::details {
-class MenuTracker;
 class MenuTracking;
 class ToolTipPopup;
 }  // namespace ngui::widgets::details
@@ -72,6 +61,7 @@ class PopupSurface;
 class PopupSurfaces;
 class ShortcutTable;
 struct Shortcut;
+struct WidgetWindowAccess;
 struct WindowAccess;
 struct WindowPictures;
 }  // namespace ngui::details
@@ -915,18 +905,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   friend class Application;
   friend class View;
 
-  friend class widgets::details::MenuTracker;
-  friend class widgets::Menu;
-  friend class widgets::MenuItem;
-  friend class widgets::MenuBar;
-  friend class widgets::Alert;
-  friend class widgets::PopUpMenu;
-  friend class widgets::TextView;
-  friend class widgets::FilePanel;
-  friend class print::PrintJob;
-  friend class widgets::ToolTipManager;
-  friend class widgets::details::ToolTipPopup;
   friend struct details::FrameMouse;
+  friend struct details::WidgetWindowAccess;
   friend class details::PopupSurface;
   friend struct details::WindowAccess;
   friend struct details::WindowPictures;

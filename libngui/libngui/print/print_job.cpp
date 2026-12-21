@@ -15,6 +15,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/print/private/print_panels.hpp>
 #include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/private/window_pictures.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
@@ -154,7 +155,8 @@ details::PrintPanelDone apply(std::shared_ptr<std::mutex> lock,
 std::expected<Messenger, Error> PrintJob::show_panel(
     std::unique_ptr<Window> panel) {
   panel->resize_to_preferred();
-  if (const Window* parent = Window::dispatching_window()) {
+  if (const Window* parent =
+          ngui::details::WidgetWindowAccess::dispatching_window()) {
     const gfx::Rect frame = parent->frame();
     const gfx::Rect own = panel->frame();
     panel->move_to(

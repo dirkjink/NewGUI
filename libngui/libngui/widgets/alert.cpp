@@ -42,6 +42,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -430,7 +431,8 @@ gfx::Point Alert::alert_position(float width, float height) {
   gfx::Point result{100, 100};
 
   std::optional<gfx::Point> where;
-  if (Window* window = Window::dispatching_window()) {
+  if (Window* window =
+          ngui::details::WidgetWindowAccess::dispatching_window()) {
     where = gfx::Point{window->frame().x0, window->frame().y0};
   }
   const gfx::Rect screen_frame = screen_frame_at(where);
@@ -598,7 +600,8 @@ std::expected<Messenger, Error> Alert::show_alert(
 
   // in front of the window whose thread calls, if any
   std::optional<gfx::Rect> parent_frame;
-  if (Window* window = Window::dispatching_window()) {
+  if (Window* window =
+          ngui::details::WidgetWindowAccess::dispatching_window()) {
     parent_frame = window->frame();
   }
 

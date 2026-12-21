@@ -20,6 +20,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
@@ -54,12 +55,13 @@ PopUpMenu::~PopUpMenu() {
 std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
                                          DoneFunction done) {
   // Get a pointer to the window from which go() was called
-  Window* window = Window::dispatching_window();
+  Window* window = ngui::details::WidgetWindowAccess::dispatching_window();
   if (window == nullptr) {
     return failure(ErrorCode::invalid_argument,
                    "go() outside a window's message");
   }
-  if (tracker_->is_tracking() || window->menu_tracking_ != nullptr) {
+  if (tracker_->is_tracking() ||
+      ngui::details::WidgetWindowAccess::menu_tracking(*window) != nullptr) {
     return failure(ErrorCode::invalid_argument, "menus are open");
   }
 
@@ -76,9 +78,11 @@ std::expected<void, Error> PopUpMenu::go(gfx::Point where, GoOptions options,
       done(item);
     }
   };
-  if (!tracker_->start_pop_up(window, options.keep_open, click_to_open,
-                              window->last_mouse_, window->buttons_,
-                              options.auto_invoke, std::move(finished))) {
+  if (!tracker_->start_pop_up(
+          window, options.keep_open, click_to_open,
+          ngui::details::WidgetWindowAccess::last_mouse(*window),
+          ngui::details::WidgetWindowAccess::buttons(*window),
+          options.auto_invoke, std::move(finished))) {
     use_where_ = false;
     return failure(ErrorCode::invalid_argument, "the menu cannot be shown");
   }
@@ -92,7 +96,7 @@ std::expected<void, Error> PopUpMenu::go(std::unique_ptr<PopUpMenu> menu,
     return failure(ErrorCode::invalid_argument, "no menu");
   }
 
-  Window* window = Window::dispatching_window();
+  Window* window = ngui::details::WidgetWindowAccess::dispatching_window();
   PopUpMenu* raw = menu.get();
   // The menu owns itself while it is open; the window destroys it after
   // the message that closed it (Haiku: the tracking thread deleted it).
@@ -103,7 +107,8 @@ std::expected<void, Error> PopUpMenu::go(std::unique_ptr<PopUpMenu> menu,
       done(item);
     }
     if (window != nullptr && *owner != nullptr) {
-      window->dispose_later(std::move(*owner));
+      ngui::details::WidgetWindowAccess::dispose_later(*window,
+                                                       std::move(*owner));
     }
   };
   // Not opened, the menu goes with \c owner on return.

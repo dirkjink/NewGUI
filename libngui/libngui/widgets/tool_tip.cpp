@@ -35,6 +35,8 @@
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
@@ -43,6 +45,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/screen_frame.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -54,6 +57,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace ngui::widgets {
@@ -204,16 +208,18 @@ ToolTipManager::show_tip(std::shared_ptr<widgets::ToolTip> tip,
     return;
   }
   Window* window = owner->window();
-  if (window->tool_tip_ == nullptr) {
-    window->tool_tip_ = std::make_unique<details::ToolTipPopup>(window);
-  }
-  window->tool_tip_->show(tip, where, owner);
+  ngui::details::WidgetWindowAccess::make_tool_tip(*window).show(tip, where,
+                                                                 owner);
 }
 
 void ToolTipManager::hide_tip() {
-  Window* window = Window::dispatching_window();
-  if (window != nullptr && window->tool_tip_ != nullptr) {
-    window->tool_tip_->hide();
+  Window* window = ngui::details::WidgetWindowAccess::dispatching_window();
+  if (details::ToolTipPopup* tip =
+          window != nullptr
+              ? ngui::details::WidgetWindowAccess::tool_tip(*window)
+              : nullptr;
+      tip != nullptr) {
+    tip->hide();
   }
 }
 
@@ -278,7 +284,8 @@ void details::ToolTipPopup::show(const std::shared_ptr<widgets::ToolTip>& tip,
   view_ = root.get();
   // figure out size and location
   reset_frame(where);
-  (void)window_->open_popup_surface(std::move(root), true);
+  (void)ngui::details::WidgetWindowAccess::open_popup_surface(
+      *window_, std::move(root), true);
   // NewGUI: the hook last, when the popup is whole (Haiku: when the tip's
   // view was attached to its window): it may show another tip, which
   // closes this one, or close it itself.
@@ -314,7 +321,8 @@ void details::ToolTipPopup::close() {
   hidden_ = false;
   closer_.reset();
 
-  std::unique_ptr<View> root = window_->close_popup_surface(view);
+  std::unique_ptr<View> root =
+      ngui::details::WidgetWindowAccess::close_popup_surface(*window_, view);
   // don't delete this one: the tip keeps its view
   std::unique_ptr<View> content =
       root != nullptr ? root->remove_child(tip->view_) : nullptr;
@@ -326,7 +334,7 @@ void details::ToolTipPopup::close() {
     tip->shown_in_ = nullptr;
   }
   if (root != nullptr) {
-    window_->dispose_later(std::move(root));
+    ngui::details::WidgetWindowAccess::dispose_later(*window_, std::move(root));
   }
   tip->detached_from_window();
 }

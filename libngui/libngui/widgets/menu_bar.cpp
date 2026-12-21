@@ -29,6 +29,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -110,7 +111,7 @@ void MenuBar::set_uses_system_menu_bar(bool uses) {
     show();
   }
   if (window() != nullptr) {
-    window()->schedule_update();
+    ngui::details::WidgetWindowAccess::schedule_update(*window());
   }
 }
 

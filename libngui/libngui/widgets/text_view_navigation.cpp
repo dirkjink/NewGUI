@@ -26,7 +26,6 @@
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cassert>

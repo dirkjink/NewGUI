@@ -61,6 +61,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -153,7 +154,8 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
                         std::optional<gfx::Point> screen,
                         MouseButtons buttons) {
   Window* window = bar_ != nullptr ? bar_->window() : nullptr;
-  if (tracking_ || window == nullptr || window->menu_tracking_ != nullptr) {
+  if (tracking_ || window == nullptr ||
+      ngui::details::WidgetWindowAccess::menu_tracking(*window) != nullptr) {
     return;
   }
 
@@ -170,7 +172,8 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
   if (tracking_) {
     return;
   }
-  if (bar_->window() != window || window->menu_tracking_ != nullptr) {
+  if (bar_->window() != window ||
+      ngui::details::WidgetWindowAccess::menu_tracking(*window) != nullptr) {
     window->menus_ended();
     return;
   }
@@ -207,7 +210,7 @@ bool MenuTracker::start_pop_up(Window* window, bool sticky,
                                MouseButtons buttons, bool auto_invoke,
                                std::function<void(widgets::MenuItem*)> done) {
   if (tracking_ || bar_ != nullptr || window == nullptr ||
-      window->menu_tracking_ != nullptr) {
+      ngui::details::WidgetWindowAccess::menu_tracking(*window) != nullptr) {
     return false;
   }
 
@@ -250,11 +253,13 @@ void MenuTracker::begin(Window* window, bool sticky,
     extra_rect_.reset();
   }
 
-  window->menu_tracking_ = this;
+  ngui::details::WidgetWindowAccess::set_menu_tracking(*window, this);
   // NewGUI: a tooltip closes when menus open (Haiku's stayed until the
   // mouse moved).
-  if (window->tool_tip_ != nullptr) {
-    window->tool_tip_->close();
+  if (widgets::details::ToolTipPopup* tip =
+          ngui::details::WidgetWindowAccess::tool_tip(*window);
+      tip != nullptr) {
+    tip->close();
   }
   set_sticky(sticky);
 }
@@ -352,8 +357,9 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
     // deselects, closes the submenus and gives the menu back
     root_->hide_menu();
   }
-  if (window != nullptr && window->menu_tracking_ == this) {
-    window->menu_tracking_ = nullptr;
+  if (window != nullptr &&
+      ngui::details::WidgetWindowAccess::menu_tracking(*window) == this) {
+    ngui::details::WidgetWindowAccess::set_menu_tracking(*window, nullptr);
   }
 
   levels_.clear();

@@ -584,6 +584,7 @@ target_sources(libngui
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
         libngui/private/view_text.hpp
+        libngui/private/widget_window_access.hpp
         libngui/private/window_drop.hpp
         libngui/private/window_frame_mouse.hpp
         libngui/private/window_internal.hpp

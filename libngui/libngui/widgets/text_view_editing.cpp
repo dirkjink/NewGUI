@@ -38,10 +38,10 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/utf8_text.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/private/text_undo_buffer.hpp>
 #include <libngui/widgets/private/text_view_internal.hpp>
@@ -770,7 +770,7 @@ void TextView::cancel_input_method() {
     // the composed text stays; the input method ends (Haiku: sent it
     // B_INPUT_METHOD_STOPPED)
     refresh();
-    window()->clear_composition();
+    ngui::details::WidgetWindowAccess::clear_composition(*window());
   }
 }
 
@@ -786,8 +786,9 @@ void TextView::update_text_input_area() {
   const gfx::Point point = point_at(offset);
   const float height = caret_height(offset);
   const gfx::Point window = convert_to_window(point);
-  this->window()->set_text_input_area(
-      {window.x, window.y, window.x + 1, window.y + height}, 0);
+  ngui::details::WidgetWindowAccess::set_text_input_area(
+      *this->window(), {window.x, window.y, window.x + 1, window.y + height},
+      0);
 }
 
 void TextView::hide_caret() {

@@ -46,6 +46,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/view_text.hpp>
+#include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -898,8 +899,10 @@ std::expected<void, Error> Menu::perform_accessible_item_action(
     return failure(ErrorCode::not_supported, "the item is disabled");
   }
   Window* window = root_window();
-  if (window == nullptr || window->menu_tracking_ == nullptr ||
-      !window->menu_tracking_->choose(item)) {
+  if (window == nullptr ||
+      ngui::details::WidgetWindowAccess::menu_tracking(*window) == nullptr ||
+      !ngui::details::WidgetWindowAccess::menu_tracking(*window)->choose(
+          item)) {
     return failure(ErrorCode::not_supported, "the menu is not open");
   }
   return {};
