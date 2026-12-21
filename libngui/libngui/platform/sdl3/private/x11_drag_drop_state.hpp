@@ -15,6 +15,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/function_symbol.hpp>
+#include <libngui/private/library_symbols.hpp>
 
 #include <SDL3/SDL.h>
 
@@ -27,7 +28,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -120,13 +120,7 @@ struct Xlib {
     if (library == nullptr) {
       return false;
     }
-    bool complete = true;
-    const auto bind = [&](auto& function, const char* name) {
-      void* symbol = dlsym(library, name);
-      complete = complete && symbol != nullptr;
-      function = ngui::details::function_from_symbol<
-          std::remove_reference_t<decltype(function)>>(symbol);
-    };
+    ngui::details::SymbolBinder bind(library);
     bind(intern_atom, "XInternAtom");
     bind(get_atom_name, "XGetAtomName");
     bind(free, "XFree");
@@ -158,7 +152,7 @@ struct Xlib {
           Display*, const char*)>(
           dlsym(cursor_library, "XcursorLibraryLoadCursor"));
     }
-    return complete;
+    return bind.complete();
   }
 };
 

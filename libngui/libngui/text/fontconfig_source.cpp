@@ -11,7 +11,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/library_symbols.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -27,7 +27,6 @@
 #include <string>
 #include <string_view>
 #include <tuple>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -130,13 +129,7 @@ struct Fontconfig {
     if (library == nullptr) {
       return false;
     }
-    bool complete = true;
-    const auto bind = [&](auto& function, const char* name) {
-      void* symbol = dlsym(library, name);
-      complete = complete && symbol != nullptr;
-      function = ngui::details::function_from_symbol<
-          std::remove_reference_t<decltype(function)>>(symbol);
-    };
+    ngui::details::SymbolBinder bind(library);
     bind(init_load_config_and_fonts, "FcInitLoadConfigAndFonts");
     bind(config_create, "FcConfigCreate");
     bind(config_parse_and_load, "FcConfigParseAndLoad");
@@ -162,7 +155,7 @@ struct Fontconfig {
     bind(object_set_create, "FcObjectSetCreate");
     bind(object_set_add, "FcObjectSetAdd");
     bind(object_set_destroy, "FcObjectSetDestroy");
-    return complete;
+    return bind.complete();
   }
 };
 

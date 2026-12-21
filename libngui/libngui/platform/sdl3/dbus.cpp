@@ -8,14 +8,13 @@
 
 #include <libngui/error.hpp>
 #include <libngui/private/environment.hpp>
-#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/library_symbols.hpp>
 
 #include <expected>
 #include <filesystem>
 #include <optional>
 #include <string>
 #include <system_error>
-#include <type_traits>
 
 #include <dlfcn.h>
 
@@ -28,13 +27,7 @@ bool bind(Library& dbus) {
   if (dbus.library == nullptr) {
     return false;
   }
-  bool complete = true;
-  const auto bind = [&](auto& function, const char* name) {
-    void* symbol = dlsym(dbus.library, name);
-    complete = complete && symbol != nullptr;
-    function = ngui::details::function_from_symbol<
-        std::remove_reference_t<decltype(function)>>(symbol);
-  };
+  ngui::details::SymbolBinder bind(dbus.library);
   bind(dbus.error_init, "dbus_error_init");
   bind(dbus.error_free, "dbus_error_free");
   bind(dbus.bus_get_private, "dbus_bus_get_private");
@@ -60,7 +53,7 @@ bool bind(Library& dbus) {
   bind(dbus.iter_recurse, "dbus_message_iter_recurse");
   bind(dbus.iter_get_basic, "dbus_message_iter_get_basic");
   bind(dbus.iter_next, "dbus_message_iter_next");
-  return complete;
+  return bind.complete();
 }
 
 bool has_session_bus() {

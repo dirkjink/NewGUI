@@ -8,7 +8,7 @@
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/library_symbols.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -20,7 +20,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -73,13 +72,7 @@ struct Cups {
     if (library == nullptr) {
       return false;
     }
-    bool complete = true;
-    const auto bind = [&](auto& function, const char* name) {
-      void* symbol = dlsym(library, name);
-      complete = complete && symbol != nullptr;
-      function = ngui::details::function_from_symbol<
-          std::remove_reference_t<decltype(function)>>(symbol);
-    };
+    ngui::details::SymbolBinder bind(library);
     bind(get_dests, "cupsGetDests");
     bind(free_dests, "cupsFreeDests");
     bind(get_option, "cupsGetOption");
@@ -91,7 +84,7 @@ struct Cups {
     bind(finish_document, "cupsFinishDocument");
     bind(cancel_job, "cupsCancelJob");
     bind(last_error_string, "cupsLastErrorString");
-    return complete;
+    return bind.complete();
   }
 };
 

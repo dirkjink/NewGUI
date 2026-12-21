@@ -7,7 +7,7 @@
 #include <libngui/platform/sdl3/private/linux_input_shape.hpp>
 
 #include <libngui/gfx/rect.hpp>
-#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/library_symbols.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -35,13 +35,7 @@ namespace ngui::platform::details {
 
 namespace {
 
-// \a function bound to \a name in \a library; false if it is not there.
-template <typename Function>
-bool bind(void* library, Function& function, const char* name) {
-  void* symbol = dlsym(library, name);
-  function = ngui::details::function_from_symbol<Function>(symbol);
-  return symbol != nullptr;
-}
+using ngui::details::bind_symbol;
 
 // A rectangle in whole units.
 struct WholeRect {
@@ -103,22 +97,30 @@ struct WaylandClient {
     if (library == nullptr) {
       return false;
     }
-    bool complete = bind(library, marshal_flags, "wl_proxy_marshal_flags");
-    complete = bind(library, add_listener, "wl_proxy_add_listener") && complete;
-    complete = bind(library, get_version, "wl_proxy_get_version") && complete;
+    bool complete =
+        bind_symbol(library, marshal_flags, "wl_proxy_marshal_flags");
     complete =
-        bind(library, create_wrapper, "wl_proxy_create_wrapper") && complete;
+        bind_symbol(library, add_listener, "wl_proxy_add_listener") && complete;
     complete =
-        bind(library, wrapper_destroy, "wl_proxy_wrapper_destroy") && complete;
-    complete = bind(library, proxy_destroy, "wl_proxy_destroy") && complete;
-    complete = bind(library, set_queue, "wl_proxy_set_queue") && complete;
+        bind_symbol(library, get_version, "wl_proxy_get_version") && complete;
     complete =
-        bind(library, create_queue, "wl_display_create_queue") && complete;
+        bind_symbol(library, create_wrapper, "wl_proxy_create_wrapper") &&
+        complete;
     complete =
-        bind(library, queue_destroy, "wl_event_queue_destroy") && complete;
-    complete = bind(library, roundtrip_queue, "wl_display_roundtrip_queue") &&
+        bind_symbol(library, wrapper_destroy, "wl_proxy_wrapper_destroy") &&
+        complete;
+    complete =
+        bind_symbol(library, proxy_destroy, "wl_proxy_destroy") && complete;
+    complete =
+        bind_symbol(library, set_queue, "wl_proxy_set_queue") && complete;
+    complete = bind_symbol(library, create_queue, "wl_display_create_queue") &&
                complete;
-    complete = bind(library, flush, "wl_display_flush") && complete;
+    complete = bind_symbol(library, queue_destroy, "wl_event_queue_destroy") &&
+               complete;
+    complete =
+        bind_symbol(library, roundtrip_queue, "wl_display_roundtrip_queue") &&
+        complete;
+    complete = bind_symbol(library, flush, "wl_display_flush") && complete;
     registry_interface = static_cast<const wl_interface*>(
         dlsym(library, "wl_registry_interface"));
     compositor_interface = static_cast<const wl_interface*>(
@@ -320,11 +322,14 @@ struct XShape {
     if (library == nullptr || xlib == nullptr) {
       return false;
     }
-    bool complete = bind(library, query_extension, "XShapeQueryExtension");
-    complete = bind(library, combine_rectangles, "XShapeCombineRectangles") &&
-               complete;
-    complete = bind(library, combine_mask, "XShapeCombineMask") && complete;
-    complete = bind(xlib, flush, "XFlush") && complete;
+    bool complete =
+        bind_symbol(library, query_extension, "XShapeQueryExtension");
+    complete =
+        bind_symbol(library, combine_rectangles, "XShapeCombineRectangles") &&
+        complete;
+    complete =
+        bind_symbol(library, combine_mask, "XShapeCombineMask") && complete;
+    complete = bind_symbol(xlib, flush, "XFlush") && complete;
     return complete;
   }
 };
