@@ -38,32 +38,12 @@
 #include <X11/Xlib.h>
 #include <X11/cursorfont.h>
 
+// after NewGUI's other headers, as it includes Xlib's
+#include <libngui/platform/sdl3/private/x11_drag_drop_state.hpp>
+
 namespace ngui::platform::details {
 
 namespace {
-
-// A client message of format 32, as XDND sends them, with \a values as its
-// data. Xlib's data is a C union of bytes, shorts and longs.
-XEvent client_message(Display* display, ::Window window, Atom type,
-                      const std::array<long, 5>& values) {
-  XEvent event{};
-  event.xclient.type = ClientMessage;
-  event.xclient.display = display;
-  event.xclient.window = window;
-  event.xclient.message_type = type;
-  event.xclient.format = 32;
-  // Xlib's C union has no other access, and format 32 says that l is the
-  // member in use.
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
-  std::ranges::copy(values, std::begin(event.xclient.data.l));
-  return event;
-}
-
-// The data of a client message of format 32 (XDND's): its five longs.
-std::span<const long, 5> client_longs(const XClientMessageEvent& message) {
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
-  return message.data.l;
-}
 
 // \a values as the data of a property of format 32, which Xlib takes as
 // unsigned char* to an array of long.
@@ -73,197 +53,6 @@ const unsigned char* property_data(const T* values) {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   return reinterpret_cast<const unsigned char*>(values);
 }
-
-// The data of a property of format 32, which Xlib gives as an array of
-// long, as values of \a T, which has the size of long (Atom, Window).
-template <typename T>
-const T* property_values(const unsigned char* data) {
-  static_assert(sizeof(T) == sizeof(long));
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  return reinterpret_cast<const T*>(data);
-}
-
-// The functions of Xlib XDND needs, from the library SDL loaded too
-// (libX11.so.6).
-struct Xlib {
-  void* library = nullptr;
-  Atom (*intern_atom)(Display*, const char*, Bool) = nullptr;
-  char* (*get_atom_name)(Display*, Atom) = nullptr;
-  int (*free)(void*) = nullptr;
-  int (*get_window_property)(Display*, ::Window, Atom, long, long, Bool, Atom,
-                             Atom*, int*, unsigned long*, unsigned long*,
-                             unsigned char**) = nullptr;
-  Status (*send_event)(Display*, ::Window, Bool, long, XEvent*) = nullptr;
-  int (*convert_selection)(Display*, Atom, Atom, Atom, ::Window,
-                           Time) = nullptr;
-  Bool (*translate_coordinates)(Display*, ::Window, ::Window, int, int, int*,
-                                int*, ::Window*) = nullptr;
-  ::Window (*root_window_of)(Display*) = nullptr;
-  int (*flush)(Display*) = nullptr;
-  int (*set_selection_owner)(Display*, Atom, ::Window, Time) = nullptr;
-  ::Window (*get_selection_owner)(Display*, Atom) = nullptr;
-  Display* (*open_display)(const char*) = nullptr;
-  int (*close_display)(Display*) = nullptr;
-  int (*screen_of)(Display*) = nullptr;
-  int (*change_property)(Display*, ::Window, Atom, Atom, int, int,
-                         const unsigned char*, int) = nullptr;
-  int (*delete_property)(Display*, ::Window, Atom) = nullptr;
-  Bool (*query_pointer)(Display*, ::Window, ::Window*, ::Window*, int*, int*,
-                        int*, int*, unsigned int*) = nullptr;
-  int (*select_input)(Display*, ::Window, long) = nullptr;
-  Status (*get_window_attributes)(Display*, ::Window,
-                                  XWindowAttributes*) = nullptr;
-  int (*define_cursor)(Display*, ::Window, Cursor) = nullptr;
-  Cursor (*create_font_cursor)(Display*, unsigned int) = nullptr;
-  int (*free_cursor)(Display*, Cursor) = nullptr;
-  // restacking (window_stacking.hpp)
-  Status (*reconfigure_wm_window)(Display*, ::Window, int, unsigned int,
-                                  XWindowChanges*) = nullptr;
-  // the cursors of the desktop's theme by name, if libXcursor is there
-  void* cursor_library = nullptr;
-  Cursor (*load_cursor_named)(Display*, const char*) = nullptr;
-  XErrorHandler (*set_error_handler)(XErrorHandler) = nullptr;
-  int (*sync)(Display*, Bool) = nullptr;
-
-  bool load() {
-    library = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
-    if (library == nullptr) {
-      return false;
-    }
-    bool complete = true;
-    const auto bind = [&](auto& function, const char* name) {
-      void* symbol = dlsym(library, name);
-      complete = complete && symbol != nullptr;
-      function = ngui::details::function_from_symbol<
-          std::remove_reference_t<decltype(function)>>(symbol);
-    };
-    bind(intern_atom, "XInternAtom");
-    bind(get_atom_name, "XGetAtomName");
-    bind(free, "XFree");
-    bind(get_window_property, "XGetWindowProperty");
-    bind(send_event, "XSendEvent");
-    bind(convert_selection, "XConvertSelection");
-    bind(translate_coordinates, "XTranslateCoordinates");
-    bind(root_window_of, "XDefaultRootWindow");
-    bind(flush, "XFlush");
-    bind(set_selection_owner, "XSetSelectionOwner");
-    bind(get_selection_owner, "XGetSelectionOwner");
-    bind(open_display, "XOpenDisplay");
-    bind(close_display, "XCloseDisplay");
-    bind(screen_of, "XDefaultScreen");
-    bind(change_property, "XChangeProperty");
-    bind(delete_property, "XDeleteProperty");
-    bind(query_pointer, "XQueryPointer");
-    bind(select_input, "XSelectInput");
-    bind(get_window_attributes, "XGetWindowAttributes");
-    bind(define_cursor, "XDefineCursor");
-    bind(create_font_cursor, "XCreateFontCursor");
-    bind(free_cursor, "XFreeCursor");
-    bind(reconfigure_wm_window, "XReconfigureWMWindow");
-    bind(set_error_handler, "XSetErrorHandler");
-    bind(sync, "XSync");
-    cursor_library = dlopen("libXcursor.so.1", RTLD_NOW | RTLD_LOCAL);
-    if (cursor_library != nullptr) {
-      load_cursor_named = ngui::details::function_from_symbol<Cursor (*)(
-          Display*, const char*)>(
-          dlsym(cursor_library, "XcursorLibraryLoadCursor"));
-    }
-    return complete;
-  }
-};
-
-const Xlib* load_xlib() {
-  static const Xlib* const library = []() -> const Xlib* {
-    static Xlib functions;
-    return functions.load() ? &functions : nullptr;
-  }();
-  return library;
-}
-
-// Absorbs the X errors of the requests made while it lives. XDND talks to
-// other programs with the windows, atoms and properties they name, and any
-// of them may be gone or made up by the time a request reaches the server
-// (a program closing during a drag, a faulty one): a window gives BadWindow,
-// a number that is no atom BadAtom, data the server cannot take BadAlloc.
-// Xlib's default handler ends the program on any error, so every request
-// with something of another program in it runs inside a trap. The trap hides
-// no error of SDL's requests: it takes the errors still on their way before
-// it is set and before it goes, and only XDND makes requests meanwhile. Main
-// thread, as all of XDND here.
-class PeerErrorTrap {
- public:
-  PeerErrorTrap(const Xlib& x, Display* display) : x_(x), display_(display) {
-    (void)x_.sync(display_, False);
-    error_seen = false;
-    // The handler is set after the sync.
-    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
-    previous_ = x_.set_error_handler(&trap);
-  }
-
-  ~PeerErrorTrap() {
-    (void)x_.sync(display_, False);
-    (void)x_.set_error_handler(previous_);
-  }
-
-  PeerErrorTrap(const PeerErrorTrap&) = delete;
-  PeerErrorTrap& operator=(const PeerErrorTrap&) = delete;
-  PeerErrorTrap(PeerErrorTrap&&) = delete;
-  PeerErrorTrap& operator=(PeerErrorTrap&&) = delete;
-
-  // Whether a request since the trap was set met an error (after a round
-  // trip, which brings the errors): its window, atom or property is gone or
-  // never was.
-  bool failed() {
-    (void)x_.sync(display_, False);
-    return error_seen;
-  }
-
- private:
-  static int trap(Display* /* display*/, XErrorEvent* /* error*/) {
-    error_seen = true;
-    return 0;
-  }
-
-  static inline bool error_seen = false;
-
-  const Xlib& x_;
-  Display* display_;
-  XErrorHandler previous_ = nullptr;
-};
-
-// The atoms of XDND on a display.
-struct Atoms {
-  Atom enter;
-  Atom position;
-  Atom status;
-  Atom leave;
-  Atom drop;
-  Atom finished;
-  Atom selection;
-  Atom type_list;
-  Atom action_copy;
-  Atom utf8_string;
-  Atom property;  // where the source puts the data for NewGUI
-  Atom incr;
-  Atom aware;
-  Atom targets;
-
-  Atoms(const Xlib& x, Display* display)
-      : enter(x.intern_atom(display, "XdndEnter", False)),
-        position(x.intern_atom(display, "XdndPosition", False)),
-        status(x.intern_atom(display, "XdndStatus", False)),
-        leave(x.intern_atom(display, "XdndLeave", False)),
-        drop(x.intern_atom(display, "XdndDrop", False)),
-        finished(x.intern_atom(display, "XdndFinished", False)),
-        selection(x.intern_atom(display, "XdndSelection", False)),
-        type_list(x.intern_atom(display, "XdndTypeList", False)),
-        action_copy(x.intern_atom(display, "XdndActionCopy", False)),
-        utf8_string(x.intern_atom(display, "UTF8_STRING", False)),
-        property(x.intern_atom(display, "NGUI_XDND", False)),
-        incr(x.intern_atom(display, "INCR", False)),
-        aware(x.intern_atom(display, "XdndAware", False)),
-        targets(x.intern_atom(display, "TARGETS", False)) {}
-};
 
 // Data larger than this goes in pieces of this size (ICCCM's INCR, which
 // a selection owner may use for any size; NewGUI: from 256 KiB, below what
@@ -275,90 +64,12 @@ constexpr std::size_t incr_chunk = std::size_t{256} * 1024;
 // the application allocate what it likes).
 constexpr std::size_t max_drop_data = std::size_t{64} * 1024 * 1024;
 
-// A window that takes drops, and the drop it is taking.
-struct Target {
-  Target(SDL_Window* window, Display* connection, const Atoms& interned)
-      : sdl(window),
-        id(SDL_GetWindowID(window)),
-        display(connection),
-        atoms(interned) {}
-
-  SDL_Window* sdl;
-  SDL_WindowID id;
-  Display* display;
-  // interned when the window comes: a new connection of SDL may have the
-  // old one's address, after the X server forgot the old atoms
-  Atoms atoms;
-  ::Window source = 0;
-  std::vector<Atom> offered;
-  bool begun = false;
-  gfx::Point where{};
-  // while the data comes: the types still to ask for, with their MIME
-  // types, and what came
-  std::deque<std::pair<Atom, std::string>> pending;
-  std::vector<extension::DragItem> items;
-  Time time = CurrentTime;
-  // the data of the type asked for coming in pieces (INCR), and the
-  // pieces so far; refused: more than max_drop_data came, the rest is
-  // taken and dropped until the source ends the transfer
-  bool incremental = false;
-  bool refused = false;
-  std::vector<std::byte> incoming;
-};
-
-std::map<::Window, Target>& drop_targets() {
-  static std::map<::Window, Target> value;
-  return value;
-}
 std::uint32_t& drop_event() {
   static std::uint32_t value = 0;
   return value;
 }
 bool& hook_installed() {
   static bool value = false;
-  return value;
-}
-
-// A drag out of the application: NewGUI's window is the XDND source and
-// owns XdndSelection; the drop target under the pointer, as far as known.
-struct Drag {
-  Drag(Display* connection, ::Window window, const Atoms& interned)
-      : display(connection), source(window), atoms(interned) {}
-
-  Display* display;
-  ::Window source;
-  Atoms atoms;
-  // the data by type offered (several text types for text/plain)
-  std::vector<std::pair<Atom, std::vector<std::byte>>> offered;
-  ::Window target = 0;
-  long version = 0;
-  bool accepted = false;
-  // a position sent, its XdndStatus not here yet
-  bool waiting = false;
-  bool moved = false;
-  bool released = false;
-  bool dropped = false;
-  int root_x = 0;
-  int root_y = 0;
-  // the cursors while the button is down: over a target that takes the
-  // drag, elsewhere; the one shown on the window
-  Cursor copy_cursor = 0;
-  Cursor no_drop_cursor = 0;
-  Cursor shown = 0;
-  // data going to a target in pieces (INCR): which type, how far, and
-  // whether the requestor's property changes were selected for it
-  struct Transfer {
-    ::Window requestor;
-    Atom property;
-    std::size_t type;  // index into offered
-    std::size_t offset;
-    bool selected;
-  };
-  std::vector<Transfer> transfers;
-};
-
-std::optional<Drag>& running_drag() {
-  static std::optional<Drag> value;
   return value;
 }
 
