@@ -9,39 +9,17 @@
 // drawing, and the environment it is drawn in.
 
 #include "support/fixed_text_system.hpp"
-#include "support/stack_layout.hpp"
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/cursor.hpp>
-#include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
-#include <libngui/layout/layout_item.hpp>
-#include <libngui/layout/space_layout_item.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/message.hpp>
-#include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/scroll_bar.hpp>
-#include <libngui/widgets/tool_tip.hpp>
-#include <libngui/window.hpp>
 
-#include <gtest/gtest.h>
-
-#include <cstdint>
-#include <limits>
-#include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace ngui::test {
