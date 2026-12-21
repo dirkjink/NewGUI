@@ -251,7 +251,8 @@ struct MouseState {
 /// touched again, one that it took out gets no further hook of that walk
 /// (but all_detached(), if it was leaving its window), and a child added to
 /// a view whose children are being drawn or laid out is not visited before
-/// the next frame.
+/// the next frame. ADR-150 records this promise, for these hooks and for the
+/// hooks of events.
 ///
 /// Differences to Haiku:
 /// - Rectangles are half-open (specification 4.1): a view of frame

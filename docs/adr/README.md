@@ -65,6 +65,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-002](002-locker-waits-serve-main-thread-work.md) — Waits on the main thread serve the platform's work (Accepted)
 - [ADR-003](003-platform-calls-safe-at-any-time.md) — Platform calls from any thread are safe at any time (Accepted)
 - [ADR-004](004-application-ends-all-looper-threads.md) — BApplication ends all looper threads before Run() returns (Accepted)
+- [ADR-150](150-hooks-that-change-the-view-tree.md) — Hooks that change the view tree (Accepted)
 
 ### Rendering
 

@@ -92,6 +92,7 @@ nav:
           - "ADR-022: BLooper::Quit() is virtual": adr/022-virtual-quit.md
           - "ADR-023: Drops pass the message filters": adr/023-drops-through-filters.md
           - "ADR-024: Pulse only while a view needs it": adr/024-pulse-on-demand.md
+          - "ADR-150: Hooks that change the view tree": adr/150-hooks-that-change-the-view-tree.md
       - Rendering:
           - "ADR-025: Recording Canvas and immutable DisplayList": adr/025-recording-canvas.md
           - "ADR-026: Backend isolation rules and capability profiles": adr/026-backend-isolation.md
