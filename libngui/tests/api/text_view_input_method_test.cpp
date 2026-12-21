@@ -56,7 +56,7 @@ using namespace ngui;
 using namespace std::chrono_literals;
 using namespace ngui::test;
 
-TEST(TextViewTest, InputMethodsComposeInline) {
+TEST(TextViewInputMethodTest, InputMethodsComposeInline) {
   // What is tested: After typing "a": an input method's composition
   // "ni", then "nih"; Backspace while composing; the composition
   // confirmed as "日本"; a new composition "x" stopped; a composition "y"
@@ -98,7 +98,7 @@ TEST(TextViewTest, InputMethodsComposeInline) {
             "Y");
 }
 
-TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
+TEST(TextViewInputMethodTest, ADeletionWhileComposingEndsTheComposition) {
   // What is tested: "hello world" with the caret after "hello"; an input
   // method composes "ni" there; the application deletes "he"
   // (Delete(0, 2)); the input method sends "nih".
@@ -129,7 +129,7 @@ TEST(TextViewTest, ADeletionWhileComposingEndsTheComposition) {
   EXPECT_EQ(text.ask().text, "lloninih world");
 }
 
-TEST(TextViewTest, AViewMadeReadOnlyEndsTheComposition) {
+TEST(TextViewInputMethodTest, AViewMadeReadOnlyEndsTheComposition) {
   // What is tested: "abcd" with the caret at 2, where an input method
   // composes "xy"; make_editable(false); then make_editable(true) and the
   // input method's stop.
@@ -163,7 +163,8 @@ TEST(TextViewTest, AViewMadeReadOnlyEndsTheComposition) {
   EXPECT_EQ(view.text(), "abxycd");
 }
 
-TEST(TextViewTest, ATextFieldLeavesEnterToAnInputMethodThatComposes) {
+TEST(TextViewInputMethodTest,
+     ATextFieldLeavesEnterToAnInputMethodThatComposes) {
   // What is tested: A text field with "ab" and the caret at its end, where
   // an input method composes "xy": Enter while it composes; then the
   // composition stops and Enter is pressed again.

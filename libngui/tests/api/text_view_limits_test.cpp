@@ -56,7 +56,7 @@ using namespace ngui;
 using namespace std::chrono_literals;
 using namespace ngui::test;
 
-TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
+TEST(TextViewLimitsTest, WhatDoesNotFitChangesNothing) {
   // What is tested: Text views at their set_max_bytes() limit: "abcd" (at
   // most 5) with "bc" selected, where a character of four bytes is typed,
   // then its text runs for assistive technology are read; "abcdefghij"
@@ -122,7 +122,7 @@ TEST(TextViewTest, WhatDoesNotFitChangesNothing) {
   EXPECT_EQ(pasted.text(), "abcdefghij");
 }
 
-TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
+TEST(TextViewLimitsTest, AssistiveTechnologyTypesUnderTheLimits) {
   // What is tested: Text that assistive technology sets
   // (perform_accessible_action()): set_value "abcdefgh" in a view with "12"
   // and set_max_bytes(5), then undone; SetValue "abcd\xC3\xA9" ("\xC3\xA9"
@@ -196,7 +196,7 @@ TEST(TextViewTest, AssistiveTechnologyTypesUnderTheLimits) {
   EXPECT_EQ(replaced.text(), "hello");
 }
 
-TEST(TextViewTest, ComposedTextIsTypedUnderTheLimits) {
+TEST(TextViewLimitsTest, ComposedTextIsTypedUnderTheLimits) {
   // What is tested: Text an input method composes: "xyzw" at the end of
   // "abc" in a view with set_max_bytes(5), then the first byte erased
   // (which ends the composition and keeps its text); "ab\xC3\xA9" ("\xC3\xA9"
@@ -251,7 +251,7 @@ TEST(TextViewTest, ComposedTextIsTypedUnderTheLimits) {
   EXPECT_EQ(filtered.text(), "-abc");
 }
 
-TEST(TextViewTest, DisallowedCharactersAreCodePoints) {
+TEST(TextViewLimitsTest, DisallowedCharactersAreCodePoints) {
   // What is tested: Text views with disallow_char(0xE9) (U+00E9, "\xC3\xA9":
   // two bytes of UTF-8) and disallow_char(0x20AC) (U+20AC, "\xE2\x82\xAC":
   // three bytes). Into one "a", U+00E9, U+00E8, U+20AC and "b" are typed;
@@ -335,7 +335,7 @@ TEST(TextViewTest, DisallowedCharactersAreCodePoints) {
   EXPECT_EQ(pasted_bytes.text(), retreat + e_grave + stray);
 }
 
-TEST(TextViewTest, RangesOfCodePointsAreDisallowedAndAllowed) {
+TEST(TextViewLimitsTest, RangesOfCodePointsAreDisallowedAndAllowed) {
   // What is tested: Text views that are pasted into. One has
   // disallow_chars(0, 0x10FFFF) and allow_chars('0', '9') and gets "a1",
   // U+00E9, "2", U+20AC, "3". One has disallow_chars('a', 'f'),
