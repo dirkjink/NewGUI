@@ -87,7 +87,7 @@ Message tab(ModifierFlags modifiers = {}) {
   return key;
 }
 
-TEST(WindowTest, TabMovesTheFocus) {
+TEST(WindowFocusTest, TabMovesTheFocus) {
   // What is tested: Tab, Shift+Tab and Option+Tab in a window with the
   // navigable views A, C (inside the plain view B) and a hidden D, a jump
   // group E, and a navigable view F that uses Tab itself.
@@ -133,7 +133,7 @@ TEST(WindowTest, TabMovesTheFocus) {
                                              "A", "F"}));
 }
 
-TEST(WindowTest, ShiftTabWithoutANavigableViewEnds) {
+TEST(WindowFocusTest, ShiftTabWithoutANavigableViewEnds) {
   // What is tested: Shift+Tab and Option+Shift+Tab without a focus in a
   // window whose views are all not navigable (a label and a plain view
   // with a child); Shift+Tab without a focus in a window with the
@@ -201,7 +201,7 @@ class PopupFocusWindow : public TestWindow {
   }
 };
 
-TEST(WindowTest, TabStaysInThePopupOfTheFocus) {
+TEST(WindowFocusTest, TabStaysInThePopupOfTheFocus) {
   // What is tested: A window with the focus in a popup of navigable views
   // P1 and P2: once without a navigable view of its own, pressed
   // Shift+Tab and Option+Shift+Tab from P1, Tab from P2; once with the
@@ -278,7 +278,7 @@ class RemovesNextFocus : public View {
   std::unique_ptr<View> removed;
 };
 
-TEST(WindowTest, AFocusHookMayRemoveTheViewThatGainsTheFocus) {
+TEST(WindowFocusTest, AFocusHookMayRemoveTheViewThatGainsTheFocus) {
   // What is tested: A window with the focus view "old", whose
   // make_focus(false) takes the view "next" out of the window, and "next";
   // "next" is given the focus.

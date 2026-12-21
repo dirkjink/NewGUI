@@ -136,7 +136,7 @@ class RemovingView : public OutsideView {
   bool listens_;
 };
 
-TEST(WindowTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
+TEST(WindowHookTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
   // What is tested: A window with A {0, 0, 50, 50}, which removes X when
   // the mouse exits it, X {50, 0, 100, 50}, a pointer listener L
   // {0, 90, 10, 100}, which removes Y when it hears the mouse outside it
@@ -202,7 +202,7 @@ class ResizesWindowWhenDrawn : public View {
   int draws = 0;
 };
 
-TEST(WindowTest, ADrawHookMayResizeItsWindow) {
+TEST(WindowHookTest, ADrawHookMayResizeItsWindow) {
   // What is tested: A window of 200 × 100 that does not run, with a view
   // whose first draw() resizes the window to 300 × 200; the frame that is
   // due, then the one the resize asked for.
@@ -292,7 +292,7 @@ class TakesWhenResized : public TestWindow {
   }
 };
 
-TEST(WindowTest, AKeyHookMayTakeTheCurrentMessage) {
+TEST(WindowHookTest, AKeyHookMayTakeTheCurrentMessage) {
   // What is tested: A running window with the focus view "taker", whose
   // key_down() takes the window's current message
   // (detach_current_message()) and destroys it, and the view "listener",
@@ -330,7 +330,7 @@ TEST(WindowTest, AKeyHookMayTakeTheCurrentMessage) {
                                       "listener key x"}));
 }
 
-TEST(WindowTest, AViewMayTakeAMessageThatEveryViewHears) {
+TEST(WindowHookTest, AViewMayTakeAMessageThatEveryViewHears) {
   // What is tested: A running window with the views "taker" and "after";
   // msg_colors_updated is sent, which every view hears, and "taker" takes
   // the window's current message as it hears it and destroys it.
@@ -358,7 +358,7 @@ TEST(WindowTest, AViewMayTakeAMessageThatEveryViewHears) {
             (std::vector<std::string>{"taker colors", "after colors"}));
 }
 
-TEST(WindowTest, AHookMayTakeTheMessageOfAScriptingRequest) {
+TEST(WindowHookTest, AHookMayTakeTheMessageOfAScriptingRequest) {
   // What is tested: A running window of 200 × 100 whose frame_resized()
   // takes the current message and destroys it; the scripting request to
   // set its "Frame" to 300 × 150 is sent.
