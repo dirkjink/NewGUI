@@ -11,7 +11,6 @@
 
 #include <libngui/error.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/private/library_symbols.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -30,7 +29,10 @@
 #include <utility>
 #include <vector>
 
+// fontconfig is loaded with dlopen() where it is the system's font list
 #if defined(__unix__) && !defined(__APPLE__)
+#include <libngui/private/library_symbols.hpp>
+
 #include <dlfcn.h>
 #endif
 
