@@ -309,7 +309,7 @@ class RunningList {
   Messenger window_;
 };
 
-TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
+TEST(ColumnListViewInputTest, RowsAreChosenWithTheMouse) {
   // What is tested: In a running multiple selection list: a click on
   // Row 0, a Shift click on Row 2, a Command click on Row 1; a click on
   // the latch of Row 1, then on Row 1a, then on the latch again; two
@@ -360,7 +360,7 @@ TEST(ColumnListViewTest, RowsAreChosenWithTheMouse) {
                                       "Row 1", "Row 0"}));
 }
 
-TEST(ColumnListViewTest, RowsAreDraggedAndDroppedOn) {
+TEST(ColumnListViewInputTest, RowsAreDraggedAndDroppedOn) {
   // What is tested: In a running multiple selection list with Row 0 and
   // Row 2 selected: a press on Row 2 moved 3 pixels, then 12 and 30, and
   // released; a click on Row 2; a press on Row 4 moved 12 pixels; Row 3
@@ -412,7 +412,7 @@ TEST(ColumnListViewTest, RowsAreDraggedAndDroppedOn) {
                                                 "s Row 3,Row 5", "s Row 5"}));
 }
 
-TEST(ColumnListViewTest, RowsAreChosenWithTheKeys) {
+TEST(ColumnListViewInputTest, RowsAreChosenWithTheKeys) {
   // What is tested: In a running multiple selection list showing four
   // rows (68 pixels): Down without a focus row, Shift Down, End, Home;
   // Down to Row 1, Right twice, Left twice; Control Down, Space, Enter;
@@ -534,7 +534,7 @@ class EventWindow : public Window {
   std::vector<std::string> events_;
 };
 
-TEST(ColumnListViewTest, ColumnsThatWantEventsGetTheMouse) {
+TEST(ColumnListViewInputTest, ColumnsThatWantEventsGetTheMouse) {
   // What is tested: A running window with a list of the columns Name and
   // Events (which wants events) and the rows a and b: the mouse pressed
   // on b in Events, moved and released; moved over a without a button,
@@ -636,7 +636,7 @@ class RemovingWindow : public Window {
   CountingList* list_ = nullptr;
 };
 
-TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
+TEST(ColumnListViewInputTest, AColumnMayRemoveTheRowPressedOn) {
   // What is tested: A running window with a multiple selection list of
   // the columns Name and Delete, whose mouse_down() removes the row, and
   // the rows a and b: the mouse pressed and released on b in Delete with
@@ -684,7 +684,7 @@ TEST(ColumnListViewTest, AColumnMayRemoveTheRowPressedOn) {
   text::TextSystem::set_default(nullptr);
 }
 
-TEST(ColumnListViewTest, KeysStartWithoutAFocusRowAndStepByPages) {
+TEST(ColumnListViewInputTest, KeysStartWithoutAFocusRowAndStepByPages) {
   // What is tested: A single selection list of 300 × 200 with the rows
   //   "r0" to "r19", the keys sent to it directly: Space, Left and Right
   //   without a focus row; Up; the focus put on r1 and Space; Page Down
@@ -750,7 +750,7 @@ TEST(ColumnListViewTest, KeysStartWithoutAFocusRowAndStepByPages) {
   EXPECT_EQ(list.focus_row(), nullptr);
 }
 
-TEST(ColumnListViewTest, ALatchActsOnlyWhereItIsReleased) {
+TEST(ColumnListViewInputTest, ALatchActsOnlyWhereItIsReleased) {
   // What is tested: In a running multiple selection list: the latch of
   //   Row 1 pressed, the mouse moved off it and released there; pressed
   //   again, moved off and back onto it and released; then Row 0 clicked,
@@ -792,7 +792,8 @@ TEST(ColumnListViewTest, ALatchActsOnlyWhereItIsReleased) {
                 "s Row 0", "s Row 0,Row 1,Row 1a,Row 1b,Row 2", "s Row 0"}));
 }
 
-TEST(ColumnListViewTest, ShiftWithCommandAddsARangeAndShiftAddsASortColumn) {
+TEST(ColumnListViewInputTest,
+     ShiftWithCommandAddsARangeAndShiftAddsASortColumn) {
   // What is tested: In a running multiple selection list: a click on
   //   Row 3, a Command click on Row 5, a Shift Command click on Row 4;
   //   then two Shift clicks on the title Name.
@@ -826,7 +827,7 @@ TEST(ColumnListViewTest, ShiftWithCommandAddsARangeAndShiftAddsASortColumn) {
                                                   "Row 2", "Row 1", "Row 0"}));
 }
 
-TEST(ColumnListViewTest, ColumnsRemovedWhilePressedAreForgotten) {
+TEST(ColumnListViewInputTest, ColumnsRemovedWhilePressedAreForgotten) {
   // What is tested: A list with the columns Name, Size and Kind and no
   //   rows, its titles and rows driven directly: the rows drawn; the title
   //   Size pressed, Size removed, the mouse released there; the right edge
@@ -876,7 +877,7 @@ TEST(ColumnListViewTest, ColumnsRemovedWhilePressedAreForgotten) {
   EXPECT_EQ(kind_column->width(), 80);
 }
 
-TEST(ColumnListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
+TEST(ColumnListViewInputTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
   // What is tested: A list in a window with the columns Name (100 wide
   //   after the latch area of 15) and Size and the row a with a subrow, its
   //   titles and rows driven directly: the right edge of Name pressed, the

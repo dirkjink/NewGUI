@@ -207,7 +207,7 @@ class RunningTitles {
   Messenger window_;
 };
 
-TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
+TEST(ColumnListViewColumnsTest, TitlesResizeMoveAndHideColumns) {
   // What is tested: In a running list with the columns Name (100), Size
   // (60) and Kind (80) after the latch area of 15: the right edge of Name
   // (x 115) dragged 30 pixels right, then to x 0; two quick clicks on the
@@ -267,7 +267,7 @@ TEST(ColumnListViewTest, TitlesResizeMoveAndHideColumns) {
   EXPECT_EQ(sorted_after_click, 1);
 }
 
-TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
+TEST(ColumnListViewColumnsTest, TheMenuOfColumnsShowsAndHidesThem) {
   // What is tested: In a running list with the columns Name, Size and
   // Kind, a quick secondary click on the titles, then Down and Enter;
   // the same again; then the column flags without pop_up and a secondary
@@ -311,7 +311,7 @@ TEST(ColumnListViewTest, TheMenuOfColumnsShowsAndHidesThem) {
   EXPECT_EQ(without_flag, 0);
 }
 
-TEST(ColumnListViewTest, TheMenuOfColumnsNamesColumnsNotPlaces) {
+TEST(ColumnListViewColumnsTest, TheMenuOfColumnsNamesColumnsNotPlaces) {
   // What is tested: In a running list with the columns Name, Size and
   //   Kind: the menu of columns opened with a secondary click; while it is
   //   open, Name moved behind the other columns; then Down and Enter.
@@ -340,7 +340,7 @@ TEST(ColumnListViewTest, TheMenuOfColumnsNamesColumnsNotPlaces) {
             (std::vector<std::string>{"Size hidden", "Kind 80", "Name 100"}));
 }
 
-TEST(ColumnListViewTest, StateKeepsTheArrangementOfTheColumns) {
+TEST(ColumnListViewColumnsTest, StateKeepsTheArrangementOfTheColumns) {
   // What is tested: A list with the columns Name, Size and Kind and the
   // rows b and a: Kind moved first and 50 wide, Size hidden, sorted by
   // Name descending; its state saved and loaded into a second list with
@@ -450,7 +450,7 @@ void record_list(View& view) {
       {.caps = caps, .palette = palette, .text = text, .scale = 1});
 }
 
-TEST(ColumnListViewTest, TheBaseColumnKeepsItsDocumentedDefaults) {
+TEST(ColumnListViewColumnsTest, TheBaseColumnKeepsItsDocumentedDefaults) {
   // What is tested: A Column of width 50 between 10 and 100 by itself: its
   //   limits, name, field text and preferred width, comparison, the fields
   //   it accepts, its events, heading and alignment; set_visible() outside
@@ -532,7 +532,7 @@ TEST(ColumnListViewTest, TheBaseColumnKeepsItsDocumentedDefaults) {
   EXPECT_EQ(list.count_columns(), 3);
 }
 
-TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
+TEST(ColumnListViewColumnsTest, SettingsAreKeptAndAskedBack) {
   // What is tested: A list in a window with the columns Name and Size and
   //   the rows "b", "a" and "c" (with the collapsed subrow "c1"): its
   //   messages, sorting, status view, column flags, latch width, colors,
@@ -670,7 +670,7 @@ TEST(ColumnListViewTest, SettingsAreKeptAndAskedBack) {
   EXPECT_EQ(max.h, layout::size_unlimited);
 }
 
-TEST(ColumnListViewTest, StateOfUnknownColumnsIsSkipped) {
+TEST(ColumnListViewColumnsTest, StateOfUnknownColumnsIsSkipped) {
   // What is tested: A list for a layout (plain border, no horizontal
   //   scroll bar) with the columns Name (field 0) and Size (field 1) and
   //   the rows "b" and "a": a state saved into nothing; then a state
@@ -739,7 +739,7 @@ TEST(ColumnListViewTest, StateOfUnknownColumnsIsSkipped) {
   text::TextSystem::set_default(nullptr);
 }
 
-TEST(ColumnListViewTest, TitlesWithoutAColumnOrFlagsChangeNothing) {
+TEST(ColumnListViewColumnsTest, TitlesWithoutAColumnOrFlagsChangeNothing) {
   // What is tested: In a running list with the columns Name (100), Size
   //   (60) and Kind (80) after the latch area of 15: the mouse moved over
   //   the titles and down to the rows; a click on the titles right of the
@@ -785,7 +785,7 @@ TEST(ColumnListViewTest, TitlesWithoutAColumnOrFlagsChangeNothing) {
                                             "Kind 80"}));
 }
 
-TEST(ColumnListViewTest, APlainListDoesNotDragItsRows) {
+TEST(ColumnListViewColumnsTest, APlainListDoesNotDragItsRows) {
   // What is tested: In a running list that does not override
   //   initiate_drag(): a press on the row "b", moved 20 pixels down with
   //   the button held, and released.

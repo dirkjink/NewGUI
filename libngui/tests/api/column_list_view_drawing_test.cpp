@@ -56,7 +56,7 @@ using namespace ngui;
 using namespace std::chrono_literals;
 using namespace ngui::test;
 
-TEST(ColumnListViewTest, ScrollBarsFollowRowsAndColumns) {
+TEST(ColumnListViewDrawingTest, ScrollBarsFollowRowsAndColumns) {
   // What is tested: A list of 300 × 100 with a horizontal scroll bar and
   // the columns Name and Size of 200 pixels each, then ten rows; the
   // rows scrolled to 30, 20; then all rows but one removed.
@@ -172,7 +172,7 @@ int fills(const std::string& dump, const gfx::Rect& rect,
   return count;
 }
 
-TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
+TEST(ColumnListViewDrawingTest, ASubclassDrawsTheBackgroundOfEachRow) {
   // What is tested: A StripedList of 300 x 200 with the column "Name" and
   //   the rows "a" (expanded, with the subrow "a1"), "b" and "c", "b"
   //   selected, focused in an active window; its rows recorded.
@@ -231,7 +231,8 @@ TEST(ColumnListViewTest, ASubclassDrawsTheBackgroundOfEachRow) {
   text::TextSystem::set_default(nullptr);
 }
 
-TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
+TEST(ColumnListViewDrawingTest,
+     TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   // What is tested: A ColumnListView of 300 x 200 with the column
   //   "Name" and the rows "a", "b" and "c", "b" selected, with the colors
   //   Selection red and non_focus_selection blue; its rows recorded without
@@ -286,7 +287,7 @@ TEST(ColumnListViewTest, TheRowBackgroundByDefaultFillsOnlyTheSelection) {
   text::TextSystem::set_default(nullptr);
 }
 
-TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
+TEST(ColumnListViewDrawingTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   // What is tested: A list with rows "r0" and "r1" (with a subrow "r1a")
   //   and another list with a row: adding nothing and a row below a row of
   //   the other list; add_rows() of three rows of which one is refused,
@@ -414,7 +415,7 @@ TEST(ColumnListViewTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {
   EXPECT_EQ(names(other), std::vector<std::string>{"x"});
 }
 
-TEST(ColumnListViewTest, AssistiveTechnologyIsRefusedWhatTheListLacks) {
+TEST(ColumnListViewDrawingTest, AssistiveTechnologyIsRefusedWhatTheListLacks) {
   // What is tested: A list with the columns Name and Size and the rows "a"
   //   and "b" (with the subrow "b1"): the accessible info and items asked
   //   into nothing; item actions on index -1, on the titles' row, a focus
@@ -505,7 +506,7 @@ std::string glyphs_of(const std::string& text) {
   return run + "\n";
 }
 
-TEST(ColumnListViewTest, OnlyWhatIsInViewIsDrawn) {
+TEST(ColumnListViewDrawingTest, OnlyWhatIsInViewIsDrawn) {
   // What is tested: A list of 300 × 200 with the columns Name, Size and
   //   Kind (300 wide, title hidden), sorted by Name and then by Size, and 30
   //   rows, the first with a subrow: the titles drawn; the latch of the first
@@ -567,7 +568,7 @@ TEST(ColumnListViewTest, OnlyWhatIsInViewIsDrawn) {
   EXPECT_EQ(scrolled_rows.find(glyphs_of("s00")), std::string::npos);
 }
 
-TEST(ColumnListViewTest, SizesThatAreNoNumbersChangeNothing) {
+TEST(ColumnListViewDrawingTest, SizesThatAreNoNumbersChangeNothing) {
   // What is tested: A row and columns made with NaN sizes; in a list with
   //   the columns Name (100) and Size (60): set_width() and
   //   set_latch_width() with NaN and with infinity, and a state loaded
@@ -612,7 +613,7 @@ TEST(ColumnListViewTest, SizesThatAreNoNumbersChangeNothing) {
   EXPECT_EQ(fixture.name()->width(), 100);
 }
 
-TEST(ColumnListViewTest, AColorOutsideTheEnumerationIsRefused) {
+TEST(ColumnListViewDrawingTest, AColorOutsideTheEnumerationIsRefused) {
   // What is tested: set_color() and color() of a list with a
   //   ColumnListViewColor made by a cast from a value past the last
   //   enumerator.
