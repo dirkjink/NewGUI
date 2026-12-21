@@ -184,6 +184,7 @@ target_sources(libngui
         libngui/layout/abstract_layout.cpp
         libngui/layout/abstract_layout_item.cpp
         libngui/widgets/abstract_spinner.cpp
+        libngui/widgets/abstract_spinner_parts.cpp
         libngui/accessibility/accessibility.cpp
         libngui/widgets/alert.cpp
         libngui/application.cpp
@@ -534,6 +535,7 @@ target_sources(libngui
     PRIVATE FILE_SET private TYPE HEADERS
     BASE_DIRS "${PROJECT_SOURCE_DIR}"
     FILES
+        libngui/widgets/private/abstract_spinner_parts.hpp
         libngui/private/application_private.hpp
         libngui/look/private/brightness.hpp
         libngui/private/byte_view.hpp

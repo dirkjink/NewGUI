@@ -27,5 +27,4 @@ libngui/tests/api/abstract_spinner_test.cpp       # 1,137
 libngui/libngui/platform/sdl3/x11_drag_drop.cpp   # 1,075
 libngui/tests/api/message_test.cpp                # 1,073
 libngui/libngui/remote/remote_control.test.cpp    # 1,064
-libngui/libngui/widgets/abstract_spinner.cpp      # 1,056
 libngui/libngui/gfx/display_list.test.cpp         # 1,041
