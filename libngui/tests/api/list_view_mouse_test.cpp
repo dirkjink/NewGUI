@@ -186,7 +186,7 @@ class RunningList {
   Messenger window_;
 };
 
-TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
+TEST(ListViewMouseTest, OneItemIsSelectedWithMouseAndKeys) {
   // What is tested: In a single selection list of six items of 17 pixels
   // in 50 pixels: a click on item 1 and a second one at once; the mouse
   // pressed on item 0, moved to item 2 and released there; then Down,
@@ -237,7 +237,7 @@ TEST(ListViewTest, OneItemIsSelectedWithMouseAndKeys) {
                                            "s5", "i5"}));
 }
 
-TEST(ListViewTest, SeveralItemsAreSelectedWithShiftAndCommand) {
+TEST(ListViewMouseTest, SeveralItemsAreSelectedWithShiftAndCommand) {
   // What is tested: In a multiple selection list of six items with item 2
   // disabled, all visible: a click on item 0, Shift+click on item 3,
   // Command+click on item 1, a click on the disabled item 2; then Down,
@@ -270,7 +270,7 @@ TEST(ListViewTest, SeveralItemsAreSelectedWithShiftAndCommand) {
                                            "s01", "s013", "s01", "i01"}));
 }
 
-TEST(ListViewTest, ShiftedKeysGrowAndShrinkTheSelection) {
+TEST(ListViewMouseTest, ShiftedKeysGrowAndShrinkTheSelection) {
   // What is tested: In a multiple selection list of six items of 17
   // pixels in 50 pixels: Page Down twice and Page Up twice; then a click
   // on item 1, Shift+Down, Shift+Up twice and Space; a click on item 2,
@@ -321,7 +321,7 @@ TEST(ListViewTest, ShiftedKeysGrowAndShrinkTheSelection) {
                                            "s2", "s012", "s012345"}));
 }
 
-TEST(ListViewTest, TheScrollBarCoversAllItems) {
+TEST(ListViewMouseTest, TheScrollBarCoversAllItems) {
   // What is tested: A list of 100 × 50 in a ScrollView with a vertical
   // scroll bar, six items of 17 pixels added after attaching; then the
   // list focused.
@@ -382,7 +382,7 @@ class ColorItem : public widgets::StringItem {
   gfx::Color color{0, 0, 0, 0};
 };
 
-TEST(ListViewTest, DisabledItemsAreDrawnFainter) {
+TEST(ListViewMouseTest, DisabledItemsAreDrawnFainter) {
   // What is tested: A list in a window with an enabled and a disabled item,
   //   drawn with Haiku's light colors and with the dark ones; the disabled
   //   item replaced by a plain item of another height.
@@ -615,7 +615,7 @@ std::vector<std::string> numbered(int count,
   return labels;
 }
 
-TEST(ListViewTest, TheMouseBeyondTheListPicksTheEnds) {
+TEST(ListViewMouseTest, TheMouseBeyondTheListPicksTheEnds) {
   // What is tested: In a single selection list of six items of 17 pixels
   //   in 50: item 0 pressed, the mouse moved above the list, below all
   //   items, beside the list, above it again, and released below all items;
@@ -669,7 +669,7 @@ TEST(ListViewTest, TheMouseBeyondTheListPicksTheEnds) {
             (std::vector<std::string>{"s0", "s5", "s2", "s0", "s1"}));
 }
 
-TEST(ListViewTest, TheSelectionIsNotifiedWhileItFollowsTheMouse) {
+TEST(ListViewMouseTest, TheSelectionIsNotifiedWhileItFollowsTheMouse) {
   // What is tested: In a single selection list of four items of 17 pixels
   //   with item 2 disabled: item 0 pressed, the mouse moved to item 1, moved
   //   within item 1, over the disabled item 2 and to item 3 and released
@@ -722,7 +722,7 @@ TEST(ListViewTest, TheSelectionIsNotifiedWhileItFollowsTheMouse) {
   EXPECT_EQ(list.selected(), std::vector<std::int32_t>{1});
 }
 
-TEST(ListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
+TEST(ListViewMouseTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
   // What is tested: A single selection list a b c in a window (items of 17
   //   pixels): pressed on a, taken out of the window and added again
   //   without a release, the mouse then moved over c; after that a press on
@@ -764,7 +764,7 @@ TEST(ListViewTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
   EXPECT_EQ(pressed_again, std::vector<std::int32_t>{1});
 }
 
-TEST(ListViewTest, ClicksBelowTheItemsSelectNothing) {
+TEST(ListViewMouseTest, ClicksBelowTheItemsSelectNothing) {
   // What is tested: In a single selection list of two items in 50 pixels:
   //   a click below the items; pressed below them, moved there and released
   //   on item 0;
@@ -796,7 +796,7 @@ TEST(ListViewTest, ClicksBelowTheItemsSelectNothing) {
   EXPECT_EQ(list.selected(), std::vector<std::int32_t>{0});
 }
 
-TEST(ListViewTest, ADoubleClickOnADisabledItemOnlyDeselects) {
+TEST(ListViewMouseTest, ADoubleClickOnADisabledItemOnlyDeselects) {
   // What is tested: In a multiple selection list of four items with item 2
   //   disabled: item 0 clicked; item 2 clicked twice quickly; item 1
   //   clicked, then Command+clicked twice quickly; Shift+clicks on item 3,
@@ -845,7 +845,7 @@ TEST(ListViewTest, ADoubleClickOnADisabledItemOnlyDeselects) {
   EXPECT_EQ(single, (std::vector<std::string>{"s1", "s-1"}));
 }
 
-TEST(ListViewTest, AListMayStartADragFromAnItem) {
+TEST(ListViewMouseTest, AListMayStartADragFromAnItem) {
   // What is tested: In a single selection list whose initiate_drag() starts
   //   drags: item 1 pressed, the mouse moved 3 pixels, then 10 pixels to
   //   item 2 and released there; item 2 pressed and moved 10 pixels.
@@ -890,7 +890,7 @@ TEST(ListViewTest, AListMayStartADragFromAnItem) {
   EXPECT_EQ(drags(), (std::vector<std::string>{"1-", "2+"}));
 }
 
-TEST(ListViewTest, KeysAtTheEndsAndOtherKeysChangeNothing) {
+TEST(ListViewMouseTest, KeysAtTheEndsAndOtherKeysChangeNothing) {
   // What is tested: In a multiple selection list of six items with item 2
   //   disabled, all in view: item 3 clicked, Shift+Up three times (to
   //   item 0), Shift+Down twice; Up at the first item, Down at the last;
@@ -943,7 +943,7 @@ TEST(ListViewTest, KeysAtTheEndsAndOtherKeysChangeNothing) {
   EXPECT_EQ(empty_scroll, 0);
 }
 
-TEST(ListViewTest, ScriptsSelectAndInvokeAWholeSelection) {
+TEST(ListViewMouseTest, ScriptsSelectAndInvokeAWholeSelection) {
   // What is tested: Scripting a multiple selection list of four items:
   //   set "Selection" true (direct), execute "Selection", set it false; set
   //   "Selection" of the last item (reverse index 1) true; set "Selection"
@@ -1028,7 +1028,7 @@ TEST(ListViewTest, ScriptsSelectAndInvokeAWholeSelection) {
   EXPECT_TRUE(single_received.empty());
 }
 
-TEST(ListViewTest, AHorizontalBarCoversTheWidestItem) {
+TEST(ListViewMouseTest, AHorizontalBarCoversTheWidestItem) {
   // What is tested: A list of 100 x 50 in a scroll view with both bars, in
   //   a window: two short items; then a long item of 30 characters (210
   //   pixels); then the scroll view made 50 pixels wider; then the list

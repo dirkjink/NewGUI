@@ -92,7 +92,7 @@ class ChangingList : public widgets::ListView {
   std::function<void(widgets::ListView&)> pending_change;
 };
 
-TEST(ListViewTest, TheSelectionHookMayChangeTheList) {
+TEST(ListViewSelectionTest, TheSelectionHookMayChangeTheList) {
   // What is tested: Lists whose selection_changed() changes them while
   // they change the selection: remove_item() of the selected c in a b c d
   // when the hook removes a; remove_items() of two items from 0 in
@@ -182,7 +182,7 @@ class NotifyingList : public widgets::ListView {
   std::vector<std::string> events;
 };
 
-TEST(ListViewTest, ASingleSelectionListKeepsOneItem) {
+TEST(ListViewSelectionTest, ASingleSelectionListKeepsOneItem) {
   // What is tested: A single selection list a b c d: select(1), then
   //   select(3, true) and select(0, 2, true).
   // Success criteria: Only one item is selected after each call: 3, then
@@ -206,7 +206,7 @@ TEST(ListViewTest, ASingleSelectionListKeepsOneItem) {
   EXPECT_EQ(selection(list), std::vector<std::int32_t>{0});
 }
 
-TEST(ListViewTest, EveryChangeOfTheSelectionNotifiesOnceLast) {
+TEST(ListViewSelectionTest, EveryChangeOfTheSelectionNotifiesOnceLast) {
   // What is tested: A multiple selection list a b c d with b selected:
   //   deselect() of the unselected c, swap_items() of b and c,
   //   move_item() of the selected c to 0, replace_item() of the selected
@@ -264,7 +264,7 @@ class SlotStringItem : public widgets::StringItem {
 static_assert(sizeof(SlotStringItem) <=
               test::OneSlot<SlotStringItem>::slot_size);
 
-TEST(ListViewTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
+TEST(ListViewSelectionTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   // What is tested: remove_item() of the selected c in a b c d when
   // selection_changed() removes c itself and adds x at the front, which
   // gets the address c had (SlotStringItem, as MSVC's allocator may do).
@@ -320,7 +320,7 @@ class KeepingList : public widgets::ListView {
   int calls = 0;
 };
 
-TEST(ListViewTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
+TEST(ListViewSelectionTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
   // What is tested: Lists whose selection_changed() selects the first item
   // while nothing is selected: remove_item() of the selected a in a and in
   // a b.
@@ -384,7 +384,7 @@ class ReselectingList : public widgets::ListView {
   std::vector<std::pair<std::int32_t, std::int32_t>> seen;
 };
 
-TEST(ListViewTest, ItemsTheHookSelectsWhileTheyLeaveAreNotifiedLast) {
+TEST(ListViewSelectionTest, ItemsTheHookSelectsWhileTheyLeaveAreNotifiedLast) {
   // What is tested: Lists a b c with a selected whose selection_changed()
   //   selects the first item while nothing is selected: make_empty() of
   //   one, remove_items() of a and b of the other.
@@ -418,7 +418,7 @@ TEST(ListViewTest, ItemsTheHookSelectsWhileTheyLeaveAreNotifiedLast) {
   EXPECT_EQ(selection(shortened), std::vector<std::int32_t>{0});
 }
 
-TEST(ListViewTest, SortingFollowsAnItemTheHookSelects) {
+TEST(ListViewSelectionTest, SortingFollowsAnItemTheHookSelects) {
   // What is tested: A single selection list c b a with c selected, whose
   //   selection_changed() selects the first item again when sort_items()
   //   has deselected it; sorted by text; then b selected.
@@ -457,7 +457,7 @@ TEST(ListViewTest, SortingFollowsAnItemTheHookSelects) {
   EXPECT_FALSE(list.is_item_selected(2));
 }
 
-TEST(ListViewTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
+TEST(ListViewSelectionTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
   // What is tested: A list a b with b selected: sort_items() and
   //   do_for_each() with an empty std::function.
   // Success criteria: In a release build neither throws, the selection
@@ -520,7 +520,7 @@ class ShrinkingWindow : public Window {
   ChangingList* list_ = nullptr;
 };
 
-TEST(ListViewTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
+TEST(ListViewSelectionTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   // What is tested: A running window with a multiple selection list
   // a .. f, b .. e selected with the anchor on b; its selection_changed()
   // removes all items after b. Shift+Down, then Shift+Up and Shift+Down.
@@ -593,7 +593,7 @@ class LeavingList : public widgets::ListView {
   int messages = 0;
 };
 
-TEST(ListViewTest, TheSelectionHookMayTakeTheListOutOfItsWindow) {
+TEST(ListViewSelectionTest, TheSelectionHookMayTakeTheListOutOfItsWindow) {
   // What is tested: A list a b c in a window whose selection_changed()
   //   takes the list out of the window and keeps it: pressed on b, then the
   //   mouse moved over c.
