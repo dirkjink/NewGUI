@@ -28,6 +28,8 @@
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 #include <libngui/platform/sdl3/private/frame_hit.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
+#include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
+#include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
 #include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/private/byte_view.hpp>
@@ -98,121 +100,6 @@ namespace ngui::platform {
 
 namespace {
 
-// The state of one window, shared by the window object, the work queued
-// for the main thread and the event routing, so that none of them outlives
-// what it uses. SDL objects are touched on the main thread only.
-//
-// Invariant: the locks of this file and their order, which nothing checks:
-// - WindowState::lock guards the fields of its window, except those that
-//   belong to frame_lock or to the main thread alone, as they say. What
-//   only the main thread writes (window, gl, the geometry) it writes under
-//   the lock and may read without it; other threads read it under the lock.
-// - A third kind is set before register_window() publishes the window and
-//   not changed while its SdlWindow lives (id, parent, native, x11_drops,
-//   cocoa, the accessibility pointer): any thread may read it without the
-//   lock through the SdlWindow. Only the task of ~SdlWindow resets one of
-//   them, when no member of the SdlWindow runs any more.
-// - Only the main thread holds two of these locks at once. Any other thread
-//   takes one at a time: present() and present_list() leave the window's
-//   lock before they queue work, which takes PlatformState::lock.
-// - On the main thread a popup's lock comes before its parent's
-//   (update_geometry(), move_to()) and a window's lock before
-//   PlatformState::lock (~SdlWindow). The locks of two windows that are not
-//   popup and parent are never held together (send_behind()).
-// - PlatformState::lock is a leaf: nothing is locked while it is held, so
-//   send_screen_changes() collects the windows under it and locks each one
-//   afterwards. frame_lock is a leaf too; SDL's hit test takes it while the
-//   main thread may hold the window's lock, never the other way round.
-// - PlatformState's accent_lock and notify_lock guard only what their
-//   comments name and are not held together with any of the locks above.
-//
-// The fields stay grouped by their use; there is one per window.
-// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
-struct WindowState {
-  std::mutex lock;
-  SDL_Window* window = nullptr;
-  SDL_WindowID id = 0;
-  // The window a popup belongs to; SDL places popups relative to it.
-  std::weak_ptr<WindowState> parent;
-  Messenger target;
-  gfx::Rect frame = {0, 0, 0, 0};
-  // the window with the window system's frame, if SDL tells it
-  std::optional<gfx::Rect> outer;
-  float scale = 1;
-  // the scale its window knows: scale() when the window was made, then the
-  // "be:scale" of the last msg_window_resized sent to it. A pixel density
-  // that differs from it is told (translation_context()).
-  float told_scale = 1;
-  gfx::extension::NativeWindow native;
-  // the screen it is on, as msg_screen_changed told it last (main thread)
-  gfx::Rect screen_frame = {0, 0, 0, 0};
-  float screen_scale = 0;
-
-  // The pixels of the last frame, as present() copied them, and the
-  // device-pixel areas not shown yet.
-  std::vector<std::byte> pixels;
-  std::int32_t width = 0;
-  std::int32_t height = 0;
-  std::size_t stride = 0;
-  gfx::extension::PixelFormat format =
-      gfx::extension::PixelFormat::bgra8_premul;
-  std::vector<gfx::IntRect> dirty;
-  bool show_queued = false;
-  // The size of SDL's window surface the last frame went into: SDL makes
-  // a new, empty one when the window's size changes.
-  int surface_width = 0;
-  int surface_height = 0;
-
-  // Phase G: a window whose lists the main thread renders on the GPU,
-  // through the window's OpenGL context (SDL allows OpenGL only there).
-  // gl is set before the window is published and reset on the main thread
-  // under `lock` when the window closes; as a context only the main thread
-  // uses it, other threads only test it for nullptr, under `lock`
-  // (draws_lists(), present_list()). gpu_surface belongs to the main thread
-  // alone. The window thread hands over the next frame (present_list()).
-  SDL_GLContext gl = nullptr;
-  gfx::extension::SurfaceRef gpu_surface;
-  gfx::DisplayListRef pending_frame;
-  gfx::Color pending_clear = {1, 1, 1, 1};
-  bool render_queued = false;
-  // the frame shown last, for read_shown_frame(); main thread only
-  gfx::DisplayListRef shown_frame;
-  gfx::Color shown_clear = {1, 1, 1, 1};
-#ifdef LIBNGUI_WITH_ACCESSKIT
-  // assistive technology (windows, not popups): made by register_window()
-  // before the window is published and freed by the task of ~SdlWindow,
-  // both on the main thread. The pointer is read without the lock on the
-  // caller's thread (is_accessibility_active(), update_accessibility()),
-  // since it does not change while the SdlWindow lives; the bridge's own
-  // members may be called from any thread.
-  std::unique_ptr<details::AccessKitBridge> accessibility;
-#endif
-#ifdef _WIN32
-  // NewGUI's OLE drop target in place of SDL's (windows, not popups):
-  // registered and revoked on the main thread under `lock`; other threads
-  // test it for nullptr under `lock` (can_drag_to_system())
-  void* drop_target = nullptr;
-#endif
-#ifdef LIBNGUI_WITH_X11_DND
-  // an X11 window (not a popup) that takes drops and drags out with XDND
-  bool x11_drops = false;
-#endif
-  // the frame its Window draws (WindowFrames::look), for SDL's hit test,
-  // under a lock of its own: SDL asks while it handles events, when the
-  // main thread may hold the window's
-  std::mutex frame_lock;
-  extension::WindowFrameLayout frame_layout;
-  bool hit_test = false;
-  // the last answer of frame_hit_test(), for NGUI_TRACE_FRAME
-  SDL_HitTestResult last_hit = SDL_HITTEST_NORMAL;
-#ifdef __APPLE__
-  // an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
-  // the application's menu bar, as its Window passed them on
-  bool cocoa = false;
-  std::vector<extension::SystemMenuItem> system_menus;
-#endif
-};
-
 gfx::extension::NativeWindow native_of(SDL_Window* window) {
   gfx::extension::NativeWindow native;
   const SDL_PropertiesID properties = SDL_GetWindowProperties(window);
@@ -245,14 +132,15 @@ gfx::extension::NativeWindow native_of(SDL_Window* window) {
 // Reads position, size and pixel density of \a state's window into it;
 // main thread, with the state's lock held or before others see the state
 // (register_window()). Takes the lock of a popup's parent meanwhile.
-void update_geometry(WindowState& state) {
+void update_geometry(details::WindowState& state) {
   int x = 0;
   int y = 0;
   int width = 0;
   int height = 0;
   SDL_GetWindowPosition(state.window, &x, &y);
   // A popup's position is relative to its parent's content area.
-  if (const std::shared_ptr<WindowState> parent = state.parent.lock()) {
+  if (const std::shared_ptr<details::WindowState> parent =
+          state.parent.lock()) {
     const std::scoped_lock lock(parent->lock);
     x += static_cast<int>(std::lround(parent->frame.x0));
     y += static_cast<int>(std::lround(parent->frame.y0));
@@ -282,7 +170,7 @@ void update_geometry(WindowState& state) {
 // Whether the screen of \a state's window differs from the one it knew;
 // it then knows the new one. On the main thread, with state's lock or
 // before others see it.
-bool screen_of(WindowState& state) {
+bool screen_of(details::WindowState& state) {
   if (state.window == nullptr) {
     return false;
   }
@@ -381,7 +269,7 @@ std::optional<gfx::extension::PixelFormat> format_of(SDL_PixelFormat format) {
 // SDL's hit test of a window with NewGUI's frame; main thread.
 SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
                                          const SDL_Point* area, void* data) {
-  auto* state = static_cast<WindowState*>(data);
+  auto* state = static_cast<details::WindowState*>(data);
   const std::scoped_lock lock(state->frame_lock);
   const SDL_HitTestResult hit = details::hit_of(
       state->frame_layout,
@@ -510,7 +398,7 @@ void apply_input_shape(SDL_Window* window,
 }
 
 // Copies the dirty areas of the last frame into the window; main thread.
-void show_frame(WindowState& state) {
+void show_frame(details::WindowState& state) {
   const std::scoped_lock lock(state.lock);
   state.show_queued = false;
   if (state.window == nullptr || state.dirty.empty()) {
@@ -595,340 +483,12 @@ void show_frame(WindowState& state) {
   state.dirty.clear();
 }
 
-}  // namespace
-
-// What the platform and its windows share; the windows keep it alive, but
-// not SDL: once ~SdlPlatform has shut SDL down, nothing here may be used
-// any more, and the windows have to be gone by then
-// (Platform::create_platform_window()). The fields stay grouped by their
-// use; there is one per process.
-// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
-class details::PlatformState {
- public:
-  // Made by SdlPlatform::create(): on the main thread, SDL's video
-  // initialized.
-  PlatformState()
-      : main_thread(std::this_thread::get_id()),
-        wake_event(SDL_RegisterEvents(1)),
-        drop_data_event(SDL_RegisterEvents(1)),
-        video_driver(SdlPlatform::video_driver()) {}
-
-  // The four below are fixed from then on and read from any thread.
-  const std::thread::id main_thread;
-  const std::uint32_t wake_event;
-  // a drop with all its data (details::DropPayload says who pushes and who
-  // frees it)
-  const std::uint32_t drop_data_event;
-  // SDL's video driver; SDL tells it on the main thread only
-  const std::string video_driver;
-  // whether one of the windows had the input focus after the last events
-  // (msg_app_activated); only the main thread uses it
-  bool app_active = false;
-  std::atomic<bool> wake_pending = false;
-  // Invariant: guards work and windows. A leaf: nothing is locked while it
-  // is held (the order of the locks stands at WindowState).
-  std::mutex lock;
-  std::deque<std::function<void()>> work;
-  std::map<SDL_WindowID, std::weak_ptr<WindowState>> windows;
-  // the cursors made so far (main thread only): system ones by
-  // StandardCursor, the image cursor shown last
-  std::map<StandardCursor, SDL_Cursor*> system_cursors;
-  SDL_Cursor* image_cursor = nullptr;
-  // Phase G: whether new windows render on the GPU (NGUI_RENDERER=gpu,
-  // set_gpu_rendering()); the backend that renders them and the fonts it
-  // has, main thread only, made on first use
-  std::atomic<bool> gpu_wanted = false;
-  std::unique_ptr<gfx::extension::Backend> gpu_backend;
-  bool gpu_backend_tried = false;
-  std::unordered_set<gfx::FontId> gpu_fonts;
-  bool gpu_warned = false;
-#ifdef __APPLE__
-  // the window whose menus the menu bar shows (main thread only)
-  std::weak_ptr<WindowState> menu_owner;
-#endif
-  // guards app_id and notifications
-  std::mutex notify_lock;
-  // the application's ID (set_app_metadata()), under notify_lock: the
-  // notifications' desktop-entry
-  std::string app_id;
-  // the system's notifications, made on first use, under notify_lock: the
-  // desktop's over D-Bus on Linux, the icon in the notification area on
-  // Windows, UNUserNotificationCenter on macOS
-#ifdef LIBNGUI_WITH_DBUS_NOTIFICATIONS
-  std::unique_ptr<details::DbusNotifications> notifications;
-#elif defined(_WIN32)
-  std::unique_ptr<details::WinNotifications> notifications;
-#elif defined(__APPLE__)
-  std::unique_ptr<details::CocoaNotifications> notifications;
-#endif
-  // guards accent_asked and accent
-  std::mutex accent_lock;
-  // whether accent was asked for (accent_color()), under accent_lock
-  bool accent_asked = false;
-  // the system's accent color, asked on first use, under accent_lock;
-  // nullptr where it cannot be asked
-  std::unique_ptr<details::SystemAccent> accent;
-
-  // The backend with GPU surfaces that renders GPU windows, or nullptr;
-  // on the main thread.
-  gfx::extension::Backend* ensure_gpu_backend() {
-    if (!gpu_backend_tried) {
-      gpu_backend_tried = true;
-      auto backend = gfx::BackendRegistry::get_default().create_preferred({});
-      if (backend.has_value() && (*backend)->capabilities().gpu_surfaces) {
-        gpu_backend = std::move(*backend);
-      }
-    }
-    return gpu_backend.get();
-  }
-
-  // Hands the fonts of the text system to the GPU backend, those it does
-  // not have yet; on the main thread.
-  void add_gpu_fonts() {
-    for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
-      if (gpu_fonts.insert(font.id).second) {
-        (void)gpu_backend->add_font(font.id, font.data, font.face_index);
-      }
-    }
-  }
-
-  bool on_main_thread() const {
-    return std::this_thread::get_id() == main_thread;
-  }
-
-  void wake() {
-    // One pending wake event is enough.
-    if (wake_pending.exchange(true)) {
-      return;
-    }
-    SDL_Event event{};
-    event.type = wake_event;
-    SDL_PushEvent(&event);
-  }
-
-  void queue(std::function<void()> task) {
-    {
-      const std::scoped_lock guard(lock);
-      work.push_back(std::move(task));
-    }
-    wake();
-  }
-
-  // Runs the work queued so far, one task at a time: a task that waits
-  // for a window runs the tasks after it meanwhile (run_queued_work()), in
-  // their order.
-  void run_work() {
-    std::size_t count = 0;
-    {
-      const std::scoped_lock guard(lock);
-      count = work.size();
-    }
-    for (; count > 0; count--) {
-      std::function<void()> task;
-      {
-        const std::scoped_lock guard(lock);
-        if (work.empty()) {
-          return;
-        }
-        task = std::move(work.front());
-        work.pop_front();
-      }
-      task();
-    }
-  }
-
-  // Runs \a task on the main thread and returns its result; from the
-  // main thread directly. An exception of \a task reaches the caller.
-  // A queued task is never dropped unrun, so the caller sees no
-  // std::future_error: the queue lives in this state, which the caller
-  // holds, and ~SdlPlatform runs what is queued before it shuts SDL down.
-  // A call that came after that would wait for ever, since no main thread
-  // takes the queue any more. NewGUI's own callers hold the platform for
-  // the length of their call (ADR-003), and the windows are gone by then.
-  //
-  // Workaround (GCC 13, -Wfree-nonheap-object): a promise, not
-  // std::packaged_task: the packaged task moves the result out of a
-  // temporary and destroys that, and GCC 13 at -O3 misreads the
-  // destruction of a moved-from std::vector in it as operator delete on an
-  // object not on the heap (-Wfree-nonheap-object, for
-  // read_shown_frame()'s ShownFrame). It can go once every GCC of the
-  // matrix builds std::packaged_task here with warnings as errors; whether
-  // GCC 14 and later still warn was not tried.
-  template <typename Task>
-  auto on_main(Task task) -> decltype(task()) {
-    using Result = decltype(task());
-    if (on_main_thread()) {
-      return task();
-    }
-    struct Call {
-      Task task;
-      std::promise<Result> promise;
-    };
-    auto call = std::make_shared<Call>(std::move(task), std::promise<Result>{});
-    auto result = call->promise.get_future();
-    queue([call] {
-      try {
-        if constexpr (std::is_void_v<Result>) {
-          call->task();
-          call->promise.set_value();
-        } else {
-          call->promise.set_value(call->task());
-        }
-      } catch (...) {
-        call->promise.set_exception(std::current_exception());
-      }
-    });
-    return result.get();
-  }
-
-  // Shows \a shape; on the main thread.
-  void apply_cursor(const extension::CursorSpec& shape) {
-    apply_cursor_on_main(shape);
-#ifdef LIBNGUI_WITH_X11_DND
-    // a drag to other applications keeps its cursor
-    details::show_x11_drag_cursor();
-#endif
-  }
-
-  void apply_cursor_on_main(const extension::CursorSpec& shape) {
-    if (shape.image != nullptr) {
-      const extension::CursorImage& image = *shape.image;
-      if (image.width <= 0 || image.height <= 0 ||
-          image.rgba.size() != static_cast<std::size_t>(image.width) *
-                                   static_cast<std::size_t>(image.height) * 4) {
-        return;
-      }
-      std::vector<std::uint8_t> pixels = image.rgba;
-      SDL_Surface* surface = SDL_CreateSurfaceFrom(
-          image.width, image.height, SDL_PIXELFORMAT_RGBA32, pixels.data(),
-          image.width * 4);
-      if (surface == nullptr) {
-        return;
-      }
-      SDL_Cursor* cursor =
-          SDL_CreateColorCursor(surface, static_cast<int>(image.hotspot.x),
-                                static_cast<int>(image.hotspot.y));
-      SDL_DestroySurface(surface);
-      if (cursor == nullptr) {
-        return;
-      }
-      SDL_SetCursor(cursor);
-      if (image_cursor != nullptr) {
-        SDL_DestroyCursor(image_cursor);
-      }
-      image_cursor = cursor;
-      return;
-    }
-    if (SDL_Cursor* cursor = system_cursor(shape.system)) {
-      SDL_SetCursor(cursor);
-    }
-  }
-
-  // The SDL cursor of \a id, made on first use; nullptr if SDL has none.
-  SDL_Cursor* system_cursor(StandardCursor id) {
-    const auto found = system_cursors.find(id);
-    if (found != system_cursors.end()) {
-      return found->second;
-    }
-    SDL_Cursor* cursor = nullptr;
-    if (id == StandardCursor::no_cursor) {
-      // a transparent pixel (SDL has no such system cursor; hiding it
-      // would mix with hide_cursor())
-      std::array<std::uint8_t, 4> clear = {0, 0, 0, 0};
-      SDL_Surface* surface =
-          SDL_CreateSurfaceFrom(1, 1, SDL_PIXELFORMAT_RGBA32, clear.data(), 4);
-      if (surface != nullptr) {
-        cursor = SDL_CreateColorCursor(surface, 0, 0);
-        SDL_DestroySurface(surface);
-      }
-    } else {
-      cursor = SDL_CreateSystemCursor(system_cursor_for(id));
-    }
-    if (cursor != nullptr) {
-      system_cursors[id] = cursor;
-    }
-    return cursor;
-  }
-
-  // The nearest SDL cursor of a StandardCursor value; the arrow for a value
-  // that is none. Without a default, so that the compiler asks for a place
-  // here when StandardCursor gets a new enumerator (-Wswitch).
-  static SDL_SystemCursor system_cursor_for(StandardCursor id) {
-    switch (id) {
-      case StandardCursor::i_beam:
-      case StandardCursor::i_beam_horizontal:
-        return SDL_SYSTEM_CURSOR_TEXT;
-      case StandardCursor::cross_hair:
-        return SDL_SYSTEM_CURSOR_CROSSHAIR;
-      case StandardCursor::follow_link:
-        return SDL_SYSTEM_CURSOR_POINTER;
-      case StandardCursor::grab:
-      case StandardCursor::grabbing:
-      case StandardCursor::move:
-        return SDL_SYSTEM_CURSOR_MOVE;
-      case StandardCursor::not_allowed:
-        return SDL_SYSTEM_CURSOR_NOT_ALLOWED;
-      case StandardCursor::progress:
-        return SDL_SYSTEM_CURSOR_PROGRESS;
-      case StandardCursor::resize_north:
-        return SDL_SYSTEM_CURSOR_N_RESIZE;
-      case StandardCursor::resize_east:
-        return SDL_SYSTEM_CURSOR_E_RESIZE;
-      case StandardCursor::resize_south:
-        return SDL_SYSTEM_CURSOR_S_RESIZE;
-      case StandardCursor::resize_west:
-        return SDL_SYSTEM_CURSOR_W_RESIZE;
-      case StandardCursor::resize_north_east:
-        return SDL_SYSTEM_CURSOR_NE_RESIZE;
-      case StandardCursor::resize_north_west:
-        return SDL_SYSTEM_CURSOR_NW_RESIZE;
-      case StandardCursor::resize_south_east:
-        return SDL_SYSTEM_CURSOR_SE_RESIZE;
-      case StandardCursor::resize_south_west:
-        return SDL_SYSTEM_CURSOR_SW_RESIZE;
-      case StandardCursor::resize_north_south:
-        return SDL_SYSTEM_CURSOR_NS_RESIZE;
-      case StandardCursor::resize_east_west:
-        return SDL_SYSTEM_CURSOR_EW_RESIZE;
-      case StandardCursor::resize_north_east_south_west:
-        return SDL_SYSTEM_CURSOR_NESW_RESIZE;
-      case StandardCursor::resize_north_west_south_east:
-        return SDL_SYSTEM_CURSOR_NWSE_RESIZE;
-      case StandardCursor::system_default:
-      // SDL has no context menu, copy, link, help or zoom cursor
-      case StandardCursor::context_menu:
-      case StandardCursor::copy:
-      case StandardCursor::help:
-      case StandardCursor::zoom_in:
-      case StandardCursor::zoom_out:
-      case StandardCursor::create_link:
-      // never asked here: system_cursor() shows a transparent pixel for it
-      case StandardCursor::no_cursor:
-        return SDL_SYSTEM_CURSOR_DEFAULT;
-    }
-    return SDL_SYSTEM_CURSOR_DEFAULT;
-  }
-
-  // Frees the cursors; on the main thread, before SDL_Quit().
-  void destroy_cursors() {
-    for (const auto& [id, cursor] : system_cursors) {
-      SDL_DestroyCursor(cursor);
-    }
-    system_cursors.clear();
-    if (image_cursor != nullptr) {
-      SDL_DestroyCursor(image_cursor);
-    }
-    image_cursor = nullptr;
-  }
-};
-
-namespace {
-
 // Phase G: draws \a frame on \a clear into the back buffer of a GPU
 // window, its OpenGL context made current, the surface fitted to the
 // window's size; on the main thread. False if it cannot.
-bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
-                    const gfx::DisplayList& frame, const gfx::Color& clear) {
+bool draw_gpu_frame(details::PlatformState& platform,
+                    details::WindowState& state, const gfx::DisplayList& frame,
+                    const gfx::Color& clear) {
   gfx::extension::Backend* backend = platform.ensure_gpu_backend();
   if (backend == nullptr || state.window == nullptr || state.gl == nullptr ||
       state.gpu_surface == nullptr ||
@@ -960,7 +520,8 @@ bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
 
 // Phase G: renders the frame the window handed over last and shows it; on
 // the main thread.
-void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
+void show_gpu_frame(details::PlatformState& platform,
+                    details::WindowState& state) {
   gfx::DisplayListRef frame;
   gfx::Color clear{};
   {
@@ -981,7 +542,7 @@ void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
 // back buffer and read with glReadPixels(), past the backend, the top row
 // first; on the main thread.
 std::expected<extension::ShownFrame, Error> read_gpu_frame(
-    details::PlatformState& platform, WindowState& state) {
+    details::PlatformState& platform, details::WindowState& state) {
   if (state.shown_frame == nullptr) {
     return failure(ErrorCode::not_found, "no frame shown yet");
   }
@@ -1150,8 +711,10 @@ std::expected<GpuWindow, std::string> make_gpu_window(
 // it got the focus, or when it changed them and is the window in front (or
 // none was yet); main thread.
 void show_menus_of(details::PlatformState& platform,
-                   const std::shared_ptr<WindowState>& state, bool focused) {
-  const std::shared_ptr<WindowState> owner = platform.menu_owner.lock();
+                   const std::shared_ptr<details::WindowState>& state,
+                   bool focused) {
+  const std::shared_ptr<details::WindowState> owner =
+      platform.menu_owner.lock();
   if (!focused && owner != nullptr && owner != state) {
     return;
   }
@@ -1176,11 +739,11 @@ void show_menus_of(details::PlatformState& platform,
 class SdlWindow final : public extension::PlatformWindow {
  public:
   SdlWindow(std::shared_ptr<details::PlatformState> platform,
-            std::shared_ptr<WindowState> state)
+            std::shared_ptr<details::WindowState> state)
       : platform_(std::move(platform)), state_(std::move(state)) {}
 
   ~SdlWindow() override {
-    const std::shared_ptr<WindowState> state = state_;
+    const std::shared_ptr<details::WindowState> state = state_;
     const std::shared_ptr<details::PlatformState> platform = platform_;
     run_on_main([state, platform] {
       const std::scoped_lock lock(state->lock);
@@ -1545,7 +1108,7 @@ class SdlWindow final : public extension::PlatformWindow {
 
   std::expected<void, Error> send_behind(
       extension::PlatformWindow* other) override {
-    std::shared_ptr<WindowState> behind;
+    std::shared_ptr<details::WindowState> behind;
     if (other != nullptr) {
       auto* window = dynamic_cast<SdlWindow*>(other);
       if (window == nullptr || window == this) {
@@ -1618,7 +1181,8 @@ class SdlWindow final : public extension::PlatformWindow {
       }
       // A popup is placed relative to its parent's content area.
       gfx::Point position = where;
-      if (const std::shared_ptr<WindowState> parent = state->parent.lock()) {
+      if (const std::shared_ptr<details::WindowState> parent =
+              state->parent.lock()) {
         const std::scoped_lock parent_lock(parent->lock);
         position = {where.x - parent->frame.x0, where.y - parent->frame.y0};
       }
@@ -1731,7 +1295,7 @@ class SdlWindow final : public extension::PlatformWindow {
   }
 
   // What the platform keeps of the window.
-  [[nodiscard]] const std::shared_ptr<WindowState>& state() const {
+  [[nodiscard]] const std::shared_ptr<details::WindowState>& state() const {
     return state_;
   }
 
@@ -1792,7 +1356,7 @@ class SdlWindow final : public extension::PlatformWindow {
   }
 
   std::shared_ptr<details::PlatformState> platform_;
-  std::shared_ptr<WindowState> state_;
+  std::shared_ptr<details::WindowState> state_;
 };
 
 }  // namespace
@@ -1852,9 +1416,9 @@ std::string_view SdlPlatform::video_driver() {
 namespace {
 
 // The parent window of a popup; null for other windows.
-std::expected<std::shared_ptr<WindowState>, Error> parent_of(
+std::expected<std::shared_ptr<details::WindowState>, Error> parent_of(
     const extension::WindowSpec& spec) {
-  std::shared_ptr<WindowState> parent;
+  std::shared_ptr<details::WindowState> parent;
   if (spec.popup) {
     const auto* parent_window = dynamic_cast<const SdlWindow*>(spec.parent);
     if (parent_window == nullptr) {
@@ -1876,7 +1440,7 @@ struct CreatedWindow {
 
 // The SDL window of a popup, placed relative to its parent's content area.
 std::expected<SDL_Window*, Error> create_popup_window(
-    const extension::WindowSpec& spec, WindowState& parent) {
+    const extension::WindowSpec& spec, details::WindowState& parent) {
   // SDL places a popup relative to its parent's content area; it
   // gets no keyboard focus.
   gfx::Point offset{};
@@ -1970,11 +1534,12 @@ std::expected<CreatedWindow, Error> create_top_level_window(
 }
 
 // The platform's state of a new SDL window, registered with the platform.
-std::shared_ptr<WindowState> register_window(
+std::shared_ptr<details::WindowState> register_window(
     details::PlatformState& data, const extension::WindowSpec& spec,
-    CreatedWindow& created, const std::shared_ptr<WindowState>& parent) {
+    CreatedWindow& created,
+    const std::shared_ptr<details::WindowState>& parent) {
   SDL_Window* const window = created.window;
-  auto state = std::make_shared<WindowState>();
+  auto state = std::make_shared<details::WindowState>();
   state->parent = parent;
   state->window = window;
   state->id = SDL_GetWindowID(window);
@@ -2058,7 +1623,7 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
           created = std::move(*made);
         }
 
-        std::shared_ptr<WindowState> state =
+        std::shared_ptr<details::WindowState> state =
             register_window(*data, spec, created, *parent);
         return std::make_unique<SdlWindow>(data, std::move(state));
       });
@@ -2110,9 +1675,9 @@ namespace {
 
 // The platform's state of the window with SDL's \a id; null when it is
 // gone.
-std::shared_ptr<WindowState> window_of(details::PlatformState& data,
-                                       SDL_WindowID id) {
-  std::shared_ptr<WindowState> state;
+std::shared_ptr<details::WindowState> window_of(details::PlatformState& data,
+                                                SDL_WindowID id) {
+  std::shared_ptr<details::WindowState> state;
   {
     const std::scoped_lock guard(data.lock);
     const auto found = data.windows.find(id);
@@ -2133,7 +1698,7 @@ void show_frames_again(details::PlatformState& data,
         shown.type != SDL_EVENT_WINDOW_RESIZED) {
       continue;
     }
-    const std::shared_ptr<WindowState> state =
+    const std::shared_ptr<details::WindowState> state =
         window_of(data, shown.window.windowID);
     if (state == nullptr) {
       continue;
@@ -2167,7 +1732,7 @@ details::TranslationContext translation_context(details::PlatformState& data) {
   // a window whose pixel density is not the scale it was told: its size
   // now. The context is used while \a data lives (deliver_events()).
   context.rescaled = [&data](SDL_WindowID id) -> std::optional<gfx::Size> {
-    const std::shared_ptr<WindowState> state = window_of(data, id);
+    const std::shared_ptr<details::WindowState> state = window_of(data, id);
     if (state == nullptr) {
       return std::nullopt;
     }
@@ -2189,7 +1754,7 @@ details::TranslationContext translation_context(details::PlatformState& data) {
 
 // Updates the window's geometry and accessibility for a translated
 // message; with the window's lock held.
-void track_window_message(WindowState& state, const Message& message) {
+void track_window_message(details::WindowState& state, const Message& message) {
   if (message.what == msg_window_resized || message.what == msg_window_moved) {
     update_geometry(state);
     if (message.what == msg_window_resized) {
@@ -2220,7 +1785,8 @@ void deliver(details::PlatformState& data,
     (void)app_messenger().send_message(translated.message);
     return;
   }
-  const std::shared_ptr<WindowState> state = window_of(data, translated.window);
+  const std::shared_ptr<details::WindowState> state =
+      window_of(data, translated.window);
   if (state == nullptr) {
     return;
   }
@@ -2242,16 +1808,16 @@ void deliver(details::PlatformState& data,
 
 // Sends msg_screen_changed to the windows whose screen changed.
 void send_screen_changes(details::PlatformState& data) {
-  std::vector<std::shared_ptr<WindowState>> states;
+  std::vector<std::shared_ptr<details::WindowState>> states;
   {
     const std::scoped_lock guard(data.lock);
     for (const auto& [id, weak] : data.windows) {
-      if (std::shared_ptr<WindowState> state = weak.lock()) {
+      if (std::shared_ptr<details::WindowState> state = weak.lock()) {
         states.push_back(std::move(state));
       }
     }
   }
-  for (const std::shared_ptr<WindowState>& state : states) {
+  for (const std::shared_ptr<details::WindowState>& state : states) {
     Message changed(msg_screen_changed);
     Messenger target;
     {
@@ -2416,7 +1982,7 @@ std::expected<void, Error> SdlPlatform::show_file_dialog(
   }
   request->done = std::move(done);
 
-  std::shared_ptr<WindowState> parent;
+  std::shared_ptr<details::WindowState> parent;
   if (const auto* window = dynamic_cast<const SdlWindow*>(spec.parent)) {
     parent = window->state();
   }

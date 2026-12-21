@@ -631,6 +631,8 @@ target_sources(libngui
         libngui/platform/sdl3/private/linux_input_shape.hpp
         libngui/platform/sdl3/private/ole_drag_drop.hpp
         libngui/platform/sdl3/private/sdl_events.hpp
+        libngui/platform/sdl3/private/sdl_platform_state.hpp
+        libngui/platform/sdl3/private/sdl_window_state.hpp
         libngui/platform/sdl3/private/system_accent.hpp
         libngui/platform/sdl3/private/win_accent.hpp
         libngui/platform/sdl3/private/win_notifications.hpp
