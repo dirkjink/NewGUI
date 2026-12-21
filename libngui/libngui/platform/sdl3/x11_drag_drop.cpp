@@ -6,6 +6,7 @@
 
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/platform/sdl3/private/window_stacking.hpp>
 
 #include <algorithm>
@@ -163,11 +164,18 @@ bool x11_has_compositor() {
   return composited;
 }
 
-bool stack_behind_x11(void* display, std::uintptr_t window,
-                      std::uintptr_t sibling) {
+bool can_restack(gfx::extension::NativeWindow::Kind kind) {
+  return kind == gfx::extension::NativeWindow::Kind::x11;
+}
+
+bool stack_behind(const gfx::extension::NativeWindow& window,
+                  std::uintptr_t sibling) {
+  if (window.kind != gfx::extension::NativeWindow::Kind::x11) {
+    return false;
+  }
   const Xlib* x = load_xlib();
-  auto* connection = static_cast<Display*>(display);
-  if (x == nullptr || connection == nullptr || window == 0) {
+  auto* connection = static_cast<Display*>(window.display);
+  if (x == nullptr || connection == nullptr || window.window == 0) {
     return false;
   }
   // ICCCM 4.1.5: the window manager restacks its frames; without one the
@@ -180,7 +188,7 @@ bool stack_behind_x11(void* display, std::uintptr_t window,
     mask |= CWSibling;
   }
   const Status done =
-      x->reconfigure_wm_window(connection, static_cast<::Window>(window),
+      x->reconfigure_wm_window(connection, static_cast<::Window>(window.window),
                                x->screen_of(connection), mask, &changes);
   x->flush(connection);
   return done != 0;

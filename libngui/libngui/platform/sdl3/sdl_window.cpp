@@ -31,6 +31,7 @@
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
+#include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/private/platform_event.hpp>
 

@@ -888,8 +888,9 @@ if(LIBNGUI_WITH_SDL3)
             libngui/platform/sdl3/win_stacking.cpp)
         target_link_libraries(libngui_sdl3_exposed PRIVATE ole32 shell32 uuid)
     endif()
-    # ... and on X11 (XDND); Xlib's headers only, the library comes with
-    # dlopen() as SDL loads it.
+    # ... and on X11 (XDND, and the windows' order); Xlib's headers only,
+    # the library comes with dlopen() as SDL loads it. Without the headers
+    # windows are not restacked (window_stacking.hpp).
     if(UNIX AND NOT APPLE)
         find_path(LIBNGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
         if(LIBNGUI_XLIB_INCLUDE_DIR)
@@ -899,6 +900,8 @@ if(LIBNGUI_WITH_SDL3)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${LIBNGUI_XLIB_INCLUDE_DIR}")
             target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_DND=1)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
+        else()
+            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/null_stacking.cpp)
         endif()
     endif()
     # ... and where transparent windows take the mouse (18.16) under Wayland

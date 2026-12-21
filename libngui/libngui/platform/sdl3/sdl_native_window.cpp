@@ -5,7 +5,7 @@
  */
 
 // The part of SdlPlatform that handles the native windows: their
-// handles, geometry and screens, their stacking, SDL's hit test of
+// handles, geometry and screens, SDL's hit test of
 // NewGUI's frames, OpenGL's procedures, the input shape of transparent
 // windows and the CPU's frames in them. The other parts are in
 // sdl_platform.cpp and the other sdl_*.cpp files.
@@ -20,7 +20,6 @@
 #include <libngui/platform/cpu_presenter.hpp>
 #include <libngui/platform/sdl3/private/frame_hit.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
-#include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/private/frame_trace.hpp>
 
 #include <SDL3/SDL.h>
@@ -139,50 +138,6 @@ bool screen_of(WindowState& state) {
   state.screen_frame = frame;
   state.screen_scale = scale;
   return true;
-}
-
-// Whether windows of \a kind can be restacked (stack_behind_x11(),
-// stack_behind_win32(), stack_behind_cocoa()).
-bool can_restack(gfx::extension::NativeWindow::Kind kind) {
-  switch (kind) {
-#ifdef LIBNGUI_WITH_X11_DND
-    case gfx::extension::NativeWindow::Kind::x11:
-      return true;
-#endif
-#ifdef _WIN32
-    case gfx::extension::NativeWindow::Kind::win32:
-      return true;
-#endif
-#ifdef __APPLE__
-    case gfx::extension::NativeWindow::Kind::cocoa:
-      return true;
-#endif
-    default:
-      return false;
-  }
-}
-
-// Puts \a window right behind the window with the handle \a sibling, or
-// behind all with 0; false if the window system refused.
-bool stack_behind(const gfx::extension::NativeWindow& window,
-                  std::uintptr_t sibling) {
-  switch (window.kind) {
-#ifdef LIBNGUI_WITH_X11_DND
-    case gfx::extension::NativeWindow::Kind::x11:
-      return details::stack_behind_x11(window.display, window.window, sibling);
-#endif
-#ifdef _WIN32
-    case gfx::extension::NativeWindow::Kind::win32:
-      return details::stack_behind_win32(window.window, sibling);
-#endif
-#ifdef __APPLE__
-    case gfx::extension::NativeWindow::Kind::cocoa:
-      return details::stack_behind_cocoa(window.window, sibling);
-#endif
-    default:
-      (void)sibling;
-      return false;
-  }
 }
 
 namespace {

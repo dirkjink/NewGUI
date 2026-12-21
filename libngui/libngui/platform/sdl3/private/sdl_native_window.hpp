@@ -14,7 +14,6 @@
 
 #include <SDL3/SDL.h>
 
-#include <cstdint>
 #include <vector>
 
 namespace ngui::platform::details {
@@ -22,9 +21,6 @@ namespace ngui::platform::details {
 gfx::extension::NativeWindow native_of(SDL_Window* window);
 void update_geometry(WindowState& state);
 bool screen_of(WindowState& state);
-bool can_restack(gfx::extension::NativeWindow::Kind kind);
-bool stack_behind(const gfx::extension::NativeWindow& window,
-                  std::uintptr_t sibling);
 SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* window,
                                          const SDL_Point* area, void* data);
 SDL_FunctionPointer gl_proc_address(const char* name);

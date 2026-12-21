@@ -91,7 +91,7 @@ Nobody sets these by hand. CMake defines them when it finds the system headers a
 | `LIBNGUI_WITH_X11_INPUT_SHAPE` | `X11/extensions/shape.h` and Xlib found | the same under X11 |
 | `LIBNGUI_WITH_ACCESSKIT` | the option `LIBNGUI_WITH_ACCESSKIT` | the AccessKit bridge |
 
-The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files. Nor do the desktop's notifications and accent color on Linux: when the CMake target `dbus-1` exists, `dbus_notifications.cpp` and `dbus_accent.cpp` are compiled, else `null_notifications.cpp` and `null_accent.cpp`, which offer none.
+The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files. Nor do the desktop's notifications and accent color on Linux: when the CMake target `dbus-1` exists, `dbus_notifications.cpp` and `dbus_accent.cpp` are compiled, else `null_notifications.cpp` and `null_accent.cpp`, which offer none. The windows' order under X11 (`Window::send_behind()`) comes with the Xlib loader of `x11_drag_drop.cpp`; without Xlib's headers `null_stacking.cpp` restacks no windows.
 
 Programs outside the library:
 

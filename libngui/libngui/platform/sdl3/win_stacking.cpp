@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/platform/sdl3/private/window_stacking.hpp>
+
+#include <cstdint>
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -16,7 +19,15 @@
 
 namespace ngui::platform::details {
 
-bool stack_behind_win32(std::uintptr_t window, std::uintptr_t sibling) {
+bool can_restack(gfx::extension::NativeWindow::Kind kind) {
+  return kind == gfx::extension::NativeWindow::Kind::win32;
+}
+
+bool stack_behind(const gfx::extension::NativeWindow& window,
+                  std::uintptr_t sibling) {
+  if (window.kind != gfx::extension::NativeWindow::Kind::win32) {
+    return false;
+  }
   // SetWindowPos() puts a window after (behind) the one it is given
   // the platform layer passes the HWND as an integer
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
@@ -25,7 +36,7 @@ bool stack_behind_win32(std::uintptr_t window, std::uintptr_t sibling) {
   return SetWindowPos(
              // the platform layer passes the HWND as an integer
              // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-             reinterpret_cast<HWND>(window), after, 0, 0, 0, 0,
+             reinterpret_cast<HWND>(window.window), after, 0, 0, 0, 0,
              SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER) != 0;
 }
 
