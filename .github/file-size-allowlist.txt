@@ -23,7 +23,6 @@ libngui/tests/api/text_view_api_test.cpp          # 1,193
 libngui/tests/api/scroll_bar_test.cpp             # 1,147
 libngui/libngui/look/window_frames.test.cpp       # 1,138
 libngui/tests/api/abstract_spinner_test.cpp       # 1,137
-libngui/libngui/platform/sdl3/x11_drag_drop.cpp   # 1,075
 libngui/tests/api/message_test.cpp                # 1,073
 libngui/libngui/remote/remote_control.test.cpp    # 1,064
 libngui/libngui/gfx/display_list.test.cpp         # 1,041

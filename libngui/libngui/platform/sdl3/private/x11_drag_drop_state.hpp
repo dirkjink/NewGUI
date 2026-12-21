@@ -335,4 +335,14 @@ inline std::optional<Drag>& running_drag() {
   return value;
 }
 
+// x11_drop_target.cpp
+void client_message_of(const Xlib& x, const XClientMessageEvent& message,
+                       Target& target);
+void selection_of(const Xlib& x, const XSelectionEvent& selection,
+                  Target& target);
+void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target);
+
+// x11_drag_drop.cpp, SDL's X11 event hook
+bool SDLCALL hook(void* /* userdata*/, XEvent* event);
+
 }  // namespace ngui::platform::details
