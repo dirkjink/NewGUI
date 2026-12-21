@@ -561,23 +561,13 @@ void View::attach(Window* window) {
   // forward; the walk then starts over, past the children attached
   // already, as the one of detach() does. Every child of an attached view
   // is attached that way, so that the window hears when it leaves.
-  std::size_t i = 0;
-  while (i < children_.size()) {
-    View* child = children_[i].get();
-    if (child->window_ != nullptr) {
-      i++;
-      continue;
-    }
-    child->attach(window);
-    // a child's hook took this view out of the window
-    if (watch.left_window()) {
-      return;
-    }
-    if (i < children_.size() && children_[i].get() == child) {
-      i++;
-    } else {
-      i = 0;
-    }
+  const bool attached = details::visit_pending_children(
+      children_, [](const View* child) { return child->window_ == nullptr; },
+      [window](View* child) { child->attach(window); },
+      // a child's hook took this view out of the window
+      [&watch] { return watch.left_window(); });
+  if (!attached) {
+    return;
   }
   all_attached();
 }
@@ -597,23 +587,16 @@ void View::detach() {
   // is detached already. NewGUI: a hook that removes an earlier sibling
   // moves the rest forward; the walk then starts over, past the children
   // detached already (finding 12 of the defect analysis of 2026-12-06).
-  std::size_t i = 0;
-  while (i < children_.size()) {
-    View* child = children_[i].get();
-    if (child->window_ == nullptr || child->detaching_) {
-      i++;
-      continue;
-    }
-    child->detach();
-    // a child's hook destroyed this view
-    if (watch.destroyed()) {
-      return;
-    }
-    if (i < children_.size() && children_[i].get() == child) {
-      i++;
-    } else {
-      i = 0;
-    }
+  const bool detached = details::visit_pending_children(
+      children_,
+      [](const View* child) {
+        return child->window_ != nullptr && !child->detaching_;
+      },
+      [](View* child) { child->detach(); },
+      // a child's hook destroyed this view
+      [&watch] { return watch.destroyed(); });
+  if (!detached) {
+    return;
   }
   all_detached();
   if (watch.destroyed()) {

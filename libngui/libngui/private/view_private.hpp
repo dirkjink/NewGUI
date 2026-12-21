@@ -141,4 +141,36 @@ void for_each_child_still_there(
   }
 }
 
+// Calls \a visit with each child of \a children that is \a pending, by
+// index, as attach() and detach() walk them; \a visit may call hooks, and
+// those may change the children. A hook that removes the child or an
+// earlier sibling moves the rest forward: the walk then starts over, and
+// \a pending skips the children visited already. Children added meanwhile
+// are visited when they are pending. False, and the walk ends, when
+// \a stopped is true after a visit: a hook took the view the children
+// belong to out of its window or destroyed it, and \a children is not
+// touched again.
+template <typename Pending, typename Visit, typename Stopped>
+bool visit_pending_children(const std::vector<std::unique_ptr<View>>& children,
+                            Pending pending, Visit visit, Stopped stopped) {
+  std::size_t i = 0;
+  while (i < children.size()) {
+    View* child = children[i].get();
+    if (!pending(child)) {
+      i++;
+      continue;
+    }
+    visit(child);
+    if (stopped()) {
+      return false;
+    }
+    if (i < children.size() && children[i].get() == child) {
+      i++;
+    } else {
+      i = 0;
+    }
+  }
+  return true;
+}
+
 }  // namespace ngui::details
