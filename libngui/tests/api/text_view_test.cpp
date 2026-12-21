@@ -8,7 +8,6 @@
 #include "look/stub_look.hpp"
 #include "support/bytes.hpp"
 #include "support/fixed_text_system.hpp"
-#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
@@ -18,6 +17,7 @@
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>

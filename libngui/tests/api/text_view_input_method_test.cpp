@@ -9,27 +9,10 @@
 // Enter ends or keeps.
 
 #include "api/text_view_window.hpp"
-#include "look/stub_look.hpp"
-#include "support/bytes.hpp"
 #include "support/fixed_text_system.hpp"
-#include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clipboard.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_field.hpp>
@@ -38,17 +21,10 @@
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <chrono>
-#include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <memory>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace {
 
