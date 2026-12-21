@@ -24,7 +24,6 @@
 #include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/compat/private/point.hpp>
 #include <libngui/compat/private/rect.hpp>
-#include <libngui/compat/private/region.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -32,7 +31,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <limits>
 
 namespace ngui::compat {
 
@@ -518,124 +516,8 @@ void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
                                   layout::Orientation orientation,
                                   look::ControlStateFlags flags,
                                   look::BorderFlags borders) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  RgbColor background{};
-  if (flags.has_any(
-          (look::ControlState::clicked | look::ControlState::activated))) {
-    background = tint_color(base, look::darken1_tint);
-  } else {
-    background = base;
-  }
-
-  const RgbColor light = tint_color(background, 0.6F);
-  const RgbColor shadow = tint_color(background, 1.21F);
-
-  // frame
-  if (!borders.is_empty() && rect.width() > 3 && rect.height() > 3) {
-    draw_raised_border(view, rect, update_rect, background, flags, borders);
-  }
-
-  // dots and rest of background
-  if (orientation == layout::Orientation::horizontal) {
-    if (rect.width() > 2) {
-      // background on left/right
-      Region region(rect);
-      rect.left = std::floor(
-          static_cast<float>(((rect.left + rect.right) / 2.0) - 0.5));
-      rect.right = rect.left + 1;
-      region.exclude(rect);
-      view->set_high_color(background);
-      view->fill_region(&region);
-    }
-
-    Point dot = rect.left_top();
-    const Point stop = rect.left_bottom();
-    std::int32_t num = 1;
-    // NewGUI: from 2^24 on a float has no next whole number; adding 1 leaves
-    // the position where it is, and the dots end there
-    float drawn = -std::numeric_limits<float>::infinity();
-    while (dot.y <= stop.y && dot.y > drawn) {
-      RgbColor col1{};
-      RgbColor col2{};
-      switch (num) {
-        case 1:
-          col1 = background;
-          col2 = background;
-          break;
-        case 2:
-          col1 = shadow;
-          col2 = background;
-          break;
-        case 3:
-        default:
-          col1 = background;
-          col2 = light;
-          num = 0;
-          break;
-      }
-      view->set_high_color(col1);
-      view->stroke_line(dot, dot, Pattern::solid_high);
-      view->set_high_color(col2);
-      dot.x++;
-      view->stroke_line(dot, dot, Pattern::solid_high);
-      dot.x -= 1.0F;
-      // next pixel
-      num++;
-      drawn = dot.y;
-      dot.y++;
-    }
-  } else {
-    if (rect.height() > 2) {
-      // background on left/right
-      Region region(rect);
-      rect.top = std::floor(
-          static_cast<float>(((rect.top + rect.bottom) / 2.0) - 0.5));
-      rect.bottom = rect.top + 1;
-      region.exclude(rect);
-      view->set_high_color(background);
-      view->fill_region(&region);
-    }
-
-    Point dot = rect.left_top();
-    const Point stop = rect.right_top();
-    std::int32_t num = 1;
-    // NewGUI: from 2^24 on a float has no next whole number; adding 1 leaves
-    // the position where it is, and the dots end there
-    float drawn = -std::numeric_limits<float>::infinity();
-    while (dot.x <= stop.x && dot.x > drawn) {
-      RgbColor col1{};
-      RgbColor col2{};
-      switch (num) {
-        case 1:
-          col1 = background;
-          col2 = background;
-          break;
-        case 2:
-          col1 = shadow;
-          col2 = background;
-          break;
-        case 3:
-        default:
-          col1 = background;
-          col2 = light;
-          num = 0;
-          break;
-      }
-      view->set_high_color(col1);
-      view->stroke_line(dot, dot, Pattern::solid_high);
-      view->set_high_color(col2);
-      dot.y++;
-      view->stroke_line(dot, dot, Pattern::solid_high);
-      dot.y -= 1.0F;
-      // next pixel
-      num++;
-      drawn = dot.x;
-      dot.x++;
-    }
-  }
+  draw_dotted_splitter(*this, view, rect, update_rect, base, orientation, flags,
+                       borders);
 }
 
 }  // namespace ngui::compat

@@ -121,41 +121,8 @@ void BeControlLook::draw_slider_bar(
     CompatView* view, Rect rect, const Rect& update_rect, const RgbColor& base,
     RgbColor left_fill_color, RgbColor right_fill_color, float slider_scale,
     look::ControlStateFlags flags, layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  // separate the bar in two sides
-  float slider_position = 0.0F;
-  Rect left_bar_side = rect;
-  Rect right_bar_side = rect;
-
-  if (orientation == layout::Orientation::horizontal) {
-    slider_position =
-        std::floor(rect.left + 2 + ((rect.width() - 2) * slider_scale));
-    left_bar_side.right = slider_position - 1;
-    right_bar_side.left = slider_position;
-  } else {
-    // NOTE: position is reverse of coords
-    slider_position = std::floor(static_cast<float>(
-        rect.top + 2 + ((rect.height() - 2) * (1.0 - slider_scale))));
-    left_bar_side.top = slider_position;
-    right_bar_side.bottom = slider_position - 1;
-  }
-
-  view->push_state();
-  view->clip_to_rect(left_bar_side);
-
-  draw_slider_bar(view, rect, update_rect, base, left_fill_color, flags,
-                  orientation);
-  view->pop_state();
-
-  view->push_state();
-  view->clip_to_rect(right_bar_side);
-
-  draw_slider_bar(view, rect, update_rect, base, right_fill_color, flags,
-                  orientation);
-  view->pop_state();
+  draw_slider_bar_in_two(*this, view, rect, update_rect, base, left_fill_color,
+                         right_fill_color, slider_scale, flags, orientation);
 }
 
 void BeControlLook::draw_slider_bar(CompatView* view, Rect rect,
