@@ -305,7 +305,8 @@ std::expected<void, Error> Recording::save(
   // earlier save, or another name of \a path itself) goes first, and the
   // file is made only if none has the name by then. Opened as it was, it
   // would be emptied and written through that name, the old file gone
-  // before this save has succeeded (RecordingTest.ASaveWritesAFileOfItsOwn).
+  // before this save has succeeded
+  // (RecordingFilesTest.ASaveWritesAFileOfItsOwn).
   std::filesystem::path partial = path;
   partial += ".part";
   std::error_code stale;

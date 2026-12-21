@@ -103,7 +103,7 @@ class PrivateListener : public View {
   std::string heard_;
 };
 
-TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
+TEST(RecordingMaskingTest, TypingIsMaskedButNotItsKeys) {
   // What is tested: mask_typing() of keys with the key code 38: one typing
   // "a", one typing "\xC3\xA9" (two bytes), a space, "@" with Option, "c" with
   // Control (down and up), Backspace, Shift+F10, Command+A (down and up); of
@@ -187,7 +187,7 @@ TEST(RecordingTest, TypingIsMaskedButNotItsKeys) {
   EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
 }
 
-TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
+TEST(RecordingMaskingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   // What is tested: mask_typing() of keys with the key code 38 whose bytes
   // are the bullet the mask itself writes ("\xE2\x80\xA2"), two bullets,
   // and a bullet after a Backspace; and of a key down and up of Backspace
@@ -237,7 +237,7 @@ TEST(RecordingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   EXPECT_EQ(backspace_up.get_int32("key", -1), code);
 }
 
-TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
+TEST(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
   // What is tested: An application with the login form records while the
   // driver types into the password field: "p", then "@" with Option held
   // (how a Mac keyboard types it), "q" with Control held, "x" with Command
@@ -306,7 +306,7 @@ TEST(RecordingTest, TypingWithControlOrOptionIsMaskedToo) {
             (std::vector<std::string>{bullet, bullet, bullet, bullet, "\x08"}));
 }
 
-TEST(RecordingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
+TEST(RecordingMaskingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   // What is tested: An application with the login form and, in its window,
   // a view marked private that hears every key (EventMask::keyboard)
   // records while the driver types "ab" into the name field, which is not
