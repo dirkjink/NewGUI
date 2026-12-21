@@ -7,6 +7,7 @@
 // The programming interface of TextView without a window: geometry, words,
 // undo and redo, settings and the clipboard, as an application calls them.
 
+#include "api/text_view_fixed.hpp"
 #include "support/bytes.hpp"
 #include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
@@ -49,20 +50,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-
-// The fixed text system (7 pixels a byte, lines of 14) while it lives.
-class FixedText {
- public:
-  FixedText() { text::TextSystem::set_default(&text_); }
-  ~FixedText() { text::TextSystem::set_default(nullptr); }
-  FixedText(const FixedText&) = delete;
-  FixedText& operator=(const FixedText&) = delete;
-  FixedText(FixedText&&) = delete;
-  FixedText& operator=(FixedText&&) = delete;
-
- private:
-  test::FixedTextSystem text_;
-};
+using namespace ngui::test;
 
 // The "text/plain" of \a clipboard.
 std::string clipboard_text(Clipboard& clipboard) {
@@ -74,14 +62,6 @@ std::string clipboard_text(Clipboard& clipboard) {
     clipboard.unlock();
   }
   return text;
-}
-
-// The selection of \a view as a pair.
-std::pair<std::int32_t, std::int32_t> selection(const widgets::TextView& view) {
-  std::int32_t start = -1;
-  std::int32_t end = -1;
-  view.get_selection(&start, &end);
-  return {start, end};
 }
 
 TEST(TextViewApiTest, LinesAnswerForTheirNumbersAndPoints) {
