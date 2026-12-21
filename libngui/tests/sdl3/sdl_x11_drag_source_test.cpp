@@ -255,7 +255,7 @@ class DropTarget {
   bool incremental_ = false;
 };
 
-TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
+TEST(SdlX11DragSourceTest, DragsGoToOtherPrograms) {
   // What is tested: An application on the SDL platform with SDL's X11
   // driver and a window "Drags" whose view drags "hello" (text/plain)
   // and a PNG of 1 MiB (image/png) when pressed; the test, as another
@@ -387,7 +387,7 @@ TEST(SdlX11DragDropTest, DragsGoToOtherPrograms) {
   EXPECT_NE(back, no_drop);
 }
 
-TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
+TEST(SdlX11DragSourceTest, ADragImageUnderThePointerIsNoTarget) {
   // What is tested: An application on the SDL platform with SDL's X11
   // driver and a window "Drags" whose view drags "hello" and a PNG with
   // the whole view as the drag image, so that the image lies under the
@@ -471,7 +471,7 @@ TEST(SdlX11DragDropTest, ADragImageUnderThePointerIsNoTarget) {
   EXPECT_EQ(running, 1);
 }
 
-TEST(SdlX11DragDropTest, AnXdndAwareOfBytesTakesNoDrags) {
+TEST(SdlX11DragSourceTest, AnXdndAwareOfBytesTakesNoDrags) {
   // What is tested: An application on the SDL platform with SDL's X11
   // driver and a window "Drags" whose view drags "hello" and a PNG when
   // pressed; the test, as another program, has a window at (600, 200) of
