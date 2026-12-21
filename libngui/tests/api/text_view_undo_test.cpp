@@ -66,7 +66,7 @@ std::string clipboard_text(Clipboard& clipboard) {
   return text;
 }
 
-TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
+TEST(TextViewUndoTest, CutAndClearAreUndoneAndRedone) {
   // What is tested: With a clipboard of the test's own: "Hello world" with
   //   "Hello " cut; undo(); undo() again; then "world" selected and
   //   clear()ed; undo(); undo() again; undo_state() along the way.
@@ -127,7 +127,7 @@ TEST(TextViewApiTest, CutAndClearAreUndoneAndRedone) {
   EXPECT_EQ(clear_redone, "");
 }
 
-TEST(TextViewApiTest, ANewTextForgetsTheRecordedStep) {
+TEST(TextViewUndoTest, ANewTextForgetsTheRecordedStep) {
   // What is tested: A text view with "Hello world" whose "Hello " is
   //   clear()ed, then set_text("abc"), then undo(); undo_state() after
   //   clear() and after set_text(). Then "b" is clear()ed and undone.
@@ -166,7 +166,7 @@ TEST(TextViewApiTest, ANewTextForgetsTheRecordedStep) {
   EXPECT_EQ(undone, "abc");
 }
 
-TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
+TEST(TextViewUndoTest, WithoutUndoNothingIsRecorded) {
   // What is tested: set_does_undo(false) on a text view with "abc", then
   //   clear() of "b", cut() of "c" and undo(); does_undo() before and
   //   after; set_does_undo(false) twice and set_does_undo(true) again.
@@ -209,7 +209,7 @@ TEST(TextViewApiTest, WithoutUndoNothingIsRecorded) {
   EXPECT_EQ(view.undo_state(nullptr), widgets::UndoState::unavailable);
 }
 
-TEST(TextViewApiTest, OnlyAnEditableViewTakesTheClipboard) {
+TEST(TextViewUndoTest, OnlyAnEditableViewTakesTheClipboard) {
   // What is tested: accepts_paste() with a clipboard holding "text/plain",
   //   one holding only other data, and nullptr; then the view made
   //   read-only (make_editable(false)): accepts_paste(), cut() and paste()
@@ -264,7 +264,7 @@ TEST(TextViewApiTest, OnlyAnEditableViewTakesTheClipboard) {
   EXPECT_EQ(clipboard_text(text_clipboard), "zz");
 }
 
-TEST(TextViewApiTest, UndoWithNothingToUndoChangesNothing) {
+TEST(TextViewUndoTest, UndoWithNothingToUndoChangesNothing) {
   // What is tested: A new text view with "abc" (set_text() records
   //   nothing): undo() twice; undo_state() after each.
   // Success criteria: The text stays "abc"; after each undo the state is
@@ -294,7 +294,7 @@ TEST(TextViewApiTest, UndoWithNothingToUndoChangesNothing) {
   EXPECT_FALSE(is_redo);
 }
 
-TEST(TextViewApiTest, UndoRightAfterItIsSwitchedOnChangesNothing) {
+TEST(TextViewUndoTest, UndoRightAfterItIsSwitchedOnChangesNothing) {
   // What is tested: A text view without undo and with "abcdef", "bc"
   //   selected: set_does_undo(true), then undo() at once.
   // Success criteria: The text stays "abcdef" and "bc" stays selected; the
@@ -323,7 +323,7 @@ TEST(TextViewApiTest, UndoRightAfterItIsSwitchedOnChangesNothing) {
   EXPECT_FALSE(is_redo);
 }
 
-TEST(TextViewApiTest, AKeyAfterAnUndoneStepBeginsAStepOfItsOwn) {
+TEST(TextViewUndoTest, AKeyAfterAnUndoneStepBeginsAStepOfItsOwn) {
   // What is tested: "0123456789" with the caret at 5: Delete, undo(),
   //   Backspace, undo(), undo(). The same text in a second view: Delete,
   //   undo(), "x" typed, undo(), undo().
@@ -380,7 +380,7 @@ TEST(TextViewApiTest, AKeyAfterAnUndoneStepBeginsAStepOfItsOwn) {
   EXPECT_EQ(typing_redone, "01234x56789");
 }
 
-TEST(TextViewApiTest, UndoRestoresATextLongerThanTheLimit) {
+TEST(TextViewUndoTest, UndoRestoresATextLongerThanTheLimit) {
   // What is tested: Text views with set_max_bytes(5) and the text
   //   "0123456789" (set_text() is not limited). In one, all is selected and
   //   "x" typed, then undo() twice; in one, "23456789" is cut to a clipboard
@@ -438,7 +438,7 @@ TEST(TextViewApiTest, UndoRestoresATextLongerThanTheLimit) {
   EXPECT_EQ(pasted.text(), digits);
 }
 
-TEST(TextViewApiTest, UndoTakesTheIndentOfANewLineOutToo) {
+TEST(TextViewUndoTest, UndoTakesTheIndentOfANewLineOutToo) {
   // What is tested: With set_autoindent(true): Enter at the end of "  ab",
   //   then undo() twice. In a second view with set_max_bytes(5), where the
   //   line break fits and the indent does not: Enter at the end of "  ab",
@@ -481,7 +481,7 @@ TEST(TextViewApiTest, UndoTakesTheIndentOfANewLineOutToo) {
   EXPECT_EQ(limited.text(), "  ab");
 }
 
-TEST(TextViewApiTest, StyledCutAndPasteAreRedoneWithTheirStyles) {
+TEST(TextViewUndoTest, StyledCutAndPasteAreRedoneWithTheirStyles) {
   // What is tested: A stylable text view with "red blue", "red" in red:
   //   "red" cut to a clipboard of the test's own, undone and redone; then
   //   pasted at the start (the clipboard now holds red "red"), undone and
@@ -534,7 +534,7 @@ TEST(TextViewApiTest, StyledCutAndPasteAreRedoneWithTheirStyles) {
   EXPECT_EQ(color, red);
 }
 
-TEST(TextViewApiTest, ACutIsRedoneOnlyWithAClipboard) {
+TEST(TextViewUndoTest, ACutIsRedoneOnlyWithAClipboard) {
   // What is tested: "Hello world" with "Hello " cut to a clipboard of the
   //   test's own, which then gets "zz" from another view; undo(nullptr);
   //   undo(nullptr) again, which would redo the cut; undo() with the
@@ -599,7 +599,7 @@ TEST(TextViewApiTest, ACutIsRedoneOnlyWithAClipboard) {
 #endif
 }
 
-TEST(TextViewApiTest, CopyAndCutWithoutASelectionChangeNothing) {
+TEST(TextViewUndoTest, CopyAndCutWithoutASelectionChangeNothing) {
   // What is tested: A clipboard of the test's own holding "keep"; a text
   //   view with "abcdef" whose "ab" was clear()ed (a step to undo), the
   //   caret at 2 and nothing selected: copy(), cut() and clear(); then
@@ -655,7 +655,7 @@ class RefusingPlatform : public test::FakePlatform {
   }
 };
 
-TEST(TextViewApiTest, ACutThatCannotReachTheClipboardKeepsTheText) {
+TEST(TextViewUndoTest, ACutThatCannotReachTheClipboardKeepsTheText) {
   // What is tested: On a platform whose window system refuses the
   //   clipboard: "Hello world" whose "Hello " was clear()ed and undone (a
   //   step to redo), then "world" selected and cut() to the system
@@ -737,7 +737,7 @@ class Replacing : public widgets::TextView {
   bool armed_ = false;
 };
 
-TEST(TextViewApiTest, AHookMayReplaceTheTextWhileAStepIsUndone) {
+TEST(TextViewUndoTest, AHookMayReplaceTheTextWhileAStepIsUndone) {
   // What is tested: A text view whose delete_text() hook calls set_text()
   //   once: "abc" with "d" typed at its end, then undo(), which deletes the
   //   "d" through the hook.
@@ -784,7 +784,7 @@ Message composition(std::string_view text) {
   return message;
 }
 
-TEST(TextViewApiTest, AHookMayReplaceTheTextWhileAnInputMethodComposes) {
+TEST(TextViewUndoTest, AHookMayReplaceTheTextWhileAnInputMethodComposes) {
   // What is tested: Text views whose delete_text() hook calls set_text()
   //   once, each with "ab" and an input method composing "xy" at the start.
   //   In one the composition changes to "xyz", which deletes "xy" through
