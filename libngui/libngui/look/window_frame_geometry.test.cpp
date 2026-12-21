@@ -67,7 +67,7 @@ using namespace std::chrono_literals;
 using Region = ngui::look::WindowDecorator::Region;
 using namespace ngui::test::window_frames;
 
-TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
+TEST(WindowFrameGeometryTest, ZoomLeavesTheSystemsPanelsFree) {
   // What is tested: A framed window on a headless screen of 1920 × 1080
   // whose top 32 rows are a panel of the system (usable {0, 32, 1920,
   // 1080}, as GNOME's top bar); the zoom button is clicked.
@@ -92,7 +92,7 @@ TEST(WindowFramesTest, ZoomLeavesTheSystemsPanelsFree) {
   EXPECT_EQ(zoomed, (gfx::Rect{5, 56, 1915, 1075}));
 }
 
-TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
+TEST(WindowFrameGeometryTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
   // What is tested: Windows "Frames" of 200 × 100 at (100, 100) with the
   // look "be"'s frames in the window looks Floating, Modal and Document;
   // for the document window a press on its resize knob inside the
@@ -150,7 +150,7 @@ TEST(WindowFramesTest, FloatingModalAndDocumentFramesHaveTheirGeometry) {
   EXPECT_TRUE(knob_resizes);
 }
 
-TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
+TEST(WindowFrameGeometryTest, ATabLocationOfNaNLeavesTheTab) {
   // What is tested: The titled window "Frames" in the frame of the look
   // "be": set_decorator_settings() with a "tab location" of 30, then with
   // NaN, then with infinity, the settings read after each.
@@ -190,7 +190,7 @@ TEST(WindowFramesTest, ATabLocationOfNaNLeavesTheTab) {
   EXPECT_EQ(after[2].get_float("tab location", -1), 97);
 }
 
-TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
+TEST(WindowFrameGeometryTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   // What is tested: A framed window (the frame adds 10 × 29 to the
   // content) whose root view lays out the view "probe"; the window system
   // reports an outer size of 2 × 2, then of 0 × 0, both smaller than the
@@ -253,7 +253,7 @@ TEST(WindowFramesTest, AnOuterSizeBelowTheFrameLeavesAnEmptyContent) {
   }
 }
 
-TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
+TEST(WindowFrameGeometryTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
   // What is tested: A framed window on a headless screen whose usable part
   // is 4 × 4, smaller than the frame (10 × 29 around the content); zoom()
   // is called twice.
@@ -283,7 +283,7 @@ TEST(WindowFramesTest, ZoomOnAScreenBelowTheFrameGivesAnEmptyContent) {
   EXPECT_EQ(back, (gfx::Rect{100, 100, 300, 200}));
 }
 
-TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
+TEST(WindowFrameGeometryTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
   // What is tested: A framed window resized to 4 × 4, narrower than its
   // tab; set_decorator_settings() with a "tab location" of 30.
   // Success criteria: The tab stays where it begins, at the frame's left
@@ -327,7 +327,7 @@ TEST(WindowFramesTest, TheTabOfANarrowWindowStaysAtItsLeftEdge) {
   EXPECT_EQ(after.get_float("tab location", -1), 0);
 }
 
-TEST(WindowFramesTest, NegativeSizeLimitsKeepTheContentEmpty) {
+TEST(WindowFrameGeometryTest, NegativeSizeLimitsKeepTheContentEmpty) {
   // What is tested: A framed window gets size limits of -50 to -10 (both
   // dimensions); then resize_to(-20, -20).
   // Success criteria: size_limits() gives 0 to 0 (Haiku's app_server
@@ -437,7 +437,7 @@ class EdgeFrame {
   ScopedLook look_;
 };
 
-TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
+TEST(WindowFrameGeometryTest, AFrameMayResizeAtItsEdges) {
   // What is tested: A framed window of 200 x 100 at (100, 100) whose frame
   //   has strips of 4 left and right of the content where the primary
   //   button resizes it (resize_areas()); the right strip dragged 30 to the
@@ -493,7 +493,7 @@ TEST(WindowFramesTest, AFrameMayResizeAtItsEdges) {
   EXPECT_TRUE(none.empty());
 }
 
-TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
+TEST(WindowFrameGeometryTest, TheFrameShowsTheResizeCursorWhereItResizes) {
   // What is tested: The mouse moved over a framed window whose frame
   //   resizes at strips of 4 left and right of the content (EdgeDecorator):
   //   onto the right strip, into the content, onto the left strip, out of
@@ -541,7 +541,7 @@ TEST(WindowFramesTest, TheFrameShowsTheResizeCursorWhereItResizes) {
   EXPECT_EQ(not_resizable, StandardCursor::system_default);
 }
 
-TEST(WindowFramesTest, AWindowWithoutBorderLeavesItsFrameBehind) {
+TEST(WindowFrameGeometryTest, AWindowWithoutBorderLeavesItsFrameBehind) {
   // What is tested: A framed window of 200 x 100 at (100, 100) whose frame
   //   resizes at strips of 4 left and right of the content (EdgeDecorator):
   //   the mouse moved onto the right strip, then the window made no_border;
