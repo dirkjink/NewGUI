@@ -4,7 +4,6 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -16,6 +15,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
@@ -57,12 +57,6 @@ constexpr float drag_threshold = 4.0F;
 constexpr float row_drag_sensitivity = 5.0F;
 // How near the right edge of a title a press resizes the column.
 constexpr float edge_slop = 3.0F;
-
-MouseButtons buttons_of(const View& view) {
-  const Message* current =
-      view.window() != nullptr ? view.window()->current_message() : nullptr;
-  return current != nullptr ? mouse_buttons_of(*current) : MouseButtons{};
-}
 
 void fill_line(gfx::Canvas& canvas, const gfx::Rect& rect,
                const gfx::Color& color) {
@@ -170,7 +164,7 @@ void details::ColumnTitleView::draw_heading(look::DrawContext& context,
 }
 
 void details::ColumnTitleView::mouse_down(gfx::Point where) {
-  if (buttons_of(*this).has(MouseButton::secondary)) {
+  if (ngui::details::current_mouse_buttons(*this).has(MouseButton::secondary)) {
     if (master_->column_flags_.has(ColumnFlag::pop_up)) {
       open_menu(where);
     }
@@ -238,7 +232,7 @@ void details::ColumnTitleView::mouse_up(gfx::Point where) {
   }
 
   if (!moved && inside) {
-    master_->title_clicked(column, master_->modifiers());
+    master_->title_clicked(column, ngui::details::current_modifiers(*master_));
   }
 }
 
@@ -538,7 +532,7 @@ void details::ColumnRowView::draw_fields(
 }
 
 void details::ColumnRowView::mouse_down(gfx::Point where) {
-  const ModifierFlags modifiers = master_->modifiers();
+  const ModifierFlags modifiers = ngui::details::current_modifiers(*master_);
   if (!master_->is_focus()) {
     master_->make_focus(true);
   }
@@ -569,7 +563,7 @@ void details::ColumnRowView::mouse_down(gfx::Point where) {
     event_row_ = row;
     column->mouse_down(master_, row, row->get_field(column->field_id_),
                        master_->field_rect(*shown, column), where,
-                       buttons_of(*this));
+                       ngui::details::current_mouse_buttons(*this));
     // the hook may have removed the row (or the column): forget_row()
     // and forget_column() clear event_row_, the click ends here
     if (event_row_ != row) {
@@ -674,14 +668,14 @@ void details::ColumnRowView::mouse_moved(gfx::Point where, MouseTransit transit,
     event_column_->mouse_moved(
         master_, event_row_, event_row_->get_field(event_column_->field_id_),
         master_->get_field_rect(event_row_, event_column_), where,
-        buttons_of(*this), transit);
+        ngui::details::current_mouse_buttons(*this), transit);
     return;
   }
 
   // a pressed row moved far enough: the list may drag it (Haiku's
   // DRAGGING_ROWS); once only per press
   if (pressed_row_ != nullptr && !drag_tried_ &&
-      !buttons_of(*this).is_empty() &&
+      !ngui::details::current_mouse_buttons(*this).is_empty() &&
       (std::fabs(where.x - press_point_.x) > row_drag_sensitivity ||
        std::fabs(where.y - press_point_.y) > row_drag_sensitivity)) {
     drag_tried_ = true;
@@ -697,7 +691,7 @@ void details::ColumnRowView::mouse_moved(gfx::Point where, MouseTransit transit,
       column->mouse_moved(master_, shown->row,
                           shown->row->get_field(column->field_id_),
                           master_->field_rect(*shown, column), where,
-                          buttons_of(*this), transit);
+                          ngui::details::current_mouse_buttons(*this), transit);
     }
   }
 

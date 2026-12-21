@@ -22,6 +22,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
@@ -384,10 +385,7 @@ bool View::scroll_with_mouse_wheel_delta(widgets::ScrollBar* scroll_bar,
   // pressing the shift key scrolls faster (following the pseudo-standard set
   // by other desktop environments).
   // NewGUI: the modifiers of the current message instead of modifiers()
-  const Message* current =
-      window() != nullptr ? window()->current_message() : nullptr;
-  const auto modifiers =
-      current != nullptr ? modifiers_of(*current) : ModifierFlags{};
+  const auto modifiers = details::current_modifiers(*this);
   if (modifiers.has(Modifier::shift)) {
     delta *= large_step;
   } else {

@@ -22,7 +22,6 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
@@ -32,13 +31,13 @@
 #include <libngui/invoker.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/scroll_view.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -854,7 +853,7 @@ void ListView::do_selection(std::int32_t index) {
     return;
   }
 
-  const ModifierFlags modifiers = this->modifiers();
+  const ModifierFlags modifiers = ngui::details::current_modifiers(*this);
   if (selection_mode_ == ListViewType::multiple_selection) {
     // multiple-selection list
     do_multiple_selection(index, *item, modifiers);
@@ -894,13 +893,6 @@ void ListView::do_multiple_selection(std::int32_t index, const ListItem& item,
   } else if (track_.selected_click_count != 1) {
     select(index);  // eat a click on selected for drag and drop
   }
-}
-
-ModifierFlags ListView::modifiers() const {
-  // Haiku's modifiers(): those of the event being handled
-  const Message* current =
-      window() != nullptr ? window()->current_message() : nullptr;
-  return current != nullptr ? modifiers_of(*current) : ModifierFlags{};
 }
 
 }  // namespace ngui::widgets

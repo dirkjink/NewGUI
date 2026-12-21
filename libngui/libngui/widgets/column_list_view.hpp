@@ -1001,7 +1001,6 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void title_clicked(Column* column, ModifierFlags modifiers);
   [[nodiscard]] std::int32_t index_of_column(const Column* column) const;
   [[nodiscard]] std::int32_t count_visible_columns() const;
-  [[nodiscard]] ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<Column>> columns_;
   std::vector<Column*> sort_columns_;

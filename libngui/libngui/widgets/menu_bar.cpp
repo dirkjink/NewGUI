@@ -28,6 +28,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -148,11 +149,8 @@ void MenuBar::mouse_down(gfx::Point where) {
   }
 
   // NewGUI: the position and the buttons of the event (Haiku: GetMouse())
-  const Message* current =
-      window() != nullptr ? window()->current_message() : nullptr;
   const MouseButtons buttons =
-      current != nullptr ? mouse_buttons_of(*current, MouseButton::primary)
-                         : MouseButton::primary;
+      ngui::details::current_mouse_buttons(*this, MouseButton::primary);
   tracker_->start(-1, false, nullptr, convert_to_screen(where), buttons);
 }
 

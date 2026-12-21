@@ -17,6 +17,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/list_view.hpp>
@@ -186,7 +187,7 @@ void ColumnListView::key_down(std::string_view bytes) {
     return;
   }
 
-  const ModifierFlags modifiers = this->modifiers();
+  const ModifierFlags modifiers = ngui::details::current_modifiers(*this);
   const std::vector<VisibleRow>& rows = visible_rows();
   const auto last = static_cast<std::int32_t>(rows.size()) - 1;
   const std::int32_t focus = visible_index_of(focus_row_);
@@ -731,13 +732,6 @@ std::int32_t ColumnListView::count_visible_columns() const {
   return static_cast<std::int32_t>(std::count_if(
       columns_.begin(), columns_.end(),
       [](const std::unique_ptr<Column>& column) { return column->visible_; }));
-}
-
-ModifierFlags ColumnListView::modifiers() const {
-  // Haiku's modifiers(): those of the event being handled
-  const Message* current =
-      window() != nullptr ? window()->current_message() : nullptr;
-  return current != nullptr ? modifiers_of(*current) : ModifierFlags{};
 }
 
 }  // namespace ngui::widgets

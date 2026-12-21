@@ -58,11 +58,11 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -71,6 +71,7 @@
 #include <expected>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -522,11 +523,7 @@ void TabView::key_down(std::string_view bytes) {
 
 void TabView::mouse_down(gfx::Point where) {
   // Which button is pressed?
-  const Message* current_message =
-      window() != nullptr ? window()->current_message() : nullptr;
-  const MouseButtons buttons = current_message != nullptr
-                                   ? mouse_buttons_of(*current_message)
-                                   : MouseButtons{};
+  const MouseButtons buttons = ngui::details::current_mouse_buttons(*this);
 
   // NewGUI: the user cannot select a disabled tab, as assistive technology
   // cannot: the back and forward buttons go past it, a click on it does

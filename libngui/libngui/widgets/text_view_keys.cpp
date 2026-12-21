@@ -31,6 +31,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>  // IWYU pragma: keep, destroys a MessageRunner
 #include <libngui/messenger.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -236,8 +237,9 @@ void TextView::handle_backspace(std::optional<ModifierFlags> modifiers) {
     return;
   }
 
-  const ModifierFlags flags =
-      modifiers.has_value() ? *modifiers : current_modifiers();
+  const ModifierFlags flags = modifiers.has_value()
+                                  ? *modifiers
+                                  : ngui::details::current_modifiers(*this);
   const bool control_key_down = flags.has(Modifier::control);
   const bool option_key_down = flags.has(Modifier::option);
   const bool command_key_down = flags.has(Modifier::command);
@@ -286,8 +288,9 @@ void TextView::handle_arrow_key(std::uint8_t arrow_key,
   std::int32_t sel_start = sel_start_;
   std::int32_t sel_end = sel_end_;
 
-  const ModifierFlags flags =
-      modifiers.has_value() ? *modifiers : current_modifiers();
+  const ModifierFlags flags = modifiers.has_value()
+                                  ? *modifiers
+                                  : ngui::details::current_modifiers(*this);
   const bool shift_key_down = flags.has(Modifier::shift);
 
   switch (arrow_key) {
@@ -510,8 +513,9 @@ void TextView::handle_delete(std::optional<ModifierFlags> modifiers) {
     return;
   }
 
-  const ModifierFlags flags =
-      modifiers.has_value() ? *modifiers : current_modifiers();
+  const ModifierFlags flags = modifiers.has_value()
+                                  ? *modifiers
+                                  : ngui::details::current_modifiers(*this);
   const bool control_key_down = flags.has(Modifier::control);
   const bool option_key_down = flags.has(Modifier::option);
   const bool command_key_down = flags.has(Modifier::command);
@@ -542,8 +546,9 @@ void TextView::handle_delete(std::optional<ModifierFlags> modifiers) {
 
 void TextView::handle_page_key(std::uint8_t page_key,
                                std::optional<ModifierFlags> modifiers) {
-  const ModifierFlags flags =
-      modifiers.has_value() ? *modifiers : current_modifiers();
+  const ModifierFlags flags = modifiers.has_value()
+                                  ? *modifiers
+                                  : ngui::details::current_modifiers(*this);
   const bool shift_key_down = flags.has(Modifier::shift);
 
   std::int32_t sel_start = sel_start_;

@@ -35,6 +35,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -83,7 +84,7 @@ void TextView::mouse_down(gfx::Point where) {
 
   stop_mouse_tracking();
 
-  const ModifierFlags modifiers = current_modifiers();
+  const ModifierFlags modifiers = ngui::details::current_modifiers(*this);
   MouseButtons buttons;
   if (window() != nullptr && window()->current_message() != nullptr) {
     buttons = mouse_buttons_of(*window()->current_message());

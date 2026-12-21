@@ -1086,11 +1086,4 @@ void TextView::refresh(std::optional<std::int32_t> scroll_to) {
   }
 }
 
-ModifierFlags TextView::current_modifiers() const {
-  const Message* current_message =
-      window() != nullptr ? window()->current_message() : nullptr;
-  return current_message != nullptr ? modifiers_of(*current_message)
-                                    : ModifierFlags{};
-}
-
 }  // namespace ngui::widgets

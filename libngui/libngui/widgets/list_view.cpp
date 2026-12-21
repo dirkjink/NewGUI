@@ -52,6 +52,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -180,8 +181,9 @@ void ListView::key_down(std::string_view bytes) {
     return;
   }
 
-  const bool extend = selection_mode_ == ListViewType::multiple_selection &&
-                      modifiers().has(Modifier::shift);
+  const bool extend =
+      selection_mode_ == ListViewType::multiple_selection &&
+      ngui::details::current_modifiers(*this).has(Modifier::shift);
 
   if (first_selected_ == -1 &&
       (bytes[0] == keys::up_arrow || bytes[0] == keys::down_arrow)) {

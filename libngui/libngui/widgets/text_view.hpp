@@ -856,7 +856,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void on_caret_blink();
   void paste_text(const Message& clip, std::string_view pasted);
   // The handlers of keys take the modifiers of the event, or without them
-  // those of the message being handled (current_modifiers()).
+  // those of the message being handled (details::current_modifiers()).
   void handle_backspace(std::optional<ModifierFlags> modifiers = std::nullopt);
   void handle_arrow_key(std::uint8_t arrow_key,
                         std::optional<ModifierFlags> modifiers = std::nullopt);
@@ -946,7 +946,6 @@ class LIBNGUI_EXPORT TextView : public View {
   void scroll_text_to(float x, float y);
   void activate();
   void deactivate();
-  [[nodiscard]] ModifierFlags current_modifiers() const;
   [[nodiscard]] CharClass char_classification(std::int32_t offset) const;
   // The start of the grapheme after the one at \a offset, and of the one
   // before \a offset; the ends of the text where there is none.

@@ -44,6 +44,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
@@ -51,6 +52,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/range.hpp>
@@ -128,13 +130,6 @@ ScrollBarInfo& shared_scroll_bar_info() {
 }
 
 Point to_bpoint(gfx::Point point) { return {point.x, point.y}; }
-
-// The modifiers of the message the window is handling.
-ModifierFlags current_modifiers(const View& view) {
-  const Message* message =
-      view.window() != nullptr ? view.window()->current_message() : nullptr;
-  return message != nullptr ? modifiers_of(*message) : ModifierFlags{};
-}
 
 // button_for() of a vertical bar: the arrow at \a where in \a bounds, the
 // inset bounds, with buttons \a button_size high.
@@ -534,11 +529,8 @@ void ScrollBar::mouse_down(gfx::Point point) {
 
   set_mouse_event_mask(EventMask::pointer);
 
-  const Message* current =
-      window() != nullptr ? window()->current_message() : nullptr;
   const MouseButtons buttons =
-      current != nullptr ? mouse_buttons_of(*current, MouseButton::primary)
-                         : MouseButton::primary;
+      ngui::details::current_mouse_buttons(*this, MouseButton::primary);
 
   const Point where = to_bpoint(point);
   if (buttons.has(MouseButton::secondary)) {
@@ -560,7 +552,9 @@ void ScrollBar::mouse_down(gfx::Point point) {
 
   // pressing the shift key scrolls faster
   const float button_step_size =
-      current_modifiers(*this).has(Modifier::shift) ? large_step_ : small_step_;
+      ngui::details::current_modifiers(*this).has(Modifier::shift)
+          ? large_step_
+          : small_step_;
 
   private_data_->button_down = static_cast<std::int8_t>(button_for(point));
   switch (private_data_->button_down) {

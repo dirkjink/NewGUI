@@ -527,7 +527,6 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
       const Message& message, const Message& specifier, std::uint32_t form);
   [[nodiscard]] std::expected<void, Error> set_whole_selection(
       const Message& message);
-  [[nodiscard]] ModifierFlags modifiers() const;
 
   std::vector<std::unique_ptr<ListItem>> list_;
   ListViewType selection_mode_ = ListViewType::single_selection;

@@ -542,6 +542,7 @@ target_sources(libngui
         libngui/gfx/private/color_conversion.hpp
         libngui/widgets/private/column_list_view_private.hpp
         libngui/widgets/private/control_icon.hpp
+        libngui/private/current_event.hpp
         libngui/private/cursor_state.hpp
         libngui/private/drag_data.hpp
         libngui/text/private/embedded_fonts.hpp
