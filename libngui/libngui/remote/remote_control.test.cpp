@@ -7,6 +7,7 @@
 #include <libngui/remote/remote_control.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/remote_directory.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -70,48 +71,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
-
-// Short, so that the socket paths stay within the limit of AF_UNIX.
-constexpr const char* signature = "application/x-vnd.nr";
-
-std::int64_t this_process() {
-#ifdef _WIN32
-  return _getpid();
-#else
-  return getpid();
-#endif
-}
-
-// A new empty directory under the temporary directory, removed at the end.
-class TemporaryDirectory {
- public:
-  TemporaryDirectory()
-      : path_(std::filesystem::temp_directory_path() /
-              ("nr" + std::to_string(this_process()) + "-" +
-               std::to_string(count++))) {
-    std::error_code ignored;
-    std::filesystem::remove_all(path_, ignored);
-    std::filesystem::create_directories(path_);
-#ifndef _WIN32
-    std::filesystem::permissions(path_, std::filesystem::perms::owner_all);
-#endif
-  }
-
-  ~TemporaryDirectory() {
-    std::error_code ignored;
-    std::filesystem::remove_all(path_, ignored);
-  }
-  TemporaryDirectory(const TemporaryDirectory&) = delete;
-  TemporaryDirectory& operator=(const TemporaryDirectory&) = delete;
-  TemporaryDirectory(TemporaryDirectory&&) = delete;
-  TemporaryDirectory& operator=(TemporaryDirectory&&) = delete;
-
-  [[nodiscard]] const std::filesystem::path& path() const { return path_; }
-
- private:
-  static inline int count = 0;
-  std::filesystem::path path_;
-};
+using namespace ngui::test::remote_control;
 
 // The window "Settings" with a check box "check".
 Messenger open_settings() {
@@ -138,26 +98,6 @@ bool hello(remote::details::Socket& socket,
   }
   const auto welcome = remote::details::read_frame(socket, 5s);
   return welcome.has_value() && welcome->what == remote::remote_welcome;
-}
-
-// Runs \a call on a thread; false if it took longer than \a limit, and then
-// \a release, which must end what the call waits for, runs before the
-// thread is joined (a hang becomes a failure, not a test that never ends).
-template <typename Call, typename Release>
-bool finishes_within(std::chrono::milliseconds limit, Call call,
-                     Release release) {
-  std::promise<void> finished;
-  const std::future<void> done = finished.get_future();
-  std::thread thread([&call, &finished] {
-    call();
-    finished.set_value();
-  });
-  const bool in_time = done.wait_for(limit) == std::future_status::ready;
-  if (!in_time) {
-    release();
-  }
-  thread.join();
-  return in_time;
 }
 
 TEST(RemoteControlTest, ItIsOffUntilAsked) {
