@@ -5,7 +5,6 @@
  */
 
 #include "api/message_fields.hpp"
-#include "support/address_space_limit.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -21,17 +20,11 @@
 
 #include <algorithm>
 #include <array>
-#include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <expected>
-#include <limits>
 #include <string>
-#include <string_view>
-#include <utility>
 #include <vector>
 
 namespace {
