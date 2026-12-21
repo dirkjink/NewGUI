@@ -7,13 +7,17 @@
 #include <libngui/platform/sdl3/private/linux_input_shape.hpp>
 
 #include <libngui/gfx/rect.hpp>
+#include <libngui/platform/sdl3/private/window_input_shape.hpp>
 #include <libngui/private/library_symbols.hpp>
+
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <map>
+#include <string_view>
 #include <vector>
 
 #include <dlfcn.h>
@@ -33,6 +37,8 @@
 
 namespace ngui::platform::details {
 
+#if defined(LIBNGUI_WITH_WAYLAND_INPUT_SHAPE) || \
+    defined(LIBNGUI_WITH_X11_INPUT_SHAPE)
 namespace {
 
 using ngui::details::bind_symbol;
@@ -58,6 +64,7 @@ WholeRect to_whole(const gfx::Rect& rect) {
 }
 
 }  // namespace
+#endif
 
 #ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
 
@@ -380,5 +387,54 @@ bool set_input_shape_x11(void* display, std::uint64_t window,
 }
 
 #endif  // LIBNGUI_WITH_X11_INPUT_SHAPE
+
+// Under Wayland and X11 natively, also without the headers: SDL's renderer,
+// which shows the window there, would also mask it with SDL's shape and so
+// erase its shadow. Other drivers (KMS/DRM, say) take SDL's shape.
+bool set_native_input_shape(
+    SDL_Window* window, [[maybe_unused]] const std::vector<gfx::Rect>& input) {
+  const char* const current = SDL_GetCurrentVideoDriver();
+  const std::string_view driver = current != nullptr ? current : "";
+  // unused where NewGUI was built without the headers
+  [[maybe_unused]] const SDL_PropertiesID properties =
+      SDL_GetWindowProperties(window);
+  if (driver == "wayland") {
+#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
+    (void)set_input_shape_wayland(
+        SDL_GetPointerProperty(
+            properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr),
+        SDL_GetPointerProperty(
+            properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr),
+        input);
+#endif
+    return true;
+  }
+  if (driver == "x11") {
+#ifdef LIBNGUI_WITH_X11_INPUT_SHAPE
+    // in pixels
+    const float density = SDL_GetWindowPixelDensity(window);
+    std::vector<gfx::Rect> pixels;
+    pixels.reserve(input.size());
+    for (const gfx::Rect& rect : input) {
+      pixels.emplace_back(rect.x0 * density, rect.y0 * density,
+                          rect.x1 * density, rect.y1 * density);
+    }
+    (void)set_input_shape_x11(
+        SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER,
+                               nullptr),
+        static_cast<std::uint64_t>(SDL_GetNumberProperty(
+            properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)),
+        pixels);
+#endif
+    return true;
+  }
+  return false;
+}
+
+void release_native_input_shapes() {
+#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
+  release_wayland_compositors();
+#endif
+}
 
 }  // namespace ngui::platform::details

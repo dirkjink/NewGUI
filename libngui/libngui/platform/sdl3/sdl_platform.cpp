@@ -27,6 +27,7 @@
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
+#include <libngui/platform/sdl3/private/window_input_shape.hpp>
 #include <libngui/private/environment.hpp>
 #include <libngui/private/platform_event.hpp>
 
@@ -54,10 +55,6 @@
 #endif
 #ifdef LIBNGUI_WITH_X11_DND
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#endif
-#if defined(LIBNGUI_WITH_WAYLAND_INPUT_SHAPE) || \
-    defined(LIBNGUI_WITH_X11_INPUT_SHAPE)
-#include <libngui/platform/sdl3/private/linux_input_shape.hpp>
 #endif
 #ifdef __APPLE__
 #include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
@@ -170,9 +167,7 @@ std::expected<std::unique_ptr<SdlPlatform>, Error> SdlPlatform::create() {
 SdlPlatform::~SdlPlatform() {
   data_->run_work();
   data_->destroy_cursors();
-#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
-  details::release_wayland_compositors();
-#endif
+  details::release_native_input_shapes();
   SDL_Quit();
 }
 

@@ -20,6 +20,7 @@
 #include <libngui/platform/cpu_presenter.hpp>
 #include <libngui/platform/sdl3/private/frame_hit.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
+#include <libngui/platform/sdl3/private/window_input_shape.hpp>
 #include <libngui/private/frame_trace.hpp>
 
 #include <SDL3/SDL.h>
@@ -38,13 +39,6 @@
 #include <span>
 #include <string_view>
 #include <vector>
-#if defined(LIBNGUI_WITH_WAYLAND_INPUT_SHAPE) || \
-    defined(LIBNGUI_WITH_X11_INPUT_SHAPE)
-#include <libngui/platform/sdl3/private/linux_input_shape.hpp>
-#endif
-#ifdef __APPLE__
-#include <libngui/platform/sdl3/private/cocoa_input_shape.hpp>
-#endif
 
 namespace ngui::platform::details {
 
@@ -218,53 +212,12 @@ void apply_input_shape(SDL_Window* window,
                rect.x1 >= static_cast<float>(width) &&
                rect.y1 >= static_cast<float>(height);
       });
-#ifdef __APPLE__
-  void* const ns_window =
-      SDL_GetPointerProperty(SDL_GetWindowProperties(window),
-                             SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
-  details::set_input_shape_cocoa(std::bit_cast<std::uintptr_t>(ns_window),
-                                 whole ? std::vector<gfx::Rect>{} : input);
-  return;
-#endif
-#if defined(__linux__) || defined(__FreeBSD__)
-  const std::string_view driver =
-      SDL_GetCurrentVideoDriver() != nullptr ? SDL_GetCurrentVideoDriver() : "";
-  // unused where NewGUI was built without the headers
-  [[maybe_unused]] const std::vector<gfx::Rect> parts =
-      whole ? std::vector<gfx::Rect>{} : input;
-  [[maybe_unused]] const SDL_PropertiesID properties =
-      SDL_GetWindowProperties(window);
-  if (driver == "wayland") {
-#ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
-    (void)details::set_input_shape_wayland(
-        SDL_GetPointerProperty(
-            properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr),
-        SDL_GetPointerProperty(
-            properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr),
-        parts);
-#endif
+  // the window system's own way where SDL's renderer would also mask the
+  // window with SDL's shape (window_input_shape.hpp)
+  if (details::set_native_input_shape(
+          window, whole ? std::vector<gfx::Rect>{} : input)) {
     return;
   }
-  if (driver == "x11") {
-#ifdef LIBNGUI_WITH_X11_INPUT_SHAPE
-    // in pixels
-    const float density = SDL_GetWindowPixelDensity(window);
-    std::vector<gfx::Rect> pixels;
-    pixels.reserve(parts.size());
-    for (const gfx::Rect& rect : parts) {
-      pixels.emplace_back(rect.x0 * density, rect.y0 * density,
-                          rect.x1 * density, rect.y1 * density);
-    }
-    (void)details::set_input_shape_x11(
-        SDL_GetPointerProperty(properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER,
-                               nullptr),
-        static_cast<std::uint64_t>(SDL_GetNumberProperty(
-            properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0)),
-        pixels);
-#endif
-    return;
-  }
-#endif
   if (input.empty() || whole) {
     (void)SDL_SetWindowShape(window, nullptr);
     return;

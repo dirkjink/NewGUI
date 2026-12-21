@@ -647,6 +647,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/system_notifications.hpp
         libngui/platform/sdl3/private/win_accent.hpp
         libngui/platform/sdl3/private/win_notifications.hpp
+        libngui/platform/sdl3/private/window_input_shape.hpp
         libngui/platform/sdl3/private/window_stacking.hpp
         libngui/platform/sdl3/private/x11_drag_drop.hpp
         libngui/platform/sdl3/private/x11_drag_drop_state.hpp
@@ -881,11 +882,12 @@ if(LIBNGUI_WITH_SDL3)
     # Drag & drop with other programs on Windows (OLE) and the
     # system's notifications there (Shell_NotifyIcon), its accent
     # color (the registry) and the windows' Z order
-    # (BWindow::SendBehind(); SetWindowPos).
+    # (BWindow::SendBehind(); SetWindowPos); where transparent windows take
+    # the mouse is SDL's shape there.
     if(WIN32)
         target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/ole_drag_drop.cpp
             libngui/platform/sdl3/win_notifications.cpp libngui/platform/sdl3/win_accent.cpp
-            libngui/platform/sdl3/win_stacking.cpp)
+            libngui/platform/sdl3/win_stacking.cpp libngui/platform/sdl3/null_input_shape.cpp)
         target_link_libraries(libngui_sdl3_exposed PRIVATE ole32 shell32 uuid)
     endif()
     # ... and on X11 (XDND, and the windows' order); Xlib's headers only,
@@ -906,14 +908,14 @@ if(LIBNGUI_WITH_SDL3)
     endif()
     # ... and where transparent windows take the mouse (18.16) under Wayland
     # and X11: the headers of libwayland-client and of the X Shape extension
-    # only, the libraries come with dlopen() as SDL loads them.
+    # only, the libraries come with dlopen() as SDL loads them. Without the
+    # headers linux_input_shape.cpp leaves the windows taking the mouse
+    # everywhere (window_input_shape.hpp).
     if(UNIX AND NOT APPLE)
         find_path(LIBNGUI_WAYLAND_INCLUDE_DIR wayland-client-core.h)
         find_path(LIBNGUI_XSHAPE_INCLUDE_DIR X11/extensions/shape.h)
-        if(LIBNGUI_WAYLAND_INCLUDE_DIR OR (LIBNGUI_XSHAPE_INCLUDE_DIR AND LIBNGUI_XLIB_INCLUDE_DIR))
-            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/linux_input_shape.cpp)
-            target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
-        endif()
+        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/linux_input_shape.cpp)
+        target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         if(LIBNGUI_WAYLAND_INCLUDE_DIR)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
                 "${LIBNGUI_WAYLAND_INCLUDE_DIR}")

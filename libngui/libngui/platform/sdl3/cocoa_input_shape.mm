@@ -6,10 +6,17 @@
 
 #include <libngui/platform/sdl3/private/cocoa_input_shape.hpp>
 
+#include <libngui/gfx/rect.hpp>
+#include <libngui/platform/sdl3/private/window_input_shape.hpp>
 #include <libngui/private/frame_trace.hpp>
 
+#include <SDL3/SDL.h>
+
 #include <algorithm>
+#include <bit>
+#include <cstdint>
 #include <format>
+#include <vector>
 
 #import <AppKit/AppKit.h>
 
@@ -137,5 +144,14 @@ void set_input_shape_cocoa(std::uintptr_t handle, const std::vector<gfx::Rect>& 
   monitor_mouse();
   update();
 }
+
+bool set_native_input_shape(SDL_Window* window, const std::vector<gfx::Rect>& input) {
+  void* const ns_window = SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+                                                 SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
+  set_input_shape_cocoa(std::bit_cast<std::uintptr_t>(ns_window), input);
+  return true;
+}
+
+void release_native_input_shapes() {}
 
 }  // namespace ngui::platform::details
