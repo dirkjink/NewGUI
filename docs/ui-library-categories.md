@@ -100,6 +100,7 @@ Not covered are web frontend frameworks (React, Vue, Angular and relatives) as a
 - **Revision 5:** A review report of 2026-12-15 was checked point by point against the document and against primary sources (new sources Q79 to Q103). The substantiated corrections are adopted: the duplicated state in immediate mode and the layout passes (2.1), the direction of the return channel in MVC and the original MVP according to Potel (6.6), the echo finding on NewGUI and the Qt connection types (5.6), the license details for Slint, wxWidgets, OpenJFX, FLTK, GTK and egui (section 8, Appendix A) and several dates and version numbers. The recommendation in section 9 now names wxWidgets 3.4.x. Appendix A contains commit IDs from a new measurement of 2026-12-15. What could not be substantiated is listed in Appendix C.
 - **Revision 6:** A second review of 2026-12-15 was again checked point by point against the document and against primary sources (new sources Q104 to Q122). Adopted are, among others: axis 2 is now called "Update model", the table row on state handling in 6.1 is replaced by a check question, `SetValue()` and `ChangeValue()` are described more precisely with regard to the insertion point, the virtual result list in section 9 has a more realistic success criterion (bulk selection, cache accesses), presenter and Passive View are defined more narrowly, and several statements on Compose, QML, Slint, Qt, UIKit, Xilem and React Native are corrected. A date I had inserted myself for the Slint license (as of 2026-11-20) was not substantiated and is removed.
 - **Revision 7:** The term "view tree" had two meanings. NewGUI has a persistent tree of view objects (after Haiku's `BView`), Xilem a diffing description tree. The matrix rows are reworded accordingly, 0.1 explains the term, and the NewGUI statement now rests on `view.hpp`, `window.hpp` and `window.cpp` (new source Q123, not an independent one). Also new is the table of contents at the beginning. Measurements and the remaining statements are unchanged.
+- **Revision 8 (2026-12-21):** GNUstep libs-gui (Objective-C, AppKit API) is added as a representative in 1.2, 2.2, 3.3, 4.1, 5.3, 5.5, 5.6, 6.2 and 6.3, and also in the matrix, in section 8 and in Appendix A. The findings rest on a local checkout at `b9c1b5d4ed` (2026-12-20) [C, M]. The backend libs-back I have not read (Appendix C). The remaining statements are unchanged.
 
 ---
 
@@ -149,7 +150,7 @@ In my assessment, this axis has the largest consequences for the appearance, wei
 
 **What it is.** The library brings its own widgets and its own rendering. What remains of the operating system are windows, input events and often file dialogs. Two subtypes can be distinguished:
 
-- **1.2a Classic toolkit with a style engine.** The widgets draw through an exchangeable layer that can reproduce the native appearance. Qt Widgets is the textbook example. According to the documentation, its widgets draw nearly everything through `QStyle`, and the platform styles (for example `windows11`, `macos`) come as plugins [Q22, Q23]. GTK, FLTK, Swing and JavaFX also count among this group [H]. NewGUI belongs here as well: its widgets draw through the exchangeable `ControlLook` (`look/control_look.hpp`), and further looks can be loaded as plugins [C, Q76, Q77].
+- **1.2a Classic toolkit with a style engine.** The widgets draw through an exchangeable layer that can reproduce the native appearance. Qt Widgets is the textbook example. According to the documentation, its widgets draw nearly everything through `QStyle`, and the platform styles (for example `windows11`, `macos`) come as plugins [Q22, Q23]. GTK, FLTK, Swing and JavaFX also count among this group [H]. NewGUI belongs here as well: its widgets draw through the exchangeable `ControlLook` (`look/control_look.hpp`), and further looks can be loaded as plugins [C, Q76, Q77]. GNUstep libs-gui belongs here too, although it implements the AppKit API: its controls use no OS widgets but draw through the exchangeable theme class `GSTheme` (for example `[[GSTheme theme] drawButton: …]` in `Source/NSButtonCell.m`), and themes are loaded as `.theme` bundles that can bring a color list of their own (`ThemeColors.clr`) [C: `Source/GSTheme.m`]. The pixels themselves come from the separate backend libs-back (Cairo, Xlib, win32) [H]. That is the mirror image of the borderline case WPF in 1.1: there the library belongs to the platform and draws itself, here the API is that of a platform SDK, but without its widgets (inference).
 - **1.2b Canvas/GPU framework with its own look.** The library determines the appearance, and drawing happens onto a surface. It is mostly the same on all platforms, though individual frameworks adapt parts per platform (Flutter, for example, navigation animations and scroll behavior [H]). Examples are Flutter, Compose Multiplatform, Avalonia, Slint, iced and Kivy.
 
 (The third variety, the immediate-mode drawers such as ImGui and egui, technically belongs here as well but is covered by update model in section 2.1.)
@@ -184,6 +185,7 @@ In my assessment, this axis has the largest consequences for the appearance, wei
 | iced | Rust | MIT [M] | Elm architecture; "experimental" according to the README [Q24]; docs.rs lists 0.14.0 as the latest version [Q25] |
 | Kivy | Python | MIT [M] | Draws itself, touch-oriented [H] |
 | Godot (Control nodes) | GDScript/C++ | MIT [M] | UI in a game engine context (see 4.3) |
+| GNUstep libs-gui | Objective-C | LGPL: `COPYING.LIB` contains the LGPL 2.1, the file header of `Source/NSButtonCell.m` says "version 2 … or (at your option) any later version" [M] | Free implementation of the OpenStep/Cocoa API (AppKit), draws through `GSTheme`. 45 of 328 files in `Source/*.m` call the theme [M, counting method in Appendix A]. The default system colors are the NeXTSTEP grey (`initSystemColors` in `Source/NSColor.m`: window and control background light grey, text black on white) [C]. Drawing backend libs-back [H]. Platform-specific code for FreeBSD, OpenBSD and NetBSD (`configure.ac`) and for Windows (`Source/win32-entry.c`) [C], build requirements for Haiku documented in `INSTALL` according to commit `4de89af` [C]. CI only on `ubuntu-latest` [C] |
 | NewGUI | C++23 | MIT [M] | The conversation partner's project, hence not an independent source. README: early draft state without a stable API [Q76]. Draws through `ControlLook` (looks `be`, `haiku`, `flat`) and `DisplayList` with Skia or Blend2D, windows and input through SDL3 [C, Q76, Q77]. About 214,500 lines in 680 files of type `.cpp`, `.hpp` and `.mm` (including tests, fuzz and benchmark code, without exclusions; 2,690 versioned files in total), last commit 2026-12-15, ID `5f49ce1` [M, counting method in Appendix A] |
 
 **Strategies for the look and feel (inference).**
@@ -192,7 +194,7 @@ In my assessment, this axis has the largest consequences for the appearance, wei
 |---|---|---|---|
 | Delegate to the platform's theme interface | Qt Widgets draws in the style `windowsvista` through the UxTheme interface of Windows [Q56] | Follows the OS, as far as the interface delivers current assets | The interface can lag behind the current design language: according to the Qt blog it still delivers assets in the Aero style of Windows Vista, the Fluent design of Windows 11 cannot be obtained through it [Q56] |
 | Rebuild | For Windows 11, Qt added the style `windows11` as a plugin that is active only on Windows 11 and otherwise falls back to `windowsvista` [Q57], and for Qt Quick Controls the style `FluentWinUI3` since Qt 6.8 [Q58]. Flutter reproduces iOS with the Cupertino library [Q59, H] | Works even where the OS offers no theme interface, and is controllable | A snapshot, the updates come with library releases. `FluentWinUI3` uses image assets, so some elements cannot be customized [Q58]. In 2026 Flutter moved Material and Cupertino into packages of their own so that adjustments appear faster, and according to the blog it is working on official implementations of Liquid Glass and Material 3 Expressive [Q59] |
-| Own, uniform appearance | Deliberately no OS look but a design language of its own (for example Material in Flutter [H]; NewGUI with ported Haiku looks, which take only light/dark and the accent color from the system [Q76]) | No drift against the OS, the same appearance everywhere | Feels "foreign" on every platform. That is a design decision and not a defect in itself [H] |
+| Own, uniform appearance | Deliberately no OS look but a design language of its own (for example Material in Flutter [H]; NewGUI with ported Haiku looks, which take only light/dark and the accent color from the system [Q76]; GNUstep libs-gui with the NeXTSTEP look as the default, which theme bundles replace [C]) | No drift against the OS, the same appearance everywhere | Feels "foreign" on every platform. That is a design decision and not a defect in itself [H] |
 
 A toolkit also has to keep up with system settings: Qt had supported the dark appearance of macOS for a long time, better support for dark themes on Windows came only with Qt 6.5 [Q56]. The blog post on dark mode support is from February 2023 [Q56], Qt 6.5 itself was released on April 3, 2023, according to the date of the release post [Q85].
 
@@ -304,6 +306,7 @@ A toolkit also has to keep up with system settings: Qt had supported the dark ap
 | Swing / JavaFX / SWT | Java | see 1.1, 1.2 | JavaFX with a scene graph [H] |
 | WinForms | C# | MIT [M] | Event-based [H] |
 | AppKit / UIKit | Obj-C/Swift | Part of the OS | Delegates, target-action [H] |
+| GNUstep libs-gui | Objective-C | see 1.2 | Persistent `NSView` tree, redrawing on demand through `setNeedsDisplay:` (for example in `-[NSControl setStringValue:]`), the cells hold their value themselves [C]. According to comments in `Source/NSView.m` and `Source/NSApplication.m` the AppKit runs on the main thread [C] |
 | LVGL | C | MIT [M] | Retained object tree for embedded [H] |
 | libui-ng | C | MIT [M] | See 1.1 |
 | NewGUI | C++23 | MIT [M] | Persistent tree of view objects modeled on Haiku's `BView`: the window owns a root view, every view owns its children (`std::unique_ptr`), and the objects live from construction until removal [C, Q123]. Every view keeps the most recently recorded `DisplayList`, `invalidate()` discards only that [C, Q123]. The state lives in the nodes: `Control` holds value, label and enabled state, lists own their items. I did not find a second description level that would be compared with the previous state when reading. In the files read (`Control`, `Slider`, `Spinner`, `Handler`, `Messenger`) there is no observer interface, a comment in `handler.hpp` announces observers for later [C, Q103] |
@@ -399,6 +402,7 @@ A toolkit also has to keep up with system settings: Qt had supported the dark ap
 | Noesis | Noesis Studio, XAML | Hardware-accelerated vector UI for game engines [Q26, Q27] |
 | TouchGFX | TouchGFX Designer | Only for STM32 [Q28, Q29]; generates C++ code [Q112] |
 | Qt Design Studio | QML projects | [H] |
+| GNUstep Gorm | `.gorm` archives, also Nib and Xib | Gorm files are archived object graphs that libs-gui loads at run time (`Source/GSGormLoader.m`), beside them Nib (`GSNibLoader.m`) and Xib up to format 5 (`GSXib5KeyedUnarchiver.m`) [C]. The standard panels (search, print, spelling and others) ship as 24 `.gorm` files in `Panels/` [C]. Xib is XML and in that respect also belongs to 3.2 [H] |
 | Ruffle | SWF emulator | Rust, MIT/Apache [F]; playback rather than a development tool |
 
 ### 3.4 Vector-/skin-driven
@@ -435,7 +439,7 @@ A toolkit also has to keep up with system settings: Qt had supported the dark ap
 
 **Weaknesses:** Often heavyweight. License questions (Qt) and platform gaps (mobile or embedded only partially). Legacy baggage in the look and feel.
 
-**Representatives:** Qt, GTK, wxWidgets, FLTK, Swing/JavaFX/SWT, WinForms/WPF/WinUI, AppKit, Avalonia, Compose Multiplatform (desktop), NewGUI (Windows, Linux and macOS according to the README [Q76]), in a wider sense Electron and Tauri. Licenses see 1.1 to 1.3.
+**Representatives:** Qt, GTK, wxWidgets, FLTK, Swing/JavaFX/SWT, WinForms/WPF/WinUI, AppKit, GNUstep libs-gui (Unix-like systems as the focus, also Windows [C]), Avalonia, Compose Multiplatform (desktop), NewGUI (Windows, Linux and macOS according to the README [Q76]), in a wider sense Electron and Tauri. Licenses see 1.1 to 1.3.
 
 ### 4.2 Tool, debug and overlay UI
 
@@ -588,6 +592,7 @@ How the return channel is built helps decide whether the duplicated state descri
 | GTK 4 | GObject signals [Q52] |
 | wxWidgets | Event tables and `Bind`, propagation of command events to parent windows [Q42] |
 | AppKit / UIKit | Target-action [Q53, Q114], plus delegates [H] |
+| GNUstep libs-gui | Target-action as in Cocoa: with a `nil` target, `-[NSApplication targetForAction:]` searches starting from the key window and the main window, during a modal session from its window instead [C]. Connections from the interface file through `NSNibControlConnector` [C]. Plus delegates and notifications [H] and data sources (5.6) [C] |
 | SWT, Swing, JavaFX, JUCE | Listeners or event handlers, respectively [H] |
 | WinForms | .NET events [H] |
 | WPF, WinUI 3, Avalonia | Routed events (bubbling, tunneling, direct) [Q49 for WPF, H for the others] |
@@ -645,6 +650,7 @@ How the return channel is built helps decide whether the duplicated state descri
 | Slint | Property bindings, `<=>` [Q47] |
 | JavaFX | Observable properties [H] |
 | Compose Multiplatform | `mutableStateOf`, combined with callbacks [Q46] |
+| GNUstep libs-gui | Cocoa Bindings: `NSKeyValueBinding.m`, `NSObjectController`, `NSArrayController`, `NSTreeController` are present [C]. Their behavior I have not checked |
 
 **Draft, commit and loss of the binding (inference from the documentation).** Two-way binding does not mean that every input lands in the model at once and that the binding persists permanently:
 
@@ -667,14 +673,14 @@ Independently of the mechanism, toolkits differ in five properties. They decide 
 | Thread affinity | On which thread do handlers run, and what holds for other threads? | WPF: a `DispatcherObject` may be used only by the thread that created it. Other threads go through the dispatcher (`Invoke`, `BeginInvoke`) [Q50]. Qt: signals can cross thread boundaries, every thread can have an event loop of its own [Q41]. NewGUI: every window is a looper with its own thread, the views of another window are accessed only through messages [Q78]. |
 | Propagation | Does the event rise in the element tree? Can it be intercepted or stopped? | wxWidgets: only command events by default [Q42]. WPF: bubbling, tunneling, direct and the `Handled` flag [Q49]. LVGL: forwarding by flag [Q48]. |
 | Lifetime | Who unregisters the handler? What happens when the target is destroyed? | GObject: pair connecting and disconnecting [Q52]. LVGL: callbacks can be removed [Q48]. To my knowledge Qt disconnects connections automatically when a `QObject` is destroyed [H]. After `disconnect()`, events already scheduled can still be delivered, the receiver is then called despite the disconnected connection [Q115]. |
-| Echo and reentrancy | Does a programmatic change trigger an event again? May a handler change state that triggers further events? | wxWidgets: `SetValue()` sends the text event, `ChangeValue()` does not [Q43]. Both mark the field as not modified. `SetValue()` puts the insertion point at the beginning, except when the value does not change at all, then it is kept. For `ChangeValue()` the C++ header documentation names position 0 without this exception but otherwise calls the function identical to `SetValue()`, and the wxPython docs name no exception for `ChangeValue()` either [C, Q122]. Whether the two actually differ at the insertion point I have not tested. Qt: `QLineEdit::textChanged` also comes with `setText()`, `textEdited` only with input by the user [Q87]. Slint: changing the same property in the change callback is undefined [Q47]. Compose: events update the state from which the UI is derived [Q46]. External data sources can be turned into Compose state with `produceState` [Q118]. NewGUI is inconsistent: `Control::set_value()` and `Slider::set_value()` send nothing, `Spinner::set_value()` calls `invoke()` when the value has changed [C, Q103]. In the demo the chain slider, message, spinner, message, slider forms no loop because the setter of the slider is silent. The equality check in the spinner at most prevents duplicate messages there. A comment in the demo cites it as protection against a loop ("so no loop"). Whether the check alone would prevent a loop if the setter of the slider sent events I have not run. |
+| Echo and reentrancy | Does a programmatic change trigger an event again? May a handler change state that triggers further events? | wxWidgets: `SetValue()` sends the text event, `ChangeValue()` does not [Q43]. Both mark the field as not modified. `SetValue()` puts the insertion point at the beginning, except when the value does not change at all, then it is kept. For `ChangeValue()` the C++ header documentation names position 0 without this exception but otherwise calls the function identical to `SetValue()`, and the wxPython docs name no exception for `ChangeValue()` either [C, Q122]. Whether the two actually differ at the insertion point I have not tested. Qt: `QLineEdit::textChanged` also comes with `setText()`, `textEdited` only with input by the user [Q87]. Slint: changing the same property in the change callback is undefined [Q47]. Compose: events update the state from which the UI is derived [Q46]. External data sources can be turned into Compose state with `produceState` [Q118]. NewGUI is inconsistent: `Control::set_value()` and `Slider::set_value()` send nothing, `Spinner::set_value()` calls `invoke()` when the value has changed [C, Q103]. In the demo the chain slider, message, spinner, message, slider forms no loop because the setter of the slider is silent. The equality check in the spinner at most prevents duplicate messages there. A comment in the demo cites it as protection against a loop ("so no loop"). Whether the check alone would prevent a loop if the setter of the slider sent events I have not run. GNUstep libs-gui: `-[NSControl setStringValue:]` aborts a running edit (`abortEditing`), passes the value to the cell and marks the view for redrawing, it sends no action [C]. A draft in the field editor is thereby discarded. The other setters I have not read. |
 
 **An echo is not a loop (inference).** An echo is an additional event after a programmatic change. It becomes a loop only when the handler triggers the same change again through a return path. Effective countermeasures are comparing before setting (write only if the value differs), silent setters and a flag for the duration of the setter. The flag fails when the event arrives deferred (queued, messages), because it has already been reset when the echo arrives [H]. In that case it helps to compare the event value with the current model value and to assign it to the right editing state, for example a running request or an input draft [H]. Even without a loop, a late echo can overwrite a newer value: if a slider reports first 10, then 20, and an older message with the value 10 arrives after the more recent input and is adopted blindly, the display jumps back. A comparison "10 is not equal to 20" proves nothing about currency. The check criterion is: after all messages have been processed, the last valid user value stands in all views involved. Whether this sequence can arise in NewGUI depends on queue, payload and handlers and is not verified (Appendix C).
 
 **Patterns against duplicated state and echo (inference).** There are three widespread patterns against the problems described in 1.1:
 
 - **Unidirectional data flow.** The state lives in one place and flows down, events flow up. In Compose a value-based `TextField` does not update itself but only when the value passed in changes. Callers can ignore or alter an event before they change the state [Q46]. The Elm architecture follows the same idea [Q55].
-- **Leave the data in the model, the widget asks.** With virtual lists in Win32 (`LVS_OWNERDATA`) the control holds hardly any item data, the application supplies them on request, and the control manages only selection and focus itself [Q45]. To my knowledge comparable model/view interfaces exist in Qt and Cocoa [H], in wxWidgets for lists and trees (`wxListCtrl` with `wxLC_VIRTUAL`, `wxDataViewModel`) [C]. But an interface alone does not guarantee virtualization (section 9).
+- **Leave the data in the model, the widget asks.** With virtual lists in Win32 (`LVS_OWNERDATA`) the control holds hardly any item data, the application supplies them on request, and the control manages only selection and focus itself [Q45]. To my knowledge comparable model/view interfaces exist in Qt and Cocoa [H], in GNUstep libs-gui `NSTableView` has a data source (I read only the accessor `dataSource`) [C], in wxWidgets for lists and trees (`wxListCtrl` with `wxLC_VIRTUAL`, `wxDataViewModel`) [C]. But an interface alone does not guarantee virtualization (section 9).
 - **Two-way binding.** The framework keeps both sides in sync (Slint with `<=>` [Q47], XAML with TwoWay bindings [H]). That moves the problem into the framework but does not solve it in every case: echo and loops remain possible (see table).
 
 ---
@@ -706,6 +712,8 @@ For applications with a lot of text (document management, file names in many scr
 - **Dear ImGui:** one glyph per code point, advance through `AdvanceX`, the line height equals the font size, no kerning, no shaping, no bidi, grayscale antialiasing (no LCD rendering found). Simple wrapping with an English heuristic. Bold or italic exists only through separate font objects.
 - **egui:** pipeline of grapheme clusters, font selection per cluster, `harfrust::shape` and GPOS kerning, its own wrapping (CJK rules, Hangul as a TODO), variable fonts, hinting through skrifa. No bidi (not implemented according to a comment in the code).
 
+From this session there is a partial finding on **GNUstep libs-gui** [C]: layout and typesetting are implementations of its own (`GSLayoutManager`, `GSHorizontalTypesetter`). A bidi level per glyph exists as an attribute (`NSGlyphAttributeBidiLevel`), but the only assignment I found is the setter in `Source/GSLayoutManager.m`. A bidi algorithm I did not find in libs-gui. Shaping, font rendering and IME connection lie in the backend libs-back, which I have not read.
+
 For all other libraries in this document I have not examined the text stack myself.
 
 ### 6.3 Accessibility
@@ -713,6 +721,7 @@ For all other libraries in this document I have not examined the text stack myse
 - Native widgets and browsers bring accessibility interfaces with them [H].
 - Self-drawn UIs have to deliver an accessibility tree to UI Automation, NSAccessibility or AT-SPI. **AccessKit** (Rust, Apache-2.0/MIT [M]) is such a cross-platform layer. egui integrates it [F, Q36].
 - For Dear ImGui a forum post reports that UIs built with it cannot be discovered by screen readers [Q35]. I have not examined the ImGui source code for accessibility interfaces.
+- GNUstep libs-gui declares the accessibility API of AppKit, but the functions are stubs: `NSAccessibilityPostNotificationWithUserInfo` contains only a `// FIXME`, helper functions such as `NSAccessibilityUnignoredAncestor` return `nil` (`Source/NSAccessibility.m`) [C]. A reference to AT-SPI I found neither in `Source` nor in `Headers` [C]. Whether libs-back offers a bridge I have not checked.
 - Godot names screen reader support since 4.5-dev3 [Q37]. Slint closed the task "screen reader support" as done (issue #32, fixed by #2865) [Q38].
 
 ### 6.4 Rendering backends (not UI libraries in the strict sense)
@@ -761,7 +770,7 @@ The names are fuzzy. Fowler calls MVC one of the most misunderstood architecture
 - The term is ambiguous [Q60]. Depending on the toolkit, "controller" denotes input handling, application logic or page flow [H].
 - Logic that concerns the appearance (visibility, formatting, state of controls) ends up in the view and is hard to test there [Q62].
 
-**Representatives.** Smalltalk-80 as the origin [Q66]. The model/view interfaces of Qt and Swing are descendants in which view and controller coincide, to my knowledge [H]. Cocoa, by contrast, has controller objects of its own [H]. I have not verified the assignment of the individual toolkits. The MVC of web frameworks (request and response) is a different application of the same name [H].
+**Representatives.** Smalltalk-80 as the origin [Q66]. The model/view interfaces of Qt and Swing are descendants in which view and controller coincide, to my knowledge [H]. Cocoa, by contrast, has controller objects of its own [H]. GNUstep libs-gui contains them as well (`NSObjectController`, `NSArrayController`, `NSTreeController`, `NSWindowController`, `NSDocumentController`) [C: file list of `Source/`]. I have not verified the assignment of the individual toolkits. The MVC of web frameworks (request and response) is a different application of the same name [H].
 
 #### Presentation-Abstraction-Control (PAC) and Hierarchical MVC (HMVC)
 
@@ -845,6 +854,7 @@ The assignment is an inference. Where it rests on a verified source, the evidenc
 | GTK 4 | self (style engine) | retained | Code, Builder XML | Desktop | GObject signal | C | LGPL |
 | FLTK | self | retained | Code | Desktop (small) | Callback | C++ | LGPL + exceptions |
 | Swing / JavaFX | self | retained | Code / FXML | Desktop | Listener (JavaFX: + properties) | Java | JDK or GPLv2 + Classpath Exception |
+| GNUstep libs-gui | self (style engine `GSTheme`, drawing through libs-back) | retained | Code, Gorm/Nib/Xib | Desktop | Target-action (responder chain), delegates, notifications, data source, bindings | Objective-C | LGPL 2.1 |
 | NewGUI | self (style engine `ControlLook`, Skia/Blend2D) | retained | Code (layout builder) | Desktop | Messages (Invoker, Looper) | C++23 | MIT |
 | WPF / WinUI 3 | self | retained, update through setters or bindings (MVVM optional) | XAML | Desktop | Routed events + binding | C# | MIT |
 | Avalonia | self (GPU/canvas) | retained, update through setters or bindings (MVVM optional) | XAML | Desktop, mobile, web | Routed events + binding | C# | MIT |
@@ -878,7 +888,7 @@ This section orders the licenses by pattern. The obligations in the individual c
 | Pattern | Licenses | Representatives [M, unless marked otherwise] |
 |---|---|---|
 | **Permissive** | MIT, BSD-style, zlib, Apache-2.0, "MIT or Apache-2.0" | Dear ImGui, egui, Nuklear, microui, Clay (zlib), iced, Floem, Xilem (Apache-2.0), Avalonia, MAUI, WPF, WinForms, WinUI, React Native, Electron, Godot, LVGL, RmlUi, ThorVG, Kivy, libui-ng, webview, Makepad, Rive runtime, Flutter (BSD), CEF (BSD), Skia (BSD), Compose Multiplatform (Apache-2.0), Uno (Apache-2.0), Tauri, Dioxus, Vello, AccessKit |
-| **Weak copyleft** | LGPL, FLTK License (LGPL + exceptions), EPL-2.0, wxWindows Library Licence | GTK (LGPL), FLTK, SWT (EPL-2.0); wxWidgets (wxWindows Library Licence 3.1, `docs/licence.txt`) [M]; Qt under the LGPL option [F] |
+| **Weak copyleft** | LGPL, FLTK License (LGPL + exceptions), EPL-2.0, wxWindows Library Licence | GTK (LGPL), FLTK, SWT (EPL-2.0), GNUstep libs-gui (`COPYING.LIB`: LGPL 2.1, file headers "version 2 or later"); wxWidgets (wxWindows Library Licence 3.1, `docs/licence.txt`) [M]; Qt under the LGPL option [F] |
 | **Stronger copyleft** | GPL, AGPL | OpenJFX (GPLv2 with Classpath Exception, which by its wording applies only to files whose header names it expressly [Q89]) |
 | **Multi-licensing (copyleft + commercial)** | GPL or AGPL, beside it a free special license and/or a commercial one | JUCE; Slint (GPLv3, Royalty-free, commercial [Q1]); Qt [F] |
 | **Proprietary / vendor-bound** | Own terms | TouchGFX (free for STM32, runs only there [Q28, Q29]); Noesis [H]; Scaleform (discontinued) [Q3, Q4]; Sciter, Ultralight, Coherent, Qt for MCUs, Embedded Wizard [H] |
@@ -966,6 +976,7 @@ Starting point from the conversation [F]: modern C++, a layout with a tree on th
 | Floem | lapce/floem | MIT | 2026-12-15 | `216c2c4431` |
 | FLTK | fltk/fltk | "FLTK License": LGPL with exceptions (wording of the exceptions see Q90) | 2026-12-14 | `ed281e0494` |
 | Flutter | flutter/flutter | BSD-style | 2026-12-15 | `f30a415b8d` |
+| GNUstep libs-gui | gnustep/libs-gui | LGPL 2.1 (`COPYING.LIB`; file header of `Source/NSButtonCell.m`: "version 2 … or any later version"), measured differently, see below | 2026-12-20 | `b9c1b5d4ed` |
 | Godot | godotengine/godot | MIT | 2026-12-14 | `2940f7956a` |
 | GTK | GNOME/gtk (mirror) | LGPL (`COPYING` contains the text of the LGPL 2; `meson.build` names `LGPL-2.1-or-later`, read at `beef59a`) | 2026-12-14 | `09b18c3fcb` |
 | iced | iced-rs/iced | MIT | 2026-12-11 | `1778a675d3` |
@@ -1000,12 +1011,15 @@ Starting point from the conversation [F]: modern C++, a layout with a tree on th
 
 **Counting for NewGUI.** The numbers come from `git ls-files` in the clone (HEAD `5f49ce1`): 2,690 versioned files, 680 of them with the extension `.cpp`, `.hpp` or `.mm`, together 214,536 lines (`wc -l`). There are no exclusions, so the number includes tests, fuzz and benchmark code. Of these, 156,182 lines are in `libngui/libngui` and 56,103 in `libngui/tests`. That is a size and not a statement about quality or maintainability.
 
+**Measurement and counting for GNUstep libs-gui (2026-12-21).** Unlike the other repositories, measured in an existing local checkout of `master` and not in a new shallow clone. I did not compare the checkout with the remote, so later commits may exist. The date is the commit date of HEAD. Counting: `grep -c "GSTheme theme"` over `Source/*.m`, 45 of 328 files contain at least one call. That says how widely the theme is used, not how much of the drawing runs through it.
+
 **Revisions of the source code readings [C].** The tag [C] refers to the following revisions. Some of the clones come from earlier sessions of the conversation and therefore differ from the new measurement above.
 
 | Repository | Revision | Read |
 |---|---|---|
 | dirkjink/NewGUI | `5f49ce1ee2` (2026-12-15) | README, `docs/feature-overview.md`, `libngui/libngui/handler.hpp`, `view.hpp`, `window.hpp`, `window.cpp`, `messenger.cpp`, `widgets/control.*`, `widgets/slider.cpp`, `widgets/spinner.cpp`, `ngui_demo/ngui_demo/ngui_demo.cpp` |
 | wxWidgets/wxWidgets | `083d505` (2026-12-13) | `docs/licence.txt`, `interface/wx/dataview.h`, `listctrl.h`, `textentry.h` (the C++ header original, not the wxPython docs) |
+| gnustep/libs-gui | `b9c1b5d4ed` (2026-12-20), local checkout | `COPYING.LIB`, `README.md`, `configure.ac` (BSD section), file list of commit `4de89af` (Haiku), `.github/workflows/main.yml` (`runs-on`), `Source/GSTheme.m` (theme bundles), `NSButtonCell.m`, `NSColor.m` (`initSystemColors`), `NSControl.m` (`setStringValue:`), `NSApplication.m` (`targetForAction:`, main-thread comment), `NSView.m` (main-thread comments), `NSTableView.m` (`dataSource`), `NSAccessibility.m`, `GSLayoutManager.m` (bidi attribute); file lists of `Source/`, `Images/`, `Panels/` |
 | ocornut/imgui | local checkout 1.93.1 WIP, ID not recorded | `imgui_widgets.cpp` (also `TreeNodeSetOpen`), `imgui_internal.h` |
 | emilk/egui | `9c20804709` (2026-11-17) for `max_passes`, `ui.rs` and `collapsing_header.rs`; `f00011a4c0` (2026-12-15) for `Cargo.toml`; tag `0.38.0` (`41b4e10`, 2026-12-01) for the CHANGELOG | `crates/egui/src/context.rs`, `ui.rs`, `containers/collapsing_header.rs`, `Cargo.toml`, `CHANGELOG.md` |
 | GNOME/gtk (mirror) | `beef59a` (2026-11-18) | `meson.build`, `COPYING`, `gtk/gtkwidget.c`, `docs/reference/gtk/running.md` |
@@ -1145,13 +1159,14 @@ I found the web sources through search and evaluated only the passages visible i
 
 ## Appendix C: Not verified
 
-- Text stack and accessibility of most libraries (I examined only Dear ImGui and egui in the source code [F]).
+- Text stack and accessibility of most libraries (I examined only Dear ImGui and egui in the source code [F], GNUstep libs-gui partially and without its backend [C]).
+- I have neither built nor run GNUstep libs-gui. The backend libs-back (drawing, fonts, shaping, IME connection) and theme bundles such as WinUXTheme are not in the repository, and I have not read them. Who draws the window frames (window manager or backend) depends on the configuration [H].
 - License terms of Noesis, Sciter, Ultralight, Coherent, Qt for MCUs and Embedded Wizard; whether the exception of the wxWindows Library Licence applies to all parts of wxWidgets (only `docs/licence.txt` read); the relation ("or") for the dual-licensed Rust projects other than egui; which files of OpenJFX carry the Classpath Exception in the header; which PDFium license text applies to which part and which third-party components are bundled.
 - License, maturity and activity of ugui; license of the Rive editor.
 - Run-time RAM and CPU load of a library; actual rendering (screenshots).
 - Whether the statements from forums and vendor pages (Q8, Q11, Q35 to Q37, Q44, Q54, Q59) are current beyond the state of the search results.
 - The return channel assignment in the matrix (section 7) rests for the most part on background knowledge [H]. Checked against documentation I have only Qt, GTK, wxWidgets, Cocoa, Win32, WPF, Compose, Slint, LVGL, iced and Dear ImGui (section 5).
-- An echo on programmatic changes is documented for wxWidgets [Q43], Qt (`QLineEdit::textChanged` also with `setText()` [Q87]) and, in the source code, NewGUI (5.6, only `Control`, `Slider` and `Spinner` read there [C]). For GTK, Cocoa and WinForms I have not checked it.
+- An echo on programmatic changes is documented for wxWidgets [Q43], Qt (`QLineEdit::textChanged` also with `setText()` [Q87]) and, in the source code, NewGUI (5.6, only `Control`, `Slider` and `Spinner` read there [C]). For GTK, Apple's Cocoa and WinForms I have not checked it, for GNUstep libs-gui only `-[NSControl setStringValue:]` (5.6).
 - That the Qt style `windowsvista` draws through UxTheme is documented [Q56]. How the style `macos` draws I have not checked. The state of the official Liquid Glass implementation in Flutter is open, the blog names only ongoing work [Q59].
 - The statements on React Native come from Expo documentation (vendor page) and hold only for the versions described there [Q44].
 - Section 6.6 rests on search excerpts. I have not opened the originals by Reenskaug (1979) and Coutaz (1987). Potel's publication (1996) I could read only through the summary of a fetch tool (Q83), wording and page references are not verified. On PAC, HMVC and MVP several statements rely on Wikipedia as a secondary source (Q67, Q72, Q73).
