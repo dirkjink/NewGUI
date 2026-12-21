@@ -185,8 +185,8 @@ if(TARGET ngui::skia)
     # Text drawn with the bundled fonts (vcpkg feature text).
     if(TARGET ngui::text)
         list(APPEND sources skia/pdf_document_test.cpp skia/skia_print_test.cpp skia/text_skia_test.cpp
-            skia/text_skia_containers_test.cpp skia/text_skia_controls_test.cpp skia/snapshot_skia_test.cpp
-            skia/window_frame_skia_test.cpp)
+            skia/text_skia_containers_test.cpp skia/text_skia_controls_test.cpp skia/text_skia_views_test.cpp
+            skia/snapshot_skia_test.cpp skia/window_frame_skia_test.cpp)
     endif()
     libngui_tests_add(skia SOURCES ${sources} LIBRARIES ${libraries})
     if(useEgl)
