@@ -342,6 +342,16 @@ void selection_of(const Xlib& x, const XSelectionEvent& selection,
                   Target& target);
 void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target);
 
+// x11_drag_source.cpp
+void show_cursor(const Xlib& x, Drag& drag, bool again = false);
+void end_drag(const Xlib& x, bool window_gone = false);
+void deselect_property_changes(const Xlib& x, Display* display,
+                               ::Window window);
+bool send_piece(const Xlib& x, const Drag& drag, Drag::Transfer& transfer);
+void track(const Xlib& x, Drag& drag);
+bool source_message_of(const Xlib& x, const XClientMessageEvent& message);
+bool request_of(const Xlib& x, const XSelectionRequestEvent& request);
+
 // x11_drag_drop.cpp, SDL's X11 event hook
 bool SDLCALL hook(void* /* userdata*/, XEvent* event);
 

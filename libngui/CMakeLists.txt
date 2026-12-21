@@ -889,6 +889,7 @@ if(LIBNGUI_WITH_SDL3)
         find_path(LIBNGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
         if(LIBNGUI_XLIB_INCLUDE_DIR)
             target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/x11_drag_drop.cpp
+                libngui/platform/sdl3/x11_drag_source.cpp
                 libngui/platform/sdl3/x11_drop_target.cpp)
             target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${LIBNGUI_XLIB_INCLUDE_DIR}")
             target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_DND=1)
