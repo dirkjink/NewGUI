@@ -39,7 +39,6 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
@@ -342,11 +341,7 @@ void Menu::select_item(MenuItem* item, bool show_submenu,
   // NewGUI: the submenu of a disabled item does not open (Haiku opened
   // it with its items disabled, ADR-117)
   if (selected_ != nullptr && show_submenu && selected_->is_enabled()) {
-    // NewGUI: the overflow menu as the bar's items are now
-    if (auto* bar = dynamic_cast<MenuBar*>(this);
-        bar != nullptr && selected_ == bar->overflow_item_.get()) {
-      bar->sync_overflow();
-    }
+    submenu_opening(selected_);
     Menu* sub_menu = selected_->submenu();
     if (sub_menu != nullptr && !sub_menu->is_shown()) {
       if (!sub_menu->show_menu(select_first_item)) {
@@ -366,9 +361,7 @@ MenuItem* Menu::hit_test_items(gfx::Point where) const {
   }
 
   // NewGUI: of a menu bar the items that fit, and "»"
-  const auto* bar = dynamic_cast<const MenuBar*>(this);
-  const std::int32_t item_count =
-      bar != nullptr ? bar->visible_count() : count_items();
+  const std::int32_t item_count = shown_item_count();
   for (std::int32_t i = 0; i < item_count; i++) {
     MenuItem* item = item_at(i);
     if (item->frame().contains(where) &&
@@ -376,9 +369,9 @@ MenuItem* Menu::hit_test_items(gfx::Point where) const {
       return item;
     }
   }
-  if (bar != nullptr && bar->has_overflow() &&
-      bar->overflow_item_->frame().contains(where)) {
-    return bar->overflow_item_.get();
+  if (MenuItem* overflow = trailing_item();
+      overflow != nullptr && overflow->frame().contains(where)) {
+    return overflow;
   }
 
   return nullptr;

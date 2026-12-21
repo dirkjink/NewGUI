@@ -51,6 +51,9 @@ class MenuFieldBar : public widgets::MenuBar {
   void get_preferred_size(float* width, float* height) override;
 
  private:
+  // a field's bar shows its one item, never "»"
+  void items_laid_out() override;
+
   void init();
 
   widgets::MenuField* menu_field_;

@@ -31,7 +31,6 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
@@ -218,12 +217,7 @@ void Menu::layout_items(std::int32_t index) {
     }
   }
 
-  // NewGUI: a menu bar in a row puts what does not fit into "»"
-  if (auto* bar = dynamic_cast<MenuBar*>(this);
-      bar != nullptr && layout_ == MenuLayout::in_row &&
-      dynamic_cast<details::MenuFieldBar*>(this) == nullptr) {
-    bar->update_overflow();
-  }
+  items_laid_out();
 }
 
 gfx::Size Menu::validate_preferred_size() {

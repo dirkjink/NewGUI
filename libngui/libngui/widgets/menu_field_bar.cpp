@@ -63,6 +63,8 @@ MenuFieldBar::MenuFieldBar(widgets::MenuField* menu_field)
   init();
 }
 
+void MenuFieldBar::items_laid_out() {}
+
 void MenuFieldBar::attached_to_window() {
   menu_field_ = dynamic_cast<widgets::MenuField*>(parent());
 

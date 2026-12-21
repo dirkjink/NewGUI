@@ -459,6 +459,21 @@ class LIBNGUI_EXPORT Menu : public View {
   gfx::Rect calc_frame(gfx::Point where, bool* scroll_on = nullptr);
   [[nodiscard]] Window* root_window() const;
 
+  // Hooks of MenuBar, which puts the items that do not fit into "»"
+  // (finding 17 of the architecture review of 2026-12-19).
+  // Before items leave: false if the menu is gone then (a bar's open
+  // menus close first, which may destroy it).
+  [[nodiscard]] virtual bool items_leaving();
+  // After layout_items() laid the items out.
+  virtual void items_laid_out();
+  // How many items, from the first, are drawn and hit-tested.
+  [[nodiscard]] virtual std::int32_t shown_item_count() const;
+  // An item drawn and hit-tested after those, not one of the items
+  // (MenuBar::overflow_item()); nullptr for none.
+  [[nodiscard]] virtual MenuItem* trailing_item() const;
+  // Before the submenu of \a item opens.
+  virtual void submenu_opening(MenuItem* item);
+
   std::vector<std::unique_ptr<MenuItem>> items_;
   MenuItem* selected_ = nullptr;
   // the frame of the popup while shown

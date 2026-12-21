@@ -49,7 +49,6 @@
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
@@ -100,14 +99,18 @@ Menu::~Menu() {
   }
 }
 
+bool Menu::items_leaving() { return true; }
+
+void Menu::items_laid_out() {}
+
+std::int32_t Menu::shown_item_count() const { return count_items(); }
+
+MenuItem* Menu::trailing_item() const { return nullptr; }
+
+void Menu::submenu_opening(MenuItem* /*item*/) {}
+
 void Menu::attached_to_window() {
   View::attached_to_window();
-
-  // a menu bar's dynamic items come when it is attached (a menu's before
-  // it opens, in show_menu())
-  if (dynamic_cast<MenuBar*>(this) != nullptr) {
-    add_dynamic_items();
-  }
 
   // NewGUI: a stand-alone pop-up menu, shown in a popup of the window,
   // does not install its shortcuts there (Haiku: in its own menu window).
@@ -357,8 +360,7 @@ bool Menu::remove_items(std::int32_t index, std::int32_t count) {
   // NewGUI: a menu bar's menus close before its items leave (see
   // remove_item_at()), and the range is taken from the items left after
   // menus_ended(), which may destroy the bar or change its items
-  if (auto* bar = dynamic_cast<MenuBar*>(this);
-      bar != nullptr && !bar->restore_overflow_for_change()) {
+  if (!items_leaving()) {
     return false;
   }
 
@@ -633,14 +635,12 @@ void Menu::draw_background(look::DrawContext& context) {
 
 void Menu::draw_items(look::DrawContext& context) {
   // NewGUI: a menu bar draws the items that fit, then "»" for the others
-  const auto* bar = dynamic_cast<const MenuBar*>(this);
-  const std::int32_t item_count =
-      bar != nullptr ? bar->visible_count() : count_items();
+  const std::int32_t item_count = shown_item_count();
   for (std::int32_t i = 0; i < item_count; i++) {
     item_at(i)->draw(context);
   }
-  if (bar != nullptr && bar->has_overflow()) {
-    bar->overflow_item_->draw(context);
+  if (MenuItem* overflow = trailing_item(); overflow != nullptr) {
+    overflow->draw(context);
   }
 }
 
@@ -750,12 +750,12 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index) {
   // have destroyed the bar or changed its items: the item is looked up
   // again by its serial (nullptr if it is gone). Not by its pointer: a
   // new item may have its address.
-  if (auto* bar = dynamic_cast<MenuBar*>(this);
-      bar != nullptr && bar->has_overflow()) {
-    const std::uint64_t removing = item_at(index)->serial_;
-    if (!bar->restore_overflow_for_change()) {
-      return nullptr;
-    }
+  const std::uint64_t removing = item_at(index)->serial_;
+  if (!items_leaving()) {
+    return nullptr;
+  }
+  if (index >= count_items() ||
+      items_[static_cast<std::size_t>(index)]->serial_ != removing) {
     const auto found = std::ranges::find_if(
         items_, [removing](const std::unique_ptr<MenuItem>& item) {
           return item->serial_ == removing;

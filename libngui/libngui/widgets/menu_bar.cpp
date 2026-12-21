@@ -93,6 +93,9 @@ MenuBar::~MenuBar() {
 
 void MenuBar::attached_to_window() {
   window()->set_key_menu_bar(this);
+  // a menu bar's dynamic items come when it is attached (a menu's before
+  // it opens, in show_menu()), before Menu's hook installs their shortcuts
+  add_dynamic_items();
   Menu::attached_to_window();
 }
 
@@ -299,6 +302,26 @@ bool MenuBar::restore_overflow_for_change() {
   }
   restore_overflow();
   return true;
+}
+
+bool MenuBar::items_leaving() { return restore_overflow_for_change(); }
+
+// NewGUI: a menu bar in a row puts what does not fit into "»"
+void MenuBar::items_laid_out() {
+  if (layout_ == MenuLayout::in_row) {
+    update_overflow();
+  }
+}
+
+std::int32_t MenuBar::shown_item_count() const { return visible_count(); }
+
+MenuItem* MenuBar::trailing_item() const { return overflow_item(); }
+
+// NewGUI: the overflow menu as the bar's items are now
+void MenuBar::submenu_opening(MenuItem* item) {
+  if (item == overflow_item_.get()) {
+    sync_overflow();
+  }
 }
 
 // The stand-ins as their items are now, before the overflow menu opens.

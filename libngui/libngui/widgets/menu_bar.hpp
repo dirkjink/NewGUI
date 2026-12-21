@@ -184,6 +184,12 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   void start_menu_bar(std::int32_t menu_index, bool sticky = true,
                       gfx::Rect* special_rect = nullptr);
 
+  [[nodiscard]] bool items_leaving() override;
+  void items_laid_out() override;
+  [[nodiscard]] std::int32_t shown_item_count() const override;
+  [[nodiscard]] MenuItem* trailing_item() const override;
+  void submenu_opening(MenuItem* item) override;
+
   MenuBarBorder border_ = MenuBarBorder::frame;
   look::BorderFlags borders_ = look::all_borders;
   std::unique_ptr<details::MenuTracker> tracker_;
