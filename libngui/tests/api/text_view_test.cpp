@@ -390,8 +390,8 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
 
     // Then
     EXPECT_EQ(moved.top, 0);
-    EXPECT_GT(once.top, 0);
-    EXPECT_GT(twice.top, once.top);
+    EXPECT_EQ(once.top, 31);
+    EXPECT_EQ(twice.top, 62);
     EXPECT_EQ(twice.start, 1);
     EXPECT_GT(twice.end, once.end);
     EXPECT_GE(once.end, moved.end);
@@ -577,8 +577,11 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     const std::string before = clipboard_text();
     text.key("c", Modifier::command);
     text.key("x", Modifier::command);
+    // the keys, then the messages of the shortcuts they are
+    (void)text.ask();
+    const std::string kept = text.ask().text;
     EXPECT_EQ(clipboard_text(), before);
-    EXPECT_EQ(text.ask().text, "ab cd\n");
+    EXPECT_EQ(kept, "ab cd\n");
     text.key("\x1f");
     EXPECT_EQ(text.ask().start, 6);
     text.hide(false);
@@ -695,7 +698,7 @@ TEST(TextViewTest, PageKeysGoByTheViewsHeight) {
   EXPECT_EQ(line_of(selected.end) - line_of(selected.start),
             line_of(down.start));
   EXPECT_EQ(up.start, up.end);
-  EXPECT_LT(up.start, selected.end);
+  EXPECT_EQ(line_of(selected.end) - line_of(up.start), line_of(down.start));
   EXPECT_EQ(turned.start, 0);
   EXPECT_EQ(turned.end, again.start);
 }

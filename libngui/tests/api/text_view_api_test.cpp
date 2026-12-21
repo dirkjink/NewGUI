@@ -760,7 +760,9 @@ TEST(TextViewApiTest, AReadOnlyViewOnADarkBackgroundIsLightened) {
   look::Palette::set_current(look::Palette::light());
 
   // Then
-  EXPECT_NE(read_only, background);
+  EXPECT_GT(read_only.r, background.r);
+  EXPECT_GT(read_only.g, background.g);
+  EXPECT_GT(read_only.b, background.b);
   EXPECT_EQ(editable, background);
   EXPECT_EQ(view.text_rect(), rect);
 }

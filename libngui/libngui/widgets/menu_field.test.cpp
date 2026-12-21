@@ -11,6 +11,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/menu_items.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
@@ -538,7 +539,7 @@ TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> clock_default(&clock);
   {
     RunningField field;
     const FieldState before = field.ask();
@@ -584,7 +585,6 @@ TEST(MenuFieldTest, GoOnTheFieldsMenuStaysInThatMenu) {
     EXPECT_EQ(chosen.chosen, (std::vector<std::int32_t>{23}));
     EXPECT_EQ(chosen.done, (std::vector<std::string>{"-", "Large"}));
   }
-  Clock::set_default(nullptr);
 }
 
 }  // namespace

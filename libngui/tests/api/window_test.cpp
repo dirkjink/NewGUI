@@ -5,6 +5,7 @@
  */
 
 #include "api/window_events.hpp"
+#include "support/application_runner.hpp"
 #include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
@@ -185,7 +186,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   Application app("application/x-vnd.ngui-window-test");
   app.set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(app.use_platform(std::move(platform)).has_value());
-  std::thread runner([&] { (void)app.run(); });
+  test::ApplicationRunner runner(app);
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
@@ -236,8 +237,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
 
   (void)locked_window.send_message(msg_quit_requested);
   (void)locked_window.wait_for_looper_quit(5s);
-  (void)app_messenger().send_message(msg_quit_requested);
-  runner.join();
+  runner.finish();
 }
 
 // A platform whose window system refuses the window titled "refused" and
@@ -269,7 +269,7 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
   app.set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(
       app.use_platform(std::make_unique<RefusingPlatform>()).has_value());
-  std::thread runner([&] { (void)app.run(); });
+  test::ApplicationRunner runner(app);
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
@@ -292,8 +292,7 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
     popups = main_window.count_popups();
   }
   const std::string told = testing::internal::GetCapturedStderr();
-  (void)app_messenger().send_message(msg_quit_requested);
-  runner.join();
+  runner.finish();
 
   // Then
   EXPECT_EQ(children, 1);
@@ -415,7 +414,7 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   Application app("application/x-vnd.ngui-popup-test");
   app.set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(app.use_platform(std::move(platform)).has_value());
-  std::thread runner([&] { (void)app.run(); });
+  test::ApplicationRunner runner(app);
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
@@ -429,6 +428,7 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_EQ(fake->windows().size(), 1U);
   FakeWindow* main = fake->windows()[0];
   ASSERT_TRUE(main->wait_for_presents(1));
 
@@ -459,8 +459,7 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   const std::size_t main_presents_after = main->presented().size();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  (void)app_messenger().send_message(msg_quit_requested);
-  runner.join();
+  runner.finish();
 
   // Then
   EXPECT_EQ(opened.get_int32("popups", -1), 1);
@@ -639,7 +638,7 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
   Application app("application/x-vnd.ngui-window-limits-test");
   app.set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(app.use_platform(std::move(platform)).has_value());
-  std::thread runner([&] { (void)app.run(); });
+  test::ApplicationRunner runner(app);
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (platform::extension::current() == nullptr &&
          std::chrono::steady_clock::now() < deadline) {
@@ -657,6 +656,7 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
   view->set_explicit_max_size({400, 300});
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_EQ(fake->windows().size(), 1U);
   FakeWindow* platform_window = fake->windows()[0];
 
   // When
@@ -664,8 +664,7 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
   const auto limits = platform_window->size_limits();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   (void)window.wait_for_looper_quit(5s);
-  (void)app_messenger().send_message(msg_quit_requested);
-  runner.join();
+  runner.finish();
 
   // Then
   EXPECT_EQ(limits.first, (gfx::Size{120, 80}));

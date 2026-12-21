@@ -471,14 +471,16 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
   // properties: count "Item"; select items 1 and 3 (Selection by index,
   // data true); get and count the "Selection"; deselect item 1; execute
   // Item 2 (select it alone and invoke); select a range; an index
-  // beyond the list; a range of the largest int32 count from 1.
+  // beyond the list; a range of the largest int32 count from 1; the range
+  // of the last two items executed.
   // Success criteria: 4 items; after selecting 1 and 3 the selection is
   // {1, 3}, 2 items; after deselecting 1 it is {3}; executing Item 2
   // leaves {2}; the range of 2 from 0 extends that to {0, 1, 2}, as
   // Haiku's multiple selection list does; Item 7 and the long range are
-  // out_of_range (the range's end is not computed: it would overflow).
-  // Why it matters: ListView: Items, Selection (specification 20.7); a
-  // test or a remote script picks entries the way a user does.
+  // out_of_range (the range's end is not computed: it would overflow). A range
+  // may reach to the last item: {2, 3}. Why it matters: ListView: Items,
+  // Selection (specification 20.7); a test or a remote script picks entries the
+  // way a user does.
   //
   // Given
   Session session;
@@ -532,6 +534,12 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
   (void)too_long.add_specifier("View", "list");
   (void)too_long.add_specifier("Window", "Settings");
   const Message overflowing = session.ask(too_long);
+  Message to_the_end(msg_execute_property);
+  (void)to_the_end.add_specifier("Item", 2, 2);
+  (void)to_the_end.add_specifier("View", "list");
+  (void)to_the_end.add_specifier("Window", "Settings");
+  const Message last_two = session.ask(to_the_end);
+  const std::vector<std::int32_t> last = selection();
 
   // Then
   EXPECT_EQ(items.get_int32("result", 0), 4);
@@ -545,6 +553,8 @@ TEST(ScriptingPropertiesTest, ListsSelectAndInvokeByScript) {
   EXPECT_EQ(scripting_result(beyond).error().code, ErrorCode::out_of_range);
   EXPECT_EQ(scripting_result(overflowing).error().code,
             ErrorCode::out_of_range);
+  EXPECT_TRUE(scripting_result(last_two).has_value()) << last_two.to_string();
+  EXPECT_EQ(last, (std::vector<std::int32_t>{2, 3}));
 }
 
 TEST(ScriptingPropertiesTest, SuitesFailOnFieldsOfAnotherType) {

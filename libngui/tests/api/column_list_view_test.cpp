@@ -27,6 +27,7 @@
 #include <cstdint>
 #include <expected>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <string>
 #include <utility>
@@ -578,6 +579,45 @@ TEST(ColumnListViewTest, ADeepTreeOfRowsIsTakenApartLevelByLevel) {
   EXPECT_EQ(after_removal, 0);
   EXPECT_EQ(after_emptying, 0);
   EXPECT_EQ(list.count_rows(), 1);
+}
+
+// A column that orders its rows by the first letter and gives the least int
+// for "less", as compare_fields() may.
+class LeastIntColumn : public widgets::StringColumn {
+ public:
+  LeastIntColumn() : StringColumn("Name", 100.0F, 20.0F, 400.0F) {}
+
+  int compare_fields(const widgets::Field* field1,
+                     const widgets::Field* field2) override {
+    const int order = StringColumn::compare_fields(field1, field2);
+    return order < 0 ? std::numeric_limits<int>::min() : order;
+  }
+};
+
+TEST(ColumnListViewTest, AColumnMayGiveTheLeastIntForLess) {
+  // What is tested: The rows b, a and c sorted descending and ascending by a
+  // column whose compare_fields() gives the least int for "less".
+  // Success criteria: c b a, then a b c.
+  // Why it matters: The hook may return any negative number; the descending
+  // order negated it, which overflows for the least int and left the rows
+  // unsorted (defect analysis 2026-12-21T19-10-20, finding 11).
+  //
+  // Given
+  widgets::ColumnListView list("list", {});
+  list.add_column(std::make_unique<LeastIntColumn>(), 0);
+  for (const char* name : {"b", "a", "c"}) {
+    ASSERT_TRUE(list.add_row(make_row({name})));
+  }
+
+  // When
+  list.set_sort_column(list.column_at(0), false, false);
+  const std::vector<std::string> descending = names(list);
+  list.set_sort_column(list.column_at(0), false, true);
+  const std::vector<std::string> ascending = names(list);
+
+  // Then
+  EXPECT_EQ(descending, (std::vector<std::string>{"c", "b", "a"}));
+  EXPECT_EQ(ascending, (std::vector<std::string>{"a", "b", "c"}));
 }
 
 }  // namespace

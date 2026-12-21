@@ -9,6 +9,7 @@
 // where another name leads elsewhere, and a saved file's rights on POSIX
 // systems.
 
+#include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/recording_login.hpp"
 #include <libngui/app_defs.hpp>
@@ -177,9 +178,9 @@ TEST(RecordingFilesTest, WhatIsNoRegularFileIsNoRecording) {
 
   // Then
   ASSERT_FALSE(endless.has_value());
-  EXPECT_EQ(endless.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(endless), ErrorCode::io_error);
   ASSERT_FALSE(unwritten.has_value());
-  EXPECT_EQ(unwritten.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(unwritten), ErrorCode::io_error);
 }
 #endif
 
@@ -232,7 +233,7 @@ TEST(RecordingFilesTest, ARecordingMayHaveAnyName) {
   EXPECT_TRUE(saved.has_value());
   ASSERT_TRUE(reloaded.has_value()) << reloaded.error().message;
   ASSERT_FALSE(refused.has_value());
-  EXPECT_EQ(refused.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(refused), ErrorCode::io_error);
   EXPECT_NE(refused.error().message.find("\xE7\x84\xA1\xE3\x81\x84"),
             std::string::npos)
       << refused.error().message;

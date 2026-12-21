@@ -12,6 +12,7 @@
 
 #include "support/menu_items.hpp"
 #include "support/one_slot.hpp"
+#include "support/pixel_backend.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/gfx/point.hpp>
@@ -287,12 +288,11 @@ class RunningMenus {
 TEST(MenuBarTest, PressDragAndReleaseChooses) {
   // What is tested: The menu bar of a running window (placeholder font):
   // the mouse pressed on "File", dragged onto "Open" and released there.
-  // Success criteria: The bar is 17 high and "File" (0, 0, 46, 17). The
-  // press opens the File menu in a popup below its title, with Haiku's
-  // one pixel border: at (0, 16), 88 × 73 (the menu 86 × 71). Releasing
-  // on "Open" sends its message (2) to the window and closes the popup;
-  // menus_beginning() and menus_ended() are called once each.
-  // Why it matters: This is the most common way to use a menu.
+  // Success criteria: The press opens the File menu in a popup below its title,
+  // with Haiku's one pixel border: at (0, 16), 88 × 73 (the menu 86 × 71).
+  // Releasing on "Open" sends its message (2) to the window and closes the
+  // popup; menus_beginning() and menus_ended() are called once each. Why it
+  // matters: This is the most common way to use a menu.
   //
   // Given
   RunningMenus menus;
@@ -586,8 +586,11 @@ TEST(MenuBarTest, TheNavigationAreaDelaysSwitching) {
 
     // Then
     EXPECT_EQ(moved.popups, 2);
+    EXPECT_EQ(moved.selected, (std::vector<std::string>{"File", "Recent"}));
     EXPECT_EQ(halfway.popups, 2);
+    EXPECT_EQ(halfway.selected, (std::vector<std::string>{"File", "Recent"}));
     EXPECT_EQ(later.popups, 1);
+    EXPECT_EQ(later.selected, (std::vector<std::string>{"File", "Quit"}));
     EXPECT_TRUE(later.tracking);
   }
   Clock::set_default(nullptr);
@@ -1077,6 +1080,8 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
 
   // Then
   EXPECT_EQ(narrow.hidden, (std::vector<std::string>{"View", "Help"}));
+  EXPECT_EQ(narrow.items,
+            (std::vector<std::string>{"File", "Edit", "View", "Help"}));
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
   EXPECT_EQ(narrow.overflow->x0, narrow.edit.x1);
   EXPECT_EQ(clicked.popups, 1);
@@ -1185,6 +1190,56 @@ TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   EXPECT_EQ(rebuilt.popups, 0);
   EXPECT_EQ(rebuilt.items, std::vector<std::string>{"Other"});
   EXPECT_EQ(rebuilt.removed, "-");
+}
+
+TEST(MenuBarTest, AHiddenSubmenuWorksAgainWithItsBar) {
+  // What is tested: A window 150 wide whose bar has "File", "Edit", "View" and
+  // "Help", the last two in the overflow menu: the bar disabled, drawn at 160,
+  // enabled and drawn at 150, then drawn at 400 where all items fit.
+  // Success criteria: "View" and its submenu are enabled again, in the
+  // overflow menu and in the bar.
+  // Why it matters: The stand-in took over the disabled state the item had
+  // from its bar, and gave it to the submenu for good (defect analysis
+  // 2026-12-21T19-10-20, finding 6).
+  //
+  // Given
+  // the bar is as wide as its window
+  Window window({0, 0, 150, 200}, "overflow");
+  ASSERT_TRUE(
+      window.use_backend(std::make_unique<test::PixelBackend>()).has_value());
+  window.show();
+  auto* bar = dynamic_cast<widgets::MenuBar*>(window.add_child(
+      std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 150, 20}, "bar")));
+  for (const char* name : {"File", "Edit", "View"}) {
+    auto menu = std::make_unique<widgets::Menu>(name);
+    menu->add_item(item("Item", 1));
+    bar->add_item(std::move(menu));
+  }
+  bar->add_item(item("Help", 4));
+  const auto draw_at = [&](float width) {
+    window.resize_to(width, 200);
+    // the bar decides what fits as it is drawn
+    (void)window.snapshot();
+  };
+
+  // When
+  bar->set_enabled(false);
+  draw_at(160);
+  const bool hidden = bar->overflow_item() != nullptr;
+  bar->set_enabled(true);
+  draw_at(150);
+  const bool still_hidden = bar->overflow_item() != nullptr;
+  const bool in_overflow =
+      still_hidden && bar->overflow_item()->submenu()->item_at(0)->is_enabled();
+  draw_at(400);
+
+  // Then
+  EXPECT_TRUE(hidden);
+  EXPECT_TRUE(still_hidden);
+  EXPECT_TRUE(in_overflow);
+  EXPECT_EQ(bar->overflow_item(), nullptr);
+  EXPECT_TRUE(bar->item_at(2)->is_enabled());
+  EXPECT_TRUE(bar->item_at(2)->submenu()->is_enabled());
 }
 
 }  // namespace

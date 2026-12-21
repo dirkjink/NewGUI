@@ -14,6 +14,7 @@
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/inbox.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
@@ -432,11 +433,14 @@ TEST(AbstractSpinnerTest, TheFieldsArrowsMoveTheCaretWhereTheyDoNotStep) {
   const auto right = caret();
   (void)window.with<widgets::Spinner>("count", [](widgets::Spinner& spinner) {
     spinner.set_button_style(widgets::SpinnerButtonStyle::horizontal_arrows);
+    spinner.set_value(5);
+    spinner.text_view()->select(0, 0);
     spinner.text_view()->key_down("");
     return true;
   });
   window.key(keys::down_arrow);
   const std::int32_t after_down = value_of(window);
+  const auto down = caret();
   (void)window.with<widgets::Spinner>("count", [](widgets::Spinner& spinner) {
     spinner.text_view()->select_all();
     return true;
@@ -452,7 +456,8 @@ TEST(AbstractSpinnerTest, TheFieldsArrowsMoveTheCaretWhereTheyDoNotStep) {
   EXPECT_EQ(selected, (std::pair{0, 1}));
   EXPECT_EQ(left, (std::pair{0, 0}));
   EXPECT_EQ(right, (std::pair{1, 1}));
-  EXPECT_EQ(after_down, 0);
+  EXPECT_EQ(after_down, 5);
+  EXPECT_EQ(down, (std::pair{1, 1}));
   EXPECT_TRUE(other_focused);
   EXPECT_EQ(value_of(window), 3);
 }
@@ -686,10 +691,10 @@ TEST(AbstractSpinnerTest, ItsLayoutItemsOutliveIt) {
   //   the spinner is destroyed: their sizes, visibility and a new frame;
   //   then a spinner removed from a grid with its items; a spinner with
   //   only a label item, given a frame.
-  // Success criteria: Without the spinner the items have no size, are not
-  //   visible and take a frame without reaching it. Removing the spinner
-  //   from the grid deletes its items, after which it hands out new ones.
-  //   A label item alone does not move its spinner: the frame needs both.
+  // Success criteria: Without the spinner the items have no view and no
+  //   size, are not visible and take a frame without reaching it. Removing the
+  //   spinner from the grid deletes its items, after which it hands out new
+  //   ones. A label item alone does not move its spinner: the frame needs both.
   // Why it matters: Layouts and spinners are destroyed in either order;
   //   an item must not reach a spinner that is gone.
   //
@@ -722,6 +727,7 @@ TEST(AbstractSpinnerTest, ItsLayoutItemsOutliveIt) {
   field->invalidate_layout();
   const gfx::Size gone_label = label->min_size();
   const gfx::Size gone_field = field->preferred_size();
+  const bool no_view = label->view() == nullptr && field->view() == nullptr;
   const bool label_visible = label->is_visible();
   const bool field_visible = field->is_visible();
   label->set_frame({0, 0, 10, 10});
@@ -743,6 +749,7 @@ TEST(AbstractSpinnerTest, ItsLayoutItemsOutliveIt) {
 
   // Then
   EXPECT_GT(label_size.w, 0);
+  EXPECT_TRUE(no_view);
   EXPECT_EQ(gone_label, (gfx::Size{0, 0}));
   EXPECT_EQ(gone_field, (gfx::Size{0, 0}));
   EXPECT_FALSE(label_visible);
@@ -917,6 +924,51 @@ TEST(AbstractSpinnerTest, ASpinnerOfItsOwnGetsTheBaseBehavior) {
   EXPECT_TRUE(spinner.text_view()->is_editable());
   EXPECT_EQ(count.value(), 0);
   EXPECT_DOUBLE_EQ(zoom.value(), 0);
+}
+
+TEST(AbstractSpinnerTest, AHeldButtonStopsWhenTheSpinnerIsDisabled) {
+  // What is tested: With a ManualClock, the increment button pressed (0 to
+  //   1) and the spinner disabled while it is held; the clock on by 1 s;
+  //   enabled again, still held, and on by another second.
+  // Success criteria: The value stays 1: the press ended with the spinner.
+  // Why it matters: A program disables a spinner when its value must not
+  //   change any more; the button went on stepping until it was released
+  //   (defect analysis 2026-12-21T19-00-10, finding 7).
+  //
+  // Given
+  ManualClock clock;
+  const test::ScopedDefault<Clock> clock_default(&clock);
+  ControlWindow window("Spinner", {100, 100, 400, 200},
+                       spinner_window("spinner recording"));
+  const gfx::Point on_increment{10 + 188, 10 + 12};
+  const auto enable = [&window](bool on) {
+    return window.with<widgets::Spinner>("count", [on](widgets::Spinner& it) {
+      it.set_enabled(on);
+      return true;
+    });
+  };
+  const auto hold = [&] {
+    for (int step = 0; step < 5; step++) {
+      clock.advance(200ms);
+      (void)value_of(window);
+    }
+    return value_of(window);
+  };
+
+  // When
+  mouse(window, msg_mouse_moved, on_increment, 1);
+  mouse(window, msg_mouse_down, on_increment, 1);
+  const std::int32_t pressed = value_of(window);
+  (void)enable(false);
+  const std::int32_t disabled = hold();
+  (void)enable(true);
+  const std::int32_t enabled = hold();
+  mouse(window, msg_mouse_up, on_increment, 0);
+
+  // Then
+  EXPECT_EQ(pressed, 1);
+  EXPECT_EQ(disabled, 1);
+  EXPECT_EQ(enabled, 1);
 }
 
 }  // namespace

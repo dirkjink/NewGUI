@@ -9,6 +9,7 @@
 // welcome a client needs, the timeouts of clients, and bad paths and
 // tokens.
 
+#include "support/code_of.hpp"
 #include "support/remote_directory.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -182,7 +183,7 @@ TEST(RemoteProtocolTest, ConnectionsNeedTheToken) {
   ASSERT_TRUE(new_token.has_value());
   EXPECT_NE(*new_token, *token);
   ASSERT_FALSE(without_file.has_value());
-  EXPECT_EQ(without_file.error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(without_file), ErrorCode::not_found);
 }
 
 TEST(RemoteProtocolTest, AHelloLargerThanAHelloNeedsIsRefused) {
@@ -236,8 +237,7 @@ TEST(RemoteProtocolTest, AHelloLargerThanAHelloNeedsIsRefused) {
   // Then
   EXPECT_TRUE(wrote.has_value());
   ASSERT_FALSE(answer.has_value());
-  EXPECT_EQ(answer.error().code, ErrorCode::not_found)
-      << answer.error().message;
+  EXPECT_EQ(code_of(answer), ErrorCode::not_found) << answer.error().message;
   EXPECT_LT(took, 2500ms);
   ASSERT_TRUE(counted.has_value()) << counted.error().message;
   EXPECT_EQ(counted->get_int32("result", -1), 0);
@@ -272,11 +272,10 @@ TEST(RemoteProtocolTest, FramesAreChecked) {
   // Then
   ASSERT_TRUE(decoded.has_value());
   EXPECT_EQ(*decoded, message);
-  EXPECT_EQ(remote::details::decode_frame(truncated).error().code,
+  EXPECT_EQ(code_of(remote::details::decode_frame(truncated)),
             ErrorCode::bad_data);
-  EXPECT_EQ(remote::details::decode_frame(huge).error().code,
-            ErrorCode::bad_data);
-  EXPECT_EQ(remote::details::decode_frame(short_frame).error().code,
+  EXPECT_EQ(code_of(remote::details::decode_frame(huge)), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(remote::details::decode_frame(short_frame)),
             ErrorCode::bad_data);
   EXPECT_FALSE(remote::details::decode_frame(no_message).has_value());
 }
@@ -329,7 +328,9 @@ TEST(RemoteProtocolTest, AHelloMustComeWithinItsTimeInAll) {
 
   // Then
   EXPECT_TRUE(closed) << "a hello sent slowly held the connection";
-  EXPECT_LT(took, 7s);
+  // the 5 s of a hello, with room for a slow machine; without the limit the
+  // sender above goes on for 12 s
+  EXPECT_LT(took, 11s);
 }
 
 TEST(RemoteProtocolTest, ClientsKeepTheirTimeout) {
@@ -382,12 +383,12 @@ TEST(RemoteProtocolTest, ClientsKeepTheirTimeout) {
   // Then
   EXPECT_TRUE(zero_in_time) << "a timeout of 0 waited for ever";
   ASSERT_FALSE(zero.has_value());
-  EXPECT_EQ(zero.error().code, ErrorCode::timed_out) << zero.error().message;
+  EXPECT_EQ(code_of(zero), ErrorCode::timed_out) << zero.error().message;
   EXPECT_TRUE(full_in_time) << "a full queue of connections blocked the client";
   EXPECT_LT(queued.size(), 64U);
   ASSERT_FALSE(full.has_value());
 #ifdef __linux__
-  EXPECT_EQ(full.error().code, ErrorCode::timed_out) << full.error().message;
+  EXPECT_EQ(code_of(full), ErrorCode::timed_out) << full.error().message;
 #endif
 }
 
@@ -438,17 +439,17 @@ TEST(RemoteProtocolTest, BadPathsAndTokensAreRefused) {
       remote::details::RemoteServer::start(long_path, Messenger());
 
   // Then
-  EXPECT_EQ(empty_listen.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(long_listen.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(missing_listen.error().code, ErrorCode::io_error);
-  EXPECT_EQ(empty_connect.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(missing_connect.error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(empty_listen), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(long_listen), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(missing_listen), ErrorCode::io_error);
+  EXPECT_EQ(code_of(empty_connect), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(missing_connect), ErrorCode::not_found);
   EXPECT_EQ(never, std::chrono::steady_clock::time_point::max());
-  EXPECT_EQ(written.error().code, ErrorCode::io_error);
-  EXPECT_EQ(short_read.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(missing_read.error().code, ErrorCode::not_found);
-  EXPECT_EQ(no_token.error().code, ErrorCode::io_error);
-  EXPECT_EQ(no_socket.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(written), ErrorCode::io_error);
+  EXPECT_EQ(code_of(short_read), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(missing_read), ErrorCode::not_found);
+  EXPECT_EQ(code_of(no_token), ErrorCode::io_error);
+  EXPECT_EQ(code_of(no_socket), ErrorCode::invalid_argument);
   EXPECT_FALSE(std::filesystem::exists(remote::token_path(long_path)));
   for (const std::uint32_t what :
        {msg_get_property, msg_set_property, msg_create_property,

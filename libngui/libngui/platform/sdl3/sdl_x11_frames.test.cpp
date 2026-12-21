@@ -43,11 +43,15 @@
 #include <X11/extensions/shape.h>
 #include <X11/extensions/shapeconst.h>
 
+// after NewGUI's other headers, as it includes Xlib's
+#include "sdl3/x11_peer.hpp"
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::platform;
 using namespace ngui::test;
+using ngui::test::x11_drag_drop::open_display;
 using namespace std::chrono_literals;
 
 TEST(SdlX11FramesTest, TheFrameTellsSdlWhatAPressDoes) {
@@ -163,7 +167,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   // (as decided for this block).
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
@@ -247,7 +251,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
   // what lies below.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }

@@ -88,8 +88,9 @@ class LongMenuView : public View {
 // item and its frame, and the bottom of the last item.
 class LongMenuWindow : public Window {
  public:
-  explicit LongMenuWindow(std::int32_t marked)
-      : Window({0, 0, 400, 300}, "long menu") {
+  explicit LongMenuWindow(std::int32_t marked, gfx::Point origin)
+      : Window({origin.x, origin.y, origin.x + 400, origin.y + 300},
+               "long menu") {
     view_ = dynamic_cast<LongMenuView*>(
         add_child(std::make_unique<LongMenuView>(marked)));
   }
@@ -164,24 +165,30 @@ struct ScrollState {
   std::vector<std::int32_t> chosen;
 };
 
-// A running application on the fake platform (a screen of 800 × 600) with
-// a LongMenuWindow, the fixed text system and a ManualClock.
+// A running application on the fake platform (a screen of 800 × 600 at
+// \a origin) with a LongMenuWindow at \a window_at, the fixed text system and a
+// ManualClock.
 class RunningLongMenu {
  public:
-  explicit RunningLongMenu(std::int32_t marked = -1)
+  explicit RunningLongMenu(std::int32_t marked = -1, gfx::Point origin = {0, 0},
+                           gfx::Point window_at = {0, 0})
       : app_("application/x-vnd.ngui-menu-scrolling-test") {
     Clock::set_default(&clock_);
     text::TextSystem::set_default(&text_);
     app_.set_pulse_rate(Clock::Time::zero());
-    EXPECT_TRUE(
-        app_.use_platform(std::make_unique<FakePlatform>()).has_value());
+    auto platform = std::make_unique<FakePlatform>();
+    platform->screens = {
+        {.frame = {origin.x, origin.y, origin.x + 800, origin.y + 600},
+         .scale = 1,
+         .primary = true}};
+    EXPECT_TRUE(app_.use_platform(std::move(platform)).has_value());
     runner_ = std::thread([this] { (void)app_.run(); });
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
       std::this_thread::yield();
     }
-    auto window = std::make_unique<LongMenuWindow>(marked);
+    auto window = std::make_unique<LongMenuWindow>(marked, window_at);
     EXPECT_TRUE(
         window->use_backend(std::make_unique<PixelBackend>()).has_value());
     window->show();
@@ -382,6 +389,37 @@ TEST(MenuScrollingTest, KeysAndTheMarkedItemComeIntoView) {
   EXPECT_FALSE(wrapped.lower);
   EXPECT_LE(wrapped.selected_frame.y1, wrapped.value + wrapped.visible);
   EXPECT_GE(wrapped.selected_frame.y0, wrapped.value);
+}
+
+TEST(MenuScrollingTest, AMenuStaysOnAScreenThatDoesNotStartAtZero) {
+  // What is tested: The long menu, higher than the screen, opened 16 pixels
+  // left of the screen, from a window that is partly off it: on a screen at
+  // (0, 0) and on one at (-900, 700).
+  // Success criteria: The popup is at the same place of its screen in both,
+  // and as large.
+  // Why it matters: A second monitor left of the first one or below it does
+  // not start at 0. The menu was moved to the edge of the first monitor
+  // instead of its own one's (defect analysis 2026-12-21T19-10-20,
+  // finding 7).
+  //
+  // Given
+  const auto opened_on = [](gfx::Point origin) {
+    RunningLongMenu menu(-1, origin, {origin.x - 20, origin.y});
+    menu.mouse(msg_mouse_down, {4, 40}, 1);
+    menu.mouse(msg_mouse_up, {4, 40}, 0);
+    return menu.ask();
+  };
+
+  // When
+  const ScrollState first = opened_on({0, 0});
+  const ScrollState second = opened_on({-900, 700});
+
+  // Then
+  EXPECT_EQ(first.popups, 1);
+  EXPECT_EQ(second.popups, 1);
+  EXPECT_EQ(second.frame,
+            (gfx::Rect{first.frame.x0 - 900, first.frame.y0 + 700,
+                       first.frame.x1 - 900, first.frame.y1 + 700}));
 }
 
 }  // namespace

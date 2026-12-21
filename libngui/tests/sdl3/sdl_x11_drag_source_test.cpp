@@ -268,7 +268,7 @@ TEST(SdlX11DragSourceTest, DragsGoToOtherPrograms) {
   // nothing out.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
@@ -467,9 +467,10 @@ TEST(SdlX11DragSourceTest, AnXdndAwareOfBytesTakesNoDrags) {
   // the screen whose XdndAware has the type ATOM but format 8 (the version
   // 5 as a byte). Through XTest the mouse is pressed in the view, moved in
   // steps onto that window and released there.
-  // Success criteria: The test's window hears no XdndEnter, no
-  // XdndPosition and no XdndDrop. Skipped without an X server or XTest.
-  // Why it matters: Xlib gives data of format 8 as bytes; read as an
+  // Success criteria: The drag runs (its window owns the selection
+  // XdndSelection) and the pointer ends on the test's window, which hears no
+  // XdndEnter, no XdndPosition and no XdndDrop. Skipped without an X server or
+  // XTest. Why it matters: Xlib gives data of format 8 as bytes; read as an
   // atom, the version was read past the end of the data, and a window
   // with a malformed XdndAware was taken for a drop target with a garbage
   // version.
@@ -528,11 +529,24 @@ TEST(SdlX11DragSourceTest, AnXdndAwareOfBytesTakesNoDrags) {
     pause(40ms);
   }
   pause(100ms);
+  const ::Window dragging =
+      XGetSelectionOwner(display, XInternAtom(display, "XdndSelection", False));
+  ::Window root = 0;
+  int root_x = 0;
+  int root_y = 0;
+  int x = 0;
+  int y = 0;
+  unsigned int buttons = 0;
+  (void)XQueryPointer(display, DefaultRootWindow(display), &root, &child,
+                      &root_x, &root_y, &x, &y, &buttons);
   (void)XTestFakeButtonEvent(display, 1, False, CurrentTime);
   (void)XFlush(display);
   pause(500ms);
 
   // Then
+  EXPECT_EQ(dragging, window);
+  EXPECT_EQ(root_x, 700);
+  EXPECT_EQ(root_y, 270);
   EXPECT_TRUE(target.types.empty());
   EXPECT_EQ(target.positions, 0);
   EXPECT_FALSE(target.dropped);

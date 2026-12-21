@@ -10,6 +10,7 @@
 #include <libngui/widgets/pop_up_menu.hpp>
 
 #include "support/menu_items.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/gfx/point.hpp>
@@ -321,6 +322,8 @@ TEST(PopUpMenuTest, AHandedOverMenuDestroysItself) {
   // use, nor leave a popup behind (Haiku's SetAsyncAutoDestruct()).
   //
   // Given
+  ManualClock clock;  // a click stays a click however slow the test runs
+  const ScopedDefault<Clock> clock_default(&clock);
   const int destroyed_before = menus_destroyed();
   CountingMenu standalone;
   PopUpState chosen;
@@ -363,6 +366,8 @@ TEST(PopUpMenuTest, AMenuOpenedWhileTheWindowQuitsIsDestroyedOnce) {
   // destroyed twice, by its popup and by its owner.
   //
   // Given
+  ManualClock clock;  // a click stays a click however slow the test runs
+  const ScopedDefault<Clock> clock_default(&clock);
   const int destroyed_before = menus_destroyed();
   auto pop_ups = std::make_unique<RunningPopUps>();
   pop_ups->mode(4);
@@ -393,6 +398,8 @@ TEST(PopUpMenuTest, TheDoneCallbackMayDestroyTheMenu) {
   // and the key handling).
   //
   // Given
+  ManualClock clock;  // a click stays a click however slow the test runs
+  const ScopedDefault<Clock> clock_default(&clock);
   const int destroyed_before = menus_destroyed();
   PopUpState state;
   int destroyed = 0;

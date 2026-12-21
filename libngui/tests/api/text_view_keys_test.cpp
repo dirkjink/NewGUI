@@ -712,10 +712,10 @@ TEST(TextViewKeysTest, AMovedSelectionIsRedone) {
 TEST(TextViewKeysTest, ADropThatCannotBeTakenChangesNothing) {
   // What is tested: "bold" of "plain bold" dragged into "other", which
   //   disallows each of its letters; then into "other" allowing them but
-  //   limited to 2 bytes.
-  // Success criteria: Both times "other" stays empty and "text" keeps its
-  //   text: nothing is left of the filtered text, and the whole text does
-  //   not fit.
+  //   limited to 2 bytes, then to 4.
+  // Success criteria: The first two times "other" stays empty: nothing is
+  //   left of the filtered text, and the whole text does not fit. The third
+  //   drop, the same way, puts "bold" in. "text" keeps its text.
   // Why it matters: The limits of a field (forbidden characters, a
   //   maximum length) hold for drops as for typing.
   //
@@ -749,10 +749,18 @@ TEST(TextViewKeysTest, ADropThatCannotBeTakenChangesNothing) {
       test::Driver::drag(editing.window(), at(7), other_at(0)).has_value());
   ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
   const TextState too_long = editing.state("other");
+  editing.run([](widgets::TextView& view) { view.set_max_bytes(4); }, "other");
+  editing.select(6, 10);
+  ASSERT_TRUE(editing.driver().advance(1s).has_value());
+  ASSERT_TRUE(
+      test::Driver::drag(editing.window(), at(7), other_at(0)).has_value());
+  ASSERT_TRUE(editing.driver().wait_for_idle().has_value());
+  const TextState fits = editing.state("other");
 
   // Then
   EXPECT_EQ(filtered.text, "");
   EXPECT_EQ(too_long.text, "");
+  EXPECT_EQ(fits.text, "bold");
   EXPECT_EQ(editing.state().text, "plain bold");
 }
 
@@ -1039,7 +1047,7 @@ TEST(TextViewKeysTest, TheCaretGoesWithTheWindowsActivation) {
 }
 
 TEST(TextViewKeysTest, LongLinesScrollSideways) {
-  // What is tested: 20 lines of 39 bytes (273 pixels, wider than the view's
+  // What is tested: 20 lines of 35 bytes (245 pixels, wider than the view's
   //   200), not wrapping: End and Home; then a press on the text, the mouse
   //   moved 30 pixels right of the view and the clock on by 25 ms, then
   //   30 pixels left of it and on, then scrolled down and the mouse above
@@ -1086,11 +1094,11 @@ TEST(TextViewKeysTest, LongLinesScrollSideways) {
   editing.mouse(msg_mouse_up, {20, 0}, 0);
 
   // Then
-  EXPECT_GT(at_end.x0, 0);
+  EXPECT_EQ(at_end.x0, 51);  // with the insets, 3 on each side
   EXPECT_EQ(at_home.x0, 0);
-  EXPECT_GT(right.x0, 0);
+  EXPECT_EQ(right.x0, 31);
   EXPECT_EQ(left.x0, 0);
-  EXPECT_LT(up.y0, 100);
+  EXPECT_EQ(up.y0, 90);
 }
 
 TEST(TextViewKeysTest, ShortTextDoesNotScrollWhileSelecting) {

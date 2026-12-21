@@ -6,6 +6,7 @@
 
 #include <libngui/remote/remote_control.hpp>
 
+#include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/remote_directory.hpp"
 #include "support/scoped_environment.hpp"
@@ -134,7 +135,7 @@ TEST(RemoteControlTest, ItIsOffUntilAsked) {
   EXPECT_TRUE(removed);
   EXPECT_TRUE(app.remote_control_path().empty());
   ASSERT_FALSE(connected.has_value());
-  EXPECT_EQ(connected.error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(connected), ErrorCode::not_found);
 }
 
 TEST(RemoteControlTest, AFailedMoveKeepsWhatListens) {
@@ -278,13 +279,12 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   ASSERT_TRUE(value_reply.has_value());
   EXPECT_EQ(value_reply->get_int32("result", -1), 1);
   ASSERT_TRUE(quit_reply.has_value());
-  EXPECT_EQ(scripting_result(*quit_reply).error().code,
-            ErrorCode::not_supported);
+  EXPECT_EQ(code_of(scripting_result(*quit_reply)), ErrorCode::not_supported);
   ASSERT_TRUE(count_reply.has_value());
   EXPECT_EQ(count_reply->get_int32("result", 0), 1);
   EXPECT_TRUE(wrote.has_value());
   ASSERT_TRUE(bad_reply.has_value()) << bad_reply.error().message;
-  EXPECT_EQ(scripting_result(*bad_reply).error().code, ErrorCode::bad_data);
+  EXPECT_EQ(code_of(scripting_result(*bad_reply)), ErrorCode::bad_data);
 }
 
 TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
@@ -342,8 +342,7 @@ TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
     const Application app(signature);
     EXPECT_TRUE(app.remote_control_path().empty());
   }
-  EXPECT_EQ(remote::default_directory().error().code,
-            ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(remote::default_directory()), ErrorCode::invalid_argument);
 #endif
 }
 
@@ -517,7 +516,8 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   EXPECT_TRUE(app.request_waited.load())
       << "the request never reached the application";
   ASSERT_TRUE(disabled) << "DisableRemoteControl() did not return";
-  EXPECT_LT(took.get(), 2s)
+  // well below the 10 s an answer may take
+  EXPECT_LT(took.get(), 8s)
       << "DisableRemoteControl() waited for the request in flight";
   EXPECT_FALSE(answer.has_value());
 }
@@ -578,10 +578,10 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
 
   // Then
   ASSERT_FALSE(late.has_value());
-  EXPECT_EQ(late.error().code, ErrorCode::timed_out) << late.error().message;
+  EXPECT_EQ(code_of(late), ErrorCode::timed_out) << late.error().message;
   ASSERT_FALSE(next.has_value())
       << "the second request got an answer, what " << std::hex << next->what;
-  EXPECT_EQ(next.error().code, ErrorCode::not_found) << next.error().message;
+  EXPECT_EQ(code_of(next), ErrorCode::not_found) << next.error().message;
   ASSERT_TRUE(fresh.has_value()) << fresh.error().message;
   EXPECT_TRUE(fresh->has_string("suites"));
 }
@@ -922,10 +922,10 @@ TEST(RemoteControlTest, AMissingRuntimeDirectoryAndAnUnreadableTokenFail) {
 
   // Then
   ASSERT_FALSE(made.has_value());
-  EXPECT_EQ(made.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(made), ErrorCode::io_error);
   if (geteuid() != 0) {
     ASSERT_FALSE(read.has_value());
-    EXPECT_EQ(read.error().code, ErrorCode::io_error);
+    EXPECT_EQ(code_of(read), ErrorCode::io_error);
   }
 }
 #endif

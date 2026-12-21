@@ -396,8 +396,10 @@ TEST(MenuItemLookTest, TheMarginsAndTheMarkAreHaikusByDefault) {
   // Then
   EXPECT_EQ(look.default_label_spacing(text), 5);
   EXPECT_EQ(margins, (look::Insets{12, 2, 17, 0}));
-  EXPECT_NE(dump.find("StrokePolyline"), std::string::npos) << dump;
-  EXPECT_NE(dump.find("width=2"), std::string::npos) << dump;
+  const std::size_t mark = dump.find("StrokePolyline");
+  ASSERT_NE(mark, std::string::npos) << dump;
+  EXPECT_EQ(dump.find("StrokePolyline", mark + 1), std::string::npos) << dump;
+  EXPECT_NE(dump.find(" width=2 ", mark), std::string::npos) << dump;
 }
 
 TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {

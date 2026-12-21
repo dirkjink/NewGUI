@@ -464,6 +464,12 @@ TEST(MessengerTest, RepliesKnowWhatTheyAnswer) {
   EXPECT_EQ(reply.previous()->get_string("question", ""), "why");
   EXPECT_EQ(reply.count_names(TypeCode::any), 0);
   EXPECT_EQ(request.previous(), nullptr);
+
+  // the reply holds the only copy of the request
+  reply = *reply.previous();
+  EXPECT_EQ(reply.what, msg_ask);
+  EXPECT_EQ(reply.get_string("question", ""), "why");
+  EXPECT_EQ(reply.previous(), nullptr);
 }
 
 TEST(MessengerTest, MessengersHashAsTheyCompare) {

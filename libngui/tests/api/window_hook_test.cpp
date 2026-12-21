@@ -26,6 +26,7 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <memory>
@@ -267,8 +268,11 @@ class TakesWhenResized : public TestWindow {
   using TestWindow::TestWindow;
 
   void frame_resized(float /*width*/, float /*height*/) override {
-    (void)detach_current_message();
+    took = detach_current_message() != nullptr;
   }
+
+  // read once the window has ended
+  static inline std::atomic<bool> took = false;
 };
 
 TEST(WindowHookTest, AKeyHookMayTakeTheCurrentMessage) {
@@ -341,13 +345,14 @@ TEST(WindowHookTest, AHookMayTakeTheMessageOfAScriptingRequest) {
   // What is tested: A running window of 200 × 100 whose frame_resized()
   // takes the current message and destroys it; the scripting request to
   // set its "Frame" to 300 × 150 is sent.
-  // Success criteria: The message is not read after it was destroyed (the
-  // address sanitizer tells); the window has the new size.
+  // Success criteria: The hook took the message, which is not read after it
+  // was destroyed (the address sanitizer tells); the window has the new size.
   // Why it matters: The window answered a scripting request through the
   // request's message after the setter ran, whose hooks may take that
   // message; the answer is then the business of whoever took it.
   //
   // Given
+  TakesWhenResized::took = false;
   auto owned = std::make_unique<TakesWhenResized>(gfx::Rect{0, 0, 200, 100});
   const Messenger window = *Looper::run(std::move(owned));
   Message set_frame(msg_set_property);
@@ -361,6 +366,7 @@ TEST(WindowHookTest, AHookMayTakeTheMessageOfAScriptingRequest) {
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
+  EXPECT_TRUE(TakesWhenResized::took);
   EXPECT_EQ(state.get_rect("bounds", {}), (gfx::Rect{0, 0, 300, 150}));
 }
 

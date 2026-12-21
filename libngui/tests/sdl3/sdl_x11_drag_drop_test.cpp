@@ -323,19 +323,20 @@ TEST(SdlX11DragDropTest, AWindowTakesDropsWithAllTheirData) {
   // in the protocol file managers and browsers speak.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
   Source source(display);
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
   owned->show();
   (void)Looper::run(std::move(owned));
@@ -444,14 +445,15 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
     GTEST_SKIP() << "no X server";
   }
   Source source(display);
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
   owned->show();
   (void)Looper::run(std::move(owned));
@@ -510,14 +512,15 @@ TEST(SdlX11DragDropTest, ATypeListOfBytesOffersNothing) {
     GTEST_SKIP() << "no X server";
   }
   Source source(display);
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
   owned->show();
   (void)Looper::run(std::move(owned));
@@ -574,14 +577,15 @@ TEST(SdlX11DragDropTest, ATypeThatIsNoAtomIsLeftOutOfTheDrop) {
     GTEST_SKIP() << "no X server";
   }
   Source source(display);
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
   owned->show();
   (void)Looper::run(std::move(owned));
@@ -600,7 +604,11 @@ TEST(SdlX11DragDropTest, ATypeThatIsNoAtomIsLeftOutOfTheDrop) {
   // One drag from the position to the end of the drop; the text the view
   // got, empty if the drop did not end or brought none.
   const auto drop = [&]() -> std::string {
-    done = false;
+    {
+      const std::scoped_lock guard(lock);
+      dropped = Message();
+      done = false;
+    }
     source.send(target, "XdndPosition", 0,
                 (static_cast<long>(root_x) << 16) | root_y, CurrentTime,
                 static_cast<long>(source.intern("XdndActionCopy")));
@@ -670,15 +678,16 @@ TEST(SdlX11DragDropTest, ADropOnAnotherWindowKeepsItsEvents) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no XTest";
   }
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     XCloseDisplay(display);
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto drops = std::make_unique<DropWindow>(lock, dropped, done,
                                             gfx::Rect{600, 200, 800, 320});
   const std::shared_ptr<std::atomic<bool>> drops_drawn = drops->drawn();
@@ -790,14 +799,15 @@ TEST(SdlX11DragDropTest, ADropTakesNoMoreThan64MiBOfAType) {
   }
   Source source(display, std::size_t{1024} * 1024);
   source.give_whole("application/x-large");
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
   owned->show();
   (void)Looper::run(std::move(owned));
@@ -876,14 +886,15 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   }
   Source stopping(display);
   stopping.stop_after_pieces(2);
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
   owned->show();
   (void)Looper::run(std::move(owned));
@@ -962,14 +973,15 @@ TEST(SdlX11DragDropTest, ADragThatLeavesDropsNothingAndTheNextOneDrops) {
     GTEST_SKIP() << "no X server";
   }
   Source source(display);
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   RunningApp app;
   if (app.platform() == nullptr) {
     GTEST_SKIP() << "no X11 video";
   }
-  std::mutex lock;
-  Message dropped;
-  std::atomic<bool> done = false;
   auto owned = std::make_unique<DropWindow>(lock, dropped, done);
   owned->show();
   (void)Looper::run(std::move(owned));
@@ -1016,7 +1028,7 @@ TEST(SdlX11DragDropTest, ADragThatLeavesDropsNothingAndTheNextOneDrops) {
   const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/b.zip");
-  EXPECT_FALSE(dropped.has_string("text"));
+  EXPECT_FALSE(dropped.has_data("text/plain", TypeCode::mime));
 }
 
 }  // namespace

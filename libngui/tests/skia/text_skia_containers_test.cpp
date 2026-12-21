@@ -12,6 +12,7 @@
 // snapshots in libngui/tests/snapshots/ carry it in their names.
 
 #include "skia/record_tree.hpp"
+#include "support/application_runner.hpp"
 #include "support/fake_platform.hpp"
 #include "support/look_variants.hpp"
 #include <libngui/app_defs.hpp>
@@ -660,9 +661,9 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   // Success criteria: Within the text tolerance of 21.2: the popup as
   // high as the screen (its border one pixel beyond), Haiku's scrollers
   // above and below the items on the darkened menu background, both
-  // arrows black as both can scroll; the items scrolled by one item.
-  // Why it matters: The scrollers are drawn from Haiku's geometry; the
-  // menu between them shows the part it is scrolled to.
+  // arrows in the color of the items' text as both can scroll; the items
+  // scrolled by one item. Why it matters: The scrollers are drawn from Haiku's
+  // geometry; the menu between them shows the part it is scrolled to.
   //
   // Given
   for (const LookVariant& variant : look_variants) {
@@ -674,8 +675,12 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
         {.frame = {0, 0, 300, 160}, .scale = 1, .primary = true}};
     Application app("application/x-vnd.ngui-scrolling-menu-snapshot");
     app.set_pulse_rate(Clock::Time::zero());
+    // run() makes the application's colors current: the variant's, not the
+    // light ones of a system without a choice
+    Application::set_color_scheme(variant.dark() ? ColorScheme::dark
+                                                 : ColorScheme::light);
     ASSERT_TRUE(app.use_platform(std::move(platform)).has_value());
-    std::thread runner([&] { (void)app.run(); });
+    test::ApplicationRunner runner(app);
     const auto deadline = std::chrono::steady_clock::now() + 5s;
     while (platform::extension::current() == nullptr &&
            std::chrono::steady_clock::now() < deadline) {
@@ -725,8 +730,8 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
       (void)escape.add_string("bytes", std::string(1, keys::escape));
       window.dispatch_message(&escape, &window);
     }
-    (void)app_messenger().send_message(msg_quit_requested);
-    runner.join();
+    runner.finish();
+    Application::set_color_scheme(ColorScheme::system);
 
     // Then
     for (const float scale : {1.0F, 2.0F}) {

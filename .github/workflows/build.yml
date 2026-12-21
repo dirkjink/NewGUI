@@ -661,7 +661,11 @@ jobs:
       # libngui-tests.sdl3, unit tests next to the platform code); ctest
       # selects them by their GoogleTest name.
       - name: Test drag & drop, frames and colors on X11
-        run: dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure --no-tests=error
+        # ctest counts a skipped test as passed; here every one must run
+        shell: bash
+        run: |
+          dbus-run-session -- xvfb-run -a ctest --test-dir build/skia -R '^SdlX11' --output-on-failure --no-tests=error | tee x11-tests.log
+          ! grep -F '***Skipped' x11-tests.log
 
       # The desktop's notifications and its accent color: the tests are the
       # notification server and the portal on a
