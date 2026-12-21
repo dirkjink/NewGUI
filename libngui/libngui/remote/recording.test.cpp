@@ -7,6 +7,7 @@
 #include <libngui/remote/recording.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/recording_login.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -80,33 +81,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
-
-// A login form: a name, a password, a card number marked private, a check
-// box and a menu field of sizes.
-class LoginWindow : public Window {
- public:
-  LoginWindow() : Window({100, 100, 400, 300}, "Login", WindowLook::titled) {
-    add_child(std::make_unique<widgets::TextField>(
-        gfx::Rect{10, 10, 290, 30}, "name", "Name:", "", nullptr));
-    auto password = std::make_unique<widgets::TextField>(
-        gfx::Rect{10, 40, 290, 60}, "password", "Password:", "", nullptr);
-    password->text_view()->hide_typing(true);
-    add_child(std::move(password));
-    auto card = std::make_unique<widgets::TextField>(
-        gfx::Rect{10, 70, 290, 90}, "card", "Card:", "", nullptr);
-    card->set_input_private(true);
-    add_child(std::move(card));
-    add_child(std::make_unique<widgets::CheckBox>(
-        gfx::Rect{10, 100, 200, 120}, "remember", "Remember me", nullptr));
-    auto sizes = std::make_unique<widgets::PopUpMenu>("size");
-    for (const char* size : {"Small", "Medium", "Large"}) {
-      sizes->add_item(std::make_unique<widgets::MenuItem>(size, nullptr));
-    }
-    sizes->item_at(0)->set_marked(true);
-    add_child(std::make_unique<widgets::MenuField>(
-        gfx::Rect{10, 130, 210, 154}, "size", "Size:", std::move(sizes), true));
-  }
-};
+using namespace ngui::test::recording;
 
 // A view marked private that hears every key of its window
 // (EventMask::keyboard) and keeps what it heard.
@@ -124,43 +99,6 @@ class PrivateListener : public View {
  private:
   std::string heard_;
 };
-
-Messenger open_login() {
-  auto window = std::make_unique<LoginWindow>();
-  window->show();
-  return *Looper::run(std::move(window));
-}
-
-void close(const Messenger& window) {
-  (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
-}
-
-// What the login form shows.
-struct Form {
-  std::string name;
-  std::string password;
-  std::string card;
-  std::int32_t remember = -1;
-  std::string size;
-};
-
-Form read(Driver& driver) {
-  const WindowRef window = driver.window("Login");
-  Form form;
-  form.name = window.find("name").text();
-  form.password = window.find("password").text();
-  form.card = window.find("card").text();
-  form.remember = window.find("remember").value().value_or(-1);
-  form.size = window.find("size")
-                  .with<widgets::MenuField>([](widgets::MenuField& field) {
-                    const widgets::MenuItem* marked =
-                        field.menu()->find_marked();
-                    return marked != nullptr ? marked->label() : std::string();
-                  })
-                  .value_or("");
-  return form;
-}
 
 // Fills in the form with the mouse and the keyboard, choosing "Large" in the
 // size menu, with a second of the clock after the name and after the
@@ -195,30 +133,6 @@ void fill_in(Driver& driver) {
   ASSERT_TRUE(driver.click_at(popup, {large.x0 + 5, (large.y0 + large.y1) / 2})
                   .has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-}
-
-std::vector<std::byte> read_bytes(const std::filesystem::path& path) {
-  std::ifstream file(path, std::ios::binary);
-  std::vector<char> chars((std::istreambuf_iterator<char>(file)),
-                          std::istreambuf_iterator<char>());
-  const std::span<const std::byte> bytes = std::as_bytes(std::span(chars));
-  return {bytes.begin(), bytes.end()};
-}
-
-bool contains(const std::vector<std::byte>& bytes, std::string_view text) {
-  const auto* data = ngui::details::byte_pointer<char>(bytes.data());
-  return std::string_view(data, bytes.size()).find(text) !=
-         std::string_view::npos;
-}
-
-std::filesystem::path temporary_file(const char* name) {
-#ifdef _WIN32
-  const auto process = _getpid();
-#else
-  const auto process = getpid();
-#endif
-  return std::filesystem::temp_directory_path() /
-         (std::string(name) + "-" + std::to_string(process) + ".ngrec");
 }
 
 #ifdef _WIN32
