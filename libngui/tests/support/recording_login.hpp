@@ -9,28 +9,14 @@
 // read back, the bytes of a recorded file, a temporary file of the
 // process.
 
-#include "support/fixed_text_system.hpp"
-#include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
-#include <libngui/error.hpp>
-#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
-#include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/remote/private/local_socket.hpp>
-#include <libngui/remote/private/recorder.hpp>
-#include <libngui/remote/recording.hpp>
 #include <libngui/test/driver.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
@@ -38,17 +24,9 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
-#include <gtest/gtest.h>
-
-#include <algorithm>
-#include <array>
-#include <atomic>
 #include <chrono>
-#include <csignal>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
-#include <expected>
 #include <filesystem>
 #include <fstream>
 #include <ios>
@@ -57,20 +35,12 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
-#include <thread>
 #include <utility>
 #include <vector>
 
 #ifdef _WIN32
 #include <process.h>
 #else
-#include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
-#include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
-#include <sys/resource.h>
-#include <sys/stat.h>
-#include <sys/types.h>
 #include <unistd.h>
 #endif
 
