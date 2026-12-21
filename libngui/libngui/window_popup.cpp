@@ -17,6 +17,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/material.hpp>
@@ -27,6 +28,7 @@
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_popups.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -34,7 +36,6 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
-#include <libngui/widgets/text_view.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
@@ -64,74 +65,23 @@ constexpr float max_menu_shadow = 64;
 
 }  // namespace
 
-Window::PopupSurface* Window::popup_of(const View* root) const {
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-    if (popup->root.get() == root) {
-      return popup.get();
-    }
-  }
-  return nullptr;
-}
-
-// The first open popup that is not among \a visited, which it joins;
-// nullptr once every open popup is there. The step of for_each_popup(), the
-// walk over the popups whose steps run hooks of the views, which may open
-// and close popups: it comes to every popup that is open when its turn
-// comes, once, also to those opened meanwhile. A walk by index left out the
-// popup behind one that closed. The popups are
-// told apart by their handler tokens, which no other handler of the process
-// gets, not by their addresses, which a new popup may get again.
-Window::PopupSurface* Window::next_popup(
-    std::vector<std::int32_t>& visited) const {
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-    const std::int32_t token = static_cast<const Handler&>(*popup).token_;
-    if (std::ranges::find(visited, token) == visited.end()) {
-      visited.push_back(token);
-      return popup.get();
-    }
-  }
-  return nullptr;
-}
-
-// Calls \a visit with every open popup, once, by next_popup(): \a visit
-// may run hooks of the views, which may open and close popups; it comes to
-// every popup that is open when its turn comes (finding 3 of the
-// architecture review of 2026-12-20).
-void Window::for_each_popup(
-    const std::function<void(PopupSurface&)>& visit) const {
-  std::vector<std::int32_t> visited;
-  while (PopupSurface* popup = next_popup(visited)) {
-    visit(*popup);
-  }
-}
-
 // Every view of the window and of its popups laid out and drawn anew.
 void Window::invalidate_all_views() {
   root_->invalidate_layout(true);
   details::for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-  // a layout hook may open or close popups (for_each_popup())
-  for_each_popup([this](const PopupSurface& popup) {
+  // a layout hook may open or close popups (PopupSurfaces::for_each())
+  popups_->for_each([this](const details::PopupSurface& popup) {
     View* const root = popup.root.get();
     root->invalidate_layout(true);
     // View::layout_invalidated() may have closed this popup
-    if (popup_of(root) != nullptr) {
+    if (popups_->of_root(root) != nullptr) {
       details::for_each_view(root, [](View* view) { view->invalidate(); });
     }
   });
 }
 
-bool Window::in_popup(const View* view) const {
-  if (view == nullptr) {
-    return false;
-  }
-  while (view->parent() != nullptr) {
-    view = view->parent();
-  }
-  return popup_of(view) != nullptr;
-}
-
 void Window::root_frame_changed(View* root) {
-  PopupSurface* popup = popup_of(root);
+  details::PopupSurface* popup = popups_->of_root(root);
   if (popup == nullptr) {
     return;
   }
@@ -166,7 +116,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
     return nullptr;
   }
 
-  auto popup = std::make_unique<PopupSurface>(this);
+  auto popup = std::make_unique<details::PopupSurface>(this);
   add_handler(popup.get());
   const gfx::Rect frame = view->frame();
   // NewGUI: a menu with the look's rounded corners (18.16), where the
@@ -231,7 +181,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
   View* root = popup->root.get();
   const gfx::Rect outer = popup->outer(frame);
   popup->dirty.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
-  popups_.push_back(std::move(popup));
+  popups_->add(std::move(popup));
   root->attach(this);
   schedule_update();
   return root;
@@ -256,15 +206,11 @@ std::unique_ptr<View> Window::close_popup(View* view) {
 }
 
 std::unique_ptr<View> Window::close_popup_surface(View* view) {
-  const auto found = std::ranges::find_if(
-      popups_, [view](const std::unique_ptr<PopupSurface>& popup) {
-        return popup->root.get() == view;
-      });
-  if (found == popups_.end()) {
+  std::unique_ptr<details::PopupSurface> popup =
+      popups_->take(popups_->of_root(view));
+  if (popup == nullptr) {
     return nullptr;
   }
-  std::unique_ptr<PopupSurface> popup = std::move(*found);
-  popups_.erase(found);
   popup->root->detach();
   (void)remove_handler(popup.get());
   popup->surface.reset();
@@ -273,17 +219,17 @@ std::unique_ptr<View> Window::close_popup_surface(View* view) {
 }
 
 std::int32_t Window::count_popups() const {
-  return static_cast<std::int32_t>(popups_.size());
+  return static_cast<std::int32_t>(popups_->list().size());
 }
 
 View* Window::popup_at(std::int32_t index) const {
   if (index < 0 || index >= count_popups()) {
     return nullptr;
   }
-  return popups_[static_cast<std::size_t>(index)]->root.get();
+  return popups_->list()[static_cast<std::size_t>(index)]->root.get();
 }
 
-void Window::popup_event(PopupSurface* popup, Message* message) {
+void Window::popup_event(details::PopupSurface* popup, Message* message) {
   // The tooltip takes no input; should the mouse reach it anyway, it
   // follows or closes (Haiku's ToolTipView::MouseMoved()).
   if (tool_tip_ != nullptr && popup->root.get() == tool_tip_->popup()) {
@@ -345,7 +291,8 @@ void Window::popup_event(PopupSurface* popup, Message* message) {
   }
 }
 
-void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
+void Window::update_popup(details::PopupSurface& popup,
+                          const gfx::extension::Caps& caps,
                           const text::TextSystem& text) {
   if (popup.dirty.empty() && popup.surface != nullptr) {
     return;
@@ -377,11 +324,12 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
   // open another one at its address: it is found again by its handler token,
   // which no other handler of the process gets. A draw() that resizes the
   // popup's view drops the surface; the update it asks for draws the popup.
-  const std::int32_t token = static_cast<const Handler&>(popup).token_;
+  const std::int32_t token = details::handler_token(popup);
   const gfx::DisplayListRef recorded = popup.root->record_tree(environment);
   const bool still_open = std::ranges::any_of(
-      popups_, [token](const std::unique_ptr<PopupSurface>& each) {
-        return static_cast<const Handler&>(*each).token_ == token;
+      popups_->list(),
+      [token](const std::unique_ptr<details::PopupSurface>& each) {
+        return details::handler_token(*each) == token;
       });
   if (!still_open || popup.surface == nullptr) {
     return;
@@ -419,5 +367,74 @@ void Window::update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
   }
   popup.dirty.clear();
 }
+
+// details::PopupSurfaces
+
+namespace details {
+
+void PopupSurfaces::add(std::unique_ptr<PopupSurface> popup) {
+  list_.push_back(std::move(popup));
+}
+
+std::unique_ptr<PopupSurface> PopupSurfaces::take(const PopupSurface* popup) {
+  const auto found = std::ranges::find_if(
+      list_, [popup](const std::unique_ptr<PopupSurface>& each) {
+        return each.get() == popup;
+      });
+  if (found == list_.end()) {
+    return nullptr;
+  }
+  std::unique_ptr<PopupSurface> taken = std::move(*found);
+  list_.erase(found);
+  return taken;
+}
+
+PopupSurface* PopupSurfaces::of_root(const View* root) const {
+  for (const std::unique_ptr<PopupSurface>& popup : list_) {
+    if (popup->root.get() == root) {
+      return popup.get();
+    }
+  }
+  return nullptr;
+}
+
+bool PopupSurfaces::has_view(const View* view) const {
+  if (view == nullptr) {
+    return false;
+  }
+  while (view->parent() != nullptr) {
+    view = view->parent();
+  }
+  return of_root(view) != nullptr;
+}
+
+// The first open popup that is not among \a visited, which it joins;
+// nullptr once every open popup is there. The step of for_each(), the walk
+// over the popups whose steps run hooks of the views, which may open and
+// close popups: it comes to every popup that is open when its turn comes,
+// once, also to those opened meanwhile. A walk by index left out the popup
+// behind one that closed. The popups are told apart by their handler
+// tokens, which no other handler of the process gets, not by their
+// addresses, which a new popup may get again.
+PopupSurface* PopupSurfaces::next(std::vector<std::int32_t>& visited) const {
+  for (const std::unique_ptr<PopupSurface>& popup : list_) {
+    const std::int32_t token = handler_token(*popup);
+    if (std::ranges::find(visited, token) == visited.end()) {
+      visited.push_back(token);
+      return popup.get();
+    }
+  }
+  return nullptr;
+}
+
+void PopupSurfaces::for_each(
+    const std::function<void(PopupSurface&)>& visit) const {
+  std::vector<std::int32_t> visited;
+  while (PopupSurface* popup = next(visited)) {
+    visit(*popup);
+  }
+}
+
+}  // namespace details
 
 }  // namespace ngui

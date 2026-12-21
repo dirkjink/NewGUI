@@ -33,6 +33,7 @@
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_pictures.hpp>
+#include <libngui/private/window_popups.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -316,8 +317,8 @@ void Window::update() {
   if (!root_->is_layout_valid()) {
     layout(false);
   }
-  // the layout hooks may open or close popups (for_each_popup())
-  for_each_popup([](const PopupSurface& popup) {
+  // the layout hooks may open or close popups (PopupSurfaces::for_each())
+  popups_->for_each([](const details::PopupSurface& popup) {
     View* const root = popup.root.get();
     if (!root->is_layout_valid()) {
       root->layout(false);
@@ -362,9 +363,9 @@ void Window::update() {
     }
   }
 
-  // a draw() may open or close popups, its own too (for_each_popup()): the
-  // popup behind one that closed itself is drawn in this frame as well
-  for_each_popup([this, &caps, &text](PopupSurface& popup) {
+  // a draw() may open or close popups, its own too (PopupSurfaces::for_each()):
+  // the popup behind one that closed itself is drawn in this frame as well
+  popups_->for_each([this, &caps, &text](details::PopupSurface& popup) {
     update_popup(popup, caps, text);
   });
   update_accessibility();
@@ -487,8 +488,8 @@ std::expected<gfx::DisplayListRef, Error> details::WindowPictures::record(
   canvas.draw_list(root->record_tree(environment), {0, 0});
   if (view == nullptr && options.include_popups) {
     // what the list needs of the popup is taken before the drawing hooks,
-    // which may close it or another one (Window::for_each_popup())
-    window.for_each_popup([&](const Window::PopupSurface& popup) {
+    // which may close it or another one (PopupSurfaces::for_each())
+    window.popups_->for_each([&](const details::PopupSurface& popup) {
       const gfx::Rect frame = popup.root->frame();
       const gfx::Point at{frame.x0 - window.frame_.x0,
                           frame.y0 - window.frame_.y0};

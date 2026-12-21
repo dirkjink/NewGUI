@@ -19,6 +19,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_popups.hpp>
 #include <libngui/private/window_shortcuts.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
@@ -155,8 +156,8 @@ void Window::key_event(Message* message) {
   // The default button hears Enter without modifiers, as in Haiku's
   // _DetermineTarget(); not while the focus is in a popup, which in Haiku
   // would be a window of its own, without the default button.
-  if (default_button_ != nullptr && !in_popup(focus_) && bytes.size() == 1 &&
-      bytes[0] == keys::enter &&
+  if (default_button_ != nullptr && !popups_->has_view(focus_) &&
+      bytes.size() == 1 && bytes[0] == keys::enter &&
       !modifiers.has_any(Modifier::shift | Modifier::command |
                          Modifier::control | Modifier::option)) {
     if (what == msg_key_down) {

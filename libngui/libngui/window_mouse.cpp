@@ -27,6 +27,7 @@
 #include <libngui/private/cursor_state.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_popups.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -283,7 +284,8 @@ void Window::mouse_to_menus(std::uint32_t what,
 bool Window::is_surface_root(const View* root) const {
   return root == root_.get() ||
          std::ranges::any_of(
-             popups_, [root](const std::unique_ptr<PopupSurface>& popup) {
+             popups_->list(),
+             [root](const std::unique_ptr<details::PopupSurface>& popup) {
                return popup->root.get() == root;
              });
 }

@@ -34,6 +34,7 @@
 #include <libngui/private/window_frame_mouse.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_popups.hpp>
 #include <libngui/private/window_shortcuts.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
@@ -101,6 +102,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       flags_(flags),
       frame_(frame),
       window_look_(look),
+      popups_(std::make_unique<details::PopupSurfaces>()),
       shortcuts_(std::make_unique<details::ShortcutTable>()) {
   {
     details::WindowRegistry& registry = details::window_registry();
@@ -249,8 +251,8 @@ void Window::close_popups() {
   idle_runner_.reset();
   // a drag from here ends; its image is one of the popups
   end_drag();
-  while (!popups_.empty()) {
-    (void)close_popup_surface(popups_.back()->root.get());
+  while (!popups_->list().empty()) {
+    (void)close_popup_surface(popups_->list().back()->root.get());
   }
 }
 
@@ -415,7 +417,7 @@ std::vector<View*> Window::views_below(View* root) const {
     return views;
   }
   details::for_each_view(root_.get(), list);
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+  for (const std::unique_ptr<details::PopupSurface>& popup : popups_->list()) {
     details::for_each_view(popup->root.get(), list);
   }
   return views;
@@ -493,7 +495,8 @@ bool Window::is_own_input(const Message& message,
   return is_input(message.what) && !message.was_dropped() &&
          (handler == this ||
           std::ranges::any_of(
-              popups_, [handler](const std::unique_ptr<PopupSurface>& popup) {
+              popups_->list(),
+              [handler](const std::unique_ptr<details::PopupSurface>& popup) {
                 return static_cast<const Handler*>(popup.get()) == handler;
               }));
 }
@@ -535,8 +538,8 @@ void Window::on_minimize(const Message& message) {
 // once none does.
 void Window::on_pulse() {
   bool needed = pulse(root_.get());
-  // a pulse may open or close popups (for_each_popup())
-  for_each_popup([this, &needed](const PopupSurface& popup) {
+  // a pulse may open or close popups (PopupSurfaces::for_each())
+  popups_->for_each([this, &needed](const details::PopupSurface& popup) {
     needed = pulse(popup.root.get()) || needed;
   });
   if (!needed) {
@@ -623,8 +626,8 @@ bool Window::tell_views(Message* message) {
     view->message_received(dispatched.taken() ? &copy : message);
   };
   visit_views_that_stay(views_below(root_.get()), tell);
-  // the views may open or close popups (for_each_popup())
-  for_each_popup([this, &tell](const PopupSurface& popup) {
+  // the views may open or close popups (PopupSurfaces::for_each())
+  popups_->for_each([this, &tell](const details::PopupSurface& popup) {
     visit_views_that_stay(views_below(popup.root.get()), tell);
   });
   return !dispatched.taken();
@@ -816,7 +819,8 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       // the application blends otherwise (specification 24.1): every
       // surface anew, all of it drawn
       surface_.reset();
-      for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+      for (const std::unique_ptr<details::PopupSurface>& popup :
+           popups_->list()) {
         popup->surface.reset();
       }
       main_update_wanted_ = true;
@@ -916,7 +920,7 @@ void Window::add_dirty(const View* root, const gfx::Rect& rect) {
     add_dirty(rect);
     return;
   }
-  PopupSurface* popup = popup_of(root);
+  details::PopupSurface* popup = popups_->of_root(root);
   if (popup == nullptr) {
     return;
   }

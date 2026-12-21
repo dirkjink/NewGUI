@@ -68,6 +68,8 @@ namespace ngui::details {
 class ExternalDrop;
 struct FrameMouse;
 struct FrameTracking;
+class PopupSurface;
+class PopupSurfaces;
 class ShortcutTable;
 struct Shortcut;
 struct WindowAccess;
@@ -913,7 +915,6 @@ class LIBNGUI_EXPORT Window : public Looper {
   friend class Application;
   friend class View;
 
-  class PopupSurface;
   friend class widgets::details::MenuTracker;
   friend class widgets::Menu;
   friend class widgets::MenuItem;
@@ -926,6 +927,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   friend class widgets::ToolTipManager;
   friend class widgets::details::ToolTipPopup;
   friend struct details::FrameMouse;
+  friend class details::PopupSurface;
   friend struct details::WindowAccess;
   friend struct details::WindowPictures;
 
@@ -933,16 +935,11 @@ class LIBNGUI_EXPORT Window : public Looper {
   void add_dirty(const View* root, const gfx::Rect& rect);
   [[nodiscard]] gfx::Point surface_origin(const View* root) const;
   void root_frame_changed(View* root);
-  [[nodiscard]] PopupSurface* popup_of(const View* root) const;
-  [[nodiscard]] PopupSurface* next_popup(
-      std::vector<std::int32_t>& visited) const;
-  void for_each_popup(const std::function<void(PopupSurface&)>& visit) const;
   void invalidate_all_views();
-  [[nodiscard]] bool in_popup(const View* view) const;
   [[nodiscard]] View* view_with_token(std::int32_t token) const;
   void accessible_action(Message* message);
   void update_accessibility();
-  void popup_event(PopupSurface* popup, Message* message);
+  void popup_event(details::PopupSurface* popup, Message* message);
   void wheel_to_menus(const Message* message);
   View* open_popup_surface(std::unique_ptr<View> view, bool tooltip);
   [[nodiscard]] std::unique_ptr<View> close_popup_surface(View* view);
@@ -961,7 +958,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   void drag_track(Message* track, const Messenger& reply_to);
   void publish_place(bool to_front);
   void view_cursor_changed(const View* view);
-  void update_popup(PopupSurface& popup, const gfx::extension::Caps& caps,
+  void update_popup(details::PopupSurface& popup,
+                    const gfx::extension::Caps& caps,
                     const text::TextSystem& text);
   void add_fonts(const text::TextSystem& text);
   void present_main_list(const gfx::extension::Caps& caps,
@@ -1156,7 +1154,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   gfx::Size min_size_ = {0, 0};
   gfx::Size max_size_ = {layout::size_unlimited, layout::size_unlimited};
   bool active_ = false;
-  std::vector<std::unique_ptr<PopupSurface>> popups_;
+  std::unique_ptr<details::PopupSurfaces> popups_;
   // the menu tracking that gets the events, while it runs
   widgets::details::MenuTracking* menu_tracking_ = nullptr;
   std::unique_ptr<details::ShortcutTable> shortcuts_;

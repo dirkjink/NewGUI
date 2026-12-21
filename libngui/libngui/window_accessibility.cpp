@@ -22,6 +22,7 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_popups.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -204,7 +205,7 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
   }
   // the open menus (not tooltips), where they are on the screen
   const gfx::Point origin = surface_origin(nullptr);
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+  for (const std::unique_ptr<details::PopupSurface>& popup : popups_->list()) {
     // a menu in its frame (MenuFrame), not a tooltip
     bool menu = false;
     details::for_each_view(popup->root.get(), [&](View* view) {
@@ -243,7 +244,7 @@ View* Window::view_with_token(std::int32_t token) const {
   };
   details::for_each_view(root_.get(), match);
   // and the views of open popups (menus)
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+  for (const std::unique_ptr<details::PopupSurface>& popup : popups_->list()) {
     details::for_each_view(popup->root.get(), match);
   }
   return found;

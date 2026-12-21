@@ -18,6 +18,7 @@
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_popups.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -317,8 +318,9 @@ float details::WindowAccess::scale(const Window& window) {
 
 std::int32_t details::WindowAccess::popup_index(const Window& window,
                                                 const Handler* handler) {
-  for (std::size_t i = 0; i < window.popups_.size(); i++) {
-    if (window.popups_[i].get() == handler) {
+  const details::PopupSurfaces::List& popups = window.popups_->list();
+  for (std::size_t i = 0; i < popups.size(); i++) {
+    if (popups[i].get() == handler) {
       return static_cast<std::int32_t>(i);
     }
   }
