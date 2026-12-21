@@ -19,6 +19,11 @@
 #include <optional>
 #include <string_view>
 
+namespace ngui::widgets::details {
+template <class Owner>
+class LabelLayoutItem;
+}  // namespace ngui::widgets::details
+
 namespace ngui::widgets {
 
 class TextView;
@@ -229,7 +234,8 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
  private:
   class Button;
   class Field;
-  class LabelLayoutItem;
+  friend class details::LabelLayoutItem<AbstractSpinner>;
+  using LabelLayoutItem = details::LabelLayoutItem<AbstractSpinner>;
   class TextViewLayoutItem;
   friend class Button;
   friend class Field;

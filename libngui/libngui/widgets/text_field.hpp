@@ -23,6 +23,8 @@
 #include <vector>
 
 namespace ngui::widgets::details {
+template <class Owner>
+class LabelLayoutItem;
 class TextInput;
 }  // namespace ngui::widgets::details
 
@@ -221,7 +223,8 @@ class LIBNGUI_EXPORT TextField : public Control {
  private:
   friend class details::TextInput;
 
-  class LabelLayoutItem;
+  friend class details::LabelLayoutItem<TextField>;
+  using LabelLayoutItem = details::LabelLayoutItem<TextField>;
   class TextViewLayoutItem;
 
   struct LayoutData {

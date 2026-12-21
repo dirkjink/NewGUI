@@ -20,6 +20,8 @@
 #include <string_view>
 
 namespace ngui::widgets::details {
+template <class Owner>
+class LabelLayoutItem;
 class MenuFieldBar;
 }  // namespace ngui::widgets::details
 
@@ -216,7 +218,8 @@ class LIBNGUI_EXPORT MenuField : public View {
   // to it (the constructor and all_attached()).
   void fit_without_layout();
 
-  class LabelLayoutItem;
+  friend class details::LabelLayoutItem<MenuField>;
+  using LabelLayoutItem = details::LabelLayoutItem<MenuField>;
   class MenuBarLayoutItem;
 
   struct LayoutData {

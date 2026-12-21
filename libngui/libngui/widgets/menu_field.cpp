@@ -45,6 +45,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
@@ -54,6 +55,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -72,82 +74,6 @@ bool is_valid_frame(const gfx::Rect& frame) {
 }
 
 }  // namespace
-
-class MenuField::LabelLayoutItem : public layout::AbstractLayoutItem {
- public:
-  explicit LabelLayoutItem(MenuField* parent)
-      : parent_(parent), view_(parent) {}
-
-  ~LabelLayoutItem() override {
-    if (parent_ != nullptr) {
-      parent_->layout_data_.label_layout_item = nullptr;
-    }
-  }
-  LabelLayoutItem(const LabelLayoutItem&) = delete;
-  LabelLayoutItem& operator=(const LabelLayoutItem&) = delete;
-  LabelLayoutItem(LabelLayoutItem&&) = delete;
-  LabelLayoutItem& operator=(LabelLayoutItem&&) = delete;
-
-  [[nodiscard]] gfx::Rect frame_in_parent() const {
-    const gfx::Rect parent = parent_->frame();
-    return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
-            frame_.y1 - parent.y0};
-  }
-
-  bool is_visible() override {
-    return parent_ != nullptr && !parent_->is_hidden();
-  }
-
-  void set_visible(bool /* visible*/) override {
-    // not allowed
-  }
-
-  gfx::Rect frame() override { return frame_; }
-
-  void set_frame(gfx::Rect frame) override {
-    frame_ = frame;
-    if (parent_ != nullptr) {
-      parent_->update_frame();
-    }
-  }
-
-  View* view() override { return view_; }
-
-  gfx::Size base_min_size() override {
-    if (parent_ == nullptr) {
-      return {0, 0};
-    }
-
-    parent_->validate_layout_data();
-    if (parent_->label().empty()) {
-      return {0, 0};
-    }
-
-    // NewGUI: a pixel count
-    return {parent_->layout_data_.label_width +
-                parent_->look().default_label_spacing(
-                    text::TextSystem::get_default()) +
-                1,
-            parent_->layout_data_.label_height};
-  }
-
-  gfx::Size base_max_size() override { return base_min_size(); }
-
-  gfx::Size base_preferred_size() override { return base_min_size(); }
-
-  layout::Alignment base_alignment() override {
-    return {.horizontal = layout::HorizontalAlignment::use_full_width,
-            .vertical = layout::VerticalAlignment::use_full_height};
-  }
-
-  // The field is going: forget it (view() stays for the layout).
-  void parent_gone() { parent_ = nullptr; }
-
- private:
-  MenuField* parent_;
-  View* view_;
-  gfx::Rect frame_ = no_frame;
-};
 
 class MenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
  public:
