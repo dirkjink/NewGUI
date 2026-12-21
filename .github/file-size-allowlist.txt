@@ -10,7 +10,6 @@ libngui/libngui/layout/layout_builder.hpp         # 1,040, public header, its te
 libngui/tests/api/text_view_keys_test.cpp         # 1,014, at the limit
 
 # Not split yet.
-libngui/libngui/widgets/menu.test.cpp             # 1,874
 libngui/libngui/remote/recording.test.cpp         # 1,265
 libngui/libngui/look/window_frames.test.cpp       # 1,138
 libngui/libngui/remote/remote_control.test.cpp    # 1,064
