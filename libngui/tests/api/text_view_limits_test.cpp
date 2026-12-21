@@ -31,7 +31,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::text_view;
 
 TEST(TextViewLimitsTest, WhatDoesNotFitChangesNothing) {
   // What is tested: Text views at their set_max_bytes() limit: "abcd" (at

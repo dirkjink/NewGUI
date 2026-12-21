@@ -31,7 +31,7 @@
 #include <utility>
 #include <vector>
 
-namespace ngui::test {
+namespace ngui::test::column_list_view {
 
 inline constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 
@@ -154,4 +154,4 @@ inline std::string recorded(View& view) {
       {.caps = caps, .palette = palette, .text = text, .scale = 1}));
 }
 
-}  // namespace ngui::test
+}  // namespace ngui::test::column_list_view

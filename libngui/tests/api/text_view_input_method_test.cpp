@@ -30,7 +30,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::text_view;
 
 TEST(TextViewInputMethodTest, InputMethodsComposeInline) {
   // What is tested: After typing "a": an input method's composition

@@ -29,7 +29,7 @@
 #include <string_view>
 #include <utility>
 
-namespace ngui::test {
+namespace ngui::test::text_view {
 
 using namespace std::chrono_literals;
 
@@ -224,4 +224,4 @@ inline Message composition(std::string_view text) {
   return message;
 }
 
-}  // namespace ngui::test
+}  // namespace ngui::test::text_view

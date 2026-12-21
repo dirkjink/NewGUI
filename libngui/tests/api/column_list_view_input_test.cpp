@@ -40,7 +40,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::column_list_view;
 
 // A list that records each change of the selection and each invocation
 // as "s" or "i" followed by the selected names, when they happen.

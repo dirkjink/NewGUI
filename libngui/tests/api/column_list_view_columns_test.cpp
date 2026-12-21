@@ -43,7 +43,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::column_list_view;
 
 // A running window with a list at 0, 0 of 300 × 200 (no border, no
 // horizontal scroll bar) with the columns Name (100 pixels), Size (60) and

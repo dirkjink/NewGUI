@@ -50,7 +50,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::column_list_view;
 
 TEST(ColumnListViewDrawingTest, ScrollBarsFollowRowsAndColumns) {
   // What is tested: A list of 300 × 100 with a horizontal scroll bar and

@@ -74,6 +74,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::gfx;
 using namespace ngui::test;
+using namespace ngui::test::text_skia;
 using namespace std::chrono_literals;
 
 TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {

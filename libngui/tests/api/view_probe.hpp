@@ -22,7 +22,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ngui::test {
+namespace ngui::test::view {
 
 // A view that counts its draw() calls and fills a red square, and records
 // its frame events.
@@ -81,4 +81,4 @@ struct Environment {
                                     .scale = 1};
 };
 
-}  // namespace ngui::test
+}  // namespace ngui::test::view

@@ -40,7 +40,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::text_view_api;
 
 TEST(TextViewApiTest, LinesAnswerForTheirNumbersAndPoints) {
   // What is tested: "ab\ncdef\n" in a text view of 200 × 100 (text at

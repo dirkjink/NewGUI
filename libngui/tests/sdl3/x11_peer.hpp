@@ -43,7 +43,7 @@
 #include <X11/X.h>
 #include <X11/Xlib.h>
 
-namespace ngui::test {
+namespace ngui::test::x11_drag_drop {
 
 using namespace std::chrono_literals;
 
@@ -199,4 +199,4 @@ class DragWindow : public ngui::Window {
       std::make_shared<std::atomic<bool>>(false);
 };
 
-}  // namespace ngui::test
+}  // namespace ngui::test::x11_drag_drop

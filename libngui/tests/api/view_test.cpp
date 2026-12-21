@@ -40,7 +40,7 @@ namespace {
 
 using namespace ngui;
 using ngui::test::FixedTextSystem;
-using namespace ngui::test;
+using namespace ngui::test::view;
 
 TEST(ViewTest, ChildrenAreOwnedByTheirParent) {
   // What is tested: add_child() at the end and before a sibling,

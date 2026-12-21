@@ -38,7 +38,7 @@
 namespace {
 
 using namespace ngui;
-using namespace ngui::test;
+using namespace ngui::test::view;
 
 // A view that counts its attached_to_window() and all_attached() calls.
 class AttachCounter : public View {

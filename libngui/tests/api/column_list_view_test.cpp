@@ -36,7 +36,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::column_list_view;
 
 TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   // What is tested: With the fixed text system: a list with the columns

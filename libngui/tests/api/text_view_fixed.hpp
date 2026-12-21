@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <utility>
 
-namespace ngui::test {
+namespace ngui::test::text_view_api {
 
 // The fixed text system (7 pixels a byte, lines of 14) while it lives.
 class FixedText {
@@ -40,4 +40,4 @@ inline std::pair<std::int32_t, std::int32_t> selection(
   return {start, end};
 }
 
-}  // namespace ngui::test
+}  // namespace ngui::test::text_view_api

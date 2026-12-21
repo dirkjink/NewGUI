@@ -84,6 +84,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::gfx;
 using namespace ngui::test;
+using namespace ngui::test::text_skia;
 using namespace std::chrono_literals;
 
 // A button of 100 × 24 in the current look labeled "Click me", drawn as

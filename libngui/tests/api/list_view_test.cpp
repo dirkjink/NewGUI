@@ -36,7 +36,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::list_view;
 
 TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   // What is tested: With the fixed text system (7 px per byte, lines of

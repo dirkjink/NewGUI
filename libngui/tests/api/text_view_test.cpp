@@ -50,7 +50,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::text_view;
 
 // The window point in the middle of the byte \a offset of line \a line
 // (7 pixels per byte, 14 per line, text at (13, 11)).

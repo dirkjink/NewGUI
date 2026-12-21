@@ -55,7 +55,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::list_view;
 
 // A window with a list of 100 × 50 (100 × 102 if item 2 is disabled, with
 // room for all) and six items "Item 0" to "Item 5" (item 2 disabled if

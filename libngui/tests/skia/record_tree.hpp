@@ -20,7 +20,7 @@
 
 #include <cstdint>
 
-namespace ngui::test {
+namespace ngui::test::text_skia {
 
 using namespace ngui::gfx;
 
@@ -53,4 +53,4 @@ inline DisplayListRef record_tree(View& view, const text::TextSystem& text) {
   return canvas.finish();
 }
 
-}  // namespace ngui::test
+}  // namespace ngui::test::text_skia

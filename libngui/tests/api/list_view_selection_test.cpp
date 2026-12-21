@@ -43,7 +43,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-using namespace ngui::test;
+using namespace ngui::test::list_view;
 
 // A multiple selection list of the items a, b, c ... whose
 // selection_changed() runs a change once.

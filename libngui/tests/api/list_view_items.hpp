@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace ngui::test {
+namespace ngui::test::list_view {
 
 inline constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 inline constexpr std::uint32_t msg_selected = four_char_code("sel ");
@@ -50,4 +50,4 @@ class PlainItem : public widgets::ListItem {
                  bool /*complete*/) override {}
 };
 
-}  // namespace ngui::test
+}  // namespace ngui::test::list_view

@@ -55,6 +55,7 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::test;
+using namespace ngui::test::x11_drag_drop;
 using namespace std::chrono_literals;
 
 // A window "Drops" whose view keeps what is dropped on it.
