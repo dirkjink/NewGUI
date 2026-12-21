@@ -13,6 +13,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -76,6 +77,86 @@ void add_accessible_items(accessibility::AccessibleTree& tree, const View& view,
   }
 }
 
+void add_accessible_view(accessibility::AccessibleTree& tree, const View* view,
+                         std::size_t parent, gfx::Point offset);
+
+// The children of \a view in \a tree, under the node at \a parent.
+void add_accessible_children(accessibility::AccessibleTree& tree,
+                             const View* view, std::size_t parent,
+                             gfx::Point offset) {
+  for (std::int32_t i = 0; i < view->count_children(); i++) {
+    add_accessible_view(tree, view->child_at(i), parent, offset);
+  }
+}
+
+// \a view in \a tree, if shown: a node if its role is not none, its items
+// first; \a offset moves a popup's views into window coordinates.
+void add_accessible_view(accessibility::AccessibleTree& tree, const View* view,
+                         std::size_t parent, gfx::Point offset) {
+  if (view == nullptr || view->is_hidden()) {
+    return;
+  }
+  accessibility::AccessibleNode node;
+  view->get_accessible_info(&node.info);
+  if (node.info.role == accessibility::AccessibleRole::none) {
+    add_accessible_children(tree, view, parent, offset);
+    return;
+  }
+  const auto token = static_cast<std::uint64_t>(details::handler_token(*view));
+  node.id = token;
+  node.bounds = view->convert_to_window(view->bounds())
+                    .offset_by_copy(offset.x, offset.y);
+  tree.nodes[parent].children.push_back(node.id);
+  const std::size_t index = tree.nodes.size();
+  tree.nodes.push_back(std::move(node));
+  add_accessible_items(tree, *view, token, index, offset);
+  add_accessible_children(tree, view, index, offset);
+}
+
+// The focus of \a tree: the node of the focus view \a focus or of a parent, or
+// an item of it that has the focus itself (a table's focus row).
+void find_accessible_focus(accessibility::AccessibleTree& tree,
+                           const View* focus) {
+  for (const View* view = focus; view != nullptr; view = view->parent()) {
+    const auto id = static_cast<std::uint64_t>(details::handler_token(*view));
+    if (tree.find(id) != nullptr) {
+      tree.focus = id;
+      break;
+    }
+  }
+  if (tree.focus != tree.nodes.front().id) {
+    for (const accessibility::AccessibleNode& node : tree.nodes) {
+      if (node.id >> 32 == tree.focus &&
+          node.info.states.has(accessibility::AccessibleState::focused)) {
+        tree.focus = node.id;
+        break;
+      }
+    }
+  }
+}
+
+// The focus of \a tree while menus are tracked (\a menus_tracked), the selected
+// item of the innermost menu, and the focused state on the focus alone.
+void mark_accessible_focus(accessibility::AccessibleTree& tree,
+                           bool menus_tracked, bool active) {
+  if (menus_tracked) {
+    for (const accessibility::AccessibleNode& node : tree.nodes) {
+      if (node.info.role == accessibility::AccessibleRole::menu_item &&
+          node.info.states.has(accessibility::AccessibleState::selected)) {
+        tree.focus = node.id;
+      }
+    }
+  }
+  // only the focus is focused, while the window is active (\a active)
+  for (accessibility::AccessibleNode& node : tree.nodes) {
+    if (active && node.id == tree.focus && &node != &tree.nodes.front()) {
+      node.info.states |= accessibility::AccessibleState::focused;
+    } else {
+      node.info.states.clear(accessibility::AccessibleState::focused);
+    }
+  }
+}
+
 }  // namespace
 
 View* Window::last_view_child(View* parent) {
@@ -109,107 +190,10 @@ void Window::announce(std::string_view text,
   (void)post_message(message);
 }
 
-// The children of \a view in \a tree, under the node at \a parent.
-void Window::add_accessible_children(accessibility::AccessibleTree& tree,
-                                     const View* view, std::size_t parent,
-                                     gfx::Point offset) {
-  for (std::int32_t i = 0; i < view->count_children(); i++) {
-    add_accessible_view(tree, view->child_at(i), parent, offset);
-  }
-}
-
-// \a view in \a tree, if shown: a node if its role is not none, its items
-// first; \a offset moves a popup's views into window coordinates.
-void Window::add_accessible_view(accessibility::AccessibleTree& tree,
-                                 const View* view, std::size_t parent,
-                                 gfx::Point offset) {
-  if (view == nullptr || view->is_hidden()) {
-    return;
-  }
-  accessibility::AccessibleNode node;
-  view->get_accessible_info(&node.info);
-  if (node.info.role == accessibility::AccessibleRole::none) {
-    add_accessible_children(tree, view, parent, offset);
-    return;
-  }
-  const auto token =
-      static_cast<std::uint64_t>(static_cast<const Handler*>(view)->token_);
-  node.id = token;
-  node.bounds = view->convert_to_window(view->bounds())
-                    .offset_by_copy(offset.x, offset.y);
-  tree.nodes[parent].children.push_back(node.id);
-  const std::size_t index = tree.nodes.size();
-  tree.nodes.push_back(std::move(node));
-  add_accessible_items(tree, *view, token, index, offset);
-  add_accessible_children(tree, view, index, offset);
-}
-
-// The open menus (not tooltips) in \a tree, where they are on the screen.
-void Window::add_accessible_menus(accessibility::AccessibleTree& tree) const {
-  const gfx::Point origin = surface_origin(nullptr);
-  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
-    // a menu in its frame (MenuFrame), not a tooltip
-    bool menu = false;
-    details::for_each_view(popup->root.get(), [&](View* view) {
-      menu = menu || dynamic_cast<const widgets::Menu*>(view) != nullptr;
-    });
-    if (!menu) {
-      continue;
-    }
-    const gfx::Point at = surface_origin(popup->root.get());
-    add_accessible_view(tree, popup->root.get(), 0,
-                        {at.x - origin.x, at.y - origin.y});
-  }
-}
-
-// The focus of \a tree: the node of the focus view or of a parent, or an
-// item of it that has the focus itself (a table's focus row).
-void Window::find_accessible_focus(accessibility::AccessibleTree& tree) const {
-  for (const View* view = focus_; view != nullptr; view = view->parent()) {
-    const auto id =
-        static_cast<std::uint64_t>(static_cast<const Handler*>(view)->token_);
-    if (tree.find(id) != nullptr) {
-      tree.focus = id;
-      break;
-    }
-  }
-  if (tree.focus != tree.nodes.front().id) {
-    for (const accessibility::AccessibleNode& node : tree.nodes) {
-      if (node.id >> 32 == tree.focus &&
-          node.info.states.has(accessibility::AccessibleState::focused)) {
-        tree.focus = node.id;
-        break;
-      }
-    }
-  }
-}
-
-// The focus of \a tree while menus are tracked, the selected item of the
-// innermost menu, and the focused state on the focus alone.
-void Window::mark_accessible_focus(accessibility::AccessibleTree& tree) const {
-  if (menu_tracking_ != nullptr) {
-    for (const accessibility::AccessibleNode& node : tree.nodes) {
-      if (node.info.role == accessibility::AccessibleRole::menu_item &&
-          node.info.states.has(accessibility::AccessibleState::selected)) {
-        tree.focus = node.id;
-      }
-    }
-  }
-  // only the focus is focused, while the window is active
-  for (accessibility::AccessibleNode& node : tree.nodes) {
-    if (is_active() && node.id == tree.focus && &node != &tree.nodes.front()) {
-      node.info.states |= accessibility::AccessibleState::focused;
-    } else {
-      node.info.states.clear(accessibility::AccessibleState::focused);
-    }
-  }
-}
-
 accessibility::AccessibleTree Window::get_accessible_tree() const {
   accessibility::AccessibleTree tree;
   accessibility::AccessibleNode window;
-  window.id =
-      static_cast<std::uint64_t>(static_cast<const Handler*>(this)->token_);
+  window.id = static_cast<std::uint64_t>(details::handler_token(*this));
   get_accessible_info(&window.info);
   window.bounds = {0, 0, frame_.width(), frame_.height()};
   tree.nodes.push_back(std::move(window));
@@ -218,9 +202,22 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
   if (root_ != nullptr) {
     add_accessible_children(tree, root_.get(), 0, {0, 0});
   }
-  add_accessible_menus(tree);
+  // the open menus (not tooltips), where they are on the screen
+  const gfx::Point origin = surface_origin(nullptr);
+  for (const std::unique_ptr<PopupSurface>& popup : popups_) {
+    // a menu in its frame (MenuFrame), not a tooltip
+    bool menu = false;
+    details::for_each_view(popup->root.get(), [&](View* view) {
+      menu = menu || dynamic_cast<const widgets::Menu*>(view) != nullptr;
+    });
+    if (menu) {
+      const gfx::Point at = surface_origin(popup->root.get());
+      add_accessible_view(tree, popup->root.get(), 0,
+                          {at.x - origin.x, at.y - origin.y});
+    }
+  }
 
-  find_accessible_focus(tree);
+  find_accessible_focus(tree, focus_);
   // the last announcement: a node of its own, new for each one
   if (!announcement_.empty()) {
     accessibility::AccessibleNode announcement;
@@ -233,7 +230,7 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
     tree.nodes.push_back(std::move(announcement));
   }
 
-  mark_accessible_focus(tree);
+  mark_accessible_focus(tree, menu_tracking_ != nullptr, is_active());
   return tree;
 }
 

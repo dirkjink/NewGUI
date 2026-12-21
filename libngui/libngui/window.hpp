@@ -935,15 +935,6 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] View* view_with_token(std::int32_t token) const;
   void accessible_action(Message* message);
   void update_accessibility();
-  static void add_accessible_children(accessibility::AccessibleTree& tree,
-                                      const View* view, std::size_t parent,
-                                      gfx::Point offset);
-  static void add_accessible_view(accessibility::AccessibleTree& tree,
-                                  const View* view, std::size_t parent,
-                                  gfx::Point offset);
-  void add_accessible_menus(accessibility::AccessibleTree& tree) const;
-  void find_accessible_focus(accessibility::AccessibleTree& tree) const;
-  void mark_accessible_focus(accessibility::AccessibleTree& tree) const;
   void popup_event(PopupSurface* popup, Message* message);
   void wheel_to_menus(const Message* message);
   View* open_popup_surface(std::unique_ptr<View> view, bool tooltip);
