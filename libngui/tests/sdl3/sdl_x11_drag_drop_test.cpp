@@ -51,104 +51,14 @@
 #include <X11/extensions/XTest.h>
 #include <X11/extensions/Xfixes.h>
 
+// after NewGUI's other headers, as it includes Xlib's
+#include "x11_peer.hpp"
+
 namespace {
-
-// A client message of format 32, as XDND sends them, with \a values as its
-// data. Xlib's data is a C union of bytes, shorts and longs.
-XEvent client_message(Display* display, ::Window window, Atom type,
-                      const std::array<long, 5>& values) {
-  XEvent event{};
-  event.xclient.type = ClientMessage;
-  event.xclient.display = display;
-  event.xclient.window = window;
-  event.xclient.message_type = type;
-  event.xclient.format = 32;
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
-  std::ranges::copy(values, std::begin(event.xclient.data.l));
-  return event;
-}
-
-// The data of a client message of format 32 (XDND's): its five longs.
-std::span<const long, 5> client_longs(const XClientMessageEvent& message) {
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access)
-  return message.data.l;
-}
 
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
-
-// SDL's windows, on the main thread.
-std::vector<SDL_Window*> sdl_windows() {
-  int count = 0;
-  SDL_Window** list = SDL_GetWindows(&count);
-  std::vector<SDL_Window*> windows;
-  if (list != nullptr) {
-    const std::span<SDL_Window* const> all(list,
-                                           static_cast<std::size_t>(count));
-    windows.assign(all.begin(), all.end());
-  }
-  SDL_free(static_cast<void*>(list));
-  return windows;
-}
-
-// A connection to the X server, nullptr without one; with a few tries,
-// since the server may be starting over after the clients of the last test
-// left.
-Display* open_display() {
-  for (int attempt = 0; attempt < 50; attempt++) {
-    Display* display = XOpenDisplay(nullptr);
-    if (display != nullptr || std::getenv("DISPLAY") == nullptr) {
-      return display;
-    }
-    std::this_thread::sleep_for(20ms);
-  }
-  return nullptr;
-}
-
-// The X11 window of the shown SDL window titled \a title; 0 if there is
-// none within 5 s.
-::Window window_of(RunningApp& app, const char* title) {
-  ::Window window = 0;
-  const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (window == 0 && std::chrono::steady_clock::now() < deadline) {
-    window = app.on_main([title] {
-      ::Window found = 0;
-      for (SDL_Window* sdl_window : sdl_windows()) {
-        const char* shown = SDL_GetWindowTitle(sdl_window);
-        if (shown != nullptr && std::strcmp(shown, title) == 0 &&
-            (SDL_GetWindowFlags(sdl_window) & SDL_WINDOW_HIDDEN) == 0) {
-          found = static_cast<::Window>(
-              SDL_GetNumberProperty(SDL_GetWindowProperties(sdl_window),
-                                    SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
-        }
-      }
-      return found;
-    });
-    if (window == 0) {
-      std::this_thread::sleep_for(20ms);
-    }
-  }
-  return window;
-}
-
-// Waits until the view of a test window has drawn (\a drawn) and its X
-// window \a window is viewable, so that it takes the mouse; false after 5 s.
-// (Window::capture_frame() would not do: on the SDL platform it reads GPU
-// windows only.)
-bool wait_until_shown(Display* display, ::Window window,
-                      const std::atomic<bool>& drawn) {
-  const auto deadline = std::chrono::steady_clock::now() + 5s;
-  while (std::chrono::steady_clock::now() < deadline) {
-    XWindowAttributes attributes{};
-    if (drawn && XGetWindowAttributes(display, window, &attributes) != 0 &&
-        attributes.map_state == IsViewable) {
-      return true;
-    }
-    std::this_thread::sleep_for(10ms);
-  }
-  return false;
-}
 
 // The serial of the cursor shown now (0 if XFixes cannot tell): the same
 // cursor, the same serial.
@@ -160,17 +70,6 @@ unsigned long shown_cursor(Display* display) {
   const unsigned long serial = image->cursor_serial;
   XFree(image);
   return serial;
-}
-
-// A "PNG" of 1 MiB: its signature, then bytes counting up (more than
-// one piece of INCR either way).
-std::string big_png() {
-  std::string png = "\x89PNG";
-  png.resize(std::size_t{1024} * 1024);
-  for (std::size_t i = 4; i < png.size(); i++) {
-    png[i] = static_cast<char>(i * 7 % 251);
-  }
-  return png;
 }
 
 // A window "Drops" whose view keeps what is dropped on it.
@@ -606,53 +505,6 @@ TEST(SdlX11DragDropTest, ALeaveRightAfterTheDropKeepsTheDrop) {
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/a.zip");
 }
-
-// A window "Drags" whose view drags "hello" and a PNG when it is pressed,
-// with the part \a dragged of the view as the drag image.
-class DragWindow : public ngui::Window {
- public:
-  explicit DragWindow(gfx::Rect dragged = {0, 0, 10, 10})
-      : ngui::Window({200, 200, 400, 320}, "Drags", WindowLook::titled) {
-    class DragView : public View {
-     public:
-      DragView(gfx::Rect dragged, std::shared_ptr<std::atomic<bool>> drawn)
-          : View(gfx::Rect{0, 0, 200, 120}, "drag", follow_all,
-                 ViewFlag::will_draw),
-            dragged_(dragged),
-            drawn_(std::move(drawn)) {}
-
-      void draw(look::DrawContext& context) override {
-        View::draw(context);
-        *drawn_ = true;
-      }
-
-      void mouse_down(gfx::Point /* where*/) override {
-        Message message(msg_simple_data);
-        const std::string_view hello = "hello";
-        const std::string png = big_png();
-        (void)message.add_data("text/plain", TypeCode::mime,
-                               std::as_bytes(std::span(hello)));
-        (void)message.add_data("image/png", TypeCode::mime,
-                               std::as_bytes(std::span(png)));
-        drag_message(message, dragged_);
-      }
-
-     private:
-      gfx::Rect dragged_;
-      std::shared_ptr<std::atomic<bool>> drawn_;
-    };
-    add_child(std::make_unique<DragView>(dragged, drawn_));
-  }
-
-  // Set once the view has drawn; it outlives the window.
-  [[nodiscard]] std::shared_ptr<std::atomic<bool>> drawn() const {
-    return drawn_;
-  }
-
- private:
-  std::shared_ptr<std::atomic<bool>> drawn_ =
-      std::make_shared<std::atomic<bool>>(false);
-};
 
 // An XDND target (version 5) of the test's own, a window at (600, 200) of
 // the screen; it takes every drag, and asks for UTF8_STRING and image/png.
