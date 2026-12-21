@@ -300,14 +300,13 @@ void Window::update() {
   if (!root_->is_layout_valid()) {
     layout(false);
   }
-  // the layout hooks may open or close popups (next_popup())
-  std::vector<std::int32_t> laid_out;
-  while (const PopupSurface* popup = next_popup(laid_out)) {
-    View* const root = popup->root.get();
+  // the layout hooks may open or close popups (for_each_popup())
+  for_each_popup([](const PopupSurface& popup) {
+    View* const root = popup.root.get();
     if (!root->is_layout_valid()) {
       root->layout(false);
     }
-  }
+  });
   update_pending_ = false;
   // disable_updates() or a view transaction: the frame waits, with its
   // areas, for enable_updates() or end_view_transaction()
@@ -347,12 +346,11 @@ void Window::update() {
     }
   }
 
-  // a draw() may open or close popups, its own too (next_popup()): the
+  // a draw() may open or close popups, its own too (for_each_popup()): the
   // popup behind one that closed itself is drawn in this frame as well
-  std::vector<std::int32_t> drawn;
-  while (PopupSurface* popup = next_popup(drawn)) {
-    update_popup(*popup, caps, text);
-  }
+  for_each_popup([this, &caps, &text](PopupSurface& popup) {
+    update_popup(popup, caps, text);
+  });
   update_accessibility();
   update_system_menu_bar();
 }
@@ -473,10 +471,8 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   canvas.draw_list(root->record_tree(environment), {0, 0});
   if (view == nullptr && options.include_popups) {
     // what the list needs of the popup is taken before the drawing hooks,
-    // which may close it or another one (next_popup())
-    std::vector<std::int32_t> recorded;
-    while (const PopupSurface* open = next_popup(recorded)) {
-      const PopupSurface& popup = *open;
+    // which may close it or another one (for_each_popup())
+    for_each_popup([&](const PopupSurface& popup) {
       const gfx::Rect frame = popup.root->frame();
       const gfx::Point at{frame.x0 - frame_.x0, frame.y0 - frame_.y0};
       const float radius = popup.corner_radius;
@@ -497,7 +493,7 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
       canvas.draw_list(
           details::popup_list(list, {frame.width(), frame.height()}, radius),
           at);
-    }
+    });
   }
   return canvas.finish();
 }

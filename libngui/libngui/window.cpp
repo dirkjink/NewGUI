@@ -509,11 +509,10 @@ void Window::on_minimize(const Message& message) {
 // once none does.
 void Window::on_pulse() {
   bool needed = pulse(root_.get());
-  // a pulse may open or close popups (next_popup())
-  std::vector<std::int32_t> visited;
-  while (const PopupSurface* popup = next_popup(visited)) {
-    needed = pulse(popup->root.get()) || needed;
-  }
+  // a pulse may open or close popups (for_each_popup())
+  for_each_popup([this, &needed](const PopupSurface& popup) {
+    needed = pulse(popup.root.get()) || needed;
+  });
   if (!needed) {
     pulse_runner_.reset();
   }
@@ -598,11 +597,10 @@ bool Window::tell_views(Message* message) {
     view->message_received(dispatched.taken() ? &copy : message);
   };
   visit_views_that_stay(views_below(root_.get()), tell);
-  // the views may open or close popups (next_popup())
-  std::vector<std::int32_t> visited;
-  while (const PopupSurface* popup = next_popup(visited)) {
-    visit_views_that_stay(views_below(popup->root.get()), tell);
-  }
+  // the views may open or close popups (for_each_popup())
+  for_each_popup([this, &tell](const PopupSurface& popup) {
+    visit_views_that_stay(views_below(popup.root.get()), tell);
+  });
   return !dispatched.taken();
 }
 
@@ -806,19 +804,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case msg_command_key_changed: {
       // the menus show the key's symbol: measured and drawn anew, open
       // ones too
-      root_->invalidate_layout(true);
-      details::for_each_view(root_.get(),
-                             [](View* view) { view->invalidate(); });
-      // a layout hook may open or close popups (next_popup())
-      std::vector<std::int32_t> visited;
-      while (const PopupSurface* popup = next_popup(visited)) {
-        View* const root = popup->root.get();
-        root->invalidate_layout(true);
-        // View::layout_invalidated() may have closed this popup
-        if (popup_of(root) != nullptr) {
-          details::for_each_view(root, [](View* view) { view->invalidate(); });
-        }
-      }
+      invalidate_all_views();
       return;
     }
     case accessibility::accessible_action:

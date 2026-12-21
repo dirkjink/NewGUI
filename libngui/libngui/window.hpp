@@ -929,6 +929,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] PopupSurface* popup_of(const View* root) const;
   [[nodiscard]] PopupSurface* next_popup(
       std::vector<std::int32_t>& visited) const;
+  void for_each_popup(const std::function<void(PopupSurface&)>& visit) const;
+  void invalidate_all_views();
   [[nodiscard]] bool in_popup(const View* view) const;
   [[nodiscard]] View* view_with_token(std::int32_t token) const;
   void accessible_action(Message* message);

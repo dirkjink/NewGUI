@@ -45,6 +45,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -73,11 +74,11 @@ Window::PopupSurface* Window::popup_of(const View* root) const {
 }
 
 // The first open popup that is not among \a visited, which it joins;
-// nullptr once every open popup is there. For a walk over the popups whose
-// steps run hooks of the views, which may open and close popups:
-// `while (PopupSurface* popup = next_popup(visited))` comes to every popup
-// that is open when its turn comes, once, also to those opened meanwhile. A
-// walk by index left out the popup behind one that closed. The popups are
+// nullptr once every open popup is there. The step of for_each_popup(), the
+// walk over the popups whose steps run hooks of the views, which may open
+// and close popups: it comes to every popup that is open when its turn
+// comes, once, also to those opened meanwhile. A walk by index left out the
+// popup behind one that closed. The popups are
 // told apart by their handler tokens, which no other handler of the process
 // gets, not by their addresses, which a new popup may get again.
 Window::PopupSurface* Window::next_popup(
@@ -90,6 +91,33 @@ Window::PopupSurface* Window::next_popup(
     }
   }
   return nullptr;
+}
+
+// Calls \a visit with every open popup, once, by next_popup(): \a visit
+// may run hooks of the views, which may open and close popups; it comes to
+// every popup that is open when its turn comes (finding 3 of the
+// architecture review of 2026-12-20).
+void Window::for_each_popup(
+    const std::function<void(PopupSurface&)>& visit) const {
+  std::vector<std::int32_t> visited;
+  while (PopupSurface* popup = next_popup(visited)) {
+    visit(*popup);
+  }
+}
+
+// Every view of the window and of its popups laid out and drawn anew.
+void Window::invalidate_all_views() {
+  root_->invalidate_layout(true);
+  details::for_each_view(root_.get(), [](View* view) { view->invalidate(); });
+  // a layout hook may open or close popups (for_each_popup())
+  for_each_popup([this](const PopupSurface& popup) {
+    View* const root = popup.root.get();
+    root->invalidate_layout(true);
+    // View::layout_invalidated() may have closed this popup
+    if (popup_of(root) != nullptr) {
+      details::for_each_view(root, [](View* view) { view->invalidate(); });
+    }
+  });
 }
 
 bool Window::in_popup(const View* view) const {

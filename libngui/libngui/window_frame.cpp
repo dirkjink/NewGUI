@@ -46,7 +46,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstdint>
 #include <cstdio>
 #include <expected>
 #include <format>
@@ -285,18 +284,7 @@ void Window::look_changed() {
       frame_changed();
     }
   }
-  root_->invalidate_layout(true);
-  details::for_each_view(root_.get(), [](View* view) { view->invalidate(); });
-  // a layout hook may open or close popups (next_popup())
-  std::vector<std::int32_t> visited;
-  while (const PopupSurface* popup = next_popup(visited)) {
-    View* const root = popup->root.get();
-    root->invalidate_layout(true);
-    // View::layout_invalidated() may have closed this popup
-    if (popup_of(root) != nullptr) {
-      details::for_each_view(root, [](View* view) { view->invalidate(); });
-    }
-  }
+  invalidate_all_views();
 }
 
 std::expected<void, Error> Window::set_decorator_settings(
