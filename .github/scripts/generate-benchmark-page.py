@@ -6,8 +6,9 @@
 
 Reads the JSON of ngui_bench/ngui-bench (Google Benchmark, run with
 --benchmark_repetitions and --benchmark_report_aggregates_only) and writes
-a Markdown page with the medians per window size and scale, and those of
-the clip fan-out per number of rectangles (specification 14.2, 24.7). The page is
+a Markdown page with the medians per window size and scale, those of
+the clip fan-out per number of rectangles (specification 14.2, 24.7), and those
+of a message that every view of a window hears (ADR-150). The page is
 GENERATED in the Docs workflow from the commit being deployed - never
 checked in; mkdocs build --strict fails without it, which is the guard.
 
@@ -30,6 +31,8 @@ COLUMNS = [
 NAME_RE = re.compile(r"^(?P<kind>[A-Za-z0-9/]+)/(?P<width>\d+)x(?P<height>\d+)@(?P<scale>\d+)")
 CLIP_RE = re.compile(r"^Clip/(?P<backend>[A-Za-z0-9]+)/(?P<count>\d+)")
 CLIP_BACKENDS = [("Skia", "Skia (one region)"), ("Blend2D", "Blend2D (fan-out)")]
+DISPATCH_RE = re.compile(r"^Dispatch/(?P<kind>[A-Za-z]+)/(?P<count>\d+)")
+DISPATCH_KINDS = [("Activated", "Every view hears it"), ("Removing", "A view is taken out and back")]
 
 
 def milliseconds(entry: dict) -> float:
@@ -44,12 +47,18 @@ def main() -> None:
     data = json.loads(source.read_text(encoding="utf-8"))
     medians: dict[tuple[int, int, int], dict[str, float]] = {}
     clips: dict[int, dict[str, float]] = {}
+    dispatches: dict[int, dict[str, float]] = {}
     for entry in data["benchmarks"]:
         if entry.get("aggregate_name", "median") != "median" or entry.get("error_occurred"):
             continue
         clip = CLIP_RE.match(entry["run_name"])
         if clip is not None:
             clips.setdefault(int(clip["count"]), {})[clip["backend"]] = milliseconds(entry)
+            continue
+        dispatch = DISPATCH_RE.match(entry["run_name"])
+        if dispatch is not None:
+            dispatches.setdefault(int(dispatch["count"]), {})[dispatch["kind"]] = (
+                milliseconds(entry) * 1000.0)
             continue
         match = NAME_RE.match(entry["run_name"])
         if match is None:
@@ -104,6 +113,24 @@ def main() -> None:
         for count in sorted(clips):
             cells = [f"{clips[count][name]:.2f}" if name in clips[count] else "–"
                 for name, _ in CLIP_BACKENDS]
+            lines.append(f"| {count} | " + " | ".join(cells) + " |")
+    if dispatches:
+        lines += [
+            "",
+            "## A message every view hears",
+            "",
+            "What `msg_window_activated` costs in a window of *n* views (ADR-150): "
+            "the walk over the window's views, whose hooks may take views out. "
+            "In the second column the first view's hook takes the last view out "
+            "and puts it back, so that the walk looks the views left up among the "
+            "window's views. Microseconds per message.",
+            "",
+            "| Views | " + " | ".join(title for _, title in DISPATCH_KINDS) + " |",
+            "|---:|" + "---:|" * len(DISPATCH_KINDS),
+        ]
+        for count in sorted(dispatches):
+            cells = [f"{dispatches[count][name]:.1f}" if name in dispatches[count] else "–"
+                for name, _ in DISPATCH_KINDS]
             lines.append(f"| {count} | " + " | ".join(cells) + " |")
     lines += [
         "",

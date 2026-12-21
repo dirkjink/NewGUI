@@ -31,6 +31,8 @@ find_package(benchmark CONFIG REQUIRED)
 add_executable(ngui_bench
     ngui_bench/clip_bench.cpp
     ngui_bench/clip_bench.hpp
+    ngui_bench/dispatch_bench.cpp
+    ngui_bench/dispatch_bench.hpp
     ngui_bench/frame_bench.cpp)
 set_target_properties(ngui_bench PROPERTIES OUTPUT_NAME ngui-bench)
 # <ngui_bench/…> from the package root, as the template's include rule asks.

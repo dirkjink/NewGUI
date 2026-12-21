@@ -23,6 +23,7 @@
 // 1 and 2 (a window of half the logical size). Times are per frame.
 
 #include <ngui_bench/clip_bench.hpp>
+#include <ngui_bench/dispatch_bench.hpp>
 
 #include <benchmark/benchmark.h>
 #include <libngui/app_defs.hpp>
@@ -388,6 +389,7 @@ int run(int argc, char** argv) {
   text::TextSystem::set_default(text->get());
   register_all();
   register_clip_benchmarks();
+  register_dispatch_benchmarks();
   benchmark::Initialize(&argc, argv);
   if (benchmark::ReportUnrecognizedArguments(argc, argv)) {
     return 1;
