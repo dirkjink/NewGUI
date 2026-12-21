@@ -11,19 +11,15 @@
 // technology.
 
 #include "api/abstract_spinner_looks.hpp"
-#include "look/stub_look.hpp"
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/inbox.hpp"
-#include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
-#include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -32,19 +28,14 @@
 #include <libngui/layout/layout_builder.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
-#include <libngui/locale/number_format.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
 #include <libngui/widgets/decimal_spinner.hpp>
-#include <libngui/widgets/range.hpp>
 #include <libngui/widgets/spinner.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -52,12 +43,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <chrono>
-#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <regex>
