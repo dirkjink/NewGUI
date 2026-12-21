@@ -18,21 +18,14 @@
 #include <libngui/text/private/embedded_fonts.hpp>
 #include <libngui/text/private/font_text_system_font.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
-#include <libngui/text/private/truncate_string.hpp>
 #include <libngui/text/text_system.hpp>
 
-#include <SheenBidi/SheenBidi.h>
-#include <graphemebreak.h>
 #include <hb-ot.h>
 #include <hb.h>
-#include <linebreak.h>
-#include <unibreakbase.h>
-#include <wordbreak.h>
 
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>

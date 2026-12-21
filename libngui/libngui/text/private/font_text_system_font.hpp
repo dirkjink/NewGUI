@@ -10,7 +10,6 @@
 // FontTextSystem share: font_text_system.cpp and
 // font_text_system_shaping.cpp.
 
-#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
 #include <libngui/text/text_system.hpp>

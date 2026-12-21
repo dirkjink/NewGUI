@@ -9,17 +9,8 @@
 // the boundaries of graphemes, words and lines. The other part is in
 // font_text_system.cpp.
 
-#include <libngui/error.hpp>
-#include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/path.hpp>
-#include <libngui/gfx/point.hpp>
-#include <libngui/gfx/rect.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
 #include <libngui/private/byte_view.hpp>
-#include <libngui/text/font_source.hpp>
 #include <libngui/text/font_text_system.hpp>
-#include <libngui/text/private/embedded_fonts.hpp>
 #include <libngui/text/private/font_text_system_font.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
 #include <libngui/text/private/truncate_string.hpp>
@@ -27,7 +18,6 @@
 
 #include <SheenBidi/SheenBidi.h>
 #include <graphemebreak.h>
-#include <hb-ot.h>
 #include <hb.h>
 #include <linebreak.h>
 #include <unibreakbase.h>
@@ -35,17 +25,10 @@
 
 #include <algorithm>
 #include <array>
-#include <cassert>
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
-#include <expected>
-#include <filesystem>
-#include <iterator>
-#include <limits>
 #include <memory>
 #include <mutex>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
