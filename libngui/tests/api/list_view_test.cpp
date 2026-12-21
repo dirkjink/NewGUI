@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/one_slot.hpp"
 #include <libngui/accessibility/accessibility.hpp>
@@ -53,24 +54,7 @@ namespace {
 
 using namespace ngui;
 using namespace std::chrono_literals;
-
-constexpr std::uint32_t msg_ask = four_char_code("ASK ");
-constexpr std::uint32_t msg_selected = four_char_code("sel ");
-constexpr std::uint32_t msg_invoked = four_char_code("inv ");
-
-std::string text_at(const widgets::ListView& list, std::int32_t index) {
-  const auto* item =
-      dynamic_cast<const widgets::StringItem*>(list.item_at(index));
-  return item != nullptr ? item->text() : "?";
-}
-
-std::vector<std::int32_t> selection(const widgets::ListView& list) {
-  std::vector<std::int32_t> selection;
-  for (std::int32_t i = 0; list.current_selection(i) >= 0; i++) {
-    selection.push_back(list.current_selection(i));
-  }
-  return selection;
-}
+using namespace ngui::test;
 
 TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   // What is tested: With the fixed text system (7 px per byte, lines of
@@ -1089,14 +1073,6 @@ TEST(ListViewTest, TheScrollBarCoversAllItems) {
   EXPECT_TRUE(scroll.is_border_highlighted());
   text::TextSystem::set_default(nullptr);
 }
-
-// A list item that draws nothing and is measured by ListItem::update().
-class PlainItem : public widgets::ListItem {
- public:
-  void draw_item(View* /*owner*/, look::DrawContext& /*context*/,
-                 gfx::Rect /*frame*/, const gfx::Color& /*text_color*/,
-                 bool /*complete*/) override {}
-};
 
 TEST(ListViewTest, ChangesOutsideTheListAreRefused) {
   // What is tested: A single selection list of "a" to "e" outside a window,
