@@ -12,7 +12,6 @@ libngui/tests/api/text_view_keys_test.cpp         # 1,014, at the limit
 # Not split yet.
 libngui/libngui/widgets/menu.test.cpp             # 1,874
 libngui/libngui/remote/recording.test.cpp         # 1,265
-libngui/tests/api/view_test.cpp                   # 1,222
 libngui/tests/api/text_view_test.cpp              # 1,219
 libngui/tests/api/window_test.cpp                 # 1,207
 libngui/tests/api/text_view_api_test.cpp          # 1,193
