@@ -612,9 +612,8 @@ void Window::on_look_changed(Message* message, Handler* handler) {
     look_changed();
   } else {
     // NewGUI: the role fonts follow the application's look
-    // (LookInfo::fonts), so laid out and drawn anew
-    root_->invalidate_layout(true);
-    details::for_each_view(root_.get(), [](View* view) { view->invalidate(); });
+    // (LookInfo::fonts), so laid out and drawn anew, the open popups too
+    invalidate_all_views();
   }
   // the views hear it: a text view takes the new role fonts
   if (tell_views(message)) {

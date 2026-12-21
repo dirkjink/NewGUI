@@ -25,6 +25,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -303,6 +304,65 @@ TEST(WindowPopupTest, AnOpenPopupFollowsColorsLookAndTheWindowsScale) {
                              "keys colors", "popup colors", "Host colors",
                              "keys look", "popup look", "Host look"}));
   EXPECT_EQ(width_at_2, 2 * width_at_1);
+}
+
+// A view that notes in a Seen when its layout is invalidated.
+class LayoutNotingView : public View {
+ public:
+  LayoutNotingView(gfx::Rect frame, std::string_view name,
+                   std::shared_ptr<Seen> seen)
+      : View(frame, name, follow_left_top, ViewFlag::will_draw),
+        seen_(std::move(seen)) {}
+
+  void layout_invalidated(bool descendants) override {
+    View::layout_invalidated(descendants);
+    seen_->add(name() + " layout");
+  }
+
+ private:
+  std::shared_ptr<Seen> seen_;
+};
+
+TEST(WindowPopupTest, AnOpenPopupOfAWindowWithItsOwnLookTakesTheNewFonts) {
+  // What is tested: Window "Host" with the look "be" of its own and an
+  // open popup; msg_look_changed sent to the window.
+  // Success criteria: The popup's view is laid out anew ("popup layout"),
+  // as the window's views are.
+  // Why it matters: A window with a look of its own keeps it when the
+  // application's look changes, but takes its role fonts (LookInfo::fonts):
+  // an open menu laid out with the old fonts would keep their sizes. The
+  // window invalidated its own views only.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-popup-own-look-test");
+  Driver driver(app);
+  auto seen = std::make_shared<Seen>();
+  auto owned = std::make_unique<HostWindow>(seen);
+  owned->show();
+  const Messenger host = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const WindowRef window = driver.window("Host");
+  bool own_look = false;
+  (void)window.find("keys").run([&seen, &own_look](View& view) {
+    own_look = view.window()->set_control_look("be").has_value();
+    (void)view.window()->open_popup(std::make_unique<LayoutNotingView>(
+        gfx::Rect{150, 150, 230, 210}, "popup", seen));
+  });
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  ASSERT_TRUE(own_look);
+  const std::vector<std::string> before = seen->all();
+
+  // When
+  ASSERT_TRUE(host.send_message(msg_look_changed).has_value());
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  const std::vector<std::string> after = seen->all();
+  (void)host.send_message(msg_quit_requested);
+  (void)host.wait_for_looper_quit();
+
+  // Then
+  EXPECT_GT(std::ranges::count(after, "popup layout"),
+            std::ranges::count(before, "popup layout"));
 }
 
 TEST(WindowPopupTest, APopupWindowFollowsTheSizeOfItsView) {
