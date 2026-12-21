@@ -9,56 +9,28 @@
 
 #include <libngui/widgets/pop_up_menu.hpp>
 
-#include "look/stub_look.hpp"
-#include "support/fixed_text_system.hpp"
 #include "support/menu_items.hpp"
-#include "support/one_slot.hpp"
-#include "support/recording_looper.hpp"
-#include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
 #include <libngui/clock.hpp>
-#include <libngui/gfx/canvas.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/text/text_system.hpp>
-#include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/pop_up_menu.hpp>
-#include <libngui/widgets/private/menu_symbols.hpp>
-#include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <atomic>
-#include <bit>
 #include <chrono>
-#include <cmath>
-#include <cstddef>
 #include <cstdint>
-#include <limits>
 #include <memory>
-#include <mutex>
-#include <optional>
 #include <string>
-#include <string_view>
-#include <tuple>
 #include <utility>
 #include <vector>
 
