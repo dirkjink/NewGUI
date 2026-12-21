@@ -180,16 +180,6 @@ void FlatControlLook::draw_scroll_bar_button(
 }
 
 void FlatControlLook::draw_scroll_bar_background(
-    CompatView* view, Rect& rect1, Rect& rect2, const Rect& update_rect,
-    const RgbColor& base, look::ControlStateFlags flags,
-    layout::Orientation orientation) {
-  draw_scroll_bar_background(view, rect1, update_rect, base, flags,
-                             orientation);
-  draw_scroll_bar_background(view, rect2, update_rect, base, flags,
-                             orientation);
-}
-
-void FlatControlLook::draw_scroll_bar_background(
     CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
     look::ControlStateFlags /* flags*/, layout::Orientation orientation) {
   if (!should_draw(view, rect, update_rect)) {

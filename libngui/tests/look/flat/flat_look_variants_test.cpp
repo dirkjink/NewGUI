@@ -620,6 +620,62 @@ TEST(FlatLookVariantsTest, SquareCornersAreNotRounded) {
   EXPECT_NE(button.find("FillEllipse"), std::string::npos) << button;
 }
 
+TEST(FlatLookVariantsTest, TheFlatRadiusGivenDrawsAsTheFlatDefault) {
+  // What is tested: draw_menu_field_background() and
+  // draw_button_with_pop_up_background() with one radius and with four,
+  // each given the flat look's own radius of 3, against the same call
+  // without a radius.
+  // Success criteria: Each records the same as the call without a radius,
+  // which draws with the flat look's radius.
+  // Why it matters: The flat look takes these overloads over from Haiku's,
+  // which pass the radii on to a drawing step the flat look overrides; were
+  // that step not virtual, they would draw Haiku's menu field and button
+  // inside the flat look.
+  //
+  // Given
+  const auto look = look::create_flat_look();
+  // what \a call records on a rectangle of 100 × 30
+  const auto field =
+      [](const std::function<void(look::DrawContext&, gfx::Rect&)>& call) {
+        return record([&](look::DrawContext& c) {
+          gfx::Rect r{0, 0, 100, 30};
+          call(c, r);
+        });
+      };
+
+  // When
+  const std::string field_default =
+      field([&](look::DrawContext& c, gfx::Rect& r) {
+        look->draw_menu_field_background(c, r, panel, true);
+      });
+  const std::string field_radius =
+      field([&](look::DrawContext& c, gfx::Rect& r) {
+        look->draw_menu_field_background(c, r, 3.0F, panel, true);
+      });
+  const std::string field_radii =
+      field([&](look::DrawContext& c, gfx::Rect& r) {
+        look->draw_menu_field_background(c, r, 3, 3, 3, 3, panel, true);
+      });
+  const std::string button_default =
+      field([&](look::DrawContext& c, gfx::Rect& r) {
+        look->draw_button_with_pop_up_background(c, r, panel);
+      });
+  const std::string button_radius =
+      field([&](look::DrawContext& c, gfx::Rect& r) {
+        look->draw_button_with_pop_up_background(c, r, 3.0F, panel);
+      });
+  const std::string button_radii =
+      field([&](look::DrawContext& c, gfx::Rect& r) {
+        look->draw_button_with_pop_up_background(c, r, 3, 3, 3, 3, panel);
+      });
+
+  // Then
+  EXPECT_EQ(field_radius, field_default);
+  EXPECT_EQ(field_radii, field_default);
+  EXPECT_EQ(button_radius, button_default);
+  EXPECT_EQ(button_radii, button_default);
+}
+
 TEST(FlatLookVariantsTest, EmptyTabsBordersAndThinSplittersDrawLittle) {
   // What is tested: draw_active_tab() on an empty rectangle,
   // draw_border() with BorderStyle::none, and draw_splitter() with borders

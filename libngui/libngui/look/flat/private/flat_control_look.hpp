@@ -37,6 +37,13 @@ class FlatControlLook : public HaikuControlLook {
   FlatControlLook(FlatControlLook&&) = delete;
   FlatControlLook& operator=(FlatControlLook&&) = delete;
 
+  // Haiku's overloads that only pass on to an overload or hook Flat
+  // overrides (draw_scroll_bar_background() of one rectangle,
+  // draw_button_background_with_radii(), draw_menu_field_background_outside())
+  using HaikuControlLook::draw_button_with_pop_up_background;
+  using HaikuControlLook::draw_menu_field_background;
+  using HaikuControlLook::draw_scroll_bar_background;
+
   void draw_button_frame(
       CompatView* view, Rect& rect, const Rect& update_rect,
       const RgbColor& base, const RgbColor& background,
@@ -96,10 +103,6 @@ class FlatControlLook : public HaikuControlLook {
                               look::ArrowDirection direction,
                               layout::Orientation orientation,
                               bool down = false) override;
-  void draw_scroll_bar_background(CompatView* view, Rect& rect1, Rect& rect2,
-                                  const Rect& update_rect, const RgbColor& base,
-                                  look::ControlStateFlags flags,
-                                  layout::Orientation orientation) override;
   void draw_scroll_bar_background(CompatView* view, Rect& rect,
                                   const Rect& update_rect, const RgbColor& base,
                                   look::ControlStateFlags flags,
@@ -168,20 +171,6 @@ class FlatControlLook : public HaikuControlLook {
       look::BorderFlags borders = look::all_borders,
       layout::Orientation orientation =
           layout::Orientation::horizontal) override;
-  void draw_button_with_pop_up_background(
-      CompatView* view, Rect& rect, const Rect& update_rect, float radius,
-      const RgbColor& base, look::ControlStateFlags flags = {},
-      look::BorderFlags borders = look::all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) override;
-  void draw_button_with_pop_up_background(
-      CompatView* view, Rect& rect, const Rect& update_rect,
-      float left_top_radius, float right_top_radius, float left_bottom_radius,
-      float right_bottom_radius, const RgbColor& base,
-      look::ControlStateFlags flags = {},
-      look::BorderFlags borders = look::all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) override;
 
   void draw_group_frame(CompatView* view, Rect& rect, const Rect& update_rect,
                         const RgbColor& base,
@@ -200,17 +189,6 @@ class FlatControlLook : public HaikuControlLook {
                                   const Rect& update_rect, const RgbColor& base,
                                   look::ControlStateFlags flags,
                                   look::BorderFlags borders) override;
-  void draw_menu_field_background(CompatView* view, Rect& rect,
-                                  const Rect& update_rect, float radius,
-                                  const RgbColor& base, bool popup_indicator,
-                                  look::ControlStateFlags flags) override;
-  void draw_menu_field_background(CompatView* view, Rect& rect,
-                                  const Rect& update_rect,
-                                  float left_top_radius, float right_top_radius,
-                                  float left_bottom_radius,
-                                  float right_bottom_radius,
-                                  const RgbColor& base, bool popup_indicator,
-                                  look::ControlStateFlags flags) override;
   void draw_splitter(CompatView* view, Rect& rect, const Rect& update_rect,
                      const RgbColor& base, layout::Orientation orientation,
                      look::ControlStateFlags flags,
@@ -230,7 +208,8 @@ class FlatControlLook : public HaikuControlLook {
       float right_bottom_radius, const RgbColor& base,
       bool popup_indicator = false, look::ControlStateFlags flags = {},
       look::BorderFlags borders = look::all_borders,
-      layout::Orientation orientation = layout::Orientation::horizontal);
+      layout::Orientation orientation =
+          layout::Orientation::horizontal) override;
   void draw_non_flat_button_background(
       CompatView* view, Rect& rect, const Rect& update_rect, Region& clipping,
       float left_top_radius, float right_top_radius, float left_bottom_radius,
@@ -247,7 +226,7 @@ class FlatControlLook : public HaikuControlLook {
       CompatView* view, Rect& rect, const Rect& update_rect,
       float left_top_radius, float right_top_radius, float left_bottom_radius,
       float right_bottom_radius, const RgbColor& base, bool popup_indicator,
-      look::ControlStateFlags flags);
+      look::ControlStateFlags flags) override;
 
   static void draw_outer_resessed_frame(
       CompatView* view, Rect& rect, const RgbColor& base, float contrast,

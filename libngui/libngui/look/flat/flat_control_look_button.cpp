@@ -109,27 +109,6 @@ void FlatControlLook::draw_button_with_pop_up_background(
       default_radius, base, true, flags, borders, orientation);
 }
 
-void FlatControlLook::draw_button_with_pop_up_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, float radius,
-    const RgbColor& base, look::ControlStateFlags flags,
-    look::BorderFlags borders, layout::Orientation orientation) {
-  draw_button_background_with_radii(view, rect, update_rect, radius, radius,
-                                    radius, radius, base, true, flags, borders,
-                                    orientation);
-}
-
-void FlatControlLook::draw_button_with_pop_up_background(
-    CompatView* view, Rect& rect, const Rect& update_rect,
-    float left_top_radius, float right_top_radius, float left_bottom_radius,
-    float right_bottom_radius, const RgbColor& base,
-    look::ControlStateFlags flags, look::BorderFlags borders,
-    layout::Orientation orientation) {
-  draw_button_background_with_radii(view, rect, update_rect, left_top_radius,
-                                    right_top_radius, left_bottom_radius,
-                                    right_bottom_radius, base, true, flags,
-                                    borders, orientation);
-}
-
 void FlatControlLook::draw_button_frame_with_radii(
     CompatView* view, Rect& rect, const Rect& update_rect,
     float left_top_radius, float right_top_radius, float left_bottom_radius,

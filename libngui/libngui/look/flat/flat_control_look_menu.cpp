@@ -133,24 +133,6 @@ void FlatControlLook::draw_menu_field_background(CompatView* view, Rect& rect,
                                     default_radius, base, flags, borders);
 }
 
-void FlatControlLook::draw_menu_field_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, float radius,
-    const RgbColor& base, bool popup_indicator, look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(view, rect, update_rect, radius, radius,
-                                     radius, radius, base, popup_indicator,
-                                     flags);
-}
-
-void FlatControlLook::draw_menu_field_background(
-    CompatView* view, Rect& rect, const Rect& update_rect,
-    float left_top_radius, float right_top_radius, float left_bottom_radius,
-    float right_bottom_radius, const RgbColor& base, bool popup_indicator,
-    look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(
-      view, rect, update_rect, left_top_radius, right_top_radius,
-      left_bottom_radius, right_bottom_radius, base, popup_indicator, flags);
-}
-
 void FlatControlLook::draw_menu_background(CompatView* view, Rect& rect,
                                            const Rect& update_rect,
                                            const RgbColor& base,
