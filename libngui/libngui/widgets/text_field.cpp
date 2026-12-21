@@ -36,7 +36,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -47,6 +46,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/text_input.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -135,88 +135,24 @@ gfx::Color with_lightness(const gfx::Color& color,
 
 }  // namespace
 
-class TextField::TextViewLayoutItem : public layout::AbstractLayoutItem {
- public:
-  explicit TextViewLayoutItem(TextField* parent)
-      : parent_(parent), view_(parent) {
-    // by default the part right of the divider shall have an unlimited
-    // maximum width
-    set_explicit_max_size({layout::size_unlimited, layout::size_unset});
-  }
+gfx::Size TextField::field_min_size() const {
+  gfx::Size size = layout_data_.text_view_min;
+  const look::Insets insets = margin();
+  size.w += insets.left + insets.right;
+  size.h += insets.top + insets.bottom;
+  return size;
+}
 
-  ~TextViewLayoutItem() override {
-    if (parent_ != nullptr) {
-      parent_->layout_data_.text_view_layout_item = nullptr;
-    }
-  }
-  TextViewLayoutItem(const TextViewLayoutItem&) = delete;
-  TextViewLayoutItem& operator=(const TextViewLayoutItem&) = delete;
-  TextViewLayoutItem(TextViewLayoutItem&&) = delete;
-  TextViewLayoutItem& operator=(TextViewLayoutItem&&) = delete;
+gfx::Size TextField::field_max_size(gfx::Size min) {
+  min.w = layout::size_unlimited;
+  return min;
+}
 
-  [[nodiscard]] gfx::Rect frame_in_parent() const {
-    const gfx::Rect parent = parent_->frame();
-    return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
-            frame_.y1 - parent.y0};
-  }
-
-  bool is_visible() override {
-    return parent_ != nullptr && !parent_->is_hidden();
-  }
-
-  void set_visible(bool /* visible*/) override {
-    // not allowed
-  }
-
-  gfx::Rect frame() override { return frame_; }
-
-  void set_frame(gfx::Rect frame) override {
-    frame_ = frame;
-    if (parent_ != nullptr) {
-      parent_->update_frame();
-    }
-  }
-
-  View* view() override { return view_; }
-
-  gfx::Size base_min_size() override {
-    if (parent_ == nullptr) {
-      return {0, 0};
-    }
-
-    parent_->validate_layout_data();
-    gfx::Size size = parent_->layout_data_.text_view_min;
-    const look::Insets margin = parent_->margin();
-    size.w += margin.left + margin.right;
-    size.h += margin.top + margin.bottom;
-    return size;
-  }
-
-  gfx::Size base_max_size() override {
-    gfx::Size size(base_min_size());
-    size.w = layout::size_unlimited;
-    return size;
-  }
-
-  gfx::Size base_preferred_size() override {
-    gfx::Size size(base_min_size());
-    // Haiku's preferred width, a fixed 100 (its source gives no reason)
-    size.w = 100;
-    return size;
-  }
-
-  layout::Alignment base_alignment() override {
-    return {.horizontal = layout::HorizontalAlignment::use_full_width,
-            .vertical = layout::VerticalAlignment::use_full_height};
-  }
-
-  void parent_gone() { parent_ = nullptr; }
-
- private:
-  TextField* parent_;
-  View* view_;
-  gfx::Rect frame_ = no_frame;
-};
+gfx::Size TextField::field_preferred_size(gfx::Size min) {
+  // Haiku's preferred width, a fixed 100 (its source gives no reason)
+  min.w = 100;
+  return min;
+}
 
 TextField::TextField(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::string_view text,
@@ -504,7 +440,8 @@ std::unique_ptr<layout::LayoutItem> TextField::create_text_view_layout_item() {
     return nullptr;
   }
 
-  auto item = std::make_unique<TextViewLayoutItem>(this);
+  auto item = std::make_unique<TextViewLayoutItem>(
+      this, &LayoutData::text_view_layout_item);
   layout_data_.text_view_layout_item = item.get();
   return item;
 }

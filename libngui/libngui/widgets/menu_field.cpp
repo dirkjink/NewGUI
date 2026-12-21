@@ -35,7 +35,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -45,6 +44,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines MenuBarLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/separator_item.hpp>
@@ -66,86 +66,25 @@ namespace {
 constexpr float min_menu_bar_width = 20.0F;
 constexpr float v_margin = details::menu_field_margin;
 
-// No frame yet (Haiku's invalid BRect()).
-constexpr gfx::Rect no_frame = {0, 0, -1, -1};
-
 bool is_valid_frame(const gfx::Rect& frame) {
   return frame.x1 >= frame.x0 && frame.y1 >= frame.y0;
 }
 
 }  // namespace
 
-class MenuField::MenuBarLayoutItem : public layout::AbstractLayoutItem {
- public:
-  explicit MenuBarLayoutItem(MenuField* parent)
-      : parent_(parent), view_(parent) {
-    // by default the part right of the divider shall have an unlimited
-    // maximum width
-    set_explicit_max_size({layout::size_unlimited, layout::size_unset});
-  }
+gfx::Size MenuField::field_min_size() const {
+  gfx::Size size = layout_data_.menu_bar_min;
+  size.w += 2 * v_margin;
+  size.h += 2 * v_margin;
+  return size;
+}
 
-  ~MenuBarLayoutItem() override {
-    if (parent_ != nullptr) {
-      parent_->layout_data_.menu_bar_layout_item = nullptr;
-    }
-  }
-  MenuBarLayoutItem(const MenuBarLayoutItem&) = delete;
-  MenuBarLayoutItem& operator=(const MenuBarLayoutItem&) = delete;
-  MenuBarLayoutItem(MenuBarLayoutItem&&) = delete;
-  MenuBarLayoutItem& operator=(MenuBarLayoutItem&&) = delete;
+gfx::Size MenuField::field_max_size(gfx::Size min) {
+  min.w = layout::size_unlimited;
+  return min;
+}
 
-  bool is_visible() override {
-    return parent_ != nullptr && !parent_->is_hidden();
-  }
-
-  void set_visible(bool /* visible*/) override {
-    // not allowed
-  }
-
-  gfx::Rect frame() override { return frame_; }
-
-  void set_frame(gfx::Rect frame) override {
-    frame_ = frame;
-    if (parent_ != nullptr) {
-      parent_->update_frame();
-    }
-  }
-
-  View* view() override { return view_; }
-
-  gfx::Size base_min_size() override {
-    if (parent_ == nullptr) {
-      return {0, 0};
-    }
-
-    parent_->validate_layout_data();
-    gfx::Size size = parent_->layout_data_.menu_bar_min;
-    size.w += 2 * v_margin;
-    size.h += 2 * v_margin;
-    return size;
-  }
-
-  gfx::Size base_max_size() override {
-    gfx::Size size(base_min_size());
-    size.w = layout::size_unlimited;
-    return size;
-  }
-
-  gfx::Size base_preferred_size() override { return base_min_size(); }
-
-  layout::Alignment base_alignment() override {
-    return {.horizontal = layout::HorizontalAlignment::use_full_width,
-            .vertical = layout::VerticalAlignment::use_full_height};
-  }
-
-  // The field is going: forget it (view() stays for the layout).
-  void parent_gone() { parent_ = nullptr; }
-
- private:
-  MenuField* parent_;
-  View* view_;
-  gfx::Rect frame_ = no_frame;
-};
+gfx::Size MenuField::field_preferred_size(gfx::Size min) { return min; }
 
 MenuField::MenuField(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::unique_ptr<Menu> menu,
@@ -489,7 +428,8 @@ std::unique_ptr<layout::LayoutItem> MenuField::create_menu_bar_layout_item() {
   menu_bar_->set_explicit_alignment(
       {.horizontal = layout::HorizontalAlignment::use_full_width,
        .vertical = layout::VerticalAlignment::unset});
-  auto item = std::make_unique<MenuBarLayoutItem>(this);
+  auto item = std::make_unique<MenuBarLayoutItem>(
+      this, &LayoutData::menu_bar_layout_item);
   layout_data_.menu_bar_layout_item = item.get();
   return item;
 }

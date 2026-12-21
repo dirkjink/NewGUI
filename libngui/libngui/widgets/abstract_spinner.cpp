@@ -30,7 +30,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -42,6 +41,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/abstract_spinner_parts.hpp>
+#include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -71,9 +71,6 @@ look::Insets margin_of(const look::ControlLook& look) {
   return look.text_control_insets(text::TextSystem::get_default());
 }
 
-// Where a layout item has not been placed yet.
-constexpr gfx::Rect no_frame = {0, 0, -1, -1};
-
 bool is_valid_frame(const gfx::Rect& frame) {
   return frame.x1 >= frame.x0 && frame.y1 >= frame.y0;
 }
@@ -102,73 +99,13 @@ const std::vector<PropertyInfoEntry> spinner_properties = {
 
 }  // namespace
 
-class AbstractSpinner::TextViewLayoutItem : public layout::AbstractLayoutItem {
- public:
-  explicit TextViewLayoutItem(AbstractSpinner* parent)
-      : parent_(parent), view_(parent) {
-    set_explicit_max_size({layout::size_unlimited, layout::size_unset});
-  }
+gfx::Size AbstractSpinner::field_min_size() const {
+  return {layout_data_.text_view_width, layout_data_.text_view_height};
+}
 
-  ~TextViewLayoutItem() override {
-    if (parent_ != nullptr) {
-      parent_->layout_data_.text_view_layout_item = nullptr;
-    }
-  }
-  TextViewLayoutItem(const TextViewLayoutItem&) = delete;
-  TextViewLayoutItem& operator=(const TextViewLayoutItem&) = delete;
-  TextViewLayoutItem(TextViewLayoutItem&&) = delete;
-  TextViewLayoutItem& operator=(TextViewLayoutItem&&) = delete;
+gfx::Size AbstractSpinner::field_max_size(gfx::Size min) { return min; }
 
-  [[nodiscard]] gfx::Rect frame_in_parent() const {
-    const gfx::Rect parent = parent_->frame();
-    return {frame_.x0 - parent.x0, frame_.y0 - parent.y0, frame_.x1 - parent.x0,
-            frame_.y1 - parent.y0};
-  }
-
-  bool is_visible() override {
-    return parent_ != nullptr && !parent_->is_hidden();
-  }
-
-  void set_visible(bool /* visible*/) override {}
-
-  gfx::Rect frame() override { return frame_; }
-
-  void set_frame(gfx::Rect frame) override {
-    frame_ = frame;
-    if (parent_ != nullptr) {
-      parent_->update_frame();
-    }
-  }
-
-  View* view() override { return view_; }
-
-  gfx::Size base_min_size() override {
-    if (parent_ == nullptr) {
-      return {0, 0};
-    }
-
-    parent_->validate_layout_data();
-
-    return {parent_->layout_data_.text_view_width,
-            parent_->layout_data_.text_view_height};
-  }
-
-  gfx::Size base_max_size() override { return base_min_size(); }
-
-  gfx::Size base_preferred_size() override { return base_min_size(); }
-
-  layout::Alignment base_alignment() override {
-    return {.horizontal = layout::HorizontalAlignment::use_full_width,
-            .vertical = layout::VerticalAlignment::use_full_height};
-  }
-
-  void parent_gone() { parent_ = nullptr; }
-
- private:
-  AbstractSpinner* parent_;
-  View* view_;
-  gfx::Rect frame_ = no_frame;
-};
+gfx::Size AbstractSpinner::field_preferred_size(gfx::Size min) { return min; }
 
 AbstractSpinner::AbstractSpinner(gfx::Rect frame, std::string_view name,
                                  std::string_view label,
@@ -509,7 +446,8 @@ AbstractSpinner::create_text_view_layout_item() {
     return nullptr;
   }
 
-  auto item = std::make_unique<TextViewLayoutItem>(this);
+  auto item = std::make_unique<TextViewLayoutItem>(
+      this, &LayoutData::text_view_layout_item);
   layout_data_.text_view_layout_item = item.get();
   return item;
 }

@@ -21,6 +21,8 @@
 
 namespace ngui::widgets::details {
 template <class Owner>
+class FieldLayoutItem;
+template <class Owner>
 class LabelLayoutItem;
 }  // namespace ngui::widgets::details
 
@@ -236,7 +238,14 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   class Field;
   friend class details::LabelLayoutItem<AbstractSpinner>;
   using LabelLayoutItem = details::LabelLayoutItem<AbstractSpinner>;
-  class TextViewLayoutItem;
+  friend class details::FieldLayoutItem<AbstractSpinner>;
+  using TextViewLayoutItem = details::FieldLayoutItem<AbstractSpinner>;
+  // The sizes of the field's layout item (details::FieldLayoutItem): the
+  // minimum after validate_layout_data(), and the maximum and the preferred
+  // size of that minimum.
+  [[nodiscard]] gfx::Size field_min_size() const;
+  [[nodiscard]] static gfx::Size field_max_size(gfx::Size min);
+  [[nodiscard]] static gfx::Size field_preferred_size(gfx::Size min);
   friend class Button;
   friend class Field;
 

@@ -21,6 +21,8 @@
 
 namespace ngui::widgets::details {
 template <class Owner>
+class FieldLayoutItem;
+template <class Owner>
 class LabelLayoutItem;
 class MenuFieldBar;
 }  // namespace ngui::widgets::details
@@ -220,7 +222,14 @@ class LIBNGUI_EXPORT MenuField : public View {
 
   friend class details::LabelLayoutItem<MenuField>;
   using LabelLayoutItem = details::LabelLayoutItem<MenuField>;
-  class MenuBarLayoutItem;
+  friend class details::FieldLayoutItem<MenuField>;
+  using MenuBarLayoutItem = details::FieldLayoutItem<MenuField>;
+  // The sizes of the field's layout item (details::FieldLayoutItem): the
+  // minimum after validate_layout_data(), and the maximum and the preferred
+  // size of that minimum.
+  [[nodiscard]] gfx::Size field_min_size() const;
+  [[nodiscard]] static gfx::Size field_max_size(gfx::Size min);
+  [[nodiscard]] static gfx::Size field_preferred_size(gfx::Size min);
 
   struct LayoutData {
     LabelLayoutItem* label_layout_item = nullptr;
