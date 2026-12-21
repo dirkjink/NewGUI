@@ -66,6 +66,8 @@ class ToolTipPopup;
 
 namespace ngui::details {
 class ExternalDrop;
+struct FrameMouse;
+struct FrameTracking;
 class ShortcutTable;
 struct Shortcut;
 struct WindowAccess;
@@ -923,6 +925,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   friend class print::PrintJob;
   friend class widgets::ToolTipManager;
   friend class widgets::details::ToolTipPopup;
+  friend struct details::FrameMouse;
   friend struct details::WindowAccess;
   friend struct details::WindowPictures;
 
@@ -977,13 +980,6 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] gfx::Rect platform_frame(gfx::Rect content) const;
   [[nodiscard]] gfx::Point content_offset() const;
   void to_content(Message* message) const;
-  bool frame_mouse(Message* message);
-  void resize_by_borders(float dx, float dy);
-  void frame_tracking_moved(gfx::Point where, gfx::Point screen);
-  void frame_tracking_released();
-  void frame_mouse_moved(const Message& message, gfx::Point where);
-  bool frame_mouse_down(const Message& message, gfx::Point where,
-                        gfx::Point screen);
   void frame_changed();
   gfx::DisplayListRef with_frame(const gfx::DisplayListRef& content,
                                  const DrawEnvironment& environment);
@@ -1207,9 +1203,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   // the frame NewGUI draws (WindowFrames::look),
   // nullptr for the window system's
   std::unique_ptr<look::WindowDecorator> decorator_;
-  struct FrameTracking;
   // the mouse pressed on the frame
-  std::unique_ptr<FrameTracking> frame_tracking_;
+  std::unique_ptr<details::FrameTracking> frame_tracking_;
   // the frame needs drawing
   bool frame_dirty_ = false;
   // where zoom() found the window

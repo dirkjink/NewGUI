@@ -31,6 +31,7 @@
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_drop.hpp>  // IWYU pragma: keep, destroys Window::drop_
+#include <libngui/private/window_frame_mouse.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_shortcuts.hpp>
@@ -548,7 +549,7 @@ void Window::on_mouse(Message* message) {
   // with NewGUI's frame: the content's coordinates, and the frame
   // takes what is meant for it
   to_content(message);
-  if (decorator_ != nullptr && frame_mouse(message)) {
+  if (decorator_ != nullptr && details::FrameMouse::event(*this, message)) {
     return;
   }
   mouse_event(message, root_.get());

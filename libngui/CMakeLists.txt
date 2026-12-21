@@ -309,6 +309,7 @@ target_sources(libngui
         libngui/window_accessibility.cpp
         libngui/window_drag.cpp
         libngui/window_frame.cpp
+        libngui/window_frame_mouse.cpp
         libngui/window_geometry.cpp
         libngui/window_keyboard.cpp
         libngui/window_mouse.cpp
@@ -584,6 +585,7 @@ target_sources(libngui
         libngui/private/view_private.hpp
         libngui/private/view_text.hpp
         libngui/private/window_drop.hpp
+        libngui/private/window_frame_mouse.hpp
         libngui/private/window_internal.hpp
         libngui/private/window_list.hpp
         libngui/private/window_pictures.hpp
