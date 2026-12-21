@@ -133,10 +133,10 @@ std::pair<std::int32_t, std::int32_t> specified_items(const Message& specifier,
     return {first, first + 1};
   }
   const std::int32_t range = specifier.get_int32("range", -1);
-  // Haiku: beg >= 0 && beg <= end && end < CountItems(), with end =
-  // beg + range; NewGUI: compared without computing end first, which
-  // can overflow
-  if (range < 0 || first < 0 || first >= count || range >= count - first) {
+  // NewGUI: a range may reach to the last item (Haiku: end < CountItems(),
+  // with end = beg + range); compared without computing end first, which can
+  // overflow
+  if (range < 0 || first < 0 || first >= count || range > count - first) {
     return {0, 0};
   }
   return {first, first + range};

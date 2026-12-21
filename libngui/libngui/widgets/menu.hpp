@@ -436,6 +436,8 @@ class LIBNGUI_EXPORT Menu : public View {
   [[nodiscard]] std::unique_ptr<MenuItem> remove_item_at(std::int32_t index);
   bool relayout_if_needed();
   void layout_items(std::int32_t index);
+  void lay_out_changed_items(std::int32_t index);
+  void lay_out_shown_items(std::int32_t index);
   gfx::Size validate_preferred_size();
   void compute_layout(std::int32_t index, bool best_fit, bool move_items,
                       float* width, float* height);

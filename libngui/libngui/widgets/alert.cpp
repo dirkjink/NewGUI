@@ -150,10 +150,10 @@ class AlertIconView : public View {
     }
     type_icon_ = type_icon;
     scaled_icon_.reset();
+    invalidate();
     if (resized) {
       invalidate_layout();
     }
-    invalidate();
     return old;
   }
 

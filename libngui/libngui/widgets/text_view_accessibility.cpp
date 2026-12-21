@@ -303,8 +303,8 @@ std::expected<void, Error> TextView::replace_accessible_text(
     return {};
   }
 
-  // the range as the selection, which the undo records and erase()
-  // removes (select() does nothing in a view that cannot select,
+  // the range as the selection, which the undo records and the edit
+  // replaces (select() does nothing in a view that cannot select,
   // where the members are the caret)
   if (selectable_) {
     select(from, to);
@@ -315,11 +315,8 @@ std::expected<void, Error> TextView::replace_accessible_text(
   if (TypingUndoBuffer* undo_buffer = typing_undo()) {
     undo_buffer->input_character(static_cast<std::int32_t>(text.size()));
   }
-  erase();
-  insert(from, text);
-  const std::int32_t after = from + static_cast<std::int32_t>(text.size());
-  select(after, after);
-  scroll_to_offset(after);
+  replace_range(sel_start_, sel_end_, text, nullptr,
+                CaretAfterEdit::behind_text, true);
   return {};
 }
 

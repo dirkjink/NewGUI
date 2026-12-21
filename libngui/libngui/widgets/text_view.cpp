@@ -53,6 +53,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>  // IWYU pragma: keep, destroys a MessageRunner
 #include <libngui/messenger.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
@@ -346,8 +347,9 @@ void TextView::on_look_changed() {
     styles_->replace_font(role_fonts_.at(i), roles.at(i));
   }
   role_fonts_ = roles;
-  invalidate_layout();
-  refresh();
+  if (ngui::details::invalidate_layout_of(*this)) {
+    refresh();
+  }
 }
 
 // message_received() for msg_remove_word.
@@ -415,7 +417,8 @@ void TextView::set_text(std::string_view text, const TextRunArray* runs) {
 void TextView::insert(std::string_view text, const TextRunArray* runs) {
   // Don't do any work if the text view is full
   if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
-    do_insert_text(text, sel_start_, runs);
+    // a copy: \a text may be of this view, whose hooks may change it
+    do_insert_text(std::string(text), sel_start_, runs);
   }
 }
 
@@ -424,7 +427,8 @@ void TextView::insert(std::int32_t offset, std::string_view text,
   offset = std::clamp(offset, 0, text_length());
   // Don't do any work if the text view is full
   if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
-    do_insert_text(text, offset, runs);
+    // a copy: \a text may be of this view, whose hooks may change it
+    do_insert_text(std::string(text), offset, runs);
   }
 }
 
@@ -453,7 +457,11 @@ void TextView::erase(std::int32_t start_offset, std::int32_t end_offset) {
 // text through the delete_text() and insert_text() hooks, leaves the caret
 // as caret says, then lays the text out once, scrolls to the caret if
 // scroll says so and shows the caret. lay_out false leaves the last three
-// to the caller (insert_styled()).
+// to the caller (insert_styled()). The two hooks may change the text itself:
+// the caret then follows the selection they left, not the offsets asked for,
+// and an undo step records what they put in (UndoBuffer::text_inserted()).
+// Laying out may destroy the view (refresh()): a caller that goes on
+// watches it.
 void TextView::replace_range(std::int32_t from, std::int32_t to,
                              std::string_view text, const TextRunArray* runs,
                              CaretAfterEdit caret, bool scroll, bool lay_out) {
@@ -464,21 +472,23 @@ void TextView::replace_range(std::int32_t from, std::int32_t to,
 
   // hide the caret/selection
   if (lay_out && active_) {
-    if (sel_start_ != sel_end_) {
-      if (selectable_) {
-        highlight(sel_start_, sel_end_);
-      }
-    } else {
-      hide_caret();
-    }
+    hide_selection();
   }
+
+  // the step a user's edit recorded; set_text() in a hook replaces it
+  const std::shared_ptr<UndoBuffer> step =
+      caret == CaretAfterEdit::behind_text ? undo_ : nullptr;
 
   if (from < to) {
     // remove data from buffer
+    const std::int32_t left = text_length() - (to - from);
     delete_text(from, to);
 
-    // check if the caret needs to be moved (erase())
-    if (caret == CaretAfterEdit::follows_text) {
+    if (text_length() != left) {
+      // an override changed the text otherwise: the selection it left
+      caret_offset_ = sel_start_ = sel_end_;
+    } else if (caret == CaretAfterEdit::follows_text) {
+      // check if the caret needs to be moved (erase())
       if (caret_offset_ >= to) {
         caret_offset_ -= (to - from);
       } else if (caret_offset_ >= from) {
@@ -488,28 +498,46 @@ void TextView::replace_range(std::int32_t from, std::int32_t to,
     }
   }
 
+  // the text goes where the range was, which delete_text() left selected
+  if (caret == CaretAfterEdit::behind_text) {
+    from = caret_offset_ = sel_start_ = sel_end_;
+  }
+
   // copy data into buffer; insert_text() moves the caret behind the text if
   // it was not before it
   if (!text.empty()) {
+    const std::int32_t before = text_length();
     insert_text(text, from, runs);
+    if (step != nullptr && undo_ == step) {
+      step->text_inserted(static_cast<std::int32_t>(text.size()),
+                          std::max(text_length() - before, 0));
+    }
   }
 
   if (caret == CaretAfterEdit::at_start) {
     caret_offset_ = sel_start_ = sel_end_ = from;
   } else if (caret == CaretAfterEdit::behind_text) {
-    caret_offset_ = sel_start_ = sel_end_ =
-        from + static_cast<std::int32_t>(text.size());
+    caret_offset_ = sel_start_ = sel_end_;
   }
 
   if (!lay_out) {
     return;
   }
 
-  // recalc line breaks and draw the text
-  refresh(scroll ? std::optional<std::int32_t>(caret_offset_) : std::nullopt);
+  // recalc line breaks and draw the text, then the caret
+  if (refresh(scroll ? std::optional<std::int32_t>(caret_offset_)
+                     : std::nullopt)) {
+    show_caret();
+  }
+}
 
-  // draw the caret
-  show_caret();
+// Takes the selection, or the caret if it is empty, off the view.
+void TextView::hide_selection() {
+  if (sel_start_ == sel_end_) {
+    hide_caret();
+  } else if (selectable_) {
+    highlight(sel_start_, sel_end_);
+  }
 }
 
 std::string_view TextView::text() const { return text_; }
@@ -604,7 +632,11 @@ void TextView::hide_typing(bool enabled) {
   }
 
   if (enabled) {
+    const ngui::details::ViewWatch watch(this);
     erase(0, text_length());
+    if (watch.destroyed()) {
+      return;
+    }
     // NewGUI: nor can undo bring it back
     if (undo_ != nullptr) {
       undo_ = std::make_shared<UndoBuffer>(this, UndoState::unavailable);
@@ -752,10 +784,9 @@ void TextView::set_font_and_color(std::int32_t start_offset,
 
   // NewGUI: laid out and drawn anew in any case (Haiku: only redrawn if
   // neither family, style nor size changed)
-  invalidate_layout();
-  refresh();
-
-  show_caret();
+  if (ngui::details::invalidate_layout_of(*this) && refresh()) {
+    show_caret();
+  }
 }
 
 void TextView::get_font_and_color(std::int32_t offset, text::Font* font,
@@ -1076,16 +1107,20 @@ void TextView::refresh_layout() {
   }
 }
 
-void TextView::refresh(std::optional<std::int32_t> scroll_to) {
+// False if the view is gone: a container of make_resizable() takes its new
+// size here, and a frame hook may destroy the view (ADR-150).
+bool TextView::refresh(std::optional<std::int32_t> scroll_to) {
   // recalculate line breaks and redraw everything (NewGUI: Haiku's
   // _Refresh() recalculated and drew only the lines of the changed range)
   refresh_layout();
 
   if (window() == nullptr) {
-    return;
+    return true;
   }
 
-  auto_resize(false);
+  if (!auto_resize()) {
+    return false;
+  }
 
   invalidate();
   update_scrollbars();
@@ -1093,6 +1128,7 @@ void TextView::refresh(std::optional<std::int32_t> scroll_to) {
   if (scroll_to.has_value()) {
     scroll_to_offset(*scroll_to);
   }
+  return true;
 }
 
 }  // namespace ngui::widgets

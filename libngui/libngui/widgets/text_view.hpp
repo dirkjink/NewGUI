@@ -848,7 +848,7 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] std::pair<std::int32_t, std::int32_t> lines_under(
       const gfx::Rect& rect) const;
   std::function<bool(std::size_t, bool)> line_breaks();
-  void refresh(std::optional<std::int32_t> scroll_to = std::nullopt);
+  bool refresh(std::optional<std::int32_t> scroll_to = std::nullopt);
   void on_look_changed();
   void on_input_method_event(Message* message);
   void on_remove_word(const Message& message);
@@ -920,6 +920,8 @@ class LIBNGUI_EXPORT TextView : public View {
   [[nodiscard]] gfx::Color resolved_color(
       const std::optional<gfx::Color>& color) const;
   bool message_dropped(Message* message, gfx::Point where);
+  [[nodiscard]] std::optional<TextRunArray> dropped_runs(
+      const Message& message) const;
   [[nodiscard]] bool is_disallowed(std::uint32_t code_point) const;
   std::string filter_disallowed_chars(std::string_view text,
                                       TextRunArray* run_array = nullptr) const;
@@ -928,12 +930,15 @@ class LIBNGUI_EXPORT TextView : public View {
   void restore_selection(std::int32_t start, std::int32_t end);
   TypingUndoBuffer* typing_undo();
   void handle_input_method_changed(Message* message);
+  void type_confirmed_text(std::string_view string);
+  void show_composed_text(const Message& message, const std::string& composed);
   [[nodiscard]] bool is_composing() const;
   void remove_inline_input();
   void cancel_input_method();
   void update_text_input_area();
   void show_caret();
   void hide_caret();
+  void hide_selection();
   void invalidate_caret();
   void start_blinking();
   void stop_mouse_tracking();
@@ -949,7 +954,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void track_drag(gfx::Point where);
   void drag_caret(std::int32_t offset);
   void initiate_drag();
-  void auto_resize(bool redraw);
+  [[nodiscard]] bool auto_resize();
   void update_scrollbars();
   void scroll_text_by(float horizontal, float vertical);
   void scroll_text_to(float x, float y);

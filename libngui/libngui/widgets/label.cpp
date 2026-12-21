@@ -191,13 +191,13 @@ void Label::set_text(std::string_view new_text) {
 
   text_ = new_text;
 
+  invalidate();
+
   const float new_string_width = label_width(text_) + 1;
   if (preferred_size_.w != new_string_width) {
     preferred_size_.w = new_string_width;
     invalidate_layout();
   }
-
-  invalidate();
 }
 
 const std::string& Label::text() const { return text_; }

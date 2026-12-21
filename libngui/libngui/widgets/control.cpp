@@ -113,8 +113,8 @@ void Control::set_label(std::string_view label) {
   }
 
   label_ = label;
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
 }
 
 const std::string& Control::label() const { return label_; }
@@ -167,8 +167,8 @@ std::expected<void, Error> Control::set_icon(const gfx::Bitmap* bitmap,
     icon_ = std::move(icon);
   }
   // NewGUI: drawn and measured anew (Haiku left that to the caller)
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
   return {};
 }
 
@@ -190,8 +190,8 @@ std::expected<void, Error> Control::set_icon_bitmap(const gfx::Bitmap* bitmap,
   if (!set.has_value()) {
     return set;
   }
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
   return {};
 }
 

@@ -410,12 +410,10 @@ bool ColumnListView::row_less(const Row* a, const Row* b) const {
       return second == nullptr;
     }
 
-    int order = column->compare_fields(first, second);
-    if (!column->sort_ascending_) {
-      order = -order;
-    }
+    // by its sign: the hook may return any value, INT_MIN too
+    const int order = column->compare_fields(first, second);
     if (order != 0) {
-      return order < 0;
+      return (order < 0) == column->sort_ascending_;
     }
   }
   return false;
@@ -649,6 +647,11 @@ void ColumnListView::notify_selection() {
 }
 
 void ColumnListView::click_row(Row* row, ModifierFlags modifiers) {
+  // a row hidden since the press (its parent collapsed): only visible rows
+  // are selected or have the focus
+  if (visible_index_of(row) < 0) {
+    return;
+  }
   const bool multiple = selection_mode_ == ListViewType::multiple_selection;
   bool changed = false;
   if (multiple && modifiers.has(Modifier::shift) &&

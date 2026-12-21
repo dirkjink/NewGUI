@@ -98,8 +98,12 @@ class FieldLayoutItem final : public layout::AbstractLayoutItem {
             .vertical = layout::VerticalAlignment::use_full_height};
   }
 
-  // The control is going: forget it (view() stays for the layout).
-  void parent_gone() { parent_ = nullptr; }
+  // The control is going: forget it. An item in a layout went before, with
+  // its control's place there; one the caller holds stands for no view now.
+  void parent_gone() {
+    parent_ = nullptr;
+    view_ = nullptr;
+  }
 
  private:
   // No frame yet (Haiku's invalid BRect()).

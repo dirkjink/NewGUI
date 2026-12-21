@@ -131,62 +131,6 @@ ScrollBarInfo& shared_scroll_bar_info() {
 
 Point to_bpoint(gfx::Point point) { return {point.x, point.y}; }
 
-// button_for() of a vertical bar: the arrow at \a where in \a bounds, the
-// inset bounds, with buttons \a button_size high.
-std::int32_t vertical_arrow_at(Point where, const Rect& bounds,
-                               float button_size, bool double_arrows) {
-  Rect rect(bounds.left, bounds.top, bounds.left + button_size,
-            bounds.top + button_size);
-  if (rect.contains(where)) {
-    return arrow1;
-  }
-
-  if (double_arrows) {
-    rect.offset_by(0.0, button_size);
-    if (rect.contains(where)) {
-      return arrow2;
-    }
-
-    rect.offset_to(bounds.left, bounds.bottom - (2 * button_size));
-    if (rect.contains(where)) {
-      return arrow3;
-    }
-  }
-  rect.offset_to(bounds.left, bounds.bottom - button_size);
-  if (rect.contains(where)) {
-    return arrow4;
-  }
-  return noarrow;
-}
-
-// button_for() of a horizontal bar: the arrow at \a where in \a bounds, the
-// inset bounds, with buttons \a button_size wide.
-std::int32_t horizontal_arrow_at(Point where, const Rect& bounds,
-                                 float button_size, bool double_arrows) {
-  Rect rect(bounds.left, bounds.top, bounds.left + button_size,
-            bounds.top + button_size);
-  if (rect.contains(where)) {
-    return arrow1;
-  }
-
-  if (double_arrows) {
-    rect.offset_by(button_size, 0.0);
-    if (rect.contains(where)) {
-      return arrow2;
-    }
-
-    rect.offset_to(bounds.right - (2 * button_size), bounds.top);
-    if (rect.contains(where)) {
-      return arrow3;
-    }
-  }
-  rect.offset_to(bounds.right - button_size, bounds.top);
-  if (rect.contains(where)) {
-    return arrow4;
-  }
-  return noarrow;
-}
-
 }  // namespace
 
 ScrollBarInfo get_scroll_bar_info() {
@@ -311,6 +255,11 @@ ScrollBar::~ScrollBar() { set_target(static_cast<View*>(nullptr)); }
 
 void ScrollBar::attached_to_window() {
   View::attached_to_window();
+  // NewGUI: a bar from a window that became inactive works again in an active
+  // one, which tells its views only when that changes
+  if (window()->is_active()) {
+    private_data_->enabled = true;
+  }
   // NewGUI: arrows and overlay are the window's look's (18.13, 18.15)
   update_thumb_frame();
 }
@@ -896,8 +845,8 @@ void ScrollBar::set_orientation(layout::Orientation direction) {
   set_target(static_cast<View*>(nullptr));
   orientation_ = direction;
   set_target(target);
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
 }
 
 layout::Orientation ScrollBar::orientation() const { return orientation_; }
@@ -1172,18 +1121,24 @@ std::int32_t ScrollBar::button_for(gfx::Point point) const {
     return noarrow;
   }
 
-  const Point where = to_bpoint(point);
-  Rect bounds = to_rect(this->bounds());
-  bounds.inset_by(1.0F, 1.0F);
-
-  const float button_size = orientation_ == layout::Orientation::vertical
-                                ? bounds.width() + 1.0F
-                                : bounds.height() + 1.0F;
-
-  if (orientation_ == layout::Orientation::vertical) {
-    return vertical_arrow_at(where, bounds, button_size, double_arrows());
+  // NewGUI: the arrows as they are drawn (Haiku tested rectangles a pixel
+  // longer, so that the first row of the second arrow hit the first one). A
+  // click on the border counts for the arrow beside it.
+  Rect inner = to_rect(this->bounds());
+  inner.inset_by(1.0F, 1.0F);
+  const gfx::Point where = {
+      std::clamp(point.x, inner.left, std::max(inner.left, inner.right)),
+      std::clamp(point.y, inner.top, std::max(inner.top, inner.bottom))};
+  const bool double_arrows = this->double_arrows();
+  for (const std::int32_t arrow : {arrow1, arrow2, arrow3, arrow4}) {
+    if (!double_arrows && (arrow == arrow2 || arrow == arrow3)) {
+      continue;
+    }
+    if (button_rect_for(arrow).contains(where)) {
+      return arrow;
+    }
   }
-  return horizontal_arrow_at(where, bounds, button_size, double_arrows());
+  return noarrow;
 }
 
 gfx::Rect ScrollBar::button_rect_for(std::int32_t button) const {

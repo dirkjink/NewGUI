@@ -24,11 +24,13 @@
 #pragma once
 
 #include <libngui/clipboard.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/private/text_view_internal.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -70,11 +72,19 @@ class TextView::UndoBuffer {
   // could not be done stays to be done (the redo of a cut whose clipboard
   // does not take the text).
   void undo(Clipboard* clipboard) {
+    const ngui::details::ViewWatch watch(text_view_);
+    watch_ = &watch;
     const bool done = redo_ ? redo_self(clipboard) : undo_self(clipboard);
     if (done) {
       redo_ = !redo_;
     }
+    watch_ = nullptr;
   }
+
+  // The edit this step recorded gave insert_text(), a hook, \a asked bytes,
+  // and the text grew by \a inserted: what undoing takes out again.
+  virtual void text_inserted(std::int32_t /* asked*/,
+                             std::int32_t /* inserted*/) {}
 
   UndoState state(bool* is_redo) const {
     if (is_redo != nullptr) {
@@ -103,9 +113,11 @@ class TextView::UndoBuffer {
   // Each of them runs hooks of the view (insert_text(), delete_text(),
   // select()). Once a hook replaced this record, as set_text() does, the
   // rest of the replay does nothing: its offsets belong to the text that is
-  // gone. TextView::undo() keeps the record until the replay is over.
+  // gone. TextView::undo() keeps the record until the replay is over. The
+  // same goes once a hook of the new layout destroyed the view.
   [[nodiscard]] bool replaced() const {
-    return text_view_->undo_.get() != this;
+    return (watch_ != nullptr && watch_->destroyed()) ||
+           text_view_->undo_.get() != this;
   }
 
   void select(std::int32_t start, std::int32_t end) const {
@@ -120,11 +132,15 @@ class TextView::UndoBuffer {
     }
   }
 
-  void insert(std::int32_t offset, std::string_view text,
-              const TextRunArray* runs = nullptr) const {
-    if (!replaced() && !text.empty()) {
-      text_view_->do_insert_text(text, offset, runs);
+  // How many bytes the text grew by: insert_text() may put in another text.
+  std::int32_t insert(std::int32_t offset, std::string_view text,
+                      const TextRunArray* runs = nullptr) const {
+    if (replaced() || text.empty()) {
+      return 0;
     }
+    const std::int32_t before = text_view_->text_length();
+    text_view_->do_insert_text(text, offset, runs);
+    return replaced() ? 0 : std::max(text_view_->text_length() - before, 0);
   }
 
   void insert_styled(
@@ -144,6 +160,8 @@ class TextView::UndoBuffer {
 
  private:
   UndoState state_;
+  // the view, while the step is replayed
+  const ngui::details::ViewWatch* watch_ = nullptr;
 };
 
 class TextView::CutUndoBuffer : public TextView::UndoBuffer {
@@ -173,12 +191,17 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
                   std::optional<TextRunArray> run_array)
       : UndoBuffer(text_view, UndoState::paste),
         paste_text_(text),
-        paste_run_array_(std::move(run_array)) {}
+        paste_run_array_(std::move(run_array)),
+        pasted_length_(static_cast<std::int32_t>(text.size())) {}
+
+  void text_inserted(std::int32_t /* asked*/, std::int32_t inserted) override {
+    pasted_length_ = inserted;
+  }
 
  protected:
   bool undo_self(Clipboard* /* clipboard*/) override {
     select(start_, start_);
-    erase(start_, start_ + static_cast<std::int32_t>(paste_text_.size()));
+    erase(start_, start_ + pasted_length_);
     insert_styled(start_, text_data_, run_array_);
     select(start_, end_);
     return true;
@@ -187,17 +210,17 @@ class TextView::PasteUndoBuffer : public TextView::UndoBuffer {
   bool redo_self(Clipboard* /* clipboard*/) override {
     select(start_, start_);
     erase(start_, end_);
-    insert(start_, paste_text_,
-           paste_run_array_.has_value() ? &*paste_run_array_ : nullptr);
-    const std::int32_t end =
-        start_ + static_cast<std::int32_t>(paste_text_.size());
-    select(end, end);
+    pasted_length_ =
+        insert(start_, paste_text_,
+               paste_run_array_.has_value() ? &*paste_run_array_ : nullptr);
+    select(start_ + pasted_length_, start_ + pasted_length_);
     return true;
   }
 
  private:
   std::string paste_text_;
   std::optional<TextRunArray> paste_run_array_;
+  std::int32_t pasted_length_;
 };
 
 class TextView::DropUndoBuffer : public TextView::UndoBuffer {
@@ -209,6 +232,7 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
         drop_text_(text),
         drop_run_array_(std::move(run_array)),
         drop_location_(location),
+        dropped_length_(static_cast<std::int32_t>(text.size())),
         internal_drop_(internal_drop) {
     // NewGUI: by the selection moved (Haiku: by the text dropped)
     if (internal_drop_ && drop_location_ >= end_) {
@@ -216,11 +240,14 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
     }
   }
 
+  void text_inserted(std::int32_t /* asked*/, std::int32_t inserted) override {
+    dropped_length_ = inserted;
+  }
+
  protected:
   bool undo_self(Clipboard* /* clipboard*/) override {
     select(drop_location_, drop_location_);
-    erase(drop_location_,
-          drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
+    erase(drop_location_, drop_location_ + dropped_length_);
     if (internal_drop_) {
       select(start_, start_);
       insert_styled(start_, text_data_, run_array_);
@@ -235,10 +262,10 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
       erase(start_, end_);
     }
     select(drop_location_, drop_location_);
-    insert(drop_location_, drop_text_,
-           drop_run_array_.has_value() ? &*drop_run_array_ : nullptr);
-    select(drop_location_,
-           drop_location_ + static_cast<std::int32_t>(drop_text_.size()));
+    dropped_length_ =
+        insert(drop_location_, drop_text_,
+               drop_run_array_.has_value() ? &*drop_run_array_ : nullptr);
+    select(drop_location_, drop_location_ + dropped_length_);
     return true;
   }
 
@@ -246,6 +273,7 @@ class TextView::DropUndoBuffer : public TextView::UndoBuffer {
   std::string drop_text_;
   std::optional<TextRunArray> drop_run_array_;
   std::int32_t drop_location_;
+  std::int32_t dropped_length_;
   bool internal_drop_;
 };
 
@@ -278,6 +306,10 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     }
 
     typed_end_ += length;
+  }
+
+  void text_inserted(std::int32_t asked, std::int32_t inserted) override {
+    typed_end_ = std::max(typed_end_ + inserted - asked, typed_start_);
   }
 
   void backward_erase() {
@@ -326,7 +358,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
 
     select(typed_start_, typed_start_);
     erase(typed_start_, typed_end_);
-    insert(typed_start_, text_data_);
+    (void)insert(typed_start_, text_data_);
     select(start_, end_);
     undone_++;
     return true;
@@ -336,7 +368,7 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     select(typed_start_, typed_start_);
     erase(typed_start_,
           typed_start_ + static_cast<std::int32_t>(text_data_.size()));
-    insert(typed_start_, typed_text_);
+    typed_end_ = typed_start_ + insert(typed_start_, typed_text_);
     undone_--;
     return true;
   }

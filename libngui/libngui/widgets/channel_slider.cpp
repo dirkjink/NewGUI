@@ -30,13 +30,13 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/channel_control.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -255,10 +255,7 @@ void ChannelSlider::mouse_down(gfx::Point where) {
     return;
   }
 
-  MouseButtons buttons;
-  if (window() != nullptr && window()->current_message() != nullptr) {
-    buttons = mouse_buttons_of(*window()->current_message());
-  }
+  const MouseButtons buttons = ngui::details::current_mouse_buttons(*this);
   all_channels_ = !buttons.has(MouseButton::secondary);
   changing_ = true;
 
@@ -426,8 +423,8 @@ void ChannelSlider::set_orientation(layout::Orientation orientation) {
   const bool is_vertical = orientation == layout::Orientation::vertical;
   if (is_vertical != is_vertical_) {
     is_vertical_ = is_vertical;
-    invalidate_layout();
     invalidate();
+    invalidate_layout();
   }
 }
 

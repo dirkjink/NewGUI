@@ -39,6 +39,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -138,8 +139,8 @@ MenuField::MenuField(std::string_view label, std::unique_ptr<Menu> menu,
 }
 
 MenuField::~MenuField() {
-  // NewGUI: the items stay in their layouts until BView's destructor
-  // takes them out, but must not reach this part of the field any more.
+  // NewGUI: an item the caller holds outlives this view and must not reach
+  // it any more
   if (layout_data_.label_layout_item != nullptr) {
     layout_data_.label_layout_item->parent_gone();
   }
@@ -709,17 +710,8 @@ void MenuField::update_frame() {
   divider_ = menu_frame.x0 - label_frame.x0;
 
   // update our frame
-  move_to({label_frame.x0, label_frame.y0});
-  const gfx::Rect old_bounds = bounds();
-  resize_to(menu_frame.x1 - label_frame.x0, menu_frame.y1 - label_frame.y0);
-  const gfx::Rect new_bounds = bounds();
-
-  // If the size changes, resize_to() will trigger a relayout, otherwise
-  // we need to do that explicitly.
-  if (new_bounds.width() == old_bounds.width() &&
-      new_bounds.height() == old_bounds.height()) {
-    relayout();
-  }
+  ngui::details::place_by_items(
+      *this, {label_frame.x0, label_frame.y0, menu_frame.x1, menu_frame.y1});
 }
 
 float MenuField::menu_bar_offset() const {

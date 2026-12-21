@@ -487,7 +487,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   // What mouse_down() starts (Haiku's track_data).
   struct TrackData {
     gfx::Point drag_start{};
-    std::int32_t item_index{};
+    // The serial of the pressed item, 0 for none: its index changes with the
+    // list (pressed_index()).
+    std::uint64_t item_serial{};
     std::uint32_t selected_click_count{};
     bool is_active{};
     bool was_selected{};
@@ -497,6 +499,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   };
 
   [[nodiscard]] look::ControlStateFlags row_flags(const ListItem* item) const;
+  [[nodiscard]] std::int32_t pressed_index() const;
   void init_object(ListViewType type);
   void fixup_scroll_bar();
   void invalidate_from(std::int32_t index);

@@ -19,6 +19,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -723,7 +724,9 @@ void ColumnListView::set_font(ColumnListViewFont which, const text::Font& font,
     row_view_->set_font(font, mode);
   } else {
     title_view_->set_font(font, mode);
-    invalidate_layout();
+    if (!ngui::details::invalidate_layout_of(*this)) {
+      return;
+    }
     layout_children();
   }
   invalidate();

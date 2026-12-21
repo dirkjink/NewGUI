@@ -38,6 +38,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/utf8_text.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
@@ -197,6 +198,24 @@ bool TextView::accepts_drop(const Message* message) {
          message->has_data("text/plain", TypeCode::mime);
 }
 
+// The styles that came with a dropped text; none if the text here has one.
+std::optional<TextRunArray> TextView::dropped_runs(
+    const Message& message) const {
+  if (!stylable_) {
+    return std::nullopt;
+  }
+  const auto runs =
+      message.find_data(details::text_run_array_type, TypeCode::mime);
+  if (!runs.has_value()) {
+    return std::nullopt;
+  }
+  auto unflattened = unflatten_run_array(*runs);
+  if (!unflattened) {
+    return std::nullopt;
+  }
+  return std::move(*unflattened);
+}
+
 bool TextView::message_dropped(Message* message, gfx::Point where) {
   const bool internal_drop =
       message->get_pointer("be:originator", nullptr) == this &&
@@ -230,15 +249,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
       ngui::details::byte_pointer<char>(data->data()), data->size());
   // the runs move with the text the filter leaves, as for a paste
   // (paste_text())
-  std::optional<TextRunArray> run_array;
-  if (stylable_) {
-    if (auto runs =
-            message->find_data(details::text_run_array_type, TypeCode::mime)) {
-      if (auto unflattened = unflatten_run_array(*runs)) {
-        run_array = std::move(*unflattened);
-      }
-    }
-  }
+  std::optional<TextRunArray> run_array = dropped_runs(*message);
   const std::string text = filter_disallowed_chars(
       dropped, run_array.has_value() ? &*run_array : nullptr);
   // NewGUI: no beep() for nothing left, nor for a text that does not fit
@@ -249,6 +260,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
     return true;
   }
 
+  const ngui::details::ViewWatch watch(this);
   if (undo_) {
     undo_ = std::make_shared<DropUndoBuffer>(this, text, run_array, drop_offset,
                                              internal_drop);
@@ -261,11 +273,25 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
       drop_offset -= sel_end_ - sel_start_;
     }
     erase();
+    if (watch.destroyed()) {
+      return true;
+    }
   }
 
+  // NewGUI: by what insert_text() put in, which may be another text
+  const std::shared_ptr<UndoBuffer> step = undo_;
+  drop_offset = std::min(drop_offset, text_length());
+  const std::int32_t before = text_length();
   insert(drop_offset, text, run_array.has_value() ? &*run_array : nullptr);
+  if (watch.destroyed()) {
+    return true;
+  }
+  const std::int32_t inserted = std::max(text_length() - before, 0);
+  if (step != nullptr && undo_ == step) {
+    step->text_inserted(static_cast<std::int32_t>(text.size()), inserted);
+  }
   if (is_focus()) {
-    select(drop_offset, drop_offset + static_cast<std::int32_t>(text.size()));
+    select(drop_offset, drop_offset + inserted);
   }
   return true;
 }
@@ -510,13 +536,8 @@ void TextView::insert_styled(
   do_insert_text(text, at, nullptr, false);
   // insert_text() is a hook: after an override that put in another text the
   // runs would style the wrong bytes (do_insert_text() itself takes all of
-  // the text, max_bytes() does not limit it). The return skips refresh():
-  // the text is laid out again only if the override's change did it, as
-  // set_text() does.
-  if (text_length() - before != length) {
-    return;
-  }
-  if (stylable_ && !runs.empty()) {
+  // the text, max_bytes() does not limit it).
+  if (text_length() - before == length && stylable_ && !runs.empty()) {
     set_style_runs(at, at + length, runs);
   }
   refresh();
@@ -650,8 +671,9 @@ void TextView::handle_input_method_changed(Message* message) {
     // its state is gone, and its offsets belong to the text that is gone.
     // The input method's next text begins a new one.
     if (inline_ == nullptr) {
-      refresh(sel_end_);
-      show_caret();
+      if (refresh(sel_end_)) {
+        show_caret();
+      }
       return;
     }
     if (confirmed) {
@@ -689,44 +711,80 @@ void TextView::handle_input_method_changed(Message* message) {
   }
 
   if (confirmed) {
-    refresh(sel_end_);
-    show_caret();
-
-    // now we need to feed ourselves the individual characters as if the
-    // user would have pressed them now - this lets key_down() pick out all
-    // the special characters like keys::backspace, cursor keys and the like:
-    std::size_t i = 0;
-    while (i < string.size()) {
-      std::size_t next = i + 1;
-      while (next < string.size() &&
-             (static_cast<unsigned char>(string[next]) & 0xc0) == 0x80) {
-        next++;
-      }
-      key_down(std::string_view(string).substr(i, next - i));
-      i = next;
-    }
-
-    refresh(sel_end_);
+    type_confirmed_text(string);
   } else {
-    // temporarily show transient state of inline input
-    // NewGUI: its selected part pinned to what is shown of it
-    const std::int32_t selection_start =
-        std::clamp(message->get_int32("be:selection", 0), 0, inline_->length);
-    const auto selection_end = message->find_int32("be:selection", 1);
-    inline_->selection_offset = selection_start;
-    inline_->selection_length =
-        selection_end.has_value()
-            ? std::clamp(*selection_end, selection_start, inline_->length) -
-                  selection_start
-            : 0;
-
-    if (!composed.empty()) {
-      insert_text(composed, sel_start_, nullptr);
-    }
-
-    refresh(sel_end_);
-    show_caret();
+    show_composed_text(*message, composed);
   }
+}
+
+// Types the text an input method confirmed.
+void TextView::type_confirmed_text(std::string_view string) {
+  if (!refresh(sel_end_)) {
+    return;
+  }
+  show_caret();
+
+  // now we need to feed ourselves the individual characters as if the
+  // user would have pressed them now - this lets key_down() pick out all
+  // the special characters like keys::backspace, cursor keys and the like:
+  std::size_t i = 0;
+  while (i < string.size()) {
+    std::size_t next = i + 1;
+    while (next < string.size() &&
+           (static_cast<unsigned char>(string[next]) & 0xc0) == 0x80) {
+      next++;
+    }
+    // a hook of events: it may destroy the view (ADR-150), as the field of
+    // a spinner does whose value_changed() ends the spinner
+    const ngui::details::ViewWatch watch(this);
+    key_down(string.substr(i, next - i));
+    if (watch.destroyed()) {
+      return;
+    }
+    i = next;
+  }
+
+  if (!refresh(sel_end_)) {
+    return;
+  }
+  update_text_input_area();
+}
+
+// Shows \a composed as the text an input method is composing, with the part
+// \a message tells selected.
+void TextView::show_composed_text(const Message& message,
+                                  const std::string& composed) {
+  // temporarily show transient state of inline input
+  // NewGUI: its selected part pinned to what is shown of it
+  const std::int32_t selection_start =
+      std::clamp(message.get_int32("be:selection", 0), 0, inline_->length);
+  const auto selection_end = message.find_int32("be:selection", 1);
+  inline_->selection_offset = selection_start;
+  inline_->selection_length =
+      selection_end.has_value()
+          ? std::clamp(*selection_end, selection_start, inline_->length) -
+                selection_start
+          : 0;
+
+  if (!composed.empty()) {
+    const std::int32_t before = text_length();
+    insert_text(composed, sel_start_, nullptr);
+    // the hook may have put in another text, which the next update takes
+    // out again, or have ended the composition (set_text())
+    if (inline_ != nullptr) {
+      inline_->length = std::max(text_length() - before, 0);
+      inline_->selection_offset =
+          std::min(inline_->selection_offset, inline_->length);
+      inline_->selection_length =
+          std::min(inline_->selection_length,
+                   inline_->length - inline_->selection_offset);
+    }
+  }
+
+  if (!refresh(sel_end_)) {
+    return;
+  }
+  show_caret();
   update_text_input_area();
 }
 
@@ -748,14 +806,16 @@ void TextView::remove_inline_input() {
   delete_text(offset, offset + inline_->length);
   // the hook may have ended the composition (handle_input_method_changed())
   if (inline_ == nullptr) {
-    refresh(sel_end_);
-    show_caret();
+    if (refresh(sel_end_)) {
+      show_caret();
+    }
     return;
   }
   inline_->active = false;
   caret_offset_ = sel_start_ = sel_end_ = offset;
-  refresh(caret_offset_);
-  show_caret();
+  if (refresh(caret_offset_)) {
+    show_caret();
+  }
 }
 
 void TextView::cancel_input_method() {

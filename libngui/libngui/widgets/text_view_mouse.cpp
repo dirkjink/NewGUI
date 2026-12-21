@@ -36,6 +36,7 @@
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -85,10 +86,7 @@ void TextView::mouse_down(gfx::Point where) {
   stop_mouse_tracking();
 
   const ModifierFlags modifiers = ngui::details::current_modifiers(*this);
-  MouseButtons buttons;
-  if (window() != nullptr && window()->current_message() != nullptr) {
-    buttons = mouse_buttons_of(*window()->current_message());
-  }
+  const MouseButtons buttons = ngui::details::current_mouse_buttons(*this);
 
   if (buttons == MouseButton::secondary) {
     show_context_menu(where);
@@ -379,10 +377,16 @@ void TextView::initiate_drag() {
   // mouse_moved() as any other
 }
 
-void TextView::auto_resize(bool redraw) {
+// False if a frame hook of the container or of this view destroyed the view.
+bool TextView::auto_resize() {
   if (!resizable_ || container_view_ == nullptr) {
-    return;
+    return true;
   }
+  const ngui::details::ViewWatch watch(this);
+  // the container is another view, or this one, and may go alone; the hook
+  // may also have named another by make_resizable()
+  View* const container = container_view_;
+  const ngui::details::ViewWatch container_watch(container);
 
   // move container view if not left aligned
   const float old_width = bounds().width();
@@ -392,14 +396,19 @@ void TextView::auto_resize(bool redraw) {
   if (alignment_ == layout::HorizontalAlignment::center) {
     // NOLINTNEXTLINE(bugprone-integer-division): whole pixels, as in Haiku
     grow = static_cast<float>(static_cast<int>(grow) / 2);
-    container_view_->move_by(-grow, 0);
+    container->move_by(-grow, 0);
     grow *= 2;
   } else if (alignment_ == layout::HorizontalAlignment::right) {
-    container_view_->move_by(-grow, 0);
+    container->move_by(-grow, 0);
   }
 
   // resize container view
-  container_view_->resize_by(grow, 0);
+  if (!container_watch.destroyed()) {
+    container->resize_by(grow, 0);
+  }
+  if (watch.destroyed()) {
+    return false;
+  }
 
   // reposition text view
   text_rect_.offset_to({layout_data_.left_inset, layout_data_.top_inset});
@@ -407,10 +416,7 @@ void TextView::auto_resize(bool redraw) {
   // scroll rect to start, there is room for full text
   scroll_to_offset(0);
 
-  // NewGUI: views are redrawn whole
-  if (redraw) {
-    invalidate();
-  }
+  return true;
 }
 
 void TextView::perform_auto_scrolling() {

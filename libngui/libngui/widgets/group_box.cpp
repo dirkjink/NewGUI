@@ -103,10 +103,10 @@ void GroupBox::set_border(BorderStyle border) {
 
   style_ = border;
 
-  invalidate_layout();
   invalidate();
   // NewGUI: the children lie on the surface of a fancy box or not (18.11)
   ngui::details::invalidate_descendants(*this);
+  invalidate_layout();
 }
 
 BorderStyle GroupBox::border() const { return style_; }
@@ -145,8 +145,8 @@ void GroupBox::set_label(std::string_view string) {
 
   label_ = std::move(label);
 
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
 }
 
 std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {

@@ -345,6 +345,8 @@ void ListView::mouse_down(gfx::Point where) {
   }
 
   const std::int32_t index = index_of(where);
+  const ListItem* const pressed = item_at(index);
+  const std::uint64_t serial = pressed != nullptr ? pressed->serial_ : 0;
   const gfx::Point delta = {where.x - track_.drag_start.x,
                             where.y - track_.drag_start.y};
   const Clock::Time now = Clock::get_default().now();
@@ -354,7 +356,7 @@ void ListView::mouse_down(gfx::Point where) {
                             now - *track_.last_click_time < click_speed &&
                             std::fabs(delta.x) < double_click_threshold &&
                             std::fabs(delta.y) < double_click_threshold &&
-                            track_.item_index == index;
+                            track_.item_serial == serial;
 
   if (double_click && index >= first_selected_ && index <= last_selected_) {
     track_.drag_start = {1e9F, 1e9F};
@@ -368,8 +370,8 @@ void ListView::mouse_down(gfx::Point where) {
     track_.is_active = true;
     track_.drag_start = where;
     track_.last_click_time = now;
-    track_.item_index = index;
-    track_.was_selected = index >= 0 ? item_at(index)->is_selected() : false;
+    track_.item_serial = serial;
+    track_.was_selected = pressed != nullptr && pressed->is_selected();
     track_.try_drag = true;
     set_mouse_event_mask(EventMask::pointer);
   }
@@ -383,6 +385,17 @@ void ListView::mouse_down(gfx::Point where) {
   do_selection(index);
 
   View::mouse_down(where);
+}
+
+// Where the pressed item is now: -1 if none was pressed, or if it left the
+// list since.
+std::int32_t ListView::pressed_index() const {
+  const auto found = std::ranges::find_if(
+      list_, [this](const std::unique_ptr<ListItem>& item) {
+        return item->serial_ == track_.item_serial;
+      });
+  return found != list_.end() ? static_cast<std::int32_t>(found - list_.begin())
+                              : -1;
 }
 
 void ListView::mouse_up(gfx::Point where) {
@@ -406,13 +419,14 @@ void ListView::mouse_up(gfx::Point where) {
   }
 
   std::int32_t index = index_of(where);
-  if (index == track_.item_index) {
+  const std::int32_t pressed = pressed_index();
+  if (index == pressed) {
     View::mouse_up(where);
     return;
   }
 
   if (index == -1) {
-    index = track_.item_index;
+    index = pressed;
   }
 
   if (index == -1) {
@@ -445,14 +459,15 @@ void ListView::mouse_moved(gfx::Point where, MouseTransit transit,
     return;
   }
 
-  if (track_.item_index >= 0 && track_.try_drag) {
+  if (const std::int32_t pressed = track_.try_drag ? pressed_index() : -1;
+      pressed >= 0) {
     // initiate a drag if the mouse was moved far enough
     const float dx = where.x - track_.drag_start.x;
     const float dy = where.y - track_.drag_start.y;
     if (std::sqrt((dx * dx) + (dy * dy)) >= 5.0F) {
       track_.try_drag = false;
-      track_.is_dragging = initiate_drag(track_.drag_start, track_.item_index,
-                                         track_.was_selected);
+      track_.is_dragging =
+          initiate_drag(track_.drag_start, pressed, track_.was_selected);
     }
   }
 
@@ -690,6 +705,9 @@ std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
 
   if (anchor_index_ != -1 && index < anchor_index_) {
     anchor_index_--;
+  } else if (anchor_index_ >= count_items()) {
+    // the anchor was the last item, as in remove_items()
+    anchor_index_ = -1;
   }
 
   recalc_item_tops(index);
@@ -831,7 +849,7 @@ void ListView::init_object(ListViewType type) {
   scroll_view_ = nullptr;
 
   track_ = TrackData{.drag_start = {0, 0},
-                     .item_index = -1,
+                     .item_serial = 0,
                      .selected_click_count = 0,
                      .is_active = false,
                      .was_selected = false,
