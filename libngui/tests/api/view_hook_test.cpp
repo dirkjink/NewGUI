@@ -83,7 +83,7 @@ class BuildsWhenAttached : public View {
   AttachCounter* sibling = nullptr;
 };
 
-TEST(ViewTest, AChildAddedInAttachedToWindowIsAttachedOnce) {
+TEST(ViewHookTest, AChildAddedInAttachedToWindowIsAttachedOnce) {
   // What is tested: A view that adds a child to itself and a sibling to
   // its parent in attached_to_window() is added to a window.
   // Success criteria: The child and the sibling are attached once each.
@@ -144,7 +144,7 @@ class RemovesWhenAttached : public View {
   int* all_attached_calls_;
 };
 
-TEST(ViewTest, AnAttachHookMayTakeItsViewOutOfTheWindow) {
+TEST(ViewHookTest, AnAttachHookMayTakeItsViewOutOfTheWindow) {
   // What is tested: A parent with the children A, B and C is added to a
   // window; A listens to the keys (set_event_mask()) and has a child, and
   // its attached_to_window() removes A from the parent and keeps it. Then A
@@ -199,7 +199,7 @@ TEST(ViewTest, AnAttachHookMayTakeItsViewOutOfTheWindow) {
   EXPECT_EQ(handlers_in_window, handlers + 3);
 }
 
-TEST(ViewTest, AnAttachHookMayEndItsView) {
+TEST(ViewHookTest, AnAttachHookMayEndItsView) {
   // What is tested: A parent with the children A, B and C is added to a
   // window; A has a child, and its attached_to_window() removes A from the
   // parent and destroys it.
@@ -236,7 +236,7 @@ TEST(ViewTest, AnAttachHookMayEndItsView) {
   EXPECT_EQ(window.count_handlers(), handlers + 3);
 }
 
-TEST(ViewTest, AViewAddedToAnAttachedParentMayEndInItsAttachHook) {
+TEST(ViewHookTest, AViewAddedToAnAttachedParentMayEndInItsAttachHook) {
   // What is tested: Three views added one by one to a parent that is in a
   // window: one whose attached_to_window() removes it from the parent and
   // destroys it, one whose hook removes it and keeps it, and a plain one.
@@ -277,7 +277,7 @@ TEST(ViewTest, AViewAddedToAnAttachedParentMayEndInItsAttachHook) {
   EXPECT_EQ(window.count_handlers(), handlers + 1);
 }
 
-TEST(ViewTest, AnAttachHookMayRemoveAnEarlierSibling) {
+TEST(ViewHookTest, AnAttachHookMayRemoveAnEarlierSibling) {
   // What is tested: A parent with the children S, C and T is added to a
   // window; C's attached_to_window() removes and destroys S, which is
   // attached already.
@@ -339,7 +339,7 @@ class DetachChecker : public View {
   View** victim_;
 };
 
-TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks) {
+TEST(ViewHookTest, ADetachedChildIsInTheTreeDuringItsHooks) {
   // What is tested: In a window, the children S, C and T of a parent; C
   // is removed, and its detached_from_window() checks its parent's children
   // and find_view(), then removes its sibling S.
@@ -375,7 +375,7 @@ TEST(ViewTest, ADetachedChildIsInTheTreeDuringItsHooks) {
   EXPECT_EQ(parent->child_at(0), t);
 }
 
-TEST(ViewTest, RemovingAParentDetachesEveryChild) {
+TEST(ViewHookTest, RemovingAParentDetachesEveryChild) {
   // What is tested: In a window, a parent P with the children S, C and T;
   // P is removed from the window, and C's detached_from_window() removes its
   // earlier sibling S, which is detached already.
@@ -454,7 +454,7 @@ class LeavesWhenDetached : public View {
   int* calls_;
 };
 
-TEST(ViewTest, AViewMayTakeItselfOutWhileItIsDetached) {
+TEST(ViewHookTest, AViewMayTakeItselfOutWhileItIsDetached) {
   // What is tested: In a window, a parent P with the children "keeps", which
   // has a child and removes itself in detached_from_window() and is kept,
   // "ends", which has a child and removes itself in all_detached() and is
@@ -543,7 +543,7 @@ class EndsItsParentWhenDetached : public View {
   bool* ended_;
 };
 
-TEST(ViewTest, ADetachHookMayEndTheParentThatRemovesItsView) {
+TEST(ViewHookTest, ADetachHookMayEndTheParentThatRemovesItsView) {
   // What is tested: In a window, a view "outer" with the child "parent",
   // which has one child; "parent" removes that child, whose
   // detached_from_window() takes "parent" out of "outer" and destroys it,
@@ -605,7 +605,7 @@ class SiblingChanger : public View {
   bool changed_ = false;
 };
 
-TEST(ViewTest, AFrameHookMayChangeTheSiblingsThatFollow) {
+TEST(ViewHookTest, AFrameHookMayChangeTheSiblingsThatFollow) {
   // What is tested: A parent of 100 × 100 without a layout, with the
   // children "first", a SiblingChanger, "victim" and "last", all following
   // every side (follow_all); the parent grown by 10 × 10, and the changer's
@@ -681,7 +681,7 @@ class CountsLayouts : public View {
   int& layouts_;
 };
 
-TEST(ViewTest, ALayoutHookMayChangeTheSiblingsThatFollow) {
+TEST(ViewHookTest, ALayoutHookMayChangeTheSiblingsThatFollow) {
   // What is tested: A parent without a layout, with the children "first",
   // a ChangesSiblingsWhenLaidOut, "victim" and "last"; layout(true), and
   // the changer's layout_changed() removes and destroys "victim" and adds
@@ -750,7 +750,7 @@ class CountsInvalidations : public View {
   int& invalidations_;
 };
 
-TEST(ViewTest, ALayoutInvalidatedHookMayChangeTheSiblingsThatFollow) {
+TEST(ViewHookTest, ALayoutInvalidatedHookMayChangeTheSiblingsThatFollow) {
   // What is tested: A laid out parent with the children "first", a
   // ChangesSiblingsWhenInvalidated, "victim" and "last";
   // invalidate_layout(true), and the changer's layout_invalidated() removes
@@ -817,7 +817,7 @@ class EndsItselfWhenInvalidated : public View {
   bool* ended_;
 };
 
-TEST(ViewTest, AViewMayEndItselfWhenItsFontChanges) {
+TEST(ViewHookTest, AViewMayEndItselfWhenItsFontChanges) {
   // What is tested: A parent with the children "first", a view that removes
   // and destroys itself in layout_invalidated(), and "last"; the view gets
   // set_font_size(24), its first font of its own.
@@ -872,7 +872,7 @@ class ChangesSiblingsWhenDrawn : public View {
   bool changed_ = false;
 };
 
-TEST(ViewTest, ADrawHookMayChangeTheSiblingsThatFollow) {
+TEST(ViewHookTest, ADrawHookMayChangeTheSiblingsThatFollow) {
   // What is tested: record_tree() of a parent with the children "first", a
   // ChangesSiblingsWhenDrawn, "victim" and "last"; the changer's draw()
   // removes and destroys "victim" and adds eight views.
@@ -977,7 +977,7 @@ class EndsItselfIn : public View {
   gfx::Rect* seen_;
 };
 
-TEST(ViewTest, AViewMayEndItselfWhileItDraws) {
+TEST(ViewHookTest, AViewMayEndItselfWhileItDraws) {
   // What is tested: record_tree() of a parent with the children "first", a
   // view with a child of its own that removes and destroys itself in
   // draw(), one that does so in draw_after_children(), and "last"; then
@@ -1026,7 +1026,7 @@ TEST(ViewTest, AViewMayEndItselfWhileItDraws) {
   EXPECT_EQ(gfx::dump_text(*with_endings), gfx::dump_text(*afterwards));
 }
 
-TEST(ViewTest, AViewMayEndItselfInAFrameHook) {
+TEST(ViewHookTest, AViewMayEndItselfInAFrameHook) {
   // What is tested: A parent of 100 × 100 without a layout, grown by
   // 10 × 10, with the children "first" and "last", which follow every side,
   // and between them two views of 50 × 50 that keep to the right edge and
@@ -1077,7 +1077,7 @@ TEST(ViewTest, AViewMayEndItselfInAFrameHook) {
   EXPECT_EQ(last->events, (std::vector<std::string>{"resized 110x110"}));
 }
 
-TEST(ViewTest, AViewMayEndItselfWhenALayoutPlacesIt) {
+TEST(ViewHookTest, AViewMayEndItselfWhenALayoutPlacesIt) {
   // What is tested: A view of 100 × 100 with a layout that puts every item
   // into its whole area, and the items "first", "second" and a view of at
   // most 10 × 10, which the layout centers and which removes and destroys
@@ -1120,7 +1120,7 @@ TEST(ViewTest, AViewMayEndItselfWhenALayoutPlacesIt) {
   EXPECT_EQ(second->frame(), (gfx::Rect{0, 0, 100, 100}));
 }
 
-TEST(ViewTest, AViewMayEndItselfInLayoutChanged) {
+TEST(ViewHookTest, AViewMayEndItselfInLayoutChanged) {
   // What is tested: A parent without a layout, with the children "first", a
   // view that removes and destroys itself in layout_changed(), and "last";
   // layout(true).
@@ -1177,7 +1177,7 @@ class LeavesWhenLaidOut : public View {
   bool left_ = false;
 };
 
-TEST(ViewTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
+TEST(ViewHookTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
   // What is tested: A parent without a layout, with the children "first", a
   // view with a child of its own whose do_layout() takes it out of the
   // parent and keeps it, and "last"; layout(true). Then the kept view is
@@ -1233,7 +1233,7 @@ TEST(ViewTest, AViewTakenOutInDoLayoutHearsNoLayoutChanged) {
   EXPECT_EQ(inner_layouts, 1);
 }
 
-TEST(ViewTest, AViewMayEndItselfWhenItsLayoutIsInvalidated) {
+TEST(ViewHookTest, AViewMayEndItselfWhenItsLayoutIsInvalidated) {
   // What is tested: Three children of a parent, each of which removes and
   // destroys itself in layout_invalidated() while it has a parent: one is
   // given a layout with set_layout(), one with a layout and a valid size gets
@@ -1318,7 +1318,7 @@ class LeavesWhenDrawn : public View {
   int* after_children_;
 };
 
-TEST(ViewTest, AViewTakenOutInDrawHearsNoMoreOfTheWalk) {
+TEST(ViewHookTest, AViewTakenOutInDrawHearsNoMoreOfTheWalk) {
   // What is tested: record_tree() of a parent with the children "first", a
   // view with a child of its own and draw_on_children that takes itself out
   // of the parent in draw() and keeps itself, and "last".

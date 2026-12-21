@@ -47,7 +47,7 @@ members that are exceptions; an extension interface states per member which thre
 - A comment names a symbol, not a file, where a symbol exists.
 - A comment cites what stays: an ADR, a rule of the specification or of the template by its ID. Where no ADR
   records the decision and a named test pins the case, the comment names the test
-  (`ViewTest.ALayoutHookMayChangeTheSiblingsThatFollow`). Only failing both it cites an analysis in
+  (`ViewHookTest.ALayoutHookMayChangeTheSiblingsThatFollow`). Only failing both it cites an analysis in
   `docs/assessment/`, by the full stamp of its file ("defect analysis 2026-12-19T12-40-14, finding 3"; for the
   only analysis of a kind, "API consistency analysis 2026-12-16T15-02-14, finding 61"). A date alone does not
   suffice: three defect analyses carry the date 2026-12-19, and their numbers collide (comment audit

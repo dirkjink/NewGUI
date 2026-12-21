@@ -315,7 +315,7 @@ void View::layout_tree(bool force, layout::LayoutContext* context) {
     // layout children. NewGUI: their layout hooks may change the
     // children; each one still there is laid out once, those added
     // meanwhile with the next layout, which adding them asks for
-    // (ViewTest.ALayoutHookMayChangeTheSiblingsThatFollow)
+    // (ViewHookTest.ALayoutHookMayChangeTheSiblingsThatFollow)
     details::for_each_child_still_there(
         watch, children_, [force, context, &taken_out](View* child) {
           if (child->hide_level_ <= 0 && !taken_out()) {
