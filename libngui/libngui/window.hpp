@@ -1024,6 +1024,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   void mouse_up_to_views(MouseButtons buttons, View* under, gfx::Point screen);
   bool mouse_moved_to_capture(View* under, gfx::Point screen, bool exited);
   void mouse_moved_over(View* under, gfx::Point screen);
+  static void move_over(View*& hovered, View* under,
+                        const std::function<gfx::Point(const View&)>& at,
+                        const Message* drag);
   void key_event(Message* message);
   bool focus_context_menu();
   void key_to_views(std::uint32_t what, std::string_view bytes);

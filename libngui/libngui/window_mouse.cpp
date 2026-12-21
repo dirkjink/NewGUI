@@ -352,22 +352,32 @@ bool Window::mouse_moved_to_capture(View* under, gfx::Point screen,
 // The move to the view under the mouse: exited and entered when that
 // changed, inside otherwise.
 void Window::mouse_moved_over(View* under, gfx::Point screen) {
-  if (under != mouse_view_) {
+  move_over(
+      mouse_view_, under,
+      [screen](const View& view) { return view.convert_from_screen(screen); },
+      nullptr);
+}
+
+// A move of the mouse, or of a drag (\a drag), over \a under, which
+// \a hovered (mouse_view_, drag_view_) names afterwards: the view it left
+// hears that it exited, \a under that it entered, or that it moved inside;
+// \a at gives the position in a view's coordinates.
+void Window::move_over(View*& hovered, View* under,
+                       const std::function<gfx::Point(const View&)>& at,
+                       const Message* drag) {
+  if (under != hovered) {
     // noted before the hook: should it remove the view,
     // view_detached() clears it
-    View* previous = mouse_view_;
-    mouse_view_ = under;
+    View* previous = hovered;
+    hovered = under;
     if (previous != nullptr) {
-      previous->mouse_moved(previous->convert_from_screen(screen),
-                            MouseTransit::exited, nullptr);
+      previous->mouse_moved(at(*previous), MouseTransit::exited, drag);
     }
-    if (under != nullptr && mouse_view_ == under) {
-      under->mouse_moved(under->convert_from_screen(screen),
-                         MouseTransit::entered, nullptr);
+    if (under != nullptr && hovered == under) {
+      under->mouse_moved(at(*under), MouseTransit::entered, drag);
     }
   } else if (under != nullptr) {
-    under->mouse_moved(under->convert_from_screen(screen), MouseTransit::inside,
-                       nullptr);
+    under->mouse_moved(at(*under), MouseTransit::inside, drag);
   }
 }
 

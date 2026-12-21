@@ -240,24 +240,10 @@ void Window::drag_moved(gfx::Point where, const Message& drag) {
   // Haiku: the views get MouseMoved() with the drag message. NewGUI: from
   // another application the platform tells the content only at the drop,
   // so that message has no fields while dragging.
-  View* under = details::view_at(root_.get(), where);
-  if (under != drag_view_) {
-    // noted before the hook: should it remove the view, view_detached()
-    // clears it
-    View* previous = drag_view_;
-    drag_view_ = under;
-    if (previous != nullptr) {
-      previous->mouse_moved(previous->convert_from_window(where),
-                            MouseTransit::exited, &drag);
-    }
-    if (under != nullptr && drag_view_ == under) {
-      under->mouse_moved(under->convert_from_window(where),
-                         MouseTransit::entered, &drag);
-    }
-  } else if (under != nullptr) {
-    under->mouse_moved(under->convert_from_window(where), MouseTransit::inside,
-                       &drag);
-  }
+  move_over(
+      drag_view_, details::view_at(root_.get(), where),
+      [where](const View& view) { return view.convert_from_window(where); },
+      &drag);
 }
 
 void Window::start_drag(const Message& message,
