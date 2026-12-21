@@ -77,7 +77,7 @@ Message message_with_every_type() {
   return message;
 }
 
-TEST(MessageTest, FlatteningIsCanonical) {
+TEST(MessageFlattenTest, FlatteningIsCanonical) {
   // What is tested: flatten() and from_flattened() of a message with every
   // flattenable type, -0.0, NaN, the integer limits, UTF-8 strings and a
   // nested message; the exact bytes of a small message; pointers.
@@ -130,7 +130,7 @@ TEST(MessageTest, FlatteningIsCanonical) {
   EXPECT_EQ(nested_pointer.flatten().error().code, ErrorCode::not_supported);
 }
 
-TEST(MessageTest, DamagedFlattenedDataIsRefused) {
+TEST(MessageFlattenTest, DamagedFlattenedDataIsRefused) {
   // What is tested: unflatten() of every proper prefix of a flattened
   // message, of the message with a trailing byte, a wrong magic, a wrong
   // version, a bool of 2, a repeated field name, a field count that the
@@ -193,7 +193,7 @@ TEST(MessageTest, DamagedFlattenedDataIsRefused) {
   EXPECT_EQ(target, before);
 }
 
-TEST(MessageTest, ToStringListsTheFields) {
+TEST(MessageFlattenTest, ToStringListsTheFields) {
   // What is tested: to_string() of a message with an int32, a string and a
   // nested message.
   // Success criteria: what and the types as four-character codes, every
@@ -221,7 +221,7 @@ TEST(MessageTest, ToStringListsTheFields) {
             "}\n");
 }
 
-TEST(MessageTest, ToStringEscapesStrings) {
+TEST(MessageFlattenTest, ToStringEscapesStrings) {
   // What is tested: to_string() of a message with the strings
   // say "hi"\, two\nlines, tab\there, a bell \x07 and "Grüße".
   // Success criteria: Each in double quotes, with \", \\, \n, \t and
@@ -246,7 +246,7 @@ TEST(MessageTest, ToStringEscapesStrings) {
             "}\n");
 }
 
-TEST(MessageTest, RawDataAndDamagedInputAreChecked) {
+TEST(MessageFlattenTest, RawDataAndDamagedInputAreChecked) {
   // What is tested: replace_data() of raw data, with a typed type and with
   // Any; unflatten() of damaged data into a message with a field;
   // remove_name() and remove_data() of what is not there; rename() to the
@@ -281,7 +281,7 @@ TEST(MessageTest, RawDataAndDamagedInputAreChecked) {
   EXPECT_TRUE(message.rename("raw", "raw").has_value());
 }
 
-TEST(MessageTest, ToStringShowsEveryType) {
+TEST(MessageFlattenTest, ToStringShowsEveryType) {
   // What is tested: to_string() of a message with a negative and an
   // unsigned integer, a float, a point, a rect, a size, a color, raw data
   // and a bool, and what with a byte that cannot be printed.
@@ -318,7 +318,7 @@ TEST(MessageTest, ToStringShowsEveryType) {
   EXPECT_NE(text.find(" false"), std::string::npos);
 }
 
-TEST(MessageTest, SystemCodesAndTheFlattenedSize) {
+TEST(MessageFlattenTest, SystemCodesAndTheFlattenedSize) {
   // What is tested: is_system() of msg_quit_requested ('_QRQ'), of 'TEST', of
   // '_qrq' and of '_QR1'; flattened_size() of a message with every
   // flattenable type and of one with a pointer.
@@ -403,7 +403,7 @@ int read_nested_count_lies() {
   return 0;
 }
 
-TEST(MessageTest, ForgedItemCountsReserveLittle) {
+TEST(MessageFlattenTest, ForgedItemCountsReserveLittle) {
   // What is tested: from_flattened() of a 4 MiB message nested 60 levels
   // deep whose item counts each claim a quarter of the bytes left, in a
   // death test's child whose address space has 256 MiB to spare.
@@ -457,7 +457,7 @@ std::vector<std::byte> many_fields(std::uint32_t count, bool repeat_first) {
   return data;
 }
 
-TEST(MessageTest, ManyFieldsUnflattenInLinearTime) {
+TEST(MessageFlattenTest, ManyFieldsUnflattenInLinearTime) {
   // What is tested: from_flattened() of a forged message with 200000
   // fields of distinct names, and of the same message whose last name
   // repeats the first.
