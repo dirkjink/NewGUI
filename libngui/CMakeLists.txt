@@ -631,6 +631,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/linux_input_shape.hpp
         libngui/platform/sdl3/private/ole_drag_drop.hpp
         libngui/platform/sdl3/private/sdl_events.hpp
+        libngui/platform/sdl3/private/sdl_native_window.hpp
         libngui/platform/sdl3/private/sdl_platform_state.hpp
         libngui/platform/sdl3/private/sdl_window_state.hpp
         libngui/platform/sdl3/private/system_accent.hpp
@@ -851,6 +852,7 @@ if(LIBNGUI_WITH_SDL3)
     target_sources(libngui_sdl3_exposed
         PRIVATE
             libngui/platform/sdl3/sdl_events.cpp
+            libngui/platform/sdl3/sdl_native_window.cpp
             libngui/platform/sdl3/sdl_platform.cpp
         PUBLIC FILE_SET HEADERS
         BASE_DIRS "${PROJECT_SOURCE_DIR}"
