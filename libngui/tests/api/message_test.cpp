@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "api/message_fields.hpp"
 #include "support/address_space_limit.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -36,8 +37,7 @@
 namespace {
 
 using namespace ngui;
-
-constexpr std::uint32_t test_what = four_char_code("TEST");
+using namespace ngui::test::message;
 
 // A message with one field of every flattenable type, the integers at
 // their limits, and a nested message.
@@ -448,9 +448,6 @@ TEST(MessageTest, ToStringEscapesStrings) {
     EXPECT_EQ(message.get_##Name("f", fallback), (value));          \
     EXPECT_EQ(message.get_##Name("missing", fallback), (fallback)); \
   }
-
-constexpr std::array<std::byte, 3> raw_bytes = {std::byte{1}, std::byte{2},
-                                                std::byte{3}};
 
 TEST(MessageTest, EveryTypeHasTheWholeFamily) {
   // What is tested: For each of the 18 types (bool to nested message):
