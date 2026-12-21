@@ -11,15 +11,14 @@
 
 #include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
-#include "support/one_slot.hpp"
-#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/size.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -41,13 +40,10 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <expected>
-#include <functional>
 #include <initializer_list>
 #include <memory>
 #include <string>

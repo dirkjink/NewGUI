@@ -6,47 +6,29 @@
 
 #include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
-#include "support/one_slot.hpp"
 #include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
-#include <libngui/gfx/color.hpp>
-#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/look/palette.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/platform/headless_platform.hpp>
-#include <libngui/property_info.hpp>
-#include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
-#include <libngui/widgets/scroll_bar.hpp>
-#include <libngui/widgets/scroll_view.hpp>
 #include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <bit>
-#include <chrono>
-#include <cmath>
 #include <cstdint>
 #include <cstring>
-#include <expected>
-#include <functional>
 #include <initializer_list>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
