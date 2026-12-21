@@ -53,6 +53,10 @@ class ScrollView;
 class ToolTip;
 }  // namespace ngui::widgets
 
+namespace ngui::details {
+struct WindowPictures;
+}  // namespace ngui::details
+
 namespace ngui {
 
 class Cursor;
@@ -1143,6 +1147,7 @@ class LIBNGUI_EXPORT View : public Handler {
   friend class widgets::GroupBox;
   friend class widgets::ScrollBar;
   friend class Window;
+  friend struct details::WindowPictures;
   friend class layout::Layout;
   friend class layout::LayoutItem;
   friend class layout::AbstractLayout;

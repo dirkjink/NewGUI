@@ -32,6 +32,7 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_pictures.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -397,7 +398,7 @@ void Window::add_fonts(const text::TextSystem& text) {
 std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
     const SnapshotOptions& options) {
   if (on_looper_thread()) {
-    return ready(take_snapshot(options, nullptr));
+    return ready(details::WindowPictures::snapshot(*this, options, nullptr));
   }
   return snapshot(Messenger(this), options);
 }
@@ -405,53 +406,52 @@ std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
 std::future<std::expected<gfx::Bitmap, Error>> Window::snapshot(
     const Messenger& window, const SnapshotOptions& options) {
   return on_window_thread<gfx::Bitmap>(window, [options](Window& target) {
-    return target.take_snapshot(options, nullptr);
+    return details::WindowPictures::snapshot(target, options, nullptr);
   });
 }
 
 std::future<std::expected<gfx::Bitmap, Error>> Window::capture_frame() {
   if (on_looper_thread()) {
-    return ready(capture_frame_now());
+    return ready(details::WindowPictures::shown_frame(*this));
   }
   return capture_frame(Messenger(this));
 }
 
 std::future<std::expected<gfx::Bitmap, Error>> Window::capture_frame(
     const Messenger& window) {
-  return on_window_thread<gfx::Bitmap>(
-      window, [](Window& target) { return target.capture_frame_now(); });
+  return on_window_thread<gfx::Bitmap>(window, [](Window& target) {
+    return details::WindowPictures::shown_frame(target);
+  });
 }
 
 std::future<std::expected<gfx::DisplayListRef, Error>> Window::record(
     const SnapshotOptions& options) {
   if (on_looper_thread()) {
-    return ready(record_for_export(options, nullptr));
+    return ready(
+        details::WindowPictures::record_for_export(*this, options, nullptr));
   }
   return record(Messenger(this), options);
 }
 
 std::future<std::expected<gfx::DisplayListRef, Error>> Window::record(
     const Messenger& window, const SnapshotOptions& options) {
-  return on_window_thread<gfx::DisplayListRef>(
-      window, [options](Window& target) {
-        return target.record_for_export(options, nullptr);
-      });
+  return on_window_thread<gfx::DisplayListRef>(window, [options](
+                                                           Window& target) {
+    return details::WindowPictures::record_for_export(target, options, nullptr);
+  });
 }
 
-// The window, or \a view and its children, recorded anew over the area of
-// \a options with \a caps at \a scale, after pending layout and drawing
-// (S1); on the panel background if \a background.
-std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
-    const SnapshotOptions& options, View* view,
+std::expected<gfx::DisplayListRef, Error> details::WindowPictures::record(
+    Window& window, const SnapshotOptions& options, View* view,
     const gfx::extension::Caps& caps, float scale, bool background) {
   // NewGUI: the pending frame and the layout run hooks of the views, which
   // may take \a view out of the window or destroy it. There is nothing of
   // this window to record then, and a view that is gone is not touched.
-  const details::ViewWatch watch(view != nullptr ? view : root_.get());
-  const auto gone = [this, view, &watch] {
-    return view != nullptr && (watch.destroyed() || view->window() != this);
+  const details::ViewWatch watch(view != nullptr ? view : window.root_.get());
+  const auto gone = [&window, view, &watch] {
+    return view != nullptr && (watch.destroyed() || view->window() != &window);
   };
-  update_if_needed();
+  window.update_if_needed();
   if (gone()) {
     return failure(ErrorCode::invalid_argument, "the view left its window");
   }
@@ -463,13 +463,14 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   }
 
   // a view in a group on the group's surface (18.11)
-  const look::Palette palette = view != nullptr ? view->palette() : palette_;
+  const look::Palette palette =
+      view != nullptr ? view->palette() : window.palette_;
   const DrawEnvironment environment{.caps = caps,
                                     .palette = palette,
                                     .text = text::TextSystem::get_default(),
                                     .scale = scale};
-  View* root = view != nullptr ? view : root_.get();
-  const gfx::Rect bounds = view != nullptr ? view->bounds() : this->bounds();
+  View* root = view != nullptr ? view : window.root_.get();
+  const gfx::Rect bounds = view != nullptr ? view->bounds() : window.bounds();
   const gfx::Rect area = options.area.value_or(bounds);
   if (!area.is_finite() || !(area.width() > 0) || !(area.height() > 0)) {
     return failure(ErrorCode::invalid_argument, "an empty area");
@@ -486,10 +487,11 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   canvas.draw_list(root->record_tree(environment), {0, 0});
   if (view == nullptr && options.include_popups) {
     // what the list needs of the popup is taken before the drawing hooks,
-    // which may close it or another one (for_each_popup())
-    for_each_popup([&](const PopupSurface& popup) {
+    // which may close it or another one (Window::for_each_popup())
+    window.for_each_popup([&](const Window::PopupSurface& popup) {
       const gfx::Rect frame = popup.root->frame();
-      const gfx::Point at{frame.x0 - frame_.x0, frame.y0 - frame_.y0};
+      const gfx::Point at{frame.x0 - window.frame_.x0,
+                          frame.y0 - window.frame_.y0};
       const float radius = popup.corner_radius;
       if (popup.has_shadow()) {
         look::DrawContext context{.canvas = canvas,
@@ -497,13 +499,14 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
                                   .palette = palette,
                                   .text = text::TextSystem::get_default(),
                                   .scale = scale};
-        look().draw_menu_shadow(
+        window.look().draw_menu_shadow(
             context, {at.x, at.y, at.x + frame.width(), at.y + frame.height()});
       }
       canvas.fill_rrect(
           {.rect = {at.x, at.y, at.x + frame.width(), at.y + frame.height()},
            .radii = gfx::Radii::uniform(radius)},
-          gfx::Paint{.color = palette_.get(look::ColorRole::menu_background)});
+          gfx::Paint{
+              .color = window.palette_.get(look::ColorRole::menu_background)});
       const gfx::DisplayListRef list = popup.root->record_tree(environment);
       canvas.draw_list(
           details::popup_list(list, {frame.width(), frame.height()}, radius),
@@ -513,51 +516,49 @@ std::expected<gfx::DisplayListRef, Error> Window::record_display_list(
   return canvas.finish();
 }
 
-// The window, or \a view and its children, recorded for an export
-// (specification 19): with the capabilities of the options' backend.
-std::expected<gfx::DisplayListRef, Error> Window::record_for_export(
-    const SnapshotOptions& options, View* view) {
-  const auto own = backend_for(options, backend_.get());
+std::expected<gfx::DisplayListRef, Error>
+details::WindowPictures::record_for_export(Window& window,
+                                           const SnapshotOptions& options,
+                                           View* view) {
+  const auto own = backend_for(options, window.backend_.get());
   if (!own.has_value()) {
     return std::unexpected(own.error());
   }
   const gfx::extension::Caps caps =
-      (*own != nullptr ? **own : *backend_).capabilities();
-  return record_display_list(options, view, caps,
-                             options.scale > 0 ? options.scale : scale_, true);
+      (*own != nullptr ? **own : *window.backend_).capabilities();
+  return record(window, options, view, caps,
+                options.scale > 0 ? options.scale : window.scale_, true);
 }
 
-// \a view and its children recorded for a print job: drawn anew while
-// View::is_printing() is true, and anew for the screen afterwards.
-std::expected<gfx::DisplayListRef, Error> Window::record_for_print(
-    const SnapshotOptions& options, View* view) {
-  View* root = view != nullptr ? view : root_.get();
+std::expected<gfx::DisplayListRef, Error>
+details::WindowPictures::record_for_print(Window& window,
+                                          const SnapshotOptions& options,
+                                          View* view) {
+  View* root = view != nullptr ? view : window.root_.get();
   details::for_each_view(root, [](View* each) { each->invalidate(); });
   // NewGUI: draw() is a hook also while a view is printed, and it may take
   // \a view out of the window and destroy it: a subtree that is gone is not
   // touched afterwards. One that was taken out and lives on drops what it
   // drew for the job like one that stayed.
   const details::ViewWatch watch(root);
-  printing_ = true;
-  auto recorded = record_for_export(options, view);
-  printing_ = false;
+  window.printing_ = true;
+  auto recorded = record_for_export(window, options, view);
+  window.printing_ = false;
   if (!watch.destroyed()) {
     details::for_each_view(root, [](View* each) { each->invalidate(); });
   }
   return recorded;
 }
 
-// The window, or \a view and its children, rendered anew into an
-// offscreen CPU surface (specification 19.1, level a).
-std::expected<gfx::Bitmap, Error> Window::take_snapshot(
-    const SnapshotOptions& options, View* view) {
-  auto made = backend_for(options, backend_.get());
+std::expected<gfx::Bitmap, Error> details::WindowPictures::snapshot(
+    Window& window, const SnapshotOptions& options, View* view) {
+  auto made = backend_for(options, window.backend_.get());
   if (!made.has_value()) {
     return std::unexpected(made.error());
   }
   const std::unique_ptr<gfx::extension::Backend> own = std::move(*made);
   gfx::extension::Backend* backend =
-      own != nullptr ? own.get() : backend_.get();
+      own != nullptr ? own.get() : window.backend_.get();
   const text::TextSystem& text = text::TextSystem::get_default();
   if (own != nullptr) {
     for (const text::FontFile& font : text.fonts()) {
@@ -566,9 +567,9 @@ std::expected<gfx::Bitmap, Error> Window::take_snapshot(
   }
   backend->set_blending(Application::blending());
 
-  const float scale = options.scale > 0 ? options.scale : scale_;
+  const float scale = options.scale > 0 ? options.scale : window.scale_;
   const auto recorded =
-      record_display_list(options, view, backend->capabilities(), scale, false);
+      record(window, options, view, backend->capabilities(), scale, false);
   if (!recorded.has_value()) {
     return std::unexpected(recorded.error());
   }
@@ -576,7 +577,7 @@ std::expected<gfx::Bitmap, Error> Window::take_snapshot(
   const gfx::Rect area = list->bounds();
   // fonts the recording loaded (fallbacks) for the window's backend too
   if (own == nullptr) {
-    add_fonts(text);
+    window.add_fonts(text);
   } else {
     const std::vector<text::FontFile> fonts = text.fonts();
     for (const text::FontFile& font : fonts) {
@@ -593,7 +594,7 @@ std::expected<gfx::Bitmap, Error> Window::take_snapshot(
                    "the backend has no offscreen surfaces");
   }
   backend->begin_frame(*surface,
-                       palette_.get(look::ColorRole::panel_background));
+                       window.palette_.get(look::ColorRole::panel_background));
   backend->render(*list, {-area.x0, -area.y0});
   backend->end_frame(*surface);
   const std::optional<gfx::extension::CpuPixels> pixels = surface->pixels();
@@ -603,14 +604,15 @@ std::expected<gfx::Bitmap, Error> Window::take_snapshot(
   return bitmap_of(*pixels);
 }
 
-// The frame shown last (specification 19.1, level b).
-std::expected<gfx::Bitmap, Error> Window::capture_frame_now() {
-  if (frame_count_ == 0) {
+std::expected<gfx::Bitmap, Error> details::WindowPictures::shown_frame(
+    Window& window) {
+  if (window.frame_count_ == 0) {
     return failure(ErrorCode::not_found, "no frame shown yet");
   }
   // a frame the platform rendered (phase G): what it shows
-  if (platform_window_ != nullptr && platform_window_->draws_lists()) {
-    const auto shown = platform_window_->read_shown_frame();
+  if (window.platform_window_ != nullptr &&
+      window.platform_window_->draws_lists()) {
+    const auto shown = window.platform_window_->read_shown_frame();
     if (!shown.has_value()) {
       return std::unexpected(shown.error());
     }
@@ -621,10 +623,11 @@ std::expected<gfx::Bitmap, Error> Window::capture_frame_now() {
         .format = gfx::extension::PixelFormat::rgba8_premul,
         .bytes = shown->rgba});
   }
-  if (surface_ == nullptr) {
+  if (window.surface_ == nullptr) {
     return failure(ErrorCode::not_found, "no frame shown yet");
   }
-  const std::optional<gfx::extension::CpuPixels> pixels = surface_->pixels();
+  const std::optional<gfx::extension::CpuPixels> pixels =
+      window.surface_->pixels();
   if (!pixels.has_value()) {
     return failure(ErrorCode::not_supported,
                    "the window's surface has no CPU pixels");

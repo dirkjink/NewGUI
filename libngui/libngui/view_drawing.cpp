@@ -25,6 +25,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/view_private.hpp>
+#include <libngui/private/window_pictures.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -386,7 +387,7 @@ std::expected<gfx::Bitmap, Error> View::snapshot(
   if (window() == nullptr) {
     return failure(ErrorCode::invalid_argument, "the view has no window");
   }
-  return window()->take_snapshot(options, this);
+  return details::WindowPictures::snapshot(*window(), options, this);
 }
 
 std::expected<gfx::DisplayListRef, Error> View::record(
@@ -394,7 +395,7 @@ std::expected<gfx::DisplayListRef, Error> View::record(
   if (window() == nullptr) {
     return failure(ErrorCode::invalid_argument, "the view has no window");
   }
-  return window()->record_for_export(options, this);
+  return details::WindowPictures::record_for_export(*window(), options, this);
 }
 
 void View::drag_message(const Message& message, gfx::Rect drag_rect,

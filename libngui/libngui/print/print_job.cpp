@@ -7,12 +7,15 @@
 #include <libngui/print/print_job.hpp>
 
 #include <libngui/error.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/print/private/print_panels.hpp>
 #include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/window_pictures.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 
@@ -222,7 +225,8 @@ std::expected<void, Error> PrintJob::draw_view(View* view, gfx::Rect rect,
     return failure(ErrorCode::invalid_argument, "the view has no window");
   }
   // drawn anew with View::is_printing() true
-  auto recorded = view->window()->record_for_print(options, view);
+  auto recorded = ngui::details::WindowPictures::record_for_print(
+      *view->window(), options, view);
   if (!recorded.has_value()) {
     return std::unexpected(recorded.error());
   }

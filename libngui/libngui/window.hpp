@@ -66,6 +66,7 @@ class ToolTipPopup;
 
 namespace ngui::details {
 struct WindowAccess;
+struct WindowPictures;
 }  // namespace ngui::details
 
 namespace ngui {
@@ -921,6 +922,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   friend class widgets::ToolTipManager;
   friend class widgets::details::ToolTipPopup;
   friend struct details::WindowAccess;
+  friend struct details::WindowPictures;
 
   void add_dirty(const gfx::Rect& rect);
   void add_dirty(const View* root, const gfx::Rect& rect);
@@ -963,16 +965,6 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] std::vector<gfx::Rect> surface_areas() const;
   bool draw_main_surface(const gfx::extension::Caps& caps,
                          const text::TextSystem& text);
-  [[nodiscard]] std::expected<gfx::Bitmap, Error> take_snapshot(
-      const SnapshotOptions& options, View* view);
-  [[nodiscard]] std::expected<gfx::Bitmap, Error> capture_frame_now();
-  [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record_display_list(
-      const SnapshotOptions& options, View* view,
-      const gfx::extension::Caps& caps, float scale, bool background);
-  [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record_for_export(
-      const SnapshotOptions& options, View* view);
-  [[nodiscard]] std::expected<gfx::DisplayListRef, Error> record_for_print(
-      const SnapshotOptions& options, View* view);
   void schedule_update();
   void update_system_menu_bar();
   [[nodiscard]] widgets::MenuItem* system_menu_item(std::uint64_t id) const;
