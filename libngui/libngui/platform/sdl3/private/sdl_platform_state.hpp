@@ -15,6 +15,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
+#include <libngui/platform/sdl3/private/system_drag_drop.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/standard_cursor.hpp>
@@ -39,9 +40,6 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-#ifdef LIBNGUI_WITH_X11_DND
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#endif
 
 namespace ngui::platform {
 
@@ -225,10 +223,8 @@ class details::PlatformState {
   // Shows \a shape; on the main thread.
   void apply_cursor(const extension::CursorSpec& shape) {
     apply_cursor_on_main(shape);
-#ifdef LIBNGUI_WITH_X11_DND
     // a drag to other applications keeps its cursor
-    details::show_x11_drag_cursor();
-#endif
+    details::show_system_drag_cursor();
   }
 
   void apply_cursor_on_main(const extension::CursorSpec& shape) {

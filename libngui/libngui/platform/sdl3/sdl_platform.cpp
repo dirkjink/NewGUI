@@ -27,6 +27,7 @@
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
+#include <libngui/platform/sdl3/private/system_drag_drop.hpp>
 #include <libngui/platform/sdl3/private/window_input_shape.hpp>
 #include <libngui/private/environment.hpp>
 #include <libngui/private/platform_event.hpp>
@@ -52,15 +53,6 @@
 #include <vector>
 #ifdef LIBNGUI_WITH_ACCESSKIT
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
-#endif
-#ifdef LIBNGUI_WITH_X11_DND
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#endif
-#ifdef __APPLE__
-#include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
-#endif
-#ifdef _WIN32
-#include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
 #endif
 
 namespace ngui::platform {
@@ -322,28 +314,11 @@ std::shared_ptr<details::WindowState> register_window(
                  SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                                         SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
                                         nullptr) != nullptr;
-  // drops with all their data
-  if (state->cocoa) {
-    details::accept_cocoa_drops(window, data.drop_data_event);
-  }
 #endif
-#ifdef LIBNGUI_WITH_X11_DND
-  // drops with all their data
-  state->x11_drops =
-      !spec.popup &&
-      state->native.kind == gfx::extension::NativeWindow::Kind::x11 &&
-      details::accept_x11_drops(window, data.drop_data_event);
-#endif
-#ifdef _WIN32
   // drops with all their data, drags out to other programs
-  if (!spec.popup && state->native.window != 0) {
-    state->drop_target = details::register_drop_target(
-        // the platform layer keeps the HWND as an integer
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-        reinterpret_cast<void*>(state->native.window), spec.target,
-        [window] { return SDL_GetWindowPixelDensity(window); });
+  if (!spec.popup) {
+    details::accept_system_drops(*state, data.drop_data_event);
   }
-#endif
   details::update_geometry(*state);
   state->told_scale = state->scale;
   (void)details::screen_of(*state);

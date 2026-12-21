@@ -8,15 +8,24 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/platform/sdl3/private/sdl_window_state.hpp>
+#include <libngui/platform/sdl3/private/system_drag_drop.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/private/drag_data.hpp>
 #include <libngui/private/platform_event.hpp>
 
+#include <SDL3/SDL.h>
+
+#include <cstdint>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #import <AppKit/AppKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -360,5 +369,42 @@ std::vector<DragItem> read_drag_items(void* pasteboard) {
   }
   return items;
 }
+
+void accept_system_drops(WindowState& state, std::uint32_t event_type) {
+  SDL_Window* const window = state.window;
+  state.system_drops = nullptr;
+  if (SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
+                             nullptr) == nullptr) {
+    return;
+  }
+  accept_cocoa_drops(window, event_type);
+  state.system_drops = window;
+}
+
+void forget_system_drops(WindowState& state) {
+  if (state.system_drops == nullptr) {
+    return;
+  }
+  forget_cocoa_drops(state.window);
+  state.system_drops = nullptr;
+}
+
+void start_system_drag(const std::shared_ptr<WindowState>& state,
+                       const std::vector<extension::DragItem>& items) {
+  // an NSDraggingSession from the window's content view; it runs on its own,
+  // and gives the window the release when it ends
+  SDL_Window* window = nullptr;
+  Messenger target;
+  {
+    const std::scoped_lock lock(state->lock);
+    window = state->window;
+    target = state->target;
+  }
+  if (window != nullptr) {
+    (void)start_cocoa_drag(window, items, target);
+  }
+}
+
+void show_system_drag_cursor() {}
 
 }  // namespace ngui::platform::details

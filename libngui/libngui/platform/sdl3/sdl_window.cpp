@@ -31,6 +31,7 @@
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
+#include <libngui/platform/sdl3/private/system_drag_drop.hpp>
 #include <libngui/platform/sdl3/private/window_stacking.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/private/platform_event.hpp>
@@ -53,16 +54,9 @@
 #ifdef LIBNGUI_WITH_ACCESSKIT
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
-#ifdef LIBNGUI_WITH_X11_DND
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#endif
 #ifdef __APPLE__
-#include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
 #include <libngui/platform/sdl3/private/cocoa_materials.hpp>
 #include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
-#endif
-#ifdef _WIN32
-#include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
 #endif
 
 namespace ngui::platform::details {
@@ -112,24 +106,8 @@ SdlWindow::~SdlWindow() {
     // before the window it subclasses
     state->accessibility.reset();
 #endif
-#ifdef _WIN32
-    if (state->drop_target != nullptr) {
-      details::revoke_drop_target(
-          // the platform layer keeps the HWND as an integer
-          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-          reinterpret_cast<void*>(state->native.window), state->drop_target);
-      state->drop_target = nullptr;
-    }
-#endif
-#ifdef LIBNGUI_WITH_X11_DND
-    if (state->x11_drops) {
-      details::forget_x11_drops(state->window);
-    }
-#endif
+    details::forget_system_drops(*state);
 #ifdef __APPLE__
-    if (state->cocoa) {
-      details::forget_cocoa_drops(state->window);
-    }
     // its menus leave the menu bar with it
     if (platform->menu_owner.lock() == state) {
       platform->menu_owner.reset();
@@ -151,87 +129,21 @@ SdlWindow::~SdlWindow() {
 }
 
 bool SdlWindow::can_drag_to_system() const {
-#ifdef _WIN32
   const std::scoped_lock lock(state_->lock);
-  return state_->drop_target != nullptr;
-#elif defined(__APPLE__)
-  const std::scoped_lock lock(state_->lock);
-  return state_->cocoa;
-#elif defined(LIBNGUI_WITH_X11_DND)
-  const std::scoped_lock lock(state_->lock);
-  return state_->x11_drops;
-#else
-  return false;
-#endif
+  return state_->system_drops != nullptr;
 }
 
 std::expected<void, Error> SdlWindow::start_system_drag(
     std::vector<extension::DragItem> items) {
-#ifdef _WIN32
   if (!can_drag_to_system()) {
     return failure(ErrorCode::not_supported, "no drags to other applications");
   }
-  // OLE's modal drag on the main thread; the release it takes comes to
-  // the window afterwards
+  // on the main thread: modal with OLE, on its own with AppKit and XDND
+  // (system_drag_drop.hpp)
   run_on_main([state = state_, items = std::move(items)] {
-    details::run_system_drag(items);
-    float x = 0;
-    float y = 0;
-    (void)SDL_GetGlobalMouseState(&x, &y);
-    Message up(msg_mouse_up);
-    Messenger target;
-    {
-      const std::scoped_lock lock(state->lock);
-      const float scale = state->scale > 0 ? state->scale : 1;
-      (void)up.add_point(
-          "where", {x / scale - state->frame.x0, y / scale - state->frame.y0});
-      target = state->target;
-    }
-    (void)up.add_int32("buttons", 0);
-    ngui::details::PlatformEventMark::set(up);
-    (void)target.send_message(up);
+    details::start_system_drag(state, items);
   });
   return {};
-#elif defined(__APPLE__)
-  if (!can_drag_to_system()) {
-    return failure(ErrorCode::not_supported, "no drags to other applications");
-  }
-  // an NSDraggingSession from the window's content view; it runs on
-  // its own, and gives the window the release when it ends
-  run_on_main([state = state_, items = std::move(items)] {
-    SDL_Window* window = nullptr;
-    Messenger target;
-    {
-      const std::scoped_lock lock(state->lock);
-      window = state->window;
-      target = state->target;
-    }
-    if (window != nullptr) {
-      (void)details::start_cocoa_drag(window, items, target);
-    }
-  });
-  return {};
-#elif defined(LIBNGUI_WITH_X11_DND)
-  if (!can_drag_to_system()) {
-    return failure(ErrorCode::not_supported, "no drags to other applications");
-  }
-  // XDND from the window, following the pointer while SDL keeps it
-  // grabbed; the release comes to the window as usual
-  run_on_main([state = state_, items = std::move(items)] {
-    SDL_Window* window = nullptr;
-    {
-      const std::scoped_lock lock(state->lock);
-      window = state->window;
-    }
-    if (window != nullptr) {
-      (void)details::start_x11_drag(window, items);
-    }
-  });
-  return {};
-#else
-  (void)items;
-  return failure(ErrorCode::not_supported, "no drags to other applications");
-#endif
 }
 
 bool SdlWindow::has_system_menu_bar() const {

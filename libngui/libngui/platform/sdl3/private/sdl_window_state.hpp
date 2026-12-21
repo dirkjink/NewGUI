@@ -120,16 +120,13 @@ struct WindowState {
   // members may be called from any thread.
   std::unique_ptr<details::AccessKitBridge> accessibility;
 #endif
-#ifdef _WIN32
-  // NewGUI's OLE drop target in place of SDL's (windows, not popups):
-  // registered and revoked on the main thread under `lock`; other threads
-  // test it for nullptr under `lock` (can_drag_to_system())
-  void* drop_target = nullptr;
-#endif
-#ifdef LIBNGUI_WITH_X11_DND
-  // an X11 window (not a popup) that takes drops and drags out with XDND
-  bool x11_drops = false;
-#endif
+  // what accept_system_drops() registered for drag and drop with other
+  // programs (windows, not popups), nullptr if nothing: NewGUI's OLE drop
+  // target in place of SDL's on Windows, the SDL window elsewhere
+  // (system_drag_drop.hpp). Set on the main thread, under `lock` once the
+  // state is shared; other threads test it for nullptr under `lock`
+  // (can_drag_to_system())
+  void* system_drops = nullptr;
   // the frame its Window draws (WindowFrames::look), for SDL's hit test,
   // under a lock of its own: SDL asks while it handles events, when the
   // main thread may hold the window's

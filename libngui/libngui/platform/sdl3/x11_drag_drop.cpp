@@ -7,12 +7,20 @@
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 
 #include <libngui/gfx/extension/native_window.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/sdl_window_state.hpp>
+#include <libngui/platform/sdl3/private/system_drag_drop.hpp>
 #include <libngui/platform/sdl3/private/window_stacking.hpp>
+
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cstdint>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
+#include <vector>
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
@@ -143,6 +151,38 @@ void show_x11_drag_cursor() {
     show_cursor(*x, *running, true);
   }
 }
+
+void accept_system_drops(WindowState& state, std::uint32_t event_type) {
+  state.system_drops =
+      state.native.kind == gfx::extension::NativeWindow::Kind::x11 &&
+              accept_x11_drops(state.window, event_type)
+          ? state.window
+          : nullptr;
+}
+
+void forget_system_drops(WindowState& state) {
+  if (state.system_drops == nullptr) {
+    return;
+  }
+  forget_x11_drops(state.window);
+  state.system_drops = nullptr;
+}
+
+void start_system_drag(const std::shared_ptr<WindowState>& state,
+                       const std::vector<extension::DragItem>& items) {
+  // XDND from the window, following the pointer while SDL keeps it grabbed;
+  // the release comes to the window as usual
+  SDL_Window* window = nullptr;
+  {
+    const std::scoped_lock lock(state->lock);
+    window = state->window;
+  }
+  if (window != nullptr) {
+    (void)start_x11_drag(window, items);
+  }
+}
+
+void show_system_drag_cursor() { show_x11_drag_cursor(); }
 
 bool x11_has_compositor() {
   const Xlib* x = load_xlib();

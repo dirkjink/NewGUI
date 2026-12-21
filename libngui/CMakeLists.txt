@@ -644,6 +644,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/sdl_window.hpp
         libngui/platform/sdl3/private/sdl_window_state.hpp
         libngui/platform/sdl3/private/system_accent.hpp
+        libngui/platform/sdl3/private/system_drag_drop.hpp
         libngui/platform/sdl3/private/system_notifications.hpp
         libngui/platform/sdl3/private/win_accent.hpp
         libngui/platform/sdl3/private/win_notifications.hpp
@@ -892,7 +893,7 @@ if(LIBNGUI_WITH_SDL3)
     endif()
     # ... and on X11 (XDND, and the windows' order); Xlib's headers only,
     # the library comes with dlopen() as SDL loads it. Without the headers
-    # windows are not restacked (window_stacking.hpp).
+    # neither (system_drag_drop.hpp, window_stacking.hpp).
     if(UNIX AND NOT APPLE)
         find_path(LIBNGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
         if(LIBNGUI_XLIB_INCLUDE_DIR)
@@ -903,7 +904,8 @@ if(LIBNGUI_WITH_SDL3)
             target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_DND=1)
             target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
         else()
-            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/null_stacking.cpp)
+            target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/null_drag_drop.cpp
+                libngui/platform/sdl3/null_stacking.cpp)
         endif()
     endif()
     # ... and where transparent windows take the mouse (18.16) under Wayland
