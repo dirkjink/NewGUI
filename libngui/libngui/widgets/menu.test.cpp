@@ -8,6 +8,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/menu_items.hpp"
 #include "support/one_slot.hpp"
 #include "support/recording_looper.hpp"
 #include "support/scoped_look.hpp"
@@ -62,14 +63,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
-
-std::unique_ptr<widgets::MenuItem> item(std::string_view label,
-                                        std::uint32_t what,
-                                        std::uint32_t shortcut = 0,
-                                        ModifierFlags modifiers = {}) {
-  return std::make_unique<widgets::MenuItem>(
-      label, std::make_unique<Message>(what), shortcut, modifiers);
-}
+using namespace ngui::test::menu;
 
 TEST(MenuTest, ItemsAreLaidOutAsInHaiku) {
   // What is tested: The sizes of a column menu with "New" (Command+N),
@@ -379,14 +373,6 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   EXPECT_TRUE(menu->item_at(2)->is_marked());
 }
 
-// Whether \a item is selected: is_selected() is protected, as in Haiku.
-struct SelectedItem : widgets::MenuItem {
-  static bool of(const widgets::MenuItem* item) {
-    return (item->*(&SelectedItem::is_selected))();
-  }
-};
-
-constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_remove_shortcut = four_char_code("RMSC");
 constexpr std::uint32_t move_file = four_char_code("MVFL");
 constexpr std::uint32_t drop_bar_when_ended = four_char_code("DRPB");
@@ -2280,50 +2266,6 @@ TEST(MenuFieldTest, AClickAnywhereOnTheBarOpensTheMenu) {
   // Then
   EXPECT_TRUE(opened.tracking);
   EXPECT_EQ(opened.popups, 1);
-}
-
-// The marks MarginLook drew: their margin and flags.
-struct DrawnMark {
-  gfx::Rect margin;
-  look::ControlStateFlags flags;
-};
-std::vector<DrawnMark>& marks() {
-  static std::vector<DrawnMark> value;
-  return value;
-}
-
-// A look with wider menu item margins (30 left, 3 top, 20 right, 1 bottom)
-// that records the marks it draws into marks.
-class MarginLook : public test::StubLook {
- public:
-  look::LookInfo info() const override {
-    return {.id = "menu-margins",
-            .display_name = "Menu margins",
-            .version = 1,
-            .required = look::ConformanceLevel::c1,
-            .extended_caps = {}};
-  }
-
-  look::Insets menu_item_margins(
-      const text::TextSystem& /*text*/) const override {
-    return {.left = 30, .top = 3, .right = 20, .bottom = 1};
-  }
-
-  void draw_menu_item_mark(look::DrawContext& /*context*/,
-                           const gfx::Rect& margin, const gfx::Color& /*color*/,
-                           look::ControlStateFlags flags) const override {
-    marks().push_back({margin, flags});
-  }
-};
-
-// The look "menu-margins" registered once.
-void register_margin_look() {
-  static const bool registered =
-      look::LookRegistry::get_default()
-          .add("menu-margins",
-               [] { return std::make_shared<const MarginLook>(); })
-          .has_value();
-  (void)registered;
 }
 
 // A menu item whose label's place the test may ask for.
