@@ -20,7 +20,6 @@ libngui/tests/api/view_test.cpp                   # 1,222
 libngui/tests/api/text_view_test.cpp              # 1,219
 libngui/tests/api/window_test.cpp                 # 1,207
 libngui/tests/api/text_view_api_test.cpp          # 1,193
-libngui/libngui/text/font_text_system.cpp         # 1,175
 libngui/tests/api/scroll_bar_test.cpp             # 1,147
 libngui/libngui/look/window_frames.test.cpp       # 1,138
 libngui/tests/api/abstract_spinner_test.cpp       # 1,137

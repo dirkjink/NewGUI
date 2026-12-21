@@ -806,6 +806,7 @@ if(LIBNGUI_WITH_TEXT)
             libngui/text/directwrite_source.cpp
             libngui/text/font_source.cpp
             libngui/text/font_text_system.cpp
+            libngui/text/font_text_system_shaping.cpp
             libngui/text/fontconfig_source.cpp
             ${libngui_embedded_fonts}
         HEADERS
