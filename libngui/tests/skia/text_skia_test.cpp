@@ -5,6 +5,7 @@
  */
 
 #include "rendered.hpp"
+#include "skia/record_tree.hpp"
 #include "support/fake_platform.hpp"
 #include "support/look_variants.hpp"
 #include "support/scoped_environment.hpp"
@@ -736,35 +737,6 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
     }
     text::TextSystem::set_default(nullptr);
   }
-}
-
-// \a view and its children as the window records them (BView::
-// record_tree()): the view color, draw() in its bounds, then each child
-// clipped to its frame, scrolled by its bounds' origin.
-DisplayListRef record_tree(View& view, const text::TextSystem& text) {
-  const gfx::Rect bounds = view.bounds();
-  const gfx::extension::Caps caps;
-  Canvas canvas(bounds);
-  if (view.view_color().has_value()) {
-    canvas.fill_rect(bounds, gfx::Paint{.color = *view.view_color()});
-  }
-  look::DrawContext context{.canvas = canvas,
-                            .caps = caps,
-                            .palette = scheme_palette(),
-                            .text = text,
-                            .scale = 1};
-  view.draw(context);
-  for (std::int32_t i = 0; i < view.count_children(); i++) {
-    View* child = view.child_at(i);
-    const gfx::Rect frame = child->frame();
-    const gfx::Rect child_bounds = child->bounds();
-    canvas.save();
-    canvas.clip_rect(frame);
-    canvas.draw_list(record_tree(*child, text),
-                     {frame.x0 - child_bounds.x0, frame.y0 - child_bounds.y0});
-    canvas.restore();
-  }
-  return canvas.finish();
 }
 
 TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
