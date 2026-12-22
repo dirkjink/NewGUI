@@ -7,6 +7,7 @@
 #include <libngui/remote/details/hey.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/on_application.hpp"
 #include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
@@ -661,7 +662,9 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   window->show();
   const Messenger window_messenger = *Looper::run(std::move(window));
   (void)driver.wait_for_idle();
-  ASSERT_TRUE(app.enable_remote_control().has_value());
+  ASSERT_TRUE(on_application(app, [&] {
+                return app.enable_remote_control();
+              }).has_value());
   const auto directory = remote::default_directory();
   ASSERT_TRUE(directory.has_value()) << directory.error().message;
   // a socket file of a running process that nothing listens at
@@ -690,7 +693,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   const HeyRun long_help = run_hey("--help");
   const HeyRun unknown_process = run_hey("-s 1 get Title of Window 0");
   const HeyRun stale = run_hey("-s nh-stale get Title of Window 0");
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
   (void)window_messenger.send_message(msg_quit_requested);
   EXPECT_TRUE(window_messenger.wait_for_looper_quit(5s).has_value());
   std::filesystem::remove_all(runtime, ignored);

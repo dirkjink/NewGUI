@@ -45,12 +45,13 @@ namespace details {
 /// (StartWatching(), SendNotices()); a handler tells others with messages.
 ///
 /// Threads (\ref threads): a handler in a looper is on the looper's thread,
-/// one in no looper belongs to the thread that uses it. add_filter(),
-/// remove_filter() and set_next_handler() check the thread, since the
-/// looper's thread walks the filters and the chain while it dispatches: from
-/// another thread they assert in a debug build and change nothing (ADR-138),
-/// add_filter() and remove_filter() return nullptr. Every other member,
-/// set_name() as well, is not checked; from another thread it is a data race.
+/// one in no looper belongs to the thread that uses it. The members that
+/// change it (set_name(), add_filter(), remove_filter() and
+/// set_next_handler()) check the thread, since the looper's thread reads the
+/// name, the filters and the chain while it dispatches: from another thread
+/// they assert in a debug build and change nothing (ADR-138), add_filter() and
+/// remove_filter() return nullptr. The members that only read are not
+/// checked; from another thread they are a data race.
 ///
 /// **Scripting** (specification 20.7): a message with specifiers is
 /// resolved by the looper before it is handled; each handler on the way

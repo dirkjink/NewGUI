@@ -9,6 +9,7 @@
 // character, and so is what a private view hears.
 
 #include "support/fixed_text_system.hpp"
+#include "support/on_application.hpp"
 #include "support/recording_login.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
@@ -223,7 +224,9 @@ TEST(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
   const WindowRef window = driver.window("Login");
 
   // When
-  ASSERT_TRUE(app.start_recording(file).has_value());
+  ASSERT_TRUE(on_application(app, [&] {
+                return app.start_recording(file);
+              }).has_value());
   ASSERT_TRUE(driver.type(window.find("password"), "p").has_value());
   ASSERT_TRUE(driver.key('@', Modifier::option).has_value());
   ASSERT_TRUE(driver.key('q', Modifier::control).has_value());
@@ -231,7 +234,8 @@ TEST(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
   ASSERT_TRUE(driver.key(keys::backspace).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const Form form = read(driver);
-  const auto stopped = app.stop_recording();
+  const auto stopped =
+      on_application(app, [&] { return app.stop_recording(); });
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
@@ -289,7 +293,9 @@ TEST(RecordingMaskingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   const WindowRef window = driver.window("Login");
 
   // When
-  ASSERT_TRUE(app.start_recording(file).has_value());
+  ASSERT_TRUE(on_application(app, [&] {
+                return app.start_recording(file);
+              }).has_value());
   ASSERT_TRUE(driver.type(window.find("name"), "ab").has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::string heard =
@@ -297,7 +303,8 @@ TEST(RecordingMaskingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
           .with<PrivateListener>(
               [](PrivateListener& listener) { return listener.heard(); })
           .value_or("");
-  const auto stopped = app.stop_recording();
+  const auto stopped =
+      on_application(app, [&] { return app.stop_recording(); });
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);

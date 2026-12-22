@@ -123,7 +123,12 @@ struct AppInfo {
 /// Threads (\ref threads): every static member is from any thread: the
 /// windows (windows(), count_windows(), window_at()), the process-wide
 /// settings and what reads them, and the cursor functions. The other members
-/// follow Looper; the application's thread is the main thread.
+/// follow Looper; the application's thread is the main thread. Those that
+/// change the application (set_pulse_rate(), use_platform(),
+/// set_app_metadata(), enable_remote_control(), disable_remote_control(),
+/// start_recording() and stop_recording()) check it: from another thread they
+/// assert in a debug build and change nothing (ADR-138), and those with a
+/// result return ErrorCode::invalid_argument.
 class LIBNGUI_EXPORT Application : public Looper {
  public:
   /// The default pulse rate of Haiku: 0.5 s.
@@ -531,6 +536,10 @@ class LIBNGUI_EXPORT Application : public Looper {
 
  private:
   class PlatformEvents;
+
+  // stop_recording() for the destructor, which ends the recording on any
+  // thread
+  std::expected<void, Error> end_recording();
 
   std::string signature_;
   platform::extension::AppMetadata app_metadata_;
