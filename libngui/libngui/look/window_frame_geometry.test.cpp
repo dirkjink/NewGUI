@@ -24,7 +24,6 @@
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
-#include <libngui/look/private/decorator.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
