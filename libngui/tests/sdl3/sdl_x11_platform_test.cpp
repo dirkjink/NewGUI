@@ -24,6 +24,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <set>
@@ -252,6 +253,58 @@ TEST(SdlX11PlatformTest, EveryStandardCursorIsOneOfX11s) {
   EXPECT_EQ(after_short, first_image);
   EXPECT_NE(second_image, first_image);
   EXPECT_NE(second_image, nullptr);
+}
+
+TEST(SdlX11PlatformTest, AnImagesHotSpotIsKeptWithinIt) {
+  // What is tested: SDL's X11 driver; set_cursor() with 2 × 2 images whose hot
+  // spot is right of and below the image, left of and above it, NaN and
+  // infinite.
+  // Success criteria: Each shows a cursor of its own, another than the one
+  // before. Skipped without an X server.
+  // Why it matters: The image may be a program's own. SDL makes no cursor for
+  // a hot spot outside the image, so the old one stayed, and a number
+  // that no int holds was converted to one (undefined).
+  //
+  // Given
+  if (std::getenv("DISPLAY") == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  extension::WindowSpec spec;
+  spec.title = "hot spots";
+  spec.frame = {10, 20, 110, 120};
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.platform()->create_platform_window(spec);
+  window->show();
+  constexpr float nan = std::numeric_limits<float>::quiet_NaN();
+  constexpr float infinite = std::numeric_limits<float>::infinity();
+
+  // When
+  std::vector<void*> shown = {
+      app.on_main([] { return static_cast<void*>(SDL_GetCursor()); })};
+  for (const gfx::Point hotspot :
+       {gfx::Point{2, 9}, gfx::Point{-1, -1e30F}, gfx::Point{nan, infinite}}) {
+    auto image = std::make_shared<extension::CursorImage>();
+    image->width = 2;
+    image->height = 2;
+    image->hotspot = hotspot;
+    image->rgba.assign(16, 0xff);
+    app.platform()->set_cursor(
+        {.system = StandardCursor::system_default, .image = image});
+    shown.push_back(
+        app.on_main([] { return static_cast<void*>(SDL_GetCursor()); }));
+  }
+  window.reset();
+
+  // Then
+  for (std::size_t i = 1; i < shown.size(); i++) {
+    EXPECT_NE(shown[i], nullptr) << i;
+    EXPECT_NE(shown[i], shown[i - 1]) << i;
+  }
 }
 
 }  // namespace

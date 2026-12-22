@@ -134,6 +134,8 @@ void request_next(const Xlib& x, ::Window ours, Target& target) {
     return;
   }
   const Atoms& atoms = target.atoms;
+  target.heard = SDL_GetTicks();
+  watch_peers();
   (void)x.convert_selection(target.display, atoms.selection,
                             target.pending.front().first, atoms.property, ours,
                             target.time);
@@ -322,6 +324,7 @@ void selection_of(const Xlib& x, const XSelectionEvent& selection,
         x.free(data);
       }
       target.incremental = true;
+      target.heard = SDL_GetTicks();
       target.refused = false;
       target.incoming.clear();
       return;
@@ -363,6 +366,7 @@ void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target) {
                             &format, &count, &after, &data) != Success) {
     return;
   }
+  target.heard = SDL_GetTicks();
   if (count > 0 && data != nullptr && format == 8 && !target.refused) {
     if (after > 0 || count > max_drop_data - target.incoming.size()) {
       target.refused = true;
@@ -396,6 +400,14 @@ void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target) {
   target.refused = false;
   target.incoming.clear();
   request_next(x, property.window, target);
+}
+
+void give_up_drop(const Xlib& x, ::Window ours, Target& target) {
+  push(SDL_EVENT_DROP_COMPLETE, target);
+  send(x, target, ours, target.atoms.finished, 0, 0);
+  forget_data(target);
+  target.source = 0;
+  target.begun = false;
 }
 
 bool accept_x11_drops(SDL_Window* window, std::uint32_t event_type) {

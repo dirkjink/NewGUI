@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -65,6 +66,8 @@ struct DbusNotifications::Impl {
   // under lock
   bool lost = false;
   std::atomic<bool> stop = false;
+  // once stop is set: until when the thread waits for answers; under lock
+  std::chrono::steady_clock::time_point last_answers;
   // on the thread only: the server's ids of the notifications by their
   // ids, and what a click on one sends where
   std::map<std::string, dbus_uint32_t> ids;
@@ -73,8 +76,39 @@ struct DbusNotifications::Impl {
   Impl(const dbus::Library& functions, DBusConnection* bus)
       : dbus(functions), connection(bus) {}
 
+  // How long the server has to answer a call, and in all to answer the calls
+  // that are left when the platform ends: a server that hangs must not hold
+  // up the end of the program.
+  static constexpr std::chrono::milliseconds answer_time{5000};
+  static constexpr std::chrono::milliseconds last_answers_time{500};
+  // How many notifications may wait to be sent.
+  static constexpr std::size_t max_queued = 100;
+
+  // Tells the thread to end; what show() queued before is still sent.
+  void end() {
+    {
+      const std::scoped_lock guard(lock);
+      last_answers = std::chrono::steady_clock::now() + last_answers_time;
+      stop = true;
+    }
+    thread.join();
+  }
+
+  // Whether to wait no longer for an answer due by \a due.
+  bool waited_enough(std::chrono::steady_clock::time_point due) {
+    const std::chrono::steady_clock::time_point now =
+        std::chrono::steady_clock::now();
+    if (now >= due) {
+      return true;
+    }
+    const std::scoped_lock guard(lock);
+    return stop && now >= last_answers;
+  }
+
   void run() {
-    while (!stop) {
+    while (true) {
+      // read before the queue: what was queued before the end is sent
+      const bool ending = stop;
       std::deque<std::pair<extension::NotificationSpec, std::string>> sending;
       {
         const std::scoped_lock guard(lock);
@@ -82,6 +116,10 @@ struct DbusNotifications::Impl {
       }
       for (const auto& [spec, desktop_entry] : sending) {
         notify(spec, desktop_entry);
+      }
+      if (ending) {
+        dbus.flush(connection);
+        break;
       }
       // waits a little for the server's signals (and show() meanwhile)
       if (dbus.read_write(connection, 50) == 0U) {
@@ -216,18 +254,10 @@ struct DbusNotifications::Impl {
             : std::min<std::int64_t>(spec.timeout.count(), INT32_MAX));
     (void)dbus.append_basic(&args, DBUS_TYPE_INT32, &timeout);
 
-    DBusError error;
-    dbus.error_init(&error);
-    DBusMessage* reply =
-        dbus.send_with_reply_and_block(connection, call, 5000, &error);
+    dbus_uint32_t serial = 0;
+    const dbus_bool_t sent = dbus.send(connection, call, &serial);
     dbus.message_unref(call);
-    dbus_uint32_t id = 0;
-    if (reply != nullptr) {
-      (void)dbus.get_args(reply, &error, DBUS_TYPE_UINT32, &id,
-                          DBUS_TYPE_INVALID);
-      dbus.message_unref(reply);
-    }
-    dbus.error_free(&error);
+    const dbus_uint32_t id = sent != 0U ? answer_to(serial) : 0;
     if (id == 0) {
       return;
     }
@@ -238,6 +268,39 @@ struct DbusNotifications::Impl {
       clicks.insert_or_assign(id, std::make_pair(spec.target, *spec.on_click));
     } else {
       clicks.erase(id);
+    }
+  }
+
+  // The id in the server's answer to the call \a serial; 0 for an error, for
+  // none in time and for a lost connection. The server's signals that come
+  // first are taken as they are.
+  dbus_uint32_t answer_to(dbus_uint32_t serial) {
+    const std::chrono::steady_clock::time_point due =
+        std::chrono::steady_clock::now() + answer_time;
+    while (true) {
+      while (DBusMessage* message = dbus.pop_message(connection)) {
+        const bool answer = dbus.get_reply_serial(message) == serial;
+        dbus_uint32_t id = 0;
+        if (answer) {
+          DBusError error;
+          dbus.error_init(&error);
+          // an error has no such argument
+          if (dbus.get_args(message, &error, DBUS_TYPE_UINT32, &id,
+                            DBUS_TYPE_INVALID) == 0U) {
+            id = 0;
+          }
+          dbus.error_free(&error);
+        } else {
+          received(message);
+        }
+        dbus.message_unref(message);
+        if (answer) {
+          return id;
+        }
+      }
+      if (waited_enough(due) || dbus.read_write(connection, 50) == 0U) {
+        return 0;
+      }
     }
   }
 
@@ -308,8 +371,7 @@ DbusNotifications::create() {
 }
 
 DbusNotifications::~DbusNotifications() {
-  impl_->stop = true;
-  impl_->thread.join();
+  impl_->end();
   impl_->dbus.connection_close(impl_->connection);
   impl_->dbus.connection_unref(impl_->connection);
 }
@@ -319,6 +381,10 @@ std::expected<void, Error> DbusNotifications::show(
   const std::scoped_lock guard(impl_->lock);
   if (impl_->lost) {
     return failure(ErrorCode::io_error, "the session bus went away");
+  }
+  if (impl_->queue.size() >= Impl::max_queued) {
+    return failure(ErrorCode::timed_out,
+                   "the notification server does not answer");
   }
   impl_->queue.emplace_back(spec, std::string(desktop_entry));
   return {};

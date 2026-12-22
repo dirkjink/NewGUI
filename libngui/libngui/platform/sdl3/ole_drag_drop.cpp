@@ -116,7 +116,8 @@ class DataObject final : public IDataObject {
   explicit DataObject(std::vector<Format> formats)
       : formats_(std::move(formats)) {}
 
-  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override {
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,
+                                           void** object) noexcept override {
     if (object == nullptr) {
       return E_POINTER;
     }
@@ -129,9 +130,9 @@ class DataObject final : public IDataObject {
     return E_NOINTERFACE;
   }
 
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
+  ULONG STDMETHODCALLTYPE AddRef() noexcept override { return ++references_; }
 
-  ULONG STDMETHODCALLTYPE Release() override {
+  ULONG STDMETHODCALLTYPE Release() noexcept override {
     const ULONG left = --references_;
     if (left == 0) {
       delete this;
@@ -140,7 +141,7 @@ class DataObject final : public IDataObject {
   }
 
   HRESULT STDMETHODCALLTYPE GetData(FORMATETC* format,
-                                    STGMEDIUM* medium) override {
+                                    STGMEDIUM* medium) noexcept override {
     if (format == nullptr || medium == nullptr) {
       return E_INVALIDARG;
     }
@@ -164,29 +165,31 @@ class DataObject final : public IDataObject {
     return S_OK;
   }
 
-  HRESULT STDMETHODCALLTYPE GetDataHere(FORMATETC*, STGMEDIUM*) override {
+  HRESULT STDMETHODCALLTYPE GetDataHere(FORMATETC*,
+                                        STGMEDIUM*) noexcept override {
     return E_NOTIMPL;
   }
 
-  HRESULT STDMETHODCALLTYPE QueryGetData(FORMATETC* format) override {
+  HRESULT STDMETHODCALLTYPE QueryGetData(FORMATETC* format) noexcept override {
     return format != nullptr && find(*format) != nullptr ? S_OK
                                                          : DV_E_FORMATETC;
   }
 
-  HRESULT STDMETHODCALLTYPE GetCanonicalFormatEtc(FORMATETC*,
-                                                  FORMATETC* out) override {
+  HRESULT STDMETHODCALLTYPE
+  GetCanonicalFormatEtc(FORMATETC*, FORMATETC* out) noexcept override {
     if (out != nullptr) {
       out->ptd = nullptr;
     }
     return E_NOTIMPL;
   }
 
-  HRESULT STDMETHODCALLTYPE SetData(FORMATETC*, STGMEDIUM*, BOOL) override {
+  HRESULT STDMETHODCALLTYPE SetData(FORMATETC*, STGMEDIUM*,
+                                    BOOL) noexcept override {
     return E_NOTIMPL;
   }
 
-  HRESULT STDMETHODCALLTYPE EnumFormatEtc(DWORD direction,
-                                          IEnumFORMATETC** formats) override {
+  HRESULT STDMETHODCALLTYPE
+  EnumFormatEtc(DWORD direction, IEnumFORMATETC** formats) noexcept override {
     if (formats == nullptr) {
       return E_POINTER;
     }
@@ -203,15 +206,15 @@ class DataObject final : public IDataObject {
   }
 
   HRESULT STDMETHODCALLTYPE DAdvise(FORMATETC*, DWORD, IAdviseSink*,
-                                    DWORD*) override {
+                                    DWORD*) noexcept override {
     return OLE_E_ADVISENOTSUPPORTED;
   }
 
-  HRESULT STDMETHODCALLTYPE DUnadvise(DWORD) override {
+  HRESULT STDMETHODCALLTYPE DUnadvise(DWORD) noexcept override {
     return OLE_E_ADVISENOTSUPPORTED;
   }
 
-  HRESULT STDMETHODCALLTYPE EnumDAdvise(IEnumSTATDATA**) override {
+  HRESULT STDMETHODCALLTYPE EnumDAdvise(IEnumSTATDATA**) noexcept override {
     return OLE_E_ADVISENOTSUPPORTED;
   }
 
@@ -237,7 +240,8 @@ class DataObject final : public IDataObject {
 // Escape; Windows' cursors.
 class DropSource final : public IDropSource {
  public:
-  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override {
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,
+                                           void** object) noexcept override {
     if (object == nullptr) {
       return E_POINTER;
     }
@@ -250,9 +254,9 @@ class DropSource final : public IDropSource {
     return E_NOINTERFACE;
   }
 
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
+  ULONG STDMETHODCALLTYPE AddRef() noexcept override { return ++references_; }
 
-  ULONG STDMETHODCALLTYPE Release() override {
+  ULONG STDMETHODCALLTYPE Release() noexcept override {
     const ULONG left = --references_;
     if (left == 0) {
       delete this;
@@ -261,7 +265,7 @@ class DropSource final : public IDropSource {
   }
 
   HRESULT STDMETHODCALLTYPE QueryContinueDrag(BOOL escape,
-                                              DWORD keys) override {
+                                              DWORD keys) noexcept override {
     if (escape) {
       return DRAGDROP_S_CANCEL;
     }
@@ -271,7 +275,7 @@ class DropSource final : public IDropSource {
     return S_OK;
   }
 
-  HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD) override {
+  HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD) noexcept override {
     return DRAGDROP_S_USEDEFAULTCURSORS;
   }
 
@@ -279,7 +283,10 @@ class DropSource final : public IDropSource {
   std::atomic<ULONG> references_ = 1;
 };
 
-// The bytes of \a format in \a data, if it has them in an HGLOBAL.
+// The bytes of \a format in \a data, if it has them in an HGLOBAL: all that
+// GlobalSize() gives. OLE names no other size, so a source whose block is
+// larger than its data leaves the rest at the end of a binary type; text is
+// cut at its zero (up_to_zero()).
 std::optional<std::vector<std::byte>> read_format(IDataObject* data,
                                                   CLIPFORMAT format) {
   FORMATETC wanted{format, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
@@ -330,7 +337,8 @@ class DropTarget final : public IDropTarget {
   DropTarget(Messenger target, ScreenToContent to_content)
       : target_(std::move(target)), to_content_(std::move(to_content)) {}
 
-  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override {
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,
+                                           void** object) noexcept override {
     if (object == nullptr) {
       return E_POINTER;
     }
@@ -343,9 +351,9 @@ class DropTarget final : public IDropTarget {
     return E_NOINTERFACE;
   }
 
-  ULONG STDMETHODCALLTYPE AddRef() override { return ++references_; }
+  ULONG STDMETHODCALLTYPE AddRef() noexcept override { return ++references_; }
 
-  ULONG STDMETHODCALLTYPE Release() override {
+  ULONG STDMETHODCALLTYPE Release() noexcept override {
     const ULONG left = --references_;
     if (left == 0) {
       delete this;
@@ -354,7 +362,7 @@ class DropTarget final : public IDropTarget {
   }
 
   HRESULT STDMETHODCALLTYPE DragEnter(IDataObject*, DWORD, POINTL point,
-                                      DWORD* effect) override {
+                                      DWORD* effect) noexcept override {
     send(Message(msg_drop_begin), point);
     send(Message(msg_drop_position), point);
     choose_effect(effect);
@@ -362,19 +370,19 @@ class DropTarget final : public IDropTarget {
   }
 
   HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL point,
-                                     DWORD* effect) override {
+                                     DWORD* effect) noexcept override {
     send(Message(msg_drop_position), point);
     choose_effect(effect);
     return S_OK;
   }
 
-  HRESULT STDMETHODCALLTYPE DragLeave() override {
+  HRESULT STDMETHODCALLTYPE DragLeave() noexcept override {
     send(Message(msg_drop_complete), last_);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD, POINTL point,
-                                 DWORD* effect) override {
+                                 DWORD* effect) noexcept override {
     send(Message(msg_drop_position), point);
     Message dropped(extension::drop_data);
     for (const extension::DragItem& item : items_of(data)) {

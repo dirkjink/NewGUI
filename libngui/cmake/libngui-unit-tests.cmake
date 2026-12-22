@@ -170,15 +170,17 @@ if(LIBNGUI_WITH_SDL3)
                 ENVIRONMENT ${libngui_sdl3_test_environment})
         endforeach()
     endif()
-    # The frames on X11: they need an X server (Xvfb in the CI) and are
+    # The frames and the drags on X11: they need an X server (Xvfb in the CI) and are
     # skipped without one.
     if(UNIX AND NOT APPLE)
         find_package(X11)
         if(X11_FOUND AND X11_Xext_FOUND AND LIBNGUI_XLIB_INCLUDE_DIR)
-            libngui_add_unit_test(libngui/platform/sdl3/sdl_x11_frames.test.cpp
-                LIBRARIES ${libngui_sdl3_test_libraries} X11::X11 X11::Xext
-                ENVIRONMENT ${libngui_sdl3_test_environment}
-                RESOURCE_LOCK display)
+            foreach(test IN ITEMS sdl_x11_frames sdl_x11_silent_peers)
+                libngui_add_unit_test(libngui/platform/sdl3/${test}.test.cpp
+                    LIBRARIES ${libngui_sdl3_test_libraries} X11::X11 X11::Xext
+                    ENVIRONMENT ${libngui_sdl3_test_environment}
+                    RESOURCE_LOCK display)
+            endforeach()
         endif()
         # Where transparent windows take the mouse under Wayland: the test is
         # the compositor, in its own process (libwayland-server).

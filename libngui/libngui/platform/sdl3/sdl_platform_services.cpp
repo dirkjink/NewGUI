@@ -45,7 +45,8 @@ namespace ngui::platform {
 namespace {
 
 // What a file dialog needs until SDL calls back: the filters (SDL reads
-// them until then) and the callback.
+// them until then) and the callback. SDL's callbacks here are noexcept: an
+// exception ends the program instead of running through SDL (ADR-151).
 struct FileDialogRequest {
   std::vector<std::string> names;
   std::vector<std::string> patterns;
@@ -53,7 +54,7 @@ struct FileDialogRequest {
   std::function<void(extension::FileDialogResult)> done;
 
   static void callback(void* userdata, const char* const* files,
-                       int /* filter*/) {
+                       int /* filter*/) noexcept {
     const std::unique_ptr<FileDialogRequest> request(
         static_cast<FileDialogRequest*>(userdata));
     if (files == nullptr) {
@@ -160,7 +161,7 @@ struct ClipboardOffer {
   std::vector<std::string> mime_types;
 
   static const void* serve(void* userdata, const char* mime_type,
-                           std::size_t* size) {
+                           std::size_t* size) noexcept {
     const auto* offer = static_cast<const ClipboardOffer*>(userdata);
     std::string_view wanted = mime_type != nullptr ? mime_type : "";
     if (is_text_mime_type(wanted)) {
@@ -176,7 +177,7 @@ struct ClipboardOffer {
     return nullptr;
   }
 
-  static void cleanup(void* userdata) {
+  static void cleanup(void* userdata) noexcept {
     // taken back from SDL, which held it since set_clipboard(); nothing
     // else frees an offer
     const std::unique_ptr<ClipboardOffer> offer(

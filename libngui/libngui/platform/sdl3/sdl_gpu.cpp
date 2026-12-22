@@ -97,6 +97,24 @@ void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
   state.shown_clear = clear;
 }
 
+// Phase G: shows the last frame of a GPU window again, which the window system
+// asks for when it lost the window's pixels (X11 without a compositing
+// manager, after another window lay over it). Not with a newer frame on its
+// way. On the main thread.
+void show_gpu_frame_again(details::PlatformState& platform,
+                          WindowState& state) {
+  {
+    const std::scoped_lock lock(state.lock);
+    if (state.render_queued) {
+      return;
+    }
+  }
+  if (state.shown_frame != nullptr &&
+      draw_gpu_frame(platform, state, *state.shown_frame, state.shown_clear)) {
+    SDL_GL_SwapWindow(state.window);
+  }
+}
+
 // Phase G: what a GPU window shows: its last frame drawn again into the
 // back buffer and read with glReadPixels(), past the backend, the top row
 // first; on the main thread.

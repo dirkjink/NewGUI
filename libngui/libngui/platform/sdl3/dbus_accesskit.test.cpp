@@ -420,9 +420,9 @@ TEST(DbusAccessKitTest, AssistiveTechnologyReadsTreesAndActsOnThem) {
   }
   const bool still_active = bridge->is_active();
   (void)target.send_message(msg_quit_requested);
-  (void)target.wait_for_looper_quit(5s);
+  EXPECT_TRUE(target.wait_for_looper_quit(5s).has_value());
   (void)later.send_message(msg_quit_requested);
-  (void)later.wait_for_looper_quit(5s);
+  EXPECT_TRUE(later.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_FALSE(renamed.path.empty());

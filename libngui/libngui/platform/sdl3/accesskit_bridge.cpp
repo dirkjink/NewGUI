@@ -675,7 +675,7 @@ accesskit_tree_update* AccessKitBridge::current_update() {
 
 // Assistive technology begins to listen (on Linux on AccessKit's thread,
 // on Windows and macOS on the window's, the main thread).
-accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
+accesskit_tree_update* AccessKitBridge::activated(void* userdata) noexcept {
   Messenger target;
   {
     const std::scoped_lock bridges(live_bridges_lock());
@@ -696,7 +696,7 @@ accesskit_tree_update* AccessKitBridge::activated(void* userdata) {
 }
 
 void AccessKitBridge::action(accesskit_action_request* request,
-                             void* userdata) {
+                             void* userdata) noexcept {
   std::optional<Message> message = action_message(*request);
   accesskit_action_request_free(request);
   if (!message.has_value()) {
@@ -715,14 +715,14 @@ void AccessKitBridge::action(accesskit_action_request* request,
   (void)target.send_message(*message);
 }
 
-void AccessKitBridge::deactivated(void* userdata) {
+void AccessKitBridge::deactivated(void* userdata) noexcept {
   const std::scoped_lock bridges(live_bridges_lock());
   if (AccessKitBridge* bridge = bridge_of(userdata)) {
     bridge->active_ = false;
   }
 }
 
-accesskit_tree_update* AccessKitBridge::update(void* userdata) {
+accesskit_tree_update* AccessKitBridge::update(void* userdata) noexcept {
   return static_cast<AccessKitBridge*>(userdata)->current_update();
 }
 

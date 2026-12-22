@@ -8,18 +8,23 @@
 // (WM_NORMAL_HINTS). Needs an X server (Xvfb in the CI); without one the
 // test is skipped.
 
+#include "look/look_gallery.hpp"
 #include "running_app.hpp"
 #include "stack_window.hpp"
 #include "support/bytes.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
+#include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/skia_backend.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/haiku_look.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl_platform.hpp>
 #include <libngui/window.hpp>
 
 #include <SDL3/SDL.h>
@@ -131,7 +136,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
     std::this_thread::sleep_for(20ms);
   }
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   XCloseDisplay(display);
 
   // Then
@@ -242,9 +247,9 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   const bool one_sent = ask_send_behind(one, Messenger());
   const bool one_below = wait_until_below(one_handle, two_handle);
   (void)one.send_message(msg_quit_requested);
-  (void)one.wait_for_looper_quit(5s);
+  EXPECT_TRUE(one.wait_for_looper_quit(5s).has_value());
   (void)two.send_message(msg_quit_requested);
-  (void)two.wait_for_looper_quit(5s);
+  EXPECT_TRUE(two.wait_for_looper_quit(5s).has_value());
   XCloseDisplay(display);
 
   // Then
@@ -310,7 +315,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
     XFree(data);
   }
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   XCloseDisplay(display);
 
   // Then
@@ -372,7 +377,7 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
     }
   }
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   XCloseDisplay(display);
 
   // Then
@@ -502,6 +507,118 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   // Then
   EXPECT_TRUE(read);
   EXPECT_EQ(window_class, "org.example.App");
+}
+
+// The pixels of the root window's \a area, as \a display shows them.
+std::vector<unsigned long> screen_pixels(Display* display,
+                                         const gfx::IntRect& area) {
+  std::vector<unsigned long> pixels;
+  XImage* image =
+      XGetImage(display, DefaultRootWindow(display), area.x0, area.y0,
+                static_cast<unsigned>(area.x1 - area.x0),
+                static_cast<unsigned>(area.y1 - area.y0), AllPlanes, ZPixmap);
+  if (image == nullptr) {
+    return pixels;
+  }
+  for (int y = 0; y < image->height; y++) {
+    for (int x = 0; x < image->width; x++) {
+      pixels.push_back(XGetPixel(image, x, y) & 0xffffff);
+    }
+  }
+  XDestroyImage(image);
+  return pixels;
+}
+
+TEST(SdlX11WindowTest, AGpuWindowShowsItsFrameAgainWhenUncovered) {
+  // What is tested: SDL's X11 driver with GPU rendering on and Skia
+  // registered, on a server without a compositing manager: a window with the
+  // gallery of controls as its frame; a red window of the test's laid over it
+  // and destroyed again; the screen's pixels before, meanwhile and after.
+  // Success criteria: The red window covers all of the area, and afterwards it
+  // shows the same pixels as before. Skipped without an X server or without
+  // OpenGL there.
+  // Why it matters: Without a compositing manager the X server forgets what
+  // was covered and asks for it again. Windows drawn on the CPU showed
+  // their pixels again, those on the GPU kept the other window's until their
+  // next frame.
+  //
+  // Given
+  Display* display = open_display();
+  if (display == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  const RunningApp app;
+  if (app.platform() == nullptr) {
+    XCloseDisplay(display);
+    GTEST_SKIP() << "no X11 video";
+  }
+  app.platform()->set_gpu_rendering(true);
+  platform::extension::WindowSpec spec;
+  spec.title = "uncovered";
+  spec.frame = {10, 20, 250, 156};
+  auto created = app.platform()->create_platform_window(spec);
+  ASSERT_TRUE(created.has_value()) << created.error().message;
+  std::unique_ptr<platform::extension::PlatformWindow> window =
+      std::move(*created);
+  if (!window->draws_lists()) {
+    window.reset();
+    XCloseDisplay(display);
+    GTEST_SKIP() << "no OpenGL under X11";
+  }
+  window->show();
+  const auto look = look::create_haiku_look();
+  constexpr gfx::IntRect area = {.x0 = 20, .y0 = 30, .x1 = 220, .y1 = 130};
+  // waits until the area looks as \a done says; its pixels then
+  const auto wait_for = [&](const auto& done) {
+    std::vector<unsigned long> pixels = screen_pixels(display, area);
+    const auto end = std::chrono::steady_clock::now() + 5s;
+    while (!done(pixels) && std::chrono::steady_clock::now() < end) {
+      std::this_thread::sleep_for(20ms);
+      pixels = screen_pixels(display, area);
+    }
+    return pixels;
+  };
+  constexpr unsigned long red = 0xff0000;
+  const auto all_red = [](const std::vector<unsigned long>& pixels) {
+    return std::ranges::all_of(
+        pixels, [](unsigned long pixel) { return pixel == red; });
+  };
+  const auto has_content = [](const std::vector<unsigned long>& pixels) {
+    return std::ranges::any_of(pixels, [&pixels](unsigned long pixel) {
+      return pixel != pixels.front();
+    });
+  };
+
+  // When
+  ASSERT_TRUE(
+      window->present_list(look_gallery(*look), {1, 1, 1, 1}).has_value());
+  // the frame was swapped in when its pixels can be read
+  EXPECT_TRUE(window->read_shown_frame().has_value());
+  const std::vector<unsigned long> before = wait_for(has_content);
+  XSetWindowAttributes attributes{};
+  attributes.override_redirect = True;
+  attributes.background_pixel = red;
+  const ::Window cover =
+      XCreateWindow(display, DefaultRootWindow(display), 0, 0, 400, 300, 0,
+                    CopyFromParent, InputOutput, CopyFromParent,
+                    CWOverrideRedirect | CWBackPixel, &attributes);
+  (void)XMapRaised(display, cover);
+  const std::vector<unsigned long> covered = wait_for(all_red);
+  XDestroyWindow(display, cover);
+  const std::vector<unsigned long> after =
+      wait_for([&before](const std::vector<unsigned long>& pixels) {
+        return pixels == before;
+      });
+  window.reset();
+  XCloseDisplay(display);
+
+  // Then
+  ASSERT_FALSE(before.empty());
+  EXPECT_TRUE(has_content(before));
+  EXPECT_TRUE(all_red(covered));
+  EXPECT_EQ(after, before);
 }
 
 }  // namespace

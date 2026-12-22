@@ -191,7 +191,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
       }
     }
     (void)window.send_message(msg_quit_requested);
-    (void)window.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
     return flags;
   };
 
@@ -325,7 +325,7 @@ TEST(SdlX11FramesTest, TheFrameShapesOnlyWhereTheWindowTakesTheMouse) {
       }
     }
     (void)window.send_message(msg_quit_requested);
-    (void)window.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   }
   Application::set_window_frames(WindowFrames::system);
   if (owner != 0) {

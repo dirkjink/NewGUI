@@ -228,7 +228,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   EXPECT_TRUE(closed);
   window.reset();
   (void)looper.send_message(msg_quit_requested);
-  (void)looper.wait_for_looper_quit(5s);
+  EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(SdlPlatformTest, WindowsHaveTheirSurfaceBeforeTheyShow) {

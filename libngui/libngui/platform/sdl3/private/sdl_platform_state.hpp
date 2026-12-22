@@ -23,8 +23,10 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -242,9 +244,9 @@ class details::PlatformState {
       if (surface == nullptr) {
         return;
       }
-      SDL_Cursor* cursor =
-          SDL_CreateColorCursor(surface, static_cast<int>(image.hotspot.x),
-                                static_cast<int>(image.hotspot.y));
+      SDL_Cursor* cursor = SDL_CreateColorCursor(
+          surface, hotspot_of(image.hotspot.x, image.width),
+          hotspot_of(image.hotspot.y, image.height));
       SDL_DestroySurface(surface);
       if (cursor == nullptr) {
         return;
@@ -259,6 +261,17 @@ class details::PlatformState {
     if (SDL_Cursor* cursor = system_cursor(shape.system)) {
       SDL_SetCursor(cursor);
     }
+  }
+
+  // A coordinate of a cursor's hot spot within its image of \a size pixels,
+  // 0 for NaN and infinity: the image may be a caller's own (Cursor keeps its
+  // hot spot in the image).
+  static int hotspot_of(float value, std::int32_t size) {
+    if (!std::isfinite(value)) {
+      return 0;
+    }
+    return static_cast<int>(
+        std::clamp(value, 0.0F, static_cast<float>(size - 1)));
   }
 
   // The SDL cursor of \a id, made on first use; nullptr if SDL has none.

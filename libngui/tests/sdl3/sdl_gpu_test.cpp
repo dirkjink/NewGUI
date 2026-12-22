@@ -282,7 +282,7 @@ TEST(SdlGpuTest, AWindowShowsOnTheGpuWhatItDraws) {
   }
   const auto drawn = Window::snapshot(window, {}).get();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
@@ -350,7 +350,7 @@ TEST(SdlGpuTest, TheMainThreadCapturesAGpuWindow) {
   }
   const auto frame = captured.get();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   ASSERT_TRUE(frame.has_value()) << frame.error().message;

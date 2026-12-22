@@ -109,7 +109,8 @@ struct WindowState {
   gfx::DisplayListRef pending_frame;
   gfx::Color pending_clear = {1, 1, 1, 1};
   bool render_queued = false;
-  // the frame shown last, for read_shown_frame(); main thread only
+  // the frame shown last, for read_shown_frame() and to show it again;
+  // main thread only
   gfx::DisplayListRef shown_frame;
   gfx::Color shown_clear = {1, 1, 1, 1};
 #ifdef LIBNGUI_WITH_ACCESSKIT

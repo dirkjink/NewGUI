@@ -29,6 +29,9 @@ struct Library {
   void (*set_exit_on_disconnect)(DBusConnection*, dbus_bool_t) = nullptr;
   dbus_bool_t (*read_write)(DBusConnection*, int) = nullptr;
   DBusMessage* (*pop_message)(DBusConnection*) = nullptr;
+  dbus_bool_t (*send)(DBusConnection*, DBusMessage*, dbus_uint32_t*) = nullptr;
+  void (*flush)(DBusConnection*) = nullptr;
+  dbus_uint32_t (*get_reply_serial)(DBusMessage*) = nullptr;
   DBusMessage* (*send_with_reply_and_block)(DBusConnection*, DBusMessage*, int,
                                             DBusError*) = nullptr;
   DBusMessage* (*new_method_call)(const char*, const char*, const char*,
