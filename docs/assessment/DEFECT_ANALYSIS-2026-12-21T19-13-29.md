@@ -139,7 +139,7 @@ Score = weight as a safety proof and likelihood of a test defect (1-5). Depth ac
 
 **Addendum on the fix status (2026-12-22, PR #478, branch `fix/defect-analysis-2026-12-21`).** Every finding was checked against the code at `e1c9272f`. A ticked entry is fixed in the pull request; an entry without a tick is open. Fixed: 1 to 10, 12 to 31, 33 and 34. Partly fixed: 32. Not fixed: 11 (the X11 parser under AddressSanitizer and a fuzz test need a larger change of the CI). The open questions 35 to 41 are undecided.
 
-**Second addendum (2026-12-22, branch `fix/open-questions-2026-12-21`).** The maintainer decided the open questions; each carries the decision and what was done. The questions 35 to 41 are all settled. The findings 11 and 32 stay as the first addendum says.
+**Second addendum (2026-12-22, PR #482).** The maintainer decided the open questions; each carries the decision and what was done. The questions 35 to 41 are all settled. The findings 11 and 32 stay as the first addendum says.
 
 ### 🔴 Critical
 
@@ -458,49 +458,49 @@ None. No runtime defect was established, so no test conceals an established one.
 ### ❔ Open questions
 
 - [x] 35. [./libngui/libngui/widgets/text_view.hpp:325] {Potential: Low-Medium} {Open question} {correctness}
-  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** the selection after an undo is Haiku's: undoing a paste or a drop selects what was selected before, undoing a cut or a deletion leaves the caret at the start; documented at `undo()`. Test `TextViewUndoTest.UndoLeavesTheSelectionHaikuLeaves`.
+  - **Decided (2026-12-22, PR #482):** the selection after an undo is Haiku's: undoing a paste or a drop selects what was selected before, undoing a cut or a deletion leaves the caret at the start; documented at `undo()`. Test `TextViewUndoTest.UndoLeavesTheSelectionHaikuLeaves`.
   - Does undo restore the selection?
     - Missing premise: the contract says "put back what was there, where it was" and does not name the selection; `TheClipboardAndUndo` promises "undo restores … the caret" but checks only `start` (`./libngui/tests/api/text_view_test.cpp:328`). Of about 57 undo calls in the scope, 3 assert the selection afterwards.
     - Missing evidence: a decision whether undo restores selection and caret (as Haiku's undo buffer does), documented in `text_view.hpp`.
     - Potential impact if confirmed: undo regressions of the selection go unnoticed.
 
 - [x] 36. [./libngui/libngui/remote/remote_control.test.cpp:701] {Potential: Low} {Open question} {test quality}
-  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** local sockets are not a network in the sense of the test rules; `./CONVENTION.md` says so.
+  - **Decided (2026-12-22, PR #482):** local sockets are not a network in the sense of the test rules; `./CONVENTION.md` says so.
   - Do AF_UNIX sockets count as "network" under TEST-6?
     - Missing premise: about 20 remote tests use real local sockets and change process-wide state (RLIMIT_NOFILE = 0 for a moment, `:715-721`; umask, `:759`).
     - Missing evidence: a maintainer decision or an ADR on local IPC in unit tests.
     - Potential impact if confirmed: a convention deviation in about 20 tests.
 
 - [x] 37. [./libngui/tests/skia/text_skia_test.cpp:270] {Potential: Low} {Open question} {test quality}
-  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** the test sets the look "haiku", whose font is Noto.
+  - **Decided (2026-12-22, PR #482):** the test sets the look "haiku", whose font is Noto.
   - Does `TwiceTheScaleIsTwiceTheText` depend on the current look?
     - Missing premise: it sets no `ScopedLook`. Under the fallback look "be" (`./libngui/libngui/look/look_registry.cpp:140`), `create_bundled` picks Liberation Sans (`./libngui/libngui/text/font_text_system.cpp:185`). The bound `≤ 2 · 21 + 1` comes from Noto's advance, and Liberation's "OK" ends at about 42.7, against 43.
     - Missing evidence: a run of the test with each look current at start.
     - Potential impact if confirmed: a red result without a defect when the default look changes.
 
 - [x] 38. [./libngui/tests/sdl3/sdl_x11_drag_source_test.cpp:372] {Potential: Low} {Open question} {test quality}
-  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** no change: the platform keeps one SDL cursor for each system cursor, so a serial does name a cursor.
+  - **Decided (2026-12-22, PR #482):** no change: the platform keeps one SDL cursor for each system cursor, so a serial does name a cursor.
   - Do XFixes cursor serials prove that the drag cursor was taken back?
     - Missing premise: serials identify cursor objects, not images. If the platform creates a new cursor object per use, `back != copy` passes even when the drag cursor stays.
     - Missing evidence: whether the SDL platform caches one `SDL_Cursor` per shape.
     - Potential impact if confirmed: a weak assertion on the cursor after a drop.
 
 - [x] 39. [./libngui/tests/api/window_events.hpp:66] {Potential: Medium} {Open question} {concurrency}
-  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** `draws` is atomic.
+  - **Decided (2026-12-22, PR #482):** `draws` is atomic.
   - Is reading `EventView::draws` from the test thread race-free?
     - Missing premise: the window thread writes the plain `int` in `draw()`. The test reads it after an `ask()` reply (`./libngui/tests/api/window_test.cpp:147-148`), which gives a happens-before edge only if no frame follows the reply. Today none does (no application, no pulse).
     - Missing evidence: a TSan run, or making the counter atomic.
     - Potential impact if confirmed: a data race (UB) in the test.
 
 - [x] 40. [./libngui/tests/api/column_list_view_input_test.cpp:170] {Potential: Low} {Open question} {resources}
-  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** every test that waits for the end of a looper checks the result now (127 places), and none waits without a limit.
+  - **Decided (2026-12-22, PR #482):** every test that waits for the end of a looper checks the result now (127 places), and none waits without a limit.
   - Should a looper that does not quit fail the test?
     - Missing premise: 26 teardowns in the scope ignore the result of `wait_for_looper_quit(…)` (`(void)…`). On `timed_out` (`./libngui/libngui/messenger.cpp:186`), the looper thread keeps running while the objects it uses are destroyed, and the test is still reported green. Four in `window_popup_test.cpp` wait without a time limit and hang until the ctest timeout.
     - Missing evidence: a project decision (the unit test `looper.test.cpp:51` checks the result).
     - Potential impact if confirmed: UB after a hidden hang; a green result for a hanging window.
 
 - [x] 41. [./libngui/tests/api/scroll_bar_look_test.cpp:396] {Potential: Low} {Open question} {correctness}
-  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** the minimum breadth is the look's width, as the maximum is. `ScrollBarLookTest.ItsSizeLeavesRoomForArrowsAndThumb` expects it.
+  - **Decided (2026-12-22, PR #482):** the minimum breadth is the look's width, as the maximum is. `ScrollBarLookTest.ItsSizeLeavesRoomForArrowsAndThumb` expects it.
   - May a look have scroll bars thinner than the fixed minimum?
     - Missing premise: the test pins `vertical_min == {15, 59}` and `vertical_max.w == 6` with the stub look, i.e. min > max. `minimum_size()` uses the fixed `v_scroll_bar_width + 1` (`./libngui/libngui/widgets/scroll_bar.cpp:1306`), while `max_size()` uses the look's width (`:914-923`). The shipped looks return at least 14.
     - Missing evidence: whether spec 18.13/18.15 allows thinner looks, and how the layout resolves min > max.
