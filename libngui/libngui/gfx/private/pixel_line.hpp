@@ -5,13 +5,15 @@
  */
 #pragma once
 
-// Lines that are given by their pixels, as Haiku's controls draw them.
+// Lines and rectangles that are given by their pixels, as Haiku's controls draw
+// them.
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 
 #include <cmath>
 #include <span>
@@ -38,6 +40,13 @@ inline void draw_pixel_line(Canvas& canvas, Point first, Point last,
                             const Color& color) {
   const Line line = pixel_line(first, last, color);
   draw_pixel_lines(canvas, {&line, 1});
+}
+
+// \a rect with every edge on the pixel it lies in, as Haiku draws rectangles
+// with fractional edges.
+inline Rect pixel_rect(const Rect& rect) {
+  return {std::floor(rect.x0), std::floor(rect.y0), std::floor(rect.x1),
+          std::floor(rect.y1)};
 }
 
 }  // namespace ngui::gfx::details

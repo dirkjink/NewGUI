@@ -12,24 +12,22 @@
 // The frame of a window drawn by NewGUI instead of the window system
 // (specification 24, point 9): Haiku's Decorator and TabDecorator of the
 // app_server, for the one tab a window has here (no stack and tile, no
-// outline resizing). A look's decorator (BeDecorator ...) draws it through
-// the compatibility layer, line by line as Haiku does (K3). It is the
+// outline resizing). A look's decorator (BeDecorator ...) draws it line by
+// line as Haiku does (K3), by pixels (pixel_drawing.hpp). It is the
 // WindowDecorator the ported looks supply (18.9): the window's state comes
 // from there (state_changed()) into Haiku's fields.
 //
 // Coordinates are the window's content coordinates: the content is
 // {0, 0, width, height}, the frame lies around it at negative coordinates
-// and beyond the size. Internally Haiku's inclusive BRects with the content
-// at BRect(0, 0, width - 1, height - 1); outside half-open gfx::Rects.
+// and beyond the size. Haiku's sizes are one less than the pixel counts; where
+// its arithmetic works with them, the code here subtracts 1.
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/font.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/window_decorator.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <array>
 #include <cstddef>
@@ -39,9 +37,9 @@
 #include <string_view>
 #include <vector>
 
-namespace ngui::text {
-class TextSystem;
-}  // namespace ngui::text
+namespace ngui::gfx {
+class Canvas;
+}  // namespace ngui::gfx
 
 namespace ngui::look::details {
 
@@ -124,7 +122,7 @@ class Decorator : public WindowDecorator {
   // setters (set_look(), set_flags(), set_title() ...) take it
   void state_changed(Change change) override;
 
-  // The part of the frame whose colors a decorator's get_component_colors()
+  // The part of the frame whose colors a decorator's component_colors()
   // gives (TabDecorator's Component).
   enum class Component : std::uint8_t {
     tab,
@@ -141,7 +139,7 @@ class Decorator : public WindowDecorator {
   // the component: the constants below index the colors of the tab and of the
   // two buttons; the borders and the resize corner use the first six by
   // number, as each decorator draws its bevel.
-  using ComponentColors = std::array<compat::RgbColor, 7>;
+  using ComponentColors = std::array<gfx::Color, 7>;
 
   // Indices into the ComponentColors of Component::tab.
   static constexpr std::size_t color_tab_frame_light = 0;
@@ -159,84 +157,134 @@ class Decorator : public WindowDecorator {
 
   // Haiku's Decorator::Tab, the one tab.
   struct Tab {
-    compat::Rect tab_rect;
-    compat::Rect zoom_rect;
-    compat::Rect close_rect;
+    gfx::Rect tab_rect{};
+    gfx::Rect zoom_rect{};
+    gfx::Rect close_rect{};
     bool close_pressed = false;
     bool zoom_pressed = false;
     Look look = Look::titled;
     bool closable = true;
     bool zoomable = true;
-    bool is_focused = false;
     std::string title;
     std::uint32_t tab_offset = 0;
     float tab_location = 0.0F;
     float text_offset = 10.0F;
     std::string truncated_title;
-    bool button_focus = false;
     float min_tab_size = 0.0F;
     float max_tab_size = 0.0F;
   };
 
-  virtual void draw_frame(compat::CompatView& view, compat::Rect rect) = 0;
-  virtual void draw_tab(compat::CompatView& view, Tab* tab,
-                        compat::Rect rect) = 0;
-  virtual void draw_title(compat::CompatView& view, Tab* tab,
-                          compat::Rect rect) = 0;
-  virtual void draw_close(compat::CompatView& view, Tab* tab,
-                          compat::Rect rect) = 0;
-  virtual void draw_zoom(compat::CompatView& view, Tab* tab,
-                         compat::Rect rect) = 0;
-  virtual void get_button_size_and_offset(const compat::Rect& tab_rect,
+  // The four borders in the order Be's and Haiku's decorators draw them.
+  static constexpr std::array<Component, 4> borders = {
+      Component::top_border, Component::left_border, Component::bottom_border,
+      Component::right_border};
+
+  // The colors of \a component for the window's focus.
+  [[nodiscard]] virtual ComponentColors component_colors(
+      Component component) const = 0;
+  // The border of a titled, document or modal window around \a border.
+  virtual void draw_titled_border(gfx::Canvas& canvas,
+                                  const gfx::Rect& border) const = 0;
+  // The border of a floating window.
+  virtual void draw_floating_border(gfx::Canvas& canvas,
+                                    const gfx::Rect& border) const = 0;
+  // The resize knob of a document window in the content's corner.
+  virtual void draw_resize_knob(gfx::Canvas& canvas) const = 0;
+  // The resize lines in the bottom right corner of the other borders.
+  virtual void draw_resize_corner_lines(gfx::Canvas& canvas) const = 0;
+  // The tab without its title and buttons.
+  virtual void draw_tab_background(gfx::Canvas& canvas) const = 0;
+  // The buttons on the pixels of \a rect, at least one.
+  virtual void draw_close(gfx::Canvas& canvas, const gfx::Rect& rect) const = 0;
+  virtual void draw_zoom(gfx::Canvas& canvas, const gfx::Rect& rect) const = 0;
+  // \a size is Haiku's: one less than the pixels a button takes.
+  virtual void get_button_size_and_offset(const gfx::Rect& tab_rect,
                                           float* offset, float* size,
                                           float* inset) const;
 
-  void draw_buttons(compat::CompatView& view, Tab* tab,
-                    const compat::Rect& invalid);
+  // The palette's color of the frame and of the tab for the window's focus.
+  [[nodiscard]] const gfx::Color& frame_color() const;
+  [[nodiscard]] const gfx::Color& tab_color() const;
+  // TabDecorator's colors of the tab and of the two buttons.
+  [[nodiscard]] ComponentColors tab_colors() const;
+  [[nodiscard]] ComponentColors button_colors() const;
+
+  // The colors of the lines around the tab, at the left, the top and the
+  // right: the outer ones and those one pixel inside.
+  struct TabLines {
+    gfx::Color outer_left_top;
+    gfx::Color outer_right;
+    gfx::Color inner_left;
+    gfx::Color inner_top;
+    gfx::Color inner_right;
+  };
+  void draw_tab_lines(gfx::Canvas& canvas, const TabLines& colors) const;
+  // The area of the tab within its lines.
+  [[nodiscard]] gfx::Rect tab_interior() const;
+  // Along the bottom of the tab, over \a rows of the border.
+  void draw_tab_bottom(gfx::Canvas& canvas, int rows,
+                       const gfx::Color& color) const;
+  // The two lines that cut the corner, \a length pixels long, off the border.
+  void draw_corner_cuts(gfx::Canvas& canvas, float length,
+                        const gfx::Color& color) const;
+
+  // The line of the pixels of \a border that lies \a step pixels inside its
+  // \a side (one of the four borders) and as many from the corners.
+  static void draw_border_line(gfx::Canvas& canvas, Component side,
+                               const gfx::Rect& border, int step,
+                               const gfx::Color& color);
+  // The ten dots of a focused window's knob, each a dark pixel with a light one
+  // below it to the right, up and left of the pixel \a corner.
+  static void draw_knob_dots(gfx::Canvas& canvas, gfx::Point corner,
+                             const gfx::Color& dark, const gfx::Color& light);
   void update_colors(const Palette& palette);
 
-  static bool has_focus(const Tab* tab);
+  void draw_frame(gfx::Canvas& canvas) const;
+  void draw_title(gfx::Canvas& canvas) const;
+  void draw_buttons(gfx::Canvas& canvas) const;
 
   // TabDecorator's layout
   void do_layout();
   void do_tab_layout();
-  void layout_tab_items(Tab* tab, const compat::Rect& tab_rect);
+  void layout_tab_items();
   [[nodiscard]] float default_text_offset() const;
   [[nodiscard]] float title_width(const std::string& title) const;
-  float single_tab_offset_and_size(float& tab_size) const;
+  [[nodiscard]] float single_tab_offset() const;
 
   const text::TextSystem& text_;
-  compat::Font font_;
+  // the tab's font: a floating window's is the plain one
+  text::FontRole font_role_ = text::FontRole::bold;
 
   Tab tab_;
-  Tab* top_tab_ = &tab_;
 
-  compat::Rect title_bar_rect_;
-  compat::Rect frame_;
-  compat::Rect resize_rect_;
-  compat::Rect border_rect_;
-  compat::Rect left_border_;
-  compat::Rect top_border_;
-  compat::Rect bottom_border_;
-  compat::Rect right_border_;
+  gfx::Rect title_bar_rect_{};
+  gfx::Rect frame_{};
+  // a document window's knob, and the resizing corner of the other borders
+  gfx::Rect resize_rect_{};
+  gfx::Rect resize_corner_{};
+  gfx::Rect border_rect_{};
+  gfx::Rect left_border_{};
+  gfx::Rect top_border_{};
+  gfx::Rect bottom_border_{};
+  gfx::Rect right_border_{};
   std::int32_t border_width_ = 0;
   float resize_knob_size_ = 0;
   float border_resize_length_ = 0;
   bool resizable_ = true;
 
   // TabDecorator's colors, from the palette
-  compat::RgbColor focus_frame_color_{};
-  compat::RgbColor focus_tab_color_{};
-  compat::RgbColor focus_tab_color_light_{};
-  compat::RgbColor focus_tab_color_bevel_{};
-  compat::RgbColor focus_tab_color_shadow_{};
-  compat::RgbColor focus_text_color_{};
-  compat::RgbColor non_focus_frame_color_{};
-  compat::RgbColor non_focus_tab_color_{};
-  compat::RgbColor non_focus_tab_color_light_{};
-  compat::RgbColor non_focus_tab_color_bevel_{};
-  compat::RgbColor non_focus_tab_color_shadow_{};
-  compat::RgbColor non_focus_text_color_{};
+  gfx::Color focus_frame_color_{};
+  gfx::Color focus_tab_color_{};
+  gfx::Color focus_tab_color_light_{};
+  gfx::Color focus_tab_color_bevel_{};
+  gfx::Color focus_tab_color_shadow_{};
+  gfx::Color focus_text_color_{};
+  gfx::Color non_focus_frame_color_{};
+  gfx::Color non_focus_tab_color_{};
+  gfx::Color non_focus_tab_color_light_{};
+  gfx::Color non_focus_tab_color_bevel_{};
+  gfx::Color non_focus_tab_color_shadow_{};
+  gfx::Color non_focus_text_color_{};
 };
 
 }  // namespace ngui::look::details

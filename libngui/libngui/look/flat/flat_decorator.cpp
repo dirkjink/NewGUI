@@ -21,15 +21,14 @@
 
 #include <libngui/look/flat/private/flat_decorator.hpp>
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/font.hpp>
-#include <libngui/compat/private/gradient.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/decorator.hpp>
-#include <libngui/look/private/drawing_engine.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <array>
@@ -37,17 +36,6 @@
 #include <cstddef>
 
 namespace ngui::look::details {
-
-using compat::CompatView;
-using compat::GradientLinear;
-using compat::Point;
-using compat::Rect;
-using compat::RgbColor;
-using compat::tint_color;
-using decor::fill_rect;
-using decor::stroke_line;
-using decor::stroke_point;
-using decor::stroke_rect;
 
 namespace {
 
@@ -57,532 +45,203 @@ constexpr float border_resize_length = 22.0F;
 
 FlatDecorator::FlatDecorator(const text::TextSystem& text) : Decorator(text) {}
 
-void FlatDecorator::get_component_colors(Component component,
-                                         ComponentColors& colors,
-                                         const Tab* tab) const {
+Decorator::ComponentColors FlatDecorator::component_colors(
+    Component component) const {
   // FlatDecorator::GetComponentColors() without the highlights of stack and
-  // tile and of resizing
-  const bool focus = tab != nullptr && tab->button_focus;
+  // tile and of resizing.
+  // The lines of the frame from outside in: 0 the outer edge, 1 to 3 the
+  // frame itself, 4 the inner edge, 5 the edge at the menu; 6 for the
+  // sides, their top where the tab joins the frame.
+  const gfx::Color& frame = frame_color();
+  const gfx::Color& tab = tab_color();
   switch (component) {
-    case Component::tab:
-      if (focus) {
-        colors[color_tab_frame_light] = tint_color(focus_tab_color_, 1.0F);
-        colors[color_tab_frame_dark] = tint_color(focus_tab_color_, 1.2F);
-        colors[color_tab] = focus_tab_color_;
-        colors[color_tab_light] = focus_tab_color_light_;
-        colors[color_tab_bevel] = focus_tab_color_bevel_;
-        colors[color_tab_shadow] = focus_tab_color_shadow_;
-        colors[color_tab_text] = focus_text_color_;
-      } else {
-        colors[color_tab_frame_light] = tint_color(non_focus_tab_color_, 1.0F);
-        colors[color_tab_frame_dark] = tint_color(non_focus_tab_color_, 1.2F);
-        colors[color_tab] = non_focus_tab_color_;
-        colors[color_tab_light] = non_focus_tab_color_light_;
-        colors[color_tab_bevel] = non_focus_tab_color_bevel_;
-        colors[color_tab_shadow] = non_focus_tab_color_shadow_;
-        colors[color_tab_text] = non_focus_text_color_;
-      }
-      break;
+    case Component::tab: {
+      ComponentColors colors = tab_colors();
+      colors[color_tab_frame_light] = tab;
+      colors[color_tab_frame_dark] = tint_color(tab, 1.2F);
+      return colors;
+    }
 
     case Component::close_button:
     case Component::zoom_button:
-      if (focus) {
-        colors[color_button] = focus_tab_color_;
-        colors[color_button_light] = focus_tab_color_light_;
-      } else {
-        colors[color_button] = non_focus_tab_color_;
-        colors[color_button_light] = non_focus_tab_color_light_;
-      }
-      break;
+      return button_colors();
 
-    // The lines of the frame from outside in: 0 the outer edge, 1 to 3 the
-    // frame itself, 4 the inner edge, 5 the edge at the menu; 6 for the
-    // sides, their top where the tab joins the frame.
-    case Component::top_border: {
-      const RgbColor tab_color =
-          focus ? focus_tab_color_ : non_focus_tab_color_;
-      const RgbColor frame_color =
-          focus ? focus_frame_color_ : non_focus_frame_color_;
-      colors[0] = tint_color(tab_color, 1.2F);
-      colors[1] = tint_color(tab_color, 1.0F);
-      colors[2] = tint_color(tab_color, 1.0F);
-      colors[3] = tint_color(tab_color, 1.0F);
-      colors[4] = tint_color(frame_color, 1.1F);
-      colors[5] = tint_color(frame_color, 1.1F);
-      break;
-    }
+    case Component::top_border:
+      return {tint_color(tab, 1.2F),  tab, tab, tab, tint_color(frame, 1.1F),
+              tint_color(frame, 1.1F)};
+
     case Component::resize_corner:
-      if (focus) {
-        colors[0] = tint_color(focus_frame_color_, 1.25F);
-        colors[1] = tint_color(focus_frame_color_, 1.0F);
-        colors[2] = tint_color(focus_frame_color_, 1.0F);
-        colors[3] = tint_color(focus_tab_color_, 1.0F);
-        colors[4] = tint_color(focus_frame_color_, 1.1F);
-        colors[5] = tint_color(focus_frame_color_, 1.1F);
-      } else {
-        colors[0] = tint_color(non_focus_frame_color_, 1.25F);
-        colors[1] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[2] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[3] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[4] = tint_color(non_focus_frame_color_, 1.1F);
-        colors[5] = tint_color(non_focus_frame_color_, 1.1F);
-      }
-      break;
+      return {tint_color(frame, 1.25F),
+              frame,
+              frame,
+              is_focus() ? tab : frame,
+              tint_color(frame, 1.1F),
+              tint_color(frame, 1.1F)};
+
     case Component::left_border:
     case Component::right_border:
-      if (focus) {
-        colors[0] = tint_color(focus_frame_color_, 1.25F);
-        colors[1] = tint_color(focus_frame_color_, look::no_tint);
-        colors[2] = tint_color(focus_frame_color_, look::no_tint);
-        colors[3] = tint_color(focus_frame_color_, look::no_tint);
-        colors[4] = tint_color(focus_frame_color_, 1.05F);
-        colors[5] = tint_color(focus_frame_color_, 1.1F);
-        colors[6] = tint_color(focus_tab_color_, 1.2F);
-      } else {
-        colors[0] = tint_color(non_focus_frame_color_, 1.25F);
-        colors[1] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[2] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[3] = tint_color(non_focus_frame_color_, look::no_tint);
-        colors[4] = tint_color(non_focus_frame_color_, 1.05F);
-        colors[5] = tint_color(non_focus_frame_color_, 1.0F);
-        colors[6] = tint_color(non_focus_tab_color_, 1.2F);
-      }
-      break;
+      return {tint_color(frame, 1.25F),
+              frame,
+              frame,
+              frame,
+              tint_color(frame, 1.05F),
+              is_focus() ? tint_color(frame, 1.1F) : frame,
+              tint_color(tab, 1.2F)};
+
     case Component::bottom_border:
-    default: {
-      const RgbColor base = focus ? focus_frame_color_ : non_focus_frame_color_;
-      colors[0] = tint_color(base, 1.25F);
-      colors[1] = tint_color(base, look::no_tint);
-      colors[2] = tint_color(base, look::no_tint);
-      colors[3] = tint_color(base, look::no_tint);
-      colors[4] = tint_color(base, 1.1F);
-      colors[5] = tint_color(base, 1.1F);
       break;
-    }
   }
+  return {
+      tint_color(frame, 1.25F), frame, frame, frame, tint_color(frame, 1.1F),
+      tint_color(frame, 1.1F)};
 }
 
-void FlatDecorator::draw_frame(CompatView& view, Rect rect) {
-  if (top_tab_->look == Look::no_border) {
-    return;
-  }
-
-  if (border_width_ <= 0) {
-    return;
-  }
-
-  // Draw the border frame
-  const Rect r = Rect(top_border_.left_top(), bottom_border_.right_bottom());
-  switch (top_tab_->look) {
-    case Look::titled:
-    case Look::document:
-    case Look::modal: {
-      draw_titled_border(view, rect, r);
-      break;
-    }
-
-    case Look::floating: {
-      draw_floating_border(view, rect, r);
-      break;
-    }
-
-    case Look::bordered: {
-      // all four borders as one frame in the left border's color
-      ComponentColors colors;
-      get_component_colors(Component::left_border, colors, top_tab_);
-
-      stroke_rect(view, r, colors[5]);
-      break;
-    }
-
-    case Look::no_border:
-      // don't draw a border frame
-      break;
-  }
-
-  // Draw the resize knob if we're supposed to: a document window's in
-  // the content's corner
-  if (resizable_ && top_tab_->look == Look::document &&
-      rect.intersects(resize_rect_)) {
-    draw_resize_knob(view);
-  }
-  if (resizable_ &&
-      (top_tab_->look == Look::titled || top_tab_->look == Look::floating ||
-       top_tab_->look == Look::modal)) {
-    draw_resize_corner_lines(view, rect);
-  }
-}
-
-// Draws the border frame of a titled, document or modal window.
-void FlatDecorator::draw_titled_border(CompatView& view, Rect rect,
-                                       Rect r) const {
-  // left
-  if (rect.intersects(
-          left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::left_border, colors, top_tab_);
-
+void FlatDecorator::draw_titled_border(gfx::Canvas& canvas,
+                                       const gfx::Rect& border) const {
+  const float right = border.x1 - 1;
+  for (const Component side : {Component::left_border, Component::bottom_border,
+                               Component::right_border}) {
+    const ComponentColors colors = component_colors(side);
     for (int i = 0; i < 5; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(r.left + step, r.top + step),
-                  Point(r.left + step, r.bottom - step),
-                  colors.at(static_cast<std::size_t>(i)));
+      draw_border_line(canvas, side, border, i,
+                       colors.at(static_cast<std::size_t>(i)));
     }
-    // redraw line to be part of tab title
-    stroke_line(view, Point(r.left, r.top), Point(r.left, r.top + 4),
-                colors[6]);
-  }
-  // bottom
-  if (rect.intersects(bottom_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::bottom_border, colors, top_tab_);
-
-    for (int i = 0; i < 5; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(r.left + step, r.bottom - step),
-                  Point(r.right - step, r.bottom - step),
-                  colors.at(static_cast<std::size_t>(i)));
+    if (side != Component::bottom_border) {
+      // redraw line to be part of tab title
+      const float x = side == Component::left_border ? border.x0 : right;
+      stroke_line(canvas, {x, border.y0}, {x, border.y0 + 4}, colors[6]);
     }
   }
-  // right
-  if (rect.intersects(
-          right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::right_border, colors, top_tab_);
 
-    for (int i = 0; i < 5; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(r.right - step, r.top + step),
-                  Point(r.right - step, r.bottom - step),
-                  colors.at(static_cast<std::size_t>(i)));
-    }
-    // redraw line to be part of tab title
-    stroke_line(view, Point(r.right, r.top), Point(r.right, r.top + 4),
-                colors[6]);
-  }
-  // top
-  if (rect.intersects(top_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::top_border, colors, top_tab_);
-
-    for (int i = 0; i < 5; i++) {
-      const auto step = static_cast<float>(i);
-      if (i < 4) {
-        stroke_line(view, Point(r.left + 1, r.top + step),
-                    Point(r.right - 1, r.top + step),
-                    tint_color(colors.at(static_cast<std::size_t>(i)),
-                               (step * 0.01F) + 1));
-      } else {
-        stroke_line(view, Point(r.left + 1, r.top + step),
-                    Point(r.right - 1, r.top + step),
-                    tint_color(colors[3], 1.1F));
-      }
-    }
+  // the top between the outer lines of the sides
+  const ComponentColors colors = component_colors(Component::top_border);
+  for (int i = 0; i < 5; i++) {
+    const auto step = static_cast<float>(i);
+    const gfx::Color color =
+        i < 4 ? tint_color(colors.at(static_cast<std::size_t>(i)),
+                           (step * 0.01F) + 1)
+              : tint_color(colors[3], 1.1F);
+    stroke_line(canvas, {border.x0 + 1, border.y0 + step},
+                {right - 1, border.y0 + step}, color);
   }
 }
 
-// Draws the border frame of a floating window.
-void FlatDecorator::draw_floating_border(CompatView& view, Rect rect,
-                                         Rect r) const {
-  // top
-  if (rect.intersects(top_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::top_border, colors, top_tab_);
-
+void FlatDecorator::draw_floating_border(gfx::Canvas& canvas,
+                                         const gfx::Rect& border) const {
+  for (const Component side : borders) {
+    const ComponentColors colors = component_colors(side);
     for (int i = 0; i < 3; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(r.left + step, r.top + step),
-                  Point(r.right - step, r.top + step),
-                  tint_color(colors[1], 0.95F));
+      const int from_inside = i == 0 ? 5 : (2 - i) * 2;
+      const int index = side == Component::left_border ? i * 2 : from_inside;
+      draw_border_line(canvas, side, border, i,
+                       side == Component::top_border
+                           ? tint_color(colors[1], 0.95F)
+                           : colors.at(static_cast<std::size_t>(index)));
     }
-    if (title_bar_rect_.is_valid()) {
-      // gray along the bottom of the tab
-      // (overwrites "white" from frame)
-      stroke_line(view,
-                  Point(title_bar_rect_.left + 2, title_bar_rect_.bottom + 1),
-                  Point(title_bar_rect_.right - 2, title_bar_rect_.bottom + 1),
-                  colors[2]);
-    }
-  }
-  // left
-  if (rect.intersects(
-          left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::left_border, colors, top_tab_);
-
-    for (int i = 0; i < 3; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(r.left + step, r.top + step),
-                  Point(r.left + step, r.bottom - step),
-                  colors.at(static_cast<std::size_t>(i) * 2));
-    }
-  }
-  // bottom
-  if (rect.intersects(bottom_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::bottom_border, colors, top_tab_);
-
-    for (int i = 0; i < 3; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(
-          view, Point(r.left + step, r.bottom - step),
-          Point(r.right - step, r.bottom - step),
-          colors.at(static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)));
-    }
-  }
-  // right
-  if (rect.intersects(
-          right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::right_border, colors, top_tab_);
-
-    for (int i = 0; i < 3; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(
-          view, Point(r.right - step, r.top + step),
-          Point(r.right - step, r.bottom - step),
-          colors.at(static_cast<std::size_t>((2 - i) == 2 ? 5 : (2 - i) * 2)));
+    if (side == Component::top_border) {
+      // gray along the bottom of the tab (overwrites "white" from frame)
+      draw_tab_bottom(canvas, 1, colors[2]);
     }
   }
 }
 
-// Draws the resize knob of a document window in the content's corner.
-void FlatDecorator::draw_resize_knob(CompatView& view) const {
-  ComponentColors colors;
-  get_component_colors(Component::resize_corner, colors, top_tab_);
-  const float x = resize_rect_.right - 3;
-  const float y = resize_rect_.bottom - 3;
-  const Rect background(x - 15, y - 15, x, y);
+void FlatDecorator::draw_resize_knob(gfx::Canvas& canvas) const {
+  const ComponentColors colors = component_colors(Component::resize_corner);
+  // the knob's first and last pixel
+  const gfx::Point last{resize_rect_.x1 - 4, resize_rect_.y1 - 4};
+  const gfx::Point first{last.x - 15, last.y - 15};
 
-  GradientLinear gradient;
-  gradient.set_start(background.left_top());
-  gradient.set_end(background.right_bottom());
-  gradient.add_color(tint_color(colors[1], 1.05F), 0);
-  gradient.add_color(tint_color(colors[1], 1.0F), 255);
-  fill_rect(view, background, gradient);
+  fill_gradient(canvas, {first.x, first.y, last.x + 1, last.y + 1}, first, last,
+                std::to_array<gfx::GradientStop>(
+                    {{.offset = 0, .color = tint_color(colors[1], 1.05F)},
+                     {.offset = 1, .color = colors[1]}}));
 
-  stroke_line(view, Point(x - 15, y - 15), Point(x - 15, y - 1), colors[4]);
-  stroke_line(view, Point(x - 15, y - 15), Point(x - 1, y - 15), colors[4]);
-  if (has_focus(top_tab_)) {
-    for (int i = 1; i <= 4; i++) {
-      for (int j = 1; j <= i; j++) {
-        const auto fj = static_cast<float>(j);
-        const auto fi = static_cast<float>(5 - i);
-        stroke_point(view, Point(x - (3 * fj) + 1, y - (3 * fi) + 1),
-                     tint_color(colors[1], 1.5F));
-        stroke_point(view, Point(x - (3 * fj) + 2, y - (3 * fi) + 2),
-                     tint_color(colors[1], 0.75F));
-      }
-    }
+  stroke_line(canvas, first, {first.x, last.y - 1}, colors[4]);
+  stroke_line(canvas, first, {last.x - 1, first.y}, colors[4]);
+  if (is_focus()) {
+    draw_knob_dots(canvas, last, tint_color(colors[1], 1.5F),
+                   tint_color(colors[1], 0.75F));
   }
 }
 
-// Draws the resize lines and the grip in the bottom right corner of the
-// border.
-void FlatDecorator::draw_resize_corner_lines(CompatView& view,
-                                             Rect rect) const {
-  ComponentColors colors;
-  get_component_colors(Component::resize_corner, colors, top_tab_);
+void FlatDecorator::draw_resize_corner_lines(gfx::Canvas& canvas) const {
+  const ComponentColors colors = component_colors(Component::resize_corner);
+  draw_corner_cuts(canvas, border_resize_length, tint_color(colors[1], 1.2F));
 
-  if (rect.intersects(Rect(right_border_.right - border_resize_length,
-                           bottom_border_.bottom - border_resize_length,
-                           right_border_.right - 1,
-                           bottom_border_.bottom - 1))) {
-    stroke_line(
-        view,
-        Point(right_border_.left, bottom_border_.bottom - border_resize_length),
-        Point(right_border_.right - 1,
-              bottom_border_.bottom - border_resize_length),
-        tint_color(colors[1], 1.2F));
-    stroke_line(
-        view,
-        Point(right_border_.right - border_resize_length, bottom_border_.top),
-        Point(right_border_.right - border_resize_length,
-              bottom_border_.bottom - 1),
-        tint_color(colors[1], 1.2F));
-
-    // Try to draw line in yellow to the resize place
-    for (int i = 1; i < 4; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(view,
-                  Point(right_border_.left + step,
-                        bottom_border_.bottom - border_resize_length + 1),
-                  Point(right_border_.left + step, bottom_border_.bottom - 1),
-                  tint_color(colors[3], (step * 0.06F) + 1));
-    }
-    const auto rez = std::to_array<int>({4, 3, 2, 1});
-    for (std::size_t i = 1; i < 4; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(
-          view,
-          Point(right_border_.right - border_resize_length + 1,
-                bottom_border_.bottom - step),
-          Point(right_border_.right - step, bottom_border_.bottom - step),
-          tint_color(colors[3], (static_cast<float>(rez.at(i)) * 0.06F) + 1));
-    }
+  // the grip in the tab's color, along the right and the bottom border
+  const float right = border_rect_.x1 - 1;
+  const float bottom = border_rect_.y1 - 1;
+  for (int i = 1; i < 4; i++) {
+    const auto step = static_cast<float>(i);
+    stroke_line(canvas,
+                {right_border_.x0 + step, bottom - border_resize_length + 1},
+                {right_border_.x0 + step, bottom - 1},
+                tint_color(colors[3], (step * 0.06F) + 1));
+  }
+  for (int i = 1; i < 4; i++) {
+    const auto step = static_cast<float>(i);
+    stroke_line(canvas, {right - border_resize_length + 1, bottom - step},
+                {right - step, bottom - step},
+                tint_color(colors[3], ((4 - step) * 0.06F) + 1));
   }
 }
 
-void FlatDecorator::draw_tab(CompatView& view, Tab* tab, Rect invalid) {
-  const Rect& tab_rect = tab->tab_rect;
-  // If a window has a tab, this will draw it and any buttons which are
-  // in it.
-  if (!tab_rect.is_valid() || !invalid.intersects(tab_rect)) {
-    return;
-  }
+void FlatDecorator::draw_tab_background(gfx::Canvas& canvas) const {
+  const ComponentColors colors = component_colors(Component::tab);
+  const gfx::Color& face = colors[color_tab];
+  // the same with and without the focus
+  draw_tab_lines(canvas, {.outer_left_top = colors[color_tab_frame_dark],
+                          .outer_right = colors[color_tab_frame_dark],
+                          .inner_left = face,
+                          .inner_top = tint_color(face, 0.9F),
+                          .inner_right = face});
 
-  ComponentColors colors;
-  get_component_colors(Component::tab, colors, tab);
-
-  // outer frame (the same with and without the focus)
-  stroke_line(view, tab_rect.left_top(), tab_rect.left_bottom(),
-              colors[color_tab_frame_dark]);
-  stroke_line(view, tab_rect.left_top(), tab_rect.right_top(),
-              colors[color_tab_frame_dark]);
-  stroke_line(view, tab_rect.right_top(), tab_rect.right_bottom(),
-              colors[color_tab_frame_dark]);
-
-  const float tab_bottom = tab_rect.bottom;
-
-  // bevel
-  stroke_line(view, Point(tab_rect.left + 1, tab_rect.top + 1),
-              Point(tab_rect.left + 1, tab_bottom), colors[color_tab]);
-  stroke_line(view, Point(tab_rect.left + 1, tab_rect.top + 1),
-              Point(tab_rect.right - 1, tab_rect.top + 1),
-              tint_color(colors[color_tab], 0.9F));
-
-  stroke_line(view, Point(tab_rect.right - 1, tab_rect.top + 2),
-              Point(tab_rect.right - 1, tab_bottom), colors[color_tab]);
-
-  // fill
-  GradientLinear gradient;
-  gradient.set_start(tab_rect.left_top());
-  if (tab->button_focus) {
-    gradient.add_color(tint_color(colors[color_tab], 0.6F), 0);
-    gradient.add_color(tint_color(colors[color_tab], 1.0F), 200);
-  } else {
-    gradient.add_color(tint_color(colors[color_tab], 0.9F), 0);
-    gradient.add_color(tint_color(colors[color_tab], 1.0F), 150);
-  }
-
-  gradient.set_end(tab_rect.left_bottom());
-  fill_rect(
-      view,
-      Rect(tab_rect.left + 2, tab_rect.top + 2, tab_rect.right - 2, tab_bottom),
-      gradient);
-
-  draw_title(view, tab, tab_rect);
-
-  draw_buttons(view, tab, invalid);
+  const gfx::Rect& tab = tab_.tab_rect;
+  const auto stops = std::to_array<gfx::GradientStop>(
+      {{.offset = 0, .color = tint_color(face, is_focus() ? 0.6F : 0.9F)},
+       {.offset = gfx::haiku_gradient_offset(is_focus() ? 200 : 150),
+        .color = face}});
+  fill_gradient(canvas, tab_interior(), tab.left_top(), {tab.x0, tab.y1 - 1},
+                stops);
 }
 
-void FlatDecorator::draw_title(CompatView& view, Tab* tab, Rect /* rect*/) {
-  const Rect& tab_rect = tab->tab_rect;
-  const Rect& close_rect = tab->close_rect;
-
-  ComponentColors colors;
-  get_component_colors(Component::tab, colors, tab);
-
-  view.set_drawing_mode(compat::DrawingMode::over);
-  view.set_high_color(colors[color_tab_text]);
-  view.set_font(&font_);
-
-  // figure out position of text
-  compat::FontHeight font_height{};
-  font_height = font_.height();
-
-  Point title_pos;
-  title_pos.x = close_rect.is_valid() ? close_rect.right + tab->text_offset
-                                      : tab_rect.left + tab->text_offset;
-  title_pos.y = std::floor((((tab_rect.top + 2.0F) + tab_rect.bottom +
-                             font_height.ascent + font_height.descent) /
-                            2.0F) -
-                           font_height.descent + 0.5F);
-
-  view.draw_string(tab->truncated_title.c_str(), title_pos);
-
-  view.set_drawing_mode(compat::DrawingMode::copy);
-}
-
-void FlatDecorator::draw_close(CompatView& view, Tab* tab, Rect frame) {
+void FlatDecorator::draw_close(gfx::Canvas& canvas,
+                               const gfx::Rect& rect) const {
   // _GetBitmapForButton() of COMPONENT_CLOSE_BUTTON, drawn in place
-  const auto width = static_cast<float>(frame.integer_width());
-  const auto height = static_cast<float>(frame.integer_height());
-  if (width < 1 || height < 1) {
-    return;
-  }
-
-  ComponentColors colors;
-  get_component_colors(Component::close_button, colors, tab);
-
-  const Rect rect(frame.left, frame.top, frame.left + width - 1,
-                  frame.top + height - 1);
-  draw_blended_rect(view, rect, tab->button_focus ? tab->close_pressed : true,
-                    colors);
+  draw_blended_rect(canvas, rect, !is_focus() || tab_.close_pressed);
 }
 
-void FlatDecorator::draw_zoom(CompatView& view, Tab* tab, Rect frame) {
-  if (frame.integer_width() < 1) {
-    return;
-  }
-
+void FlatDecorator::draw_zoom(gfx::Canvas& canvas,
+                              const gfx::Rect& rect) const {
   // _GetBitmapForButton() of COMPONENT_ZOOM_BUTTON, drawn in place on a
-  // transparent background
-  const auto width = static_cast<float>(frame.integer_width());
-  const auto height = static_cast<float>(frame.integer_height());
-  if (height < 1) {
-    return;
-  }
+  // transparent background: a box at the right bottom, over it one at the
+  // left top
+  const bool down = !is_focus() || tab_.zoom_pressed;
 
-  ComponentColors colors;
-  get_component_colors(Component::zoom_button, colors, tab);
+  float inset = std::floor(rect.width() / 4.0F);
+  draw_blended_rect(canvas,
+                    {rect.x0 + inset, rect.y0 + inset, rect.x1, rect.y1}, down);
 
-  const Rect rect(frame.left, frame.top, frame.left + width - 1,
-                  frame.top + height - 1);
-  const bool down = tab->button_focus ? tab->zoom_pressed : true;
-
-  float inset = std::floor(width / 4.0F);
-  Rect zoom_rect(rect);
-  zoom_rect.left += inset;
-  zoom_rect.top += inset;
-  draw_blended_rect(view, zoom_rect, down, colors);
-
-  inset = std::floor(width / 2.1F);
-  zoom_rect = rect;
-  zoom_rect.right -= inset;
-  zoom_rect.bottom -= inset;
-  draw_blended_rect(view, zoom_rect, down, colors);
+  inset = std::floor(rect.width() / 2.1F);
+  draw_blended_rect(canvas,
+                    {rect.x0, rect.y0, rect.x1 - inset, rect.y1 - inset}, down);
 }
 
-void FlatDecorator::draw_blended_rect(CompatView& view, const Rect rect,
-                                      bool down,
-                                      const ComponentColors& colors) {
-  // (the bitmap's background is transparent: nothing to fill)
+void FlatDecorator::draw_blended_rect(gfx::Canvas& canvas,
+                                      const gfx::Rect& rect, bool down) const {
+  const gfx::Color& face = tab_color();
 
-  // figure out which colors to use
-  RgbColor start_color{};
-  RgbColor end_color{};
-  if (down) {
-    start_color = tint_color(colors[color_button], 1.0F);
-    end_color = tint_color(colors[color_button], 0.9F);
-  } else {
-    start_color = tint_color(colors[color_button], 0.95F);
-    end_color = tint_color(colors[color_button], 0.5F);
-  }
-
-  // fill
-  const Rect interior(rect.inset_by_copy(1.0F, 1.0F));
-
-  GradientLinear gradient;
-  gradient.set_start(interior.left_bottom());
-  gradient.set_end(interior.left_top());
-  gradient.add_color(start_color, 0);
-  gradient.add_color(end_color, 250);
-
-  fill_rect(view, interior, gradient);
+  // fill, from the bottom up
+  const gfx::Rect interior = rect.inset_by_copy(1, 1);
+  fill_gradient(
+      canvas, interior, {interior.x0, interior.y1 - 1}, interior.left_top(),
+      std::to_array<gfx::GradientStop>(
+          {{.offset = 0, .color = down ? face : tint_color(face, 0.95F)},
+           {.offset = gfx::haiku_gradient_offset(250),
+            .color = tint_color(face, down ? 0.9F : 0.5F)}}));
 
   // outline
-  stroke_rect(view, rect, tint_color(colors[color_button], 1.25F));
+  stroke_rect(canvas, rect, tint_color(face, 1.25F));
 }
 
 }  // namespace ngui::look::details
