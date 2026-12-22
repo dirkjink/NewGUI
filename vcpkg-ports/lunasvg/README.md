@@ -73,4 +73,7 @@ elements. A `<use>` beyond that draws nothing.
 
 **Regression test:** `SvgCursorTest.UseElementsThatMultiplyAreLimited`.
 
-**Upstream:** Not fixed in lunasvg 3.5.0; not reported yet.
+**Upstream:** Not fixed in lunasvg 3.5.0 nor in `master` as of 2026-12-22
+(470e78e). Reported as
+[sammycage/lunasvg#291](https://github.com/sammycage/lunasvg/issues/291)
+(2026-12-22, open), with this patch as the suggested fix.
