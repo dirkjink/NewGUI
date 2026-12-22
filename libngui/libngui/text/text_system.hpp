@@ -21,6 +21,7 @@
 #include <expected>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -138,6 +139,29 @@ struct DirectionRun {
   /// The same stretch and direction.
   /// \return true if start, end and direction are all equal, false otherwise.
   bool operator==(const DirectionRun&) const = default;
+};
+
+/// The order of a paragraph's lines (UAX #9), asked for line by line: what is
+/// found once for all of the paragraph is kept here. TextSystem makes it
+/// (TextSystem::order_paragraph()).
+class LIBNGUI_EXPORT ParagraphOrder {
+ public:
+  ParagraphOrder() = default;
+  virtual ~ParagraphOrder();
+  ParagraphOrder(const ParagraphOrder&) = delete;
+  ParagraphOrder& operator=(const ParagraphOrder&) = delete;
+  ParagraphOrder(ParagraphOrder&&) = delete;
+  ParagraphOrder& operator=(ParagraphOrder&&) = delete;
+
+  /// The runs of a line of the paragraph, as TextSystem::visual_runs().
+  /// \param start The byte offset of the line's start in the paragraph.
+  /// \param end The byte offset after the line's end in the paragraph.
+  /// \return The runs, with offsets in the paragraph, in visual order.
+  [[nodiscard]] virtual std::vector<DirectionRun> line(
+      std::size_t start, std::size_t end) const = 0;
+  /// The paragraph's direction, as TextSystem::paragraph_direction().
+  /// \return Its direction.
+  [[nodiscard]] virtual TextDirection direction() const = 0;
 };
 
 /// Where TextSystem::truncate() cuts, as Haiku's B_TRUNCATE_* modes.
@@ -393,6 +417,15 @@ class LIBNGUI_EXPORT TextSystem {
   /// \param paragraph The paragraph, UTF-8.
   /// \return Its direction.
   [[nodiscard]] virtual TextDirection paragraph_direction(
+      std::string_view paragraph) const;
+  /// The order of \a paragraph for all of its lines, which a TextLayout asks
+  /// for once: visual_runs() is given the whole paragraph again for each line.
+  /// By default it asks visual_runs() and paragraph_direction(); the text
+  /// subsystem analyzes the paragraph once.
+  /// \param paragraph The paragraph, UTF-8, as for visual_runs(). It and the
+  /// text system must outlive the result.
+  /// \return The order. A TextLayout takes nullptr for one left-to-right run.
+  [[nodiscard]] virtual std::unique_ptr<ParagraphOrder> order_paragraph(
       std::string_view paragraph) const;
   /// The outline of \a glyph of \a font at \a size_px, in logical pixels from
   /// the glyph's origin on the baseline, y down (specification 19.3: glyphs as

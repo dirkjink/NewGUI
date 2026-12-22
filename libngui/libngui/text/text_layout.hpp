@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -291,11 +292,12 @@ class LIBNGUI_EXPORT TextLayout {
   };
 
   // The paragraph (UAX #9) of the lines being laid out: from its start to
-  // the separator after it; once a line needs them, whether it is one
-  // left-to-right run and its direction.
+  // the separator after it; once a line needs them, its order, whether it is
+  // one left-to-right run and its direction.
   struct Paragraph {
     std::size_t start{};
     std::size_t end{};
+    std::unique_ptr<ParagraphOrder> order;
     std::optional<bool> left_to_right;
     std::optional<TextDirection> direction;
   };
@@ -325,10 +327,9 @@ class LIBNGUI_EXPORT TextLayout {
   void order_runs(const TextSystem& system, Paragraph* paragraph,
                   std::size_t from, std::size_t text_end,
                   std::vector<DirectionRun>* runs) const;
-  [[nodiscard]] LineData* visual_line(const TextSystem& system,
-                                      Paragraph* paragraph,
-                                      const std::vector<DirectionRun>& runs,
-                                      LineData* visual) const;
+  [[nodiscard]] static LineData* visual_line(
+      Paragraph* paragraph, const std::vector<DirectionRun>& runs,
+      LineData* visual);
   [[nodiscard]] float measure_run(const TextSystem& system,
                                   const DirectionRun& run, float position,
                                   const MeasureOutput& output) const;

@@ -567,6 +567,7 @@ void TextLayout::layout(const TextSystem& system) {
   std::size_t from_offset = 0;
   Paragraph paragraph{.start = 0,
                       .end = 0,
+                      .order = nullptr,
                       .left_to_right = std::nullopt,
                       .direction = std::nullopt};
   // one line at least, also for an empty text
@@ -588,6 +589,7 @@ void TextLayout::layout(const TextSystem& system) {
     if (from_offset == 0 || separator_before(from_offset) > 0) {
       paragraph = {.start = from_offset,
                    .end = paragraph_end(from_offset),
+                   .order = nullptr,
                    .left_to_right = std::nullopt,
                    .direction = std::nullopt};
     }
@@ -907,7 +909,7 @@ float TextLayout::measure(const TextSystem& system, std::size_t from,
     text_end = std::clamp(paragraph->end, from, to);
     runs.front().end = text_end;
     order_runs(system, paragraph, from, text_end, &runs);
-    visual = visual_line(system, paragraph, runs, visual);
+    visual = visual_line(paragraph, runs, visual);
   } else {
     visual = nullptr;
   }
@@ -956,17 +958,20 @@ void TextLayout::order_runs(const TextSystem& system, Paragraph* paragraph,
     // has only level 0, and so has each of its lines (UAX #9, L1):
     // asked once, not for each line over all of the paragraph
     // (finding 23 of the defect analysis of 2026-12-06)
+    paragraph->order = system.order_paragraph(text);
     const std::vector<DirectionRun> whole =
-        system.visual_runs(text, 0, text.size());
+        paragraph->order != nullptr ? paragraph->order->line(0, text.size())
+                                    : std::vector<DirectionRun>();
     paragraph->left_to_right =
-        whole.size() == 1 && whole.front().start == 0 &&
-        whole.front().end == text.size() &&
-        whole.front().direction == TextDirection::left_to_right;
+        paragraph->order == nullptr ||
+        (whole.size() == 1 && whole.front().start == 0 &&
+         whole.front().end == text.size() &&
+         whole.front().direction == TextDirection::left_to_right);
   }
   std::vector<DirectionRun> ordered;
   if (!*paragraph->left_to_right) {
-    ordered = system.visual_runs(text, from - paragraph->start,
-                                 text_end - paragraph->start);
+    ordered = paragraph->order->line(from - paragraph->start,
+                                     text_end - paragraph->start);
   }
   // NewGUI: runs that do not lie in the line (the text system may be the
   // application's own) are not used, and the line stays one left-to-right
@@ -991,16 +996,14 @@ void TextLayout::order_runs(const TextSystem& system, Paragraph* paragraph,
 // paragraph's direction if a run is right to left or there are more;
 // nullptr if not.
 TextLayout::LineData* TextLayout::visual_line(
-    const TextSystem& system, Paragraph* paragraph,
-    const std::vector<DirectionRun>& runs, LineData* visual) const {
+    Paragraph* paragraph, const std::vector<DirectionRun>& runs,
+    LineData* visual) {
   if (visual != nullptr &&
       (runs.size() > 1 ||
        runs.front().direction == TextDirection::right_to_left)) {
     // NewGUI: once for all lines of the paragraph
     if (!paragraph->direction.has_value()) {
-      const std::string_view text = std::string_view(text_).substr(
-          paragraph->start, paragraph->end - paragraph->start);
-      paragraph->direction = system.paragraph_direction(text);
+      paragraph->direction = paragraph->order->direction();
     }
     visual->right_to_left =
         *paragraph->direction == TextDirection::right_to_left;

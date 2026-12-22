@@ -141,6 +141,12 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// without one.
   [[nodiscard]] TextDirection paragraph_direction(
       std::string_view paragraph) const override;
+  /// visual_runs() and paragraph_direction() for all lines of \a paragraph,
+  /// which SheenBidi analyzes once.
+  /// \param paragraph The paragraph, UTF-8; it must outlive the result.
+  /// \return The order of its lines, never nullptr.
+  [[nodiscard]] std::unique_ptr<ParagraphOrder> order_paragraph(
+      std::string_view paragraph) const override;
 
   /// "Noto Sans" Regular (font 1) and Bold (font 2), "Noto Sans Mono" Regular
   /// (font 3), "Liberation Sans" Regular (font 4) and Bold (font 5),
