@@ -9,8 +9,8 @@
 // SDL does not offer (it drops files and text only, and drags nothing out):
 // OLE on Windows (ole_drag_drop.cpp), the dragging pasteboard on macOS
 // (cocoa_drag_drop.mm), XDND under X11 (x11_drag_drop.cpp), elsewhere
-// neither (null_drag_drop.cpp). libngui/CMakeLists.txt compiles one of them.
-// Main thread only.
+// neither (null_drag_drop.cpp). libngui/cmake/libngui-sdl3.cmake compiles one
+// of them. Main thread only.
 
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>

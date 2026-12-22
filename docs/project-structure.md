@@ -12,7 +12,7 @@ NewGUI/
 ├── vcpkg-configuration.json   # registry baseline, overlay ports
 ├── vcpkg-ports/               # overlay ports (plutovg, lunasvg, libunibreak, accesskit-c)
 ├── libngui/                   # library package: core and all libraries
-│   ├── CMakeLists.txt         # names every source and every header
+│   ├── CMakeLists.txt         # the core: names its sources and headers; includes cmake/libngui-*.cmake
 │   ├── libngui/               # sources and headers side by side = include prefix
 │   │   ├── window.hpp         # the core: #include <libngui/window.hpp>
 │   │   ├── message.fuzz.cpp   # fuzz target next to the code
@@ -27,7 +27,7 @@ NewGUI/
 │   │   └── remote/details/    # installed, only for the workspace's tools
 │   ├── tests/<group>/         # functional tests, a project of their own (libngui-tests)
 │   ├── fuzz/                  # fuzz target scaffolding, corpora in fuzz/corpus/<target>/
-│   ├── cmake/                 # Ngui*.cmake, package configuration, API reference
+│   ├── cmake/                 # libngui-*.cmake: SDL3, the optional libraries, unit tests, fuzz targets, installation; Ngui*.cmake
 │   └── data/ docs/
 ├── ngui_hey/                  # program package: ngui_hey/ngui_hey/ngui_hey.cpp, README.md
 ├── ngui_replay/               # program package, README.md
@@ -84,10 +84,10 @@ Versions of CMake, compilers and tools: [Tools](TOOLSET.md).
 
 ## Adding code
 
-- **A source or a header:** add it to `libngui/CMakeLists.txt`; no `file(GLOB)`. An internal header goes to `libngui/libngui/private/` in the same substructure. A new public class or function gets the export macro of its library; only the presets `shared` and `shared-msvc` reveal a missing one.
-- **A unit test:** put `<Name>.test.cpp` next to the code and add it with `libngui_add_unit_test()`.
+- **A source or a header:** add it to `libngui/CMakeLists.txt`, or to the part that builds its library: `libngui/cmake/libngui-sdl3.cmake` or `libngui/cmake/libngui-optional-libraries.cmake` (Skia, Blend2D, text, SVG); no `file(GLOB)`. An internal header goes to `libngui/libngui/private/` in the same substructure. A new public class or function gets the export macro of its library; only the presets `shared` and `shared-msvc` reveal a missing one.
+- **A unit test:** put `<Name>.test.cpp` next to the code and add it with `libngui_add_unit_test()` in `libngui/cmake/libngui-unit-tests.cmake`.
 - **A fuzz target:** put `<Name>.fuzz.cpp` next to the code, with `LIBNGUI_FUZZ_TARGET(Name)` from `libngui/fuzz/fuzz_target.hpp`, and create a corpus in `libngui/fuzz/corpus/libngui.<path>.<Name>.fuzz/`. The targets are found by file name; there is no list.
 - **A functional test:** put it as `<Name>Test.cpp` into the matching group under `libngui/tests/`. In the groups `api`, `gfx`, `layout`, `look`, `platform`, `test` and `text`, `libngui/tests/CMakeLists.txt` collects the files itself; in the others the file is added there.
 - **A module:** a subdirectory of `libngui/libngui/` with the namespace `ngui::<module>`; the sources are still listed in `libngui/CMakeLists.txt`.
-- **A library with its own dependency:** a feature in `vcpkg.json`, an option `LIBNGUI_WITH_*` and a call of `libngui_add_library()` with `EXPORT_HEADER` in `libngui/CMakeLists.txt`; the core stays free of third-party dependencies (ADR-094).
+- **A library with its own dependency:** a feature in `vcpkg.json`, an option `LIBNGUI_WITH_*` and a call of `libngui_add_library()` with `EXPORT_HEADER` in `libngui/cmake/libngui-optional-libraries.cmake`; the core stays free of third-party dependencies (ADR-094).
 - **A package:** follow the checklist at the end of the [CMake structure guide](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).

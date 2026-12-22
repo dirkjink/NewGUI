@@ -8,7 +8,7 @@ NewGUI has no central feature-flag mechanism. The switches sit on four levels:
 |---|---|---|---|
 | [1. vcpkg features](#1-vcpkg-features) | which dependencies vcpkg builds | the CMake options of level 2 | [`vcpkg.json`](../vcpkg.json), [`libngui/cmake/NguiVcpkgFeatures.cmake`](../libngui/cmake/NguiVcpkgFeatures.cmake) |
 | [2. CMake options](#2-cmake-options) | which libraries and programs are built | `-D…` or the presets | [`CMakeLists.txt`](../CMakeLists.txt), [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) |
-| [3. Detected macros](#3-macros-cmake-sets-by-itself) | which platform integrations are compiled into the SDL3 platform | CMake, from the headers it finds | [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) |
+| [3. Detected macros](#3-macros-cmake-sets-by-itself) | which platform integrations are compiled into the SDL3 platform | CMake, from the headers it finds | [`libngui/cmake/libngui-sdl3.cmake`](../libngui/cmake/libngui-sdl3.cmake) |
 | [4. Run time](#4-run-time) | which backend, platform, look and settings a program uses | the application's code, then environment variables | the registries and `Application` |
 
 Level 1 follows level 2: the CMake options choose the vcpkg features (since finding 75, see [section 5](#5-known-weaknesses)).
@@ -34,16 +34,16 @@ Features named in `VCPKG_MANIFEST_FEATURES` directly stay: a consumer of an inst
 
 ### Components
 
-Each option builds one library of its own. The core library `ngui::ngui` contains no `#ifdef` for any of them. The libraries are made by `libngui_add_library()` ([`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt), function at line 580): target `libngui_<name>`, alias `ngui::<name>`.
+Each option builds one library of its own. The core library `ngui::ngui` contains no `#ifdef` for any of them. The options are defined in [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt). The libraries but SDL3 are made by its function `libngui_add_library()`: target `libngui_<name>`, alias `ngui::<name>`.
 
-| Option | Default | Builds | Needs the vcpkg feature | Defined at |
+| Option | Default | Builds | Needs the vcpkg feature | Built in (under `libngui/`) |
 |---|---|---|---|---|
-| `LIBNGUI_WITH_TEXT` | OFF | `ngui::text` | `text` | `libngui/CMakeLists.txt:59`, used at `:683` |
-| `LIBNGUI_WITH_SVG` | OFF | `ngui::svg` | `svg` | `:60`, used at `:743` |
-| `LIBNGUI_WITH_SKIA` | OFF | `ngui::skia` | `skia` | `:56`, used at `:623` |
-| `LIBNGUI_WITH_BLEND2D` | OFF | `ngui::blend2d` | `blend2d` | `:57`, used at `:668` |
-| `LIBNGUI_WITH_SDL3` | OFF | `ngui::sdl3` | `sdl3` | `:58`, used at `:762` |
-| `LIBNGUI_WITH_ACCESSKIT` | OFF | the AccessKit bridge inside `ngui::sdl3` | `accessibility` | `:71`; needs `LIBNGUI_WITH_SDL3` (checked at `:82`) |
+| `LIBNGUI_WITH_TEXT` | OFF | `ngui::text` | `text` | `cmake/libngui-optional-libraries.cmake` |
+| `LIBNGUI_WITH_SVG` | OFF | `ngui::svg` | `svg` | `cmake/libngui-optional-libraries.cmake` |
+| `LIBNGUI_WITH_SKIA` | OFF | `ngui::skia` | `skia` | `cmake/libngui-optional-libraries.cmake` |
+| `LIBNGUI_WITH_BLEND2D` | OFF | `ngui::blend2d` | `blend2d` | `cmake/libngui-optional-libraries.cmake` |
+| `LIBNGUI_WITH_SDL3` | OFF | `ngui::sdl3` | `sdl3` | `cmake/libngui-sdl3.cmake` |
+| `LIBNGUI_WITH_ACCESSKIT` | OFF | the AccessKit bridge inside `ngui::sdl3` | `accessibility` | `cmake/libngui-sdl3.cmake`; needs `LIBNGUI_WITH_SDL3` |
 
 An option that is ON turns its vcpkg feature on (section 1).
 
@@ -51,12 +51,12 @@ An option that is ON turns its vcpkg feature on (section 1).
 
 | Option | Default | Effect | Defined at |
 |---|---|---|---|
-| `LIBNGUI_HIDE_SDL` | ON, OFF on macOS | hides SDL's symbols from applications that use `ngui::sdl3` (ADR-120) | `libngui/CMakeLists.txt:69` |
-| `LIBNGUI_BUILD_TESTS` | ON when NewGUI is the top-level project | unit, fuzz-regression and functional tests | `:43` |
-| `LIBNGUI_BUILD_TESTKIT` | OFF | the test kit `ngui::testkit` for applications | `:51` |
-| `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `:52` |
-| `LIBNGUI_BUILD_API_DOCS` | OFF | the target `libngui_api_docs` (Doxygen) | `:54` |
-| `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `:55` |
+| `LIBNGUI_HIDE_SDL` | ON, OFF on macOS | hides SDL's symbols from applications that use `ngui::sdl3` (ADR-120) | `libngui/CMakeLists.txt` |
+| `LIBNGUI_BUILD_TESTS` | ON when NewGUI is the top-level project | unit, fuzz-regression and functional tests | `libngui/CMakeLists.txt` |
+| `LIBNGUI_BUILD_TESTKIT` | OFF | the test kit `ngui::testkit` for applications | `libngui/CMakeLists.txt` |
+| `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `libngui/CMakeLists.txt` |
+| `LIBNGUI_BUILD_API_DOCS` | OFF | the target `libngui_api_docs` (Doxygen) | `libngui/CMakeLists.txt` |
+| `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `libngui/CMakeLists.txt` |
 | `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo`; needs text, SVG, Skia and SDL3, and names a missing one (`ngui_demo/CMakeLists.txt:26-28`) | `CMakeLists.txt:28` |
 | `NEWGUI_BUILD_BENCHMARKS` | OFF | `ngui-bench`; turns on the test kit without its main | `CMakeLists.txt:31` |
 
@@ -82,7 +82,7 @@ The system icons that are not built into the library are the install component `
 
 ## 3. Macros CMake sets by itself
 
-Nobody sets these by hand. CMake defines them when it finds the system headers a feature needs; the libraries themselves come with `dlopen()` at run time, as SDL loads them. All of them are `PRIVATE` to `libngui_sdl3_exposed` ([`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) lines 786-857):
+Nobody sets these by hand. CMake defines them when it finds the system headers a feature needs; the libraries themselves come with `dlopen()` at run time, as SDL loads them. All of them are `PRIVATE` to `libngui_sdl3_exposed` ([`libngui/cmake/libngui-sdl3.cmake`](../libngui/cmake/libngui-sdl3.cmake)):
 
 | Macro | Condition (Linux) | Enables |
 |---|---|---|
@@ -99,7 +99,7 @@ Programs outside the library:
 |---|---|---|
 | `NGUI_DEMO_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_demo/CMakeLists.txt:43-46` |
 | `NGUI_BENCH_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_bench/CMakeLists.txt:52` |
-| `LIBNGUI_TEST_HEY`, `LIBNGUI_TEST_REPLAY`, `LIBNGUI_HAIKU_ICONS_DIR` | tests only: paths of tools and data | `libngui/CMakeLists.txt:1010-1017` |
+| `LIBNGUI_TEST_HEY`, `LIBNGUI_TEST_REPLAY`, `LIBNGUI_HAIKU_ICONS_DIR` | tests only: paths of tools and data | `libngui/cmake/libngui-unit-tests.cmake` |
 
 ## 4. Run time
 

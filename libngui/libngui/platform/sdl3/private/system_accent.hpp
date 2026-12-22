@@ -10,8 +10,8 @@
 // Settings, org.freedesktop.appearance accent-color; dbus_accent.cpp), on
 // Windows the registry of the desktop window manager (win_accent.cpp), on
 // macOS NSColor's controlAccentColor (cocoa_accent.mm), elsewhere none
-// (null_accent.cpp). Each hears the user change it; libngui/CMakeLists.txt
-// compiles one of them.
+// (null_accent.cpp). Each hears the user change it;
+// libngui/cmake/libngui-sdl3.cmake compiles one of them.
 
 #include <libngui/gfx/color.hpp>
 

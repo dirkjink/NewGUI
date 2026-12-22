@@ -293,7 +293,7 @@ if(TARGET libngui_sdl3_exposed)
 endif()
 
 # ngui::sdl3 as applications get it, where SDL is hidden in it
-# (../CMakeLists.txt): it works, and a program that calls SDL itself
+# (../cmake/libngui-sdl3.cmake): it works, and a program that calls SDL itself
 # (ngui_sdl3_probe, built by the test) does not link.
 if(TARGET libngui_sdl3)
     add_executable(ngui_sdl3_probe EXCLUDE_FROM_ALL sdl3_hidden/calls_sdl.cpp)
