@@ -7,13 +7,13 @@
 // The thread_local objects of a module loaded at run time against the end of
 // Application::run() (ADR-004).
 
+#include "support/bytes.hpp"
 #include "support/recording_looper.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/function_symbol.hpp>
 
 #include <gtest/gtest.h>
 
@@ -53,17 +53,15 @@ SayLateFarewell load_say_late_farewell() {
   if (module == nullptr) {
     return nullptr;
   }
-  return ngui::details::function_from_symbol<SayLateFarewell>(
-      ngui::details::function_from_symbol<void (*)()>(
-          ::GetProcAddress(module, name)));
+  return function_from_symbol<SayLateFarewell>(
+      function_from_symbol<void (*)()>(::GetProcAddress(module, name)));
 #else
   void* const module =
       ::dlopen(LIBNGUI_TEST_THREAD_MODULE, RTLD_NOW | RTLD_LOCAL);
   if (module == nullptr) {
     return nullptr;
   }
-  return ngui::details::function_from_symbol<SayLateFarewell>(
-      ::dlsym(module, name));
+  return function_from_symbol<SayLateFarewell>(::dlsym(module, name));
 #endif
 }
 
