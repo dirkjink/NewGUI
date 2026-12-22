@@ -199,7 +199,8 @@ void FlatDecorator::draw_tab_background(gfx::Canvas& canvas) const {
   const gfx::Rect& tab = tab_.tab_rect;
   const auto stops = std::to_array<gfx::GradientStop>(
       {{.offset = 0, .color = tint_color(face, is_focus() ? 0.6F : 0.9F)},
-       {.offset = gfx::haiku_gradient_offset(is_focus() ? 200 : 150),
+       {.offset = is_focus() ? gfx::haiku_gradient_offset(200)
+                             : gfx::haiku_gradient_offset(150),
         .color = face}});
   fill_gradient(canvas, tab_interior(), tab.left_top(), {tab.x0, tab.y1 - 1},
                 stops);

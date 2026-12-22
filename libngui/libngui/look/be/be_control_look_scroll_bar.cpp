@@ -179,7 +179,7 @@ void draw_knob(gfx::Canvas& canvas, const gfx::Rect& rect,
   draw_at(center);
 
   // along the bar
-  const float step = style == KnobStyle::dots ? 7 : 4;
+  const float step = style == KnobStyle::dots ? 7.0F : 4.0F;
   const float middle = is_horizontal ? center.x : center.y;
   const float spacer = is_horizontal ? bottom - top : right - left;
   const float start = is_horizontal ? left : top;
