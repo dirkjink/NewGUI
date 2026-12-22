@@ -611,7 +611,7 @@ target_sources(libngui
         libngui/compat/private/size.hpp
         libngui/compat/private/string.hpp
         libngui/look/private/decorator.hpp
-        libngui/look/private/drawing_engine.hpp
+        libngui/look/private/pixel_drawing.hpp
         libngui/gfx/private/display_list_builder.hpp
         libngui/gfx/private/dump_number.hpp
         libngui/gfx/private/png_writer.hpp

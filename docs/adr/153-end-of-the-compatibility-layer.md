@@ -52,6 +52,6 @@ not exist.
 - Looks outside the repository are not affected: the layer was never installed.
 - Until the work is done, ADR-135 applies to the files that are left, and section 17 of the canvas specification
   describes the layer.
-- State on 2026-12-22: 29 of 46 files still use the layer: the looks and the window frames. No widget does. Lines that are
-  named by their pixels are drawn with `gfx/private/pixel_line.hpp`, Haiku's color for disabled controls comes from
-  `look/private/brightness.hpp`.
+- State on 2026-12-22: 23 of 46 files still use the layer, all of them looks. No widget and no window frame does. Lines
+  that are named by their pixels are drawn with `gfx/private/pixel_line.hpp`, the looks draw with
+  `look/private/pixel_drawing.hpp`, Haiku's color for disabled controls comes from `look/private/brightness.hpp`.

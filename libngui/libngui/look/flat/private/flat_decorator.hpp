@@ -13,6 +13,7 @@
 // dark themes), ported line by line (K3); the buttons' bitmaps are drawn
 // directly.
 
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/private/decorator.hpp>
 
 namespace ngui::look::details {
@@ -22,33 +23,22 @@ class FlatDecorator : public Decorator {
   explicit FlatDecorator(const text::TextSystem& text);
 
  protected:
-  void draw_frame(compat::CompatView& view, compat::Rect rect) override;
-  void draw_tab(compat::CompatView& view, Tab* tab,
-                compat::Rect invalid) override;
-  void draw_title(compat::CompatView& view, Tab* tab,
-                  compat::Rect rect) override;
-  void draw_close(compat::CompatView& view, Tab* tab,
-                  compat::Rect frame) override;
-  void draw_zoom(compat::CompatView& view, Tab* tab,
-                 compat::Rect frame) override;
+  [[nodiscard]] ComponentColors component_colors(
+      Component component) const override;
+  void draw_titled_border(gfx::Canvas& canvas,
+                          const gfx::Rect& border) const override;
+  void draw_floating_border(gfx::Canvas& canvas,
+                            const gfx::Rect& border) const override;
+  void draw_resize_knob(gfx::Canvas& canvas) const override;
+  void draw_resize_corner_lines(gfx::Canvas& canvas) const override;
+  void draw_tab_background(gfx::Canvas& canvas) const override;
+  void draw_close(gfx::Canvas& canvas, const gfx::Rect& rect) const override;
+  void draw_zoom(gfx::Canvas& canvas, const gfx::Rect& rect) const override;
 
  private:
-  void get_component_colors(Component component, ComponentColors& colors,
-                            const Tab* tab) const;
-  // Draws the border frame of a titled, document or modal window.
-  void draw_titled_border(compat::CompatView& view, compat::Rect rect,
-                          compat::Rect r) const;
-  // Draws the border frame of a floating window.
-  void draw_floating_border(compat::CompatView& view, compat::Rect rect,
-                            compat::Rect r) const;
-  // Draws the resize knob of a document window in the content's corner.
-  void draw_resize_knob(compat::CompatView& view) const;
-  // Draws the resize lines and the grip in the bottom right corner of the
-  // border.
-  void draw_resize_corner_lines(compat::CompatView& view,
-                                compat::Rect rect) const;
-  static void draw_blended_rect(compat::CompatView& view, compat::Rect rect,
-                                bool down, const ComponentColors& colors);
+  // One box of a button, sunk if \a down.
+  void draw_blended_rect(gfx::Canvas& canvas, const gfx::Rect& rect,
+                         bool down) const;
 };
 
 }  // namespace ngui::look::details

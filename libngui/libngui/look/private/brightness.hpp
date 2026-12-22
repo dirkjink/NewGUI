@@ -21,6 +21,12 @@ namespace ngui::look::details {
   return static_cast<std::uint8_t>(std::lround(clamped * 255.0F));
 }
 
+// \a color with the 8 bits per component that Haiku computes with.
+[[nodiscard]] inline gfx::Color to_8_bits(const gfx::Color& color) {
+  return gfx::Color::from_rgba8(to_byte(color.r), to_byte(color.g),
+                                to_byte(color.b), to_byte(color.a));
+}
+
 // Haiku's rgb_color::Brightness() of \a color: the perceived brightness
 // (http://alienryderflex.com/hsp.html) of its 8-bit components, 0 to 255.
 // Haiku's IsLight() is a brightness above 127, IsDark() one of at most 127.

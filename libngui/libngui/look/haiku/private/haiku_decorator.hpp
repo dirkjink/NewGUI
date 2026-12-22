@@ -13,6 +13,7 @@
 // app_server (the tab with its gradient and the blended buttons), ported
 // line by line (K3); the buttons' bitmaps are drawn directly.
 
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/private/decorator.hpp>
 
 namespace ngui::look::details {
@@ -22,35 +23,25 @@ class HaikuDecorator : public Decorator {
   explicit HaikuDecorator(const text::TextSystem& text);
 
  protected:
-  void draw_frame(compat::CompatView& view, compat::Rect rect) override;
-  void draw_tab(compat::CompatView& view, Tab* tab,
-                compat::Rect invalid) override;
-  void draw_title(compat::CompatView& view, Tab* tab,
-                  compat::Rect rect) override;
-  void draw_close(compat::CompatView& view, Tab* tab,
-                  compat::Rect frame) override;
-  void draw_zoom(compat::CompatView& view, Tab* tab,
-                 compat::Rect frame) override;
+  [[nodiscard]] ComponentColors component_colors(
+      Component component) const override;
+  void draw_titled_border(gfx::Canvas& canvas,
+                          const gfx::Rect& border) const override;
+  void draw_floating_border(gfx::Canvas& canvas,
+                            const gfx::Rect& border) const override;
+  void draw_resize_knob(gfx::Canvas& canvas) const override;
+  void draw_resize_corner_lines(gfx::Canvas& canvas) const override;
+  void draw_tab_background(gfx::Canvas& canvas) const override;
+  void draw_close(gfx::Canvas& canvas, const gfx::Rect& rect) const override;
+  void draw_zoom(gfx::Canvas& canvas, const gfx::Rect& rect) const override;
 
  private:
-  void get_component_colors(Component component, ComponentColors& colors,
-                            const Tab* tab) const;
-  // Draws the gray along the bottom of the tab over the top border.
-  void draw_tab_bottom_overdraw(compat::CompatView& view,
-                                const ComponentColors& colors) const;
-  // Draws the border frame of a titled, document or modal window.
-  void draw_titled_border(compat::CompatView& view, compat::Rect rect,
-                          compat::Rect border) const;
-  // Draws the border frame of a floating window.
-  void draw_floating_border(compat::CompatView& view, compat::Rect rect,
-                            compat::Rect border) const;
-  // Draws the resize knob of a document window in the content's corner.
-  void draw_resize_knob(compat::CompatView& view) const;
-  // Draws the two resize lines in the bottom right corner of the border.
-  void draw_resize_corner_lines(compat::CompatView& view,
-                                compat::Rect rect) const;
-  static void draw_blended_rect(compat::CompatView& view, compat::Rect rect,
-                                bool down, const ComponentColors& colors);
+  // How many rows of the border the bottom of the tab covers in the frame's
+  // color (Haiku: over the "white" of the frame).
+  [[nodiscard]] int tab_bottom_rows() const;
+  // One box of a button, sunk if \a down.
+  void draw_blended_rect(gfx::Canvas& canvas, const gfx::Rect& rect,
+                         bool down) const;
 };
 
 }  // namespace ngui::look::details

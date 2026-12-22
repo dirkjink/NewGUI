@@ -22,33 +22,22 @@
 
 #include <libngui/look/haiku/private/haiku_decorator.hpp>
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/font.hpp>
-#include <libngui/compat/private/gradient.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/decorator.hpp>
-#include <libngui/look/private/drawing_engine.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
 namespace ngui::look::details {
-
-using compat::CompatView;
-using compat::GradientLinear;
-using compat::Point;
-using compat::Rect;
-using compat::RgbColor;
-using compat::tint_color;
-using decor::fill_rect;
-using decor::stroke_line;
-using decor::stroke_point;
-using decor::stroke_rect;
 
 namespace {
 
@@ -65,478 +54,157 @@ int colors_index(int i, std::int32_t border_width, int nominal_limit) {
 HaikuDecorator::HaikuDecorator(const text::TextSystem& text)
     : Decorator(text) {}
 
-void HaikuDecorator::get_component_colors(Component component,
-                                          ComponentColors& colors,
-                                          const Tab* tab) const {
+Decorator::ComponentColors HaikuDecorator::component_colors(
+    Component component) const {
   // DefaultDecorator::GetComponentColors() without the highlight of
   // resizing
   switch (component) {
     case Component::tab:
-      if (tab != nullptr && tab->button_focus) {
-        colors[color_tab_frame_light] =
-            tint_color(focus_frame_color_, look::darken2_tint);
-        colors[color_tab_frame_dark] =
-            tint_color(focus_frame_color_, look::darken3_tint);
-        colors[color_tab] = focus_tab_color_;
-        colors[color_tab_light] = focus_tab_color_light_;
-        colors[color_tab_bevel] = focus_tab_color_bevel_;
-        colors[color_tab_shadow] = focus_tab_color_shadow_;
-        colors[color_tab_text] = focus_text_color_;
-      } else {
-        colors[color_tab_frame_light] =
-            tint_color(non_focus_frame_color_, look::darken2_tint);
-        colors[color_tab_frame_dark] =
-            tint_color(non_focus_frame_color_, look::darken3_tint);
-        colors[color_tab] = non_focus_tab_color_;
-        colors[color_tab_light] = non_focus_tab_color_light_;
-        colors[color_tab_bevel] = non_focus_tab_color_bevel_;
-        colors[color_tab_shadow] = non_focus_tab_color_shadow_;
-        colors[color_tab_text] = non_focus_text_color_;
-      }
-      break;
+      return tab_colors();
 
     case Component::close_button:
     case Component::zoom_button:
-      if (tab != nullptr && tab->button_focus) {
-        colors[color_button] = focus_tab_color_;
-        colors[color_button_light] = focus_tab_color_light_;
-      } else {
-        colors[color_button] = non_focus_tab_color_;
-        colors[color_button_light] = non_focus_tab_color_light_;
-      }
-      break;
+      return button_colors();
 
     case Component::left_border:
     case Component::right_border:
     case Component::top_border:
     case Component::bottom_border:
     case Component::resize_corner:
-    default: {
-      const RgbColor base = tab != nullptr && tab->button_focus
-                                ? focus_frame_color_
-                                : non_focus_frame_color_;
-      colors[0] = tint_color(base, look::darken2_tint);
-      colors[1] = tint_color(base, look::lighten2_tint);
-      colors[2] = base;
-      colors[3] = tint_color(base, (look::darken1_tint + look::no_tint) / 2);
-      colors[4] = tint_color(base, look::darken2_tint);
-      colors[5] = tint_color(base, look::darken3_tint);
-      break;
-    }
-  }
-}
-
-void HaikuDecorator::draw_frame(CompatView& view, Rect rect) {
-  if (top_tab_->look == Look::no_border) {
-    return;
-  }
-
-  if (border_width_ <= 0) {
-    return;
-  }
-
-  // Draw the border frame
-  const Rect border =
-      Rect(top_border_.left_top(), bottom_border_.right_bottom());
-  switch (top_tab_->look) {
-    case Look::titled:
-    case Look::document:
-    case Look::modal: {
-      draw_titled_border(view, rect, border);
-      break;
-    }
-
-    case Look::floating: {
-      draw_floating_border(view, rect, border);
-      break;
-    }
-
-    case Look::bordered: {
-      // all four borders as one frame in the left border's color
-      ComponentColors colors;
-      get_component_colors(Component::left_border, colors, top_tab_);
-
-      stroke_rect(view, border, colors[5]);
-      break;
-    }
-
-    case Look::no_border:
-      // don't draw a border frame
       break;
   }
-
-  // Draw the resize knob if we're supposed to: a document window's
-  // (DefaultDecorator::_DrawResizeKnob()) in the content's corner
-  if (resizable_ && top_tab_->look == Look::document &&
-      rect.intersects(resize_rect_)) {
-    draw_resize_knob(view);
-  }
-  if (resizable_ &&
-      (top_tab_->look == Look::titled || top_tab_->look == Look::floating ||
-       top_tab_->look == Look::modal)) {
-    draw_resize_corner_lines(view, rect);
-  }
+  const gfx::Color& base = frame_color();
+  return {tint_color(base, darken2_tint),
+          tint_color(base, lighten2_tint),
+          base,
+          tint_color(base, (darken1_tint + no_tint) / 2),
+          tint_color(base, darken2_tint),
+          tint_color(base, darken3_tint)};
 }
 
-// Draws the gray along the bottom of the tab over the top border.
-void HaikuDecorator::draw_tab_bottom_overdraw(
-    CompatView& view, const ComponentColors& colors) const {
-  if (title_bar_rect_.is_valid()) {
-    // gray along the bottom of the tab
-    // (overwrites "white" from frame)
-    const int overdraw =
-        static_cast<int>(std::ceil(static_cast<float>(border_width_) / 5.0F));
-    for (int i = 1; i <= overdraw; i++) {
-      const auto step = static_cast<float>(i);
-      stroke_line(
-          view, Point(title_bar_rect_.left + 2, title_bar_rect_.bottom + step),
-          Point(title_bar_rect_.right - 2, title_bar_rect_.bottom + step),
-          colors[2]);
-    }
-  }
-}
-
-// Draws the border frame of a titled, document or modal window.
-void HaikuDecorator::draw_titled_border(CompatView& view, Rect rect,
-                                        Rect border) const {
-  // top
-  if (rect.intersects(top_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::top_border, colors, top_tab_);
-
+void HaikuDecorator::draw_titled_border(gfx::Canvas& canvas,
+                                        const gfx::Rect& border) const {
+  for (const Component side : borders) {
+    const ComponentColors colors = component_colors(side);
+    const bool dark =
+        side == Component::bottom_border || side == Component::right_border;
     for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 5);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.left + step, border.top + step),
-                  Point(border.right - step, border.top + step),
-                  colors.at(static_cast<std::size_t>(color_index)));
+      const int index = colors_index(i, border_width_, 5);
+      const int from_inside = index == 0 ? 5 : 4 - index;
+      draw_border_line(
+          canvas, side, border, i,
+          colors.at(static_cast<std::size_t>(dark ? from_inside : index)));
     }
-    draw_tab_bottom_overdraw(view, colors);
-  }
-  // left
-  if (rect.intersects(
-          left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::left_border, colors, top_tab_);
-
-    for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 5);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.left + step, border.top + step),
-                  Point(border.left + step, border.bottom - step),
-                  colors.at(static_cast<std::size_t>(color_index)));
-    }
-  }
-  // bottom
-  if (rect.intersects(bottom_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::bottom_border, colors, top_tab_);
-
-    for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 5);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.left + step, border.bottom - step),
-                  Point(border.right - step, border.bottom - step),
-                  colors.at(static_cast<std::size_t>(
-                      (4 - color_index) == 4 ? 5 : (4 - color_index))));
-    }
-  }
-  // right
-  if (rect.intersects(
-          right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::right_border, colors, top_tab_);
-
-    for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 5);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.right - step, border.top + step),
-                  Point(border.right - step, border.bottom - step),
-                  colors.at(static_cast<std::size_t>(
-                      (4 - color_index) == 4 ? 5 : (4 - color_index))));
+    if (side == Component::top_border) {
+      draw_tab_bottom(canvas, tab_bottom_rows(), colors[2]);
     }
   }
 }
 
-// Draws the border frame of a floating window.
-void HaikuDecorator::draw_floating_border(CompatView& view, Rect rect,
-                                          Rect border) const {
-  // top
-  if (rect.intersects(top_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::top_border, colors, top_tab_);
-
+void HaikuDecorator::draw_floating_border(gfx::Canvas& canvas,
+                                          const gfx::Rect& border) const {
+  for (const Component side : borders) {
+    const ComponentColors colors = component_colors(side);
+    const bool dark =
+        side == Component::bottom_border || side == Component::right_border;
     for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 3);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.left + step, border.top + step),
-                  Point(border.right - step, border.top + step),
-                  colors.at(static_cast<std::size_t>(color_index) * 2));
+      const int index = colors_index(i, border_width_, 3);
+      const int from_inside = index == 0 ? 5 : (2 - index) * 2;
+      draw_border_line(
+          canvas, side, border, i,
+          colors.at(static_cast<std::size_t>(dark ? from_inside : index * 2)));
     }
-    draw_tab_bottom_overdraw(view, colors);
-  }
-  // left
-  if (rect.intersects(
-          left_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::left_border, colors, top_tab_);
-
-    for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 3);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.left + step, border.top + step),
-                  Point(border.left + step, border.bottom - step),
-                  colors.at(static_cast<std::size_t>(color_index) * 2));
-    }
-  }
-  // bottom
-  if (rect.intersects(bottom_border_)) {
-    ComponentColors colors;
-    get_component_colors(Component::bottom_border, colors, top_tab_);
-
-    for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 3);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.left + step, border.bottom - step),
-                  Point(border.right - step, border.bottom - step),
-                  colors.at(static_cast<std::size_t>(
-                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)));
-    }
-  }
-  // right
-  if (rect.intersects(
-          right_border_.inset_by_copy(0, -static_cast<float>(border_width_)))) {
-    ComponentColors colors;
-    get_component_colors(Component::right_border, colors, top_tab_);
-
-    for (int i = 0; i < border_width_; i++) {
-      const int color_index = colors_index(i, border_width_, 3);
-      const auto step = static_cast<float>(i);
-      stroke_line(view, Point(border.right - step, border.top + step),
-                  Point(border.right - step, border.bottom - step),
-                  colors.at(static_cast<std::size_t>(
-                      (2 - color_index) == 2 ? 5 : (2 - color_index) * 2)));
+    if (side == Component::top_border) {
+      draw_tab_bottom(canvas, tab_bottom_rows(), colors[2]);
     }
   }
 }
 
-// Draws the resize knob of a document window in the content's corner.
-void HaikuDecorator::draw_resize_knob(CompatView& view) const {
-  ComponentColors colors;
-  get_component_colors(Component::resize_corner, colors, top_tab_);
-  Rect knob = resize_rect_;
-  const float x = knob.right -= 3;
-  const float y = knob.bottom -= 3;
+int HaikuDecorator::tab_bottom_rows() const {
+  return static_cast<int>(std::ceil(static_cast<float>(border_width_) / 5.0F));
+}
 
-  GradientLinear gradient;
-  gradient.set_start(knob.left_top());
-  gradient.set_end(knob.right_bottom());
-  gradient.add_color(colors[1], 0);
-  gradient.add_color(colors[2], 255);
-  fill_rect(view, knob, gradient);
+void HaikuDecorator::draw_resize_knob(gfx::Canvas& canvas) const {
+  const ComponentColors colors = component_colors(Component::resize_corner);
+  // the knob's first and last pixel
+  const gfx::Point first = resize_rect_.left_top();
+  const gfx::Point last{resize_rect_.x1 - 4, resize_rect_.y1 - 4};
 
-  const Point offset1(knob.width(), knob.height());
-  const Point offset2(knob.width() - 1, knob.height() - 1);
-  stroke_line(view, Point(x - offset1.x, y - offset1.y),
-              Point(x - offset1.x, y - 2), colors[0]);
-  stroke_line(view, Point(x - offset2.x, y - offset2.y),
-              Point(x - offset2.x, y - 1), colors[1]);
-  stroke_line(view, Point(x - offset1.x, y - offset1.y),
-              Point(x - 2, y - offset1.y), colors[0]);
-  stroke_line(view, Point(x - offset2.x, y - offset2.y),
-              Point(x - 1, y - offset2.y), colors[1]);
-  if (has_focus(top_tab_)) {
-    const compat::RgbColor white = {
-        .red = 255, .green = 255, .blue = 255, .alpha = 255};
-    for (int i = 1; i <= 4; i++) {
-      for (int j = 1; j <= i; j++) {
-        const auto fj = static_cast<float>(j);
-        const auto fi = static_cast<float>(5 - i);
-        stroke_point(view, Point(x - (3 * fj) + 1, y - (3 * fi) + 1),
-                     colors[0]);
-        stroke_point(view, Point(x - (3 * fj) + 2, y - (3 * fi) + 2), white);
-      }
-    }
+  fill_gradient(
+      canvas, {first.x, first.y, last.x + 1, last.y + 1}, first, last,
+      std::to_array<gfx::GradientStop>({{.offset = 0, .color = colors[1]},
+                                        {.offset = 1, .color = colors[2]}}));
+
+  const gfx::Point inner{first.x + 1, first.y + 1};
+  stroke_line(canvas, first, {first.x, last.y - 2}, colors[0]);
+  stroke_line(canvas, inner, {inner.x, last.y - 1}, colors[1]);
+  stroke_line(canvas, first, {last.x - 2, first.y}, colors[0]);
+  stroke_line(canvas, inner, {last.x - 1, inner.y}, colors[1]);
+  if (is_focus()) {
+    draw_knob_dots(canvas, last, colors[0],
+                   gfx::Color::from_rgba8(255, 255, 255));
   }
 }
 
-// Draws the two resize lines in the bottom right corner of the border.
-void HaikuDecorator::draw_resize_corner_lines(CompatView& view,
-                                              Rect rect) const {
-  ComponentColors colors;
-  get_component_colors(Component::resize_corner, colors, top_tab_);
-
-  if (rect.intersects(Rect(right_border_.right - border_resize_length_,
-                           bottom_border_.bottom - border_resize_length_,
-                           right_border_.right - 1,
-                           bottom_border_.bottom - 1))) {
-    stroke_line(view,
-                Point(right_border_.left,
-                      bottom_border_.bottom - border_resize_length_),
-                Point(right_border_.right - 1,
-                      bottom_border_.bottom - border_resize_length_),
-                colors[0]);
-    stroke_line(
-        view,
-        Point(right_border_.right - border_resize_length_, bottom_border_.top),
-        Point(right_border_.right - border_resize_length_,
-              bottom_border_.bottom - 1),
-        colors[0]);
-  }
+void HaikuDecorator::draw_resize_corner_lines(gfx::Canvas& canvas) const {
+  draw_corner_cuts(canvas, border_resize_length_,
+                   component_colors(Component::resize_corner)[0]);
 }
 
-void HaikuDecorator::draw_tab(CompatView& view, Tab* tab, Rect invalid) {
-  const Rect& tab_rect = tab->tab_rect;
-  // If a window has a tab, this will draw it and any buttons which are
-  // in it.
-  if (!tab_rect.is_valid() || !invalid.intersects(tab_rect)) {
-    return;
-  }
+void HaikuDecorator::draw_tab_background(gfx::Canvas& canvas) const {
+  const ComponentColors colors = component_colors(Component::tab);
+  draw_tab_lines(canvas, {.outer_left_top = colors[color_tab_frame_light],
+                          .outer_right = colors[color_tab_frame_dark],
+                          .inner_left = colors[color_tab_bevel],
+                          .inner_top = colors[color_tab_bevel],
+                          .inner_right = colors[color_tab_shadow]});
 
-  ComponentColors colors;
-  get_component_colors(Component::tab, colors, tab);
-
-  // outer frame
-  stroke_line(view, tab_rect.left_top(), tab_rect.left_bottom(),
-              colors[color_tab_frame_light]);
-  stroke_line(view, tab_rect.left_top(), tab_rect.right_top(),
-              colors[color_tab_frame_light]);
-  stroke_line(view, tab_rect.right_top(), tab_rect.right_bottom(),
-              colors[color_tab_frame_dark]);
-
-  const float tab_bottom = tab_rect.bottom;
-
-  // bevel
-  stroke_line(view, Point(tab_rect.left + 1, tab_rect.top + 1),
-              Point(tab_rect.left + 1, tab_bottom), colors[color_tab_bevel]);
-  stroke_line(view, Point(tab_rect.left + 1, tab_rect.top + 1),
-              Point(tab_rect.right - 1, tab_rect.top + 1),
-              colors[color_tab_bevel]);
-
-  stroke_line(view, Point(tab_rect.right - 1, tab_rect.top + 2),
-              Point(tab_rect.right - 1, tab_bottom), colors[color_tab_shadow]);
-
-  // fill
-  GradientLinear gradient;
-  gradient.set_start(tab_rect.left_top());
-  gradient.add_color(colors[color_tab_light], 0);
-  gradient.add_color(colors[color_tab], 255);
-
-  gradient.set_end(tab_rect.left_bottom());
-  fill_rect(
-      view,
-      Rect(tab_rect.left + 2, tab_rect.top + 2, tab_rect.right - 2, tab_bottom),
-      gradient);
-
-  draw_title(view, tab, tab_rect);
-
-  draw_buttons(view, tab, invalid);
+  const gfx::Rect& tab = tab_.tab_rect;
+  fill_gradient(canvas, tab_interior(), tab.left_top(), {tab.x0, tab.y1 - 1},
+                std::to_array<gfx::GradientStop>(
+                    {{.offset = 0, .color = colors[color_tab_light]},
+                     {.offset = 1, .color = colors[color_tab]}}));
 }
 
-void HaikuDecorator::draw_title(CompatView& view, Tab* tab, Rect /* rect*/) {
-  const Rect& tab_rect = tab->tab_rect;
-  const Rect& close_rect = tab->close_rect;
-
-  ComponentColors colors;
-  get_component_colors(Component::tab, colors, tab);
-
-  view.set_drawing_mode(compat::DrawingMode::over);
-  view.set_high_color(colors[color_tab_text]);
-  view.set_font(&font_);
-
-  // figure out position of text
-  compat::FontHeight font_height{};
-  font_height = font_.height();
-
-  Point title_pos;
-  title_pos.x = close_rect.is_valid() ? close_rect.right + tab->text_offset
-                                      : tab_rect.left + tab->text_offset;
-  title_pos.y = std::floor((((tab_rect.top + 2.0F) + tab_rect.bottom +
-                             font_height.ascent + font_height.descent) /
-                            2.0F) -
-                           font_height.descent + 0.5F);
-
-  view.draw_string(tab->truncated_title.c_str(), title_pos);
-
-  view.set_drawing_mode(compat::DrawingMode::copy);
+void HaikuDecorator::draw_close(gfx::Canvas& canvas,
+                                const gfx::Rect& rect) const {
+  // _GetBitmapForButton() of COMPONENT_CLOSE_BUTTON, drawn in place
+  draw_blended_rect(canvas, rect, tab_.close_pressed);
 }
 
-void HaikuDecorator::draw_close(CompatView& view, Tab* tab, Rect frame) {
-  // _GetBitmapForButton() of COMPONENT_CLOSE_BUTTON, drawn in place: a
-  // bitmap of rect.IntegerWidth() × rect.IntegerHeight() pixels
-  const auto width = static_cast<float>(frame.integer_width());
-  const auto height = static_cast<float>(frame.integer_height());
-  if (width < 1 || height < 1) {
-    return;
-  }
-
-  ComponentColors colors;
-  get_component_colors(Component::close_button, colors, tab);
-
-  const Rect rect(frame.left, frame.top, frame.left + width - 1,
-                  frame.top + height - 1);
-  draw_blended_rect(view, rect, tab->close_pressed, colors);
-}
-
-void HaikuDecorator::draw_zoom(CompatView& view, Tab* tab, Rect frame) {
-  if (frame.integer_width() < 1) {
-    return;
-  }
-
+void HaikuDecorator::draw_zoom(gfx::Canvas& canvas,
+                               const gfx::Rect& rect) const {
   // _GetBitmapForButton() of COMPONENT_ZOOM_BUTTON, drawn in place on a
-  // transparent background
-  const auto width = static_cast<float>(frame.integer_width());
-  const auto height = static_cast<float>(frame.integer_height());
-  if (height < 1) {
-    return;
-  }
+  // transparent background: a box at the right bottom, over it one at the
+  // left top
+  float inset = std::floor(rect.width() / 4.0F);
+  draw_blended_rect(canvas,
+                    {rect.x0 + inset, rect.y0 + inset, rect.x1, rect.y1},
+                    tab_.zoom_pressed);
 
-  ComponentColors colors;
-  get_component_colors(Component::zoom_button, colors, tab);
-
-  const Rect rect(frame.left, frame.top, frame.left + width - 1,
-                  frame.top + height - 1);
-
-  float inset = std::floor(width / 4.0F);
-  Rect zoom_rect(rect);
-  zoom_rect.left += inset;
-  zoom_rect.top += inset;
-  draw_blended_rect(view, zoom_rect, tab->zoom_pressed, colors);
-
-  inset = std::floor(width / 2.1F);
-  zoom_rect = rect;
-  zoom_rect.right -= inset;
-  zoom_rect.bottom -= inset;
-  draw_blended_rect(view, zoom_rect, tab->zoom_pressed, colors);
+  inset = std::floor(rect.width() / 2.1F);
+  draw_blended_rect(canvas,
+                    {rect.x0, rect.y0, rect.x1 - inset, rect.y1 - inset},
+                    tab_.zoom_pressed);
 }
 
-void HaikuDecorator::draw_blended_rect(CompatView& view, const Rect rect,
-                                       bool down,
-                                       const ComponentColors& colors) {
-  // figure out which colors to use
-  RgbColor start_color{};
-  RgbColor end_color{};
-  if (down) {
-    start_color = tint_color(colors[color_button], look::darken1_tint);
-    end_color = colors[color_button_light];
-  } else {
-    start_color = tint_color(colors[color_button], look::lighten_max_tint);
-    end_color = colors[color_button];
-  }
+void HaikuDecorator::draw_blended_rect(gfx::Canvas& canvas,
+                                       const gfx::Rect& rect, bool down) const {
+  const ComponentColors colors = button_colors();
+  const gfx::Color& face = colors[color_button];
+  const gfx::Color start =
+      tint_color(face, down ? darken1_tint : lighten_max_tint);
+  const gfx::Color& end = down ? colors[color_button_light] : face;
 
   // fill
-  const Rect interior(rect.inset_by_copy(1.0F, 1.0F));
-
-  GradientLinear gradient;
-  gradient.set_start(interior.left_top());
-  gradient.set_end(interior.right_bottom());
-  gradient.add_color(start_color, 0);
-  gradient.add_color(end_color, 255);
-
-  fill_rect(view, interior, gradient);
+  const gfx::Rect interior = rect.inset_by_copy(1, 1);
+  fill_gradient(
+      canvas, interior, interior.left_top(), {interior.x1 - 1, interior.y1 - 1},
+      std::to_array<gfx::GradientStop>(
+          {{.offset = 0, .color = start}, {.offset = 1, .color = end}}));
 
   // outline
-  stroke_rect(view, rect, tint_color(colors[color_button], look::darken2_tint));
+  stroke_rect(canvas, rect, tint_color(face, darken2_tint));
 }
 
 }  // namespace ngui::look::details

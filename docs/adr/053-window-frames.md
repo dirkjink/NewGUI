@@ -21,7 +21,8 @@ The sources record the host frame as the alternative, which stays the default an
 
 **Haiku's decorators, per look, on request.** `Decorator` and `TabDecorator` are ported, simplified to the single
 tab a window has here (no Stack & Tile, no outline resizing); `BeDecorator` (look `be`), `DefaultDecorator`
-(`haiku`) and `FlatDecorator` (`flat`) are ported line by line over the compatibility layer.
+(`haiku`) and `FlatDecorator` (`flat`) are ported line by line; since ADR-153 they draw with the canvas instead of the
+compatibility layer.
 
 - **Opt-in:** `BApplication::SetWindowFrames(BWindowFrames::Look)` or `NGUI_WINDOW_FRAMES=look`; the default is
   `BWindowFrames::System`. A NewGUI frame is drawn only if the look has a decorator and the platform has transparent
