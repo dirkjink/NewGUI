@@ -526,7 +526,7 @@ Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2
 The layer provides a BView-like drawing API with state on top of the canvas. It serves to port the existing ControlLooks mechanically and pixel-faithfully.
 
 - **K2: Internal only.** The layer is **not part of the public API**. Its headers lie in an internal directory and are not installed. Applications and new looks use exclusively the canvas (section 6) or `DrawContext` (18.3).
-- **K3: Temporary.** The layer stays as long as Haiku code exists as a 1:1 port, currently all three looks, their window frames (decorators, 24.9) and the carried-over drawing code of some controls (e.g. `GroupBox`, `Menu`, `ScrollBar`, `Slider`, `TabView`, `ToolTip`). Once this code is rewritten against the canvas, the layer is dropped.
+- **K3: Temporary.** The layer stays as long as Haiku code exists as a 1:1 port, currently all three looks, their window frames (decorators, 24.9) and the carried-over drawing code of some controls (e.g. `GroupBox`, `Menu`, `ScrollBar`, `Slider`, `TabView`, `ToolTip`). Once this code is rewritten against the canvas, the layer is dropped; since 2026-12-22 that is decided for all of it (ADR-153).
 - **Names (ADR-135):** the layer follows the project's conventions. Its classes have no `B` (`compat::Rect` for `BRect`, `compat::CompatView` for `BView`); Haiku's constants (`B_FOCUSED`, `B_LEFT_BORDER`, `B_OP_*` …) are the types from L5 (18.3) or scoped enums of the layer (`compat::DrawingMode`). The tables below name Haiku's calls, which the layer offers under the project's names (`FillRect()` as `fill_rect()`).
 
 ### 17.1 Conversions
@@ -1276,7 +1276,7 @@ Not part of this specification, but for context:
 
 Switching at runtime (M17b) is in phase 3, because only from there on is there a second look. The interface (M16) and rule L4 (immutable look objects) apply **from phase 1 on**, however. Otherwise the BeOS port would have to be touched again later.
 
-The compatibility layer M12 is kept as long as the BeOS look exists as a 1:1 port (K3). It is not dropped after phase 4a either.
+The compatibility layer M12 is kept as long as the BeOS look exists as a 1:1 port (K3). It is not dropped after phase 4a either. Since 2026-12-22 it is decided that it goes completely (ADR-153).
 
 Roughly speaking, the replaceable canvas layer without ControlLook, text and backends (M1–M5, M10–M12) comprises about **5,550 – 8,300 lines**, with the Skia backend (M9) about 6,450 – 9,800. Around 1,800 – 2,400 of these (M2) are a largely mechanical port from Haiku.
 

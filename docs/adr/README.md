@@ -38,7 +38,6 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 ### Foundations and porting
 
 - [ADR-009](009-no-haiku-compatibility.md) — No source or binary compatibility with Haiku (Accepted)
-- [ADR-011](011-compatibility-layer.md) — Internal compatibility layer for 1:1 ports of Haiku code (Accepted)
 - [ADR-012](012-marked-deviations.md) — Ported code fixes Haiku's bugs and marks every deviation (Accepted)
 - [ADR-013](013-provenance-and-licensing.md) — Provenance and licensing of ported and bundled material (Accepted)
 - [ADR-014](014-language-and-toolchain.md) — C++23, compilers and namespace (Accepted)
@@ -53,6 +52,8 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-139](139-index-type-and-none.md) — Indices stay `std::int32_t`, -1 says "none" (Accepted)
 - [ADR-140](140-notification-by-setters.md) — What setters notify (Accepted)
 - [ADR-141](141-ranges.md) — One name and one rule for ranges (Accepted)
+- [ADR-152](152-order-of-the-areas.md) — A fixed order of the library's areas (Accepted)
+- [ADR-153](153-end-of-the-compatibility-layer.md) — The compatibility layer is dissolved (Accepted)
 
 ### Threads, messaging and the end of the application
 
@@ -234,6 +235,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 ## Obsolete (superseded)
 
 - [ADR-010](010-port-phase-haiku-names.md) — Haiku names during the port phase, renamed before release (Superseded by ADR-134)
+- [ADR-011](011-compatibility-layer.md) — Internal compatibility layer for 1:1 ports of Haiku code (Superseded by ADR-153)
 - [ADR-130](130-target-names-and-namespaces.md) — Target names and namespaces (Superseded by ADR-134)
 
 ## Notes

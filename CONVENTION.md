@@ -337,6 +337,8 @@ included (ADR-135). Their classes have no `B` (`compat::Rect`), Haiku's `B_`
 constants are NewGUI's enums (`look::ControlState::focused`), and comments
 name the Haiku original they were ported from.
 
+The layer is being dissolved (ADR-153): no new code uses it.
+
 ### N4. File headers
 
 **New file:**
