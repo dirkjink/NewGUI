@@ -156,6 +156,9 @@ void Window::look_changed() {
   if (decorator_ != nullptr && frame_look != decorator_look_) {
     std::unique_ptr<look::WindowDecorator> next = make_decorator(*frame_look);
     if (next != nullptr) {
+      // the tab stays where the user or set_decorator_settings() put it, as
+      // far as the new frame has room; a pressed button does not go along
+      (void)next->set_tab_offset(decorator_->tab_offset());
       // the old frame goes before the look that made it
       decorator_ = std::move(next);
       decorator_look_ = frame_look;

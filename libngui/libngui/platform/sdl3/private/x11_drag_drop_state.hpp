@@ -203,7 +203,7 @@ class PeerErrorTrap {
   }
 
  private:
-  static int trap(Display* /* display*/, XErrorEvent* /* error*/) {
+  static int trap(Display* /* display*/, XErrorEvent* /* error*/) noexcept {
     error_seen = true;
     return 0;
   }
@@ -272,6 +272,9 @@ struct Target {
   std::deque<std::pair<Atom, std::string>> pending;
   std::vector<extension::DragItem> items;
   Time time = CurrentTime;
+  // SDL_GetTicks() when the source last sent something of the data
+  // (give_up_silent_peers())
+  Uint64 heard = 0;
   // the data of the type asked for coming in pieces (INCR), and the
   // pieces so far; refused: more than max_drop_data came, the rest is
   // taken and dropped until the source ends the transfer
@@ -304,13 +307,16 @@ struct Drag {
   bool moved = false;
   bool released = false;
   bool dropped = false;
+  // SDL_GetTicks() of the release and of what the target last sent since
+  // (give_up_silent_peers())
+  Uint64 heard = 0;
   int root_x = 0;
   int root_y = 0;
   // the cursors while the button is down: over a target that takes the
   // drag, elsewhere; the one shown on the window
-  Cursor copy_cursor = 0;
-  Cursor no_drop_cursor = 0;
-  Cursor shown = 0;
+  ::Cursor copy_cursor = 0;
+  ::Cursor no_drop_cursor = 0;
+  ::Cursor shown = 0;
   // data going to a target in pieces (INCR): which type, how far, and
   // whether the requestor's property changes were selected for it
   struct Transfer {
@@ -346,6 +352,27 @@ bool source_message_of(const Xlib& x, const XClientMessageEvent& message);
 bool request_of(const Xlib& x, const XSelectionRequestEvent& request);
 
 // x11_drag_drop.cpp, SDL's X11 event hook
-bool SDLCALL hook(void* /* userdata*/, XEvent* event);
+// How long another program may be silent, in milliseconds, before NewGUI gives
+// up on it: the source of a drop while its data comes, the target of a
+// released drag that has not said whether it takes it. The time GTK gives a
+// selection. A target that took the drop may ask its user first before it
+// says that it is done: the time GTK gives that.
+inline constexpr Uint64 peer_silence = 30'000;
+inline constexpr Uint64 drop_silence = 300'000;
+
+// Ends the drops and the drag whose other program has been silent for longer
+// than that, as of \a now (SDL_GetTicks()); whether any still waits. Main
+// thread.
+bool give_up_silent_peers(const Xlib& x, Uint64 now);
+
+// Gives up on a source that stopped sending the data of a drop: the view
+// hears the end of the drag, the source that nothing was taken.
+void give_up_drop(const Xlib& x, ::Window ours, Target& target);
+
+// Asks give_up_silent_peers() every second until nothing waits any more.
+// Called when a wait begins. Main thread.
+void watch_peers();
+
+bool SDLCALL hook(void* /* userdata*/, XEvent* event) noexcept;
 
 }  // namespace ngui::platform::details

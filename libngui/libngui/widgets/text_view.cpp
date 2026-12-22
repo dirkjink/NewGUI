@@ -252,7 +252,13 @@ void TextView::frame_resized(float new_width, float new_height) {
 }
 
 void TextView::make_focus(bool focus) {
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   View::make_focus(focus);
+  if (watch.left_window()) {
+    return;
+  }
 
   if (focus && window() != nullptr && window()->is_active()) {
     if (!active_) {

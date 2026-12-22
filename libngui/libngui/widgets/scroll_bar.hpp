@@ -72,7 +72,9 @@ ScrollBarInfo get_scroll_bar_info();
 /// Dragging the thumb, clicking the arrows (with Shift a large step) or the
 /// empty area (a large step), holding them down (repeated after 300 ms, every
 /// 25 ms) and the mouse wheel change it; the secondary button moves the thumb
-/// where it is clicked.
+/// where it is clicked. In an inactive window the bar takes no presses, but the
+/// wheel and assistive technology still scroll: a desktop sends the wheel to
+/// the window under the mouse, active or not.
 ///
 /// Differences to Haiku: buttons repeat with a MessageRunner on the window's
 /// clock (Clock::get_default()) instead of a thread of its own, so a repeat
@@ -158,7 +160,9 @@ class LIBNGUI_EXPORT ScrollBar : public View {
   /// The value.
   /// \return The value, within the range.
   [[nodiscard]] float value() const;
-  /// Hook: scrolls the target to \a new_value.
+  /// Hook: scrolls the target to \a new_value. It may remove the bar from its
+  /// parent and destroy it (ADR-150), but not the target, whose own scrolling
+  /// may be what changed the value.
   /// \param new_value The new value, the target's scroll position along the
   /// bar.
   virtual void value_changed(float new_value);

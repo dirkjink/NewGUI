@@ -384,7 +384,7 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
     messages = received->messages;
   }
   (void)inbox.send_message(msg_quit_requested);
-  (void)inbox.wait_for_looper_quit(5s);
+  EXPECT_TRUE(inbox.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

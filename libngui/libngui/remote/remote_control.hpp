@@ -57,6 +57,12 @@
 /// msg_get_supported_suites); anything else is answered
 /// msg_message_not_understood.
 ///
+/// Who has the token is trusted: remote control drives the whole application,
+/// and may end it. The limits below keep a mistake or a client that hangs from
+/// blocking the application; they are no protection against a hostile holder
+/// of the token. In particular a frame of 16 MiB made of very small items takes
+/// a multiple of its size in memory while it is a Message.
+///
 /// The limits a client meets:
 /// - **One connection at a time:** remote control is a person's tool or a
 ///   test's, not a server for many. While one client is connected, the

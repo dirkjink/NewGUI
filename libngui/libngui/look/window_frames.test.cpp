@@ -684,6 +684,44 @@ TEST(WindowFramesTest, TheFrameNewGUIDrawsHasDecoratorSettings) {
   EXPECT_EQ(after.get_float("tab location", -1), 30);
 }
 
+TEST(WindowFramesTest, TheTabStaysWhereItIsWhenTheLookChanges) {
+  // What is tested: A titled window "Frames" in the frame of the look "be"
+  // whose tab was moved by 30 pixels (set_decorator_settings()); the current
+  // look changed to "haiku".
+  // Success criteria: The frame is a new one (another border or tab) and its
+  // tab location is still 30.
+  // Why it matters: The user or the program put the tab there, say to have
+  // several windows' tabs side by side; choosing another look is no reason to
+  // move it back.
+  //
+  // Given
+  const ScopedLook look("be");
+  const LookFrames frames;
+  FramedApp app;
+  Message before;
+  Message after;
+  const auto settings_of = [&app](Message& settings) {
+    (void)app.window().find("probe").run([&settings](View& view) {
+      (void)view.window()->get_decorator_settings(&settings);
+    });
+  };
+  (void)app.window().find("probe").run([](View& view) {
+    Message settings;
+    (void)settings.add_float("tab location", 30);
+    (void)view.window()->set_decorator_settings(settings);
+  });
+  settings_of(before);
+
+  // When
+  (void)look::LookRegistry::get_default().set_current("haiku");
+  settings_of(after);
+
+  // Then
+  EXPECT_EQ(before.get_float("tab location", -1), 30);
+  EXPECT_NE(after.get_rect("tab frame", {}), before.get_rect("tab frame", {}));
+  EXPECT_EQ(after.get_float("tab location", -1), 30);
+}
+
 TEST(WindowFramesTest, ALookSuppliesTheWindowsFrame) {
   // What is tested: A framed window in the look "stub-frame", whose frame
   //   (StubDecorator) is a title bar of 24 with the close, minimize and zoom

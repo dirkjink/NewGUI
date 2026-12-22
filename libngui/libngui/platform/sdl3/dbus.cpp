@@ -37,6 +37,9 @@ bool bind(Library& dbus) {
   bind(dbus.set_exit_on_disconnect, "dbus_connection_set_exit_on_disconnect");
   bind(dbus.read_write, "dbus_connection_read_write");
   bind(dbus.pop_message, "dbus_connection_pop_message");
+  bind(dbus.send, "dbus_connection_send");
+  bind(dbus.flush, "dbus_connection_flush");
+  bind(dbus.get_reply_serial, "dbus_message_get_reply_serial");
   bind(dbus.send_with_reply_and_block,
        "dbus_connection_send_with_reply_and_block");
   bind(dbus.new_method_call, "dbus_message_new_method_call");

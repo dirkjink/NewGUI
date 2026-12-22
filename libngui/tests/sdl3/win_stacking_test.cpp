@@ -113,9 +113,9 @@ TEST(WinStackingTest, WindowsGoBehindOthers) {
   const bool one_sent = ask_send_behind(one, Messenger());
   const bool one_behind = wait_until_behind(one_handle, two_handle);
   (void)one.send_message(msg_quit_requested);
-  (void)one.wait_for_looper_quit(5s);
+  EXPECT_TRUE(one.wait_for_looper_quit(5s).has_value());
   (void)two.send_message(msg_quit_requested);
-  (void)two.wait_for_looper_quit(5s);
+  EXPECT_TRUE(two.wait_for_looper_quit(5s).has_value());
 
   // Then
   ASSERT_NE(one_handle, nullptr);

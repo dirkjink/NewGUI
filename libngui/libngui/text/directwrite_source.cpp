@@ -173,7 +173,8 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
  public:
   explicit CharacterSource(std::wstring text) : text_(std::move(text)) {}
 
-  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** object) override {
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id,
+                                           void** object) noexcept override {
     if (id == __uuidof(IUnknown) || id == __uuidof(IDWriteTextAnalysisSource)) {
       *object = this;
       return S_OK;
@@ -183,13 +184,12 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
   }
 
   // on the stack: no counting
-  ULONG STDMETHODCALLTYPE AddRef() override { return 1; }
+  ULONG STDMETHODCALLTYPE AddRef() noexcept override { return 1; }
 
-  ULONG STDMETHODCALLTYPE Release() override { return 1; }
+  ULONG STDMETHODCALLTYPE Release() noexcept override { return 1; }
 
-  HRESULT STDMETHODCALLTYPE GetTextAtPosition(UINT32 position,
-                                              const WCHAR** text,
-                                              UINT32* length) override {
+  HRESULT STDMETHODCALLTYPE GetTextAtPosition(
+      UINT32 position, const WCHAR** text, UINT32* length) noexcept override {
     if (position >= text_.size()) {
       *text = nullptr;
       *length = 0;
@@ -200,9 +200,8 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
     return S_OK;
   }
 
-  HRESULT STDMETHODCALLTYPE GetTextBeforePosition(UINT32 position,
-                                                  const WCHAR** text,
-                                                  UINT32* length) override {
+  HRESULT STDMETHODCALLTYPE GetTextBeforePosition(
+      UINT32 position, const WCHAR** text, UINT32* length) noexcept override {
     if (position == 0 || position > text_.size()) {
       *text = nullptr;
       *length = 0;
@@ -214,21 +213,21 @@ class CharacterSource final : public IDWriteTextAnalysisSource {
   }
 
   DWRITE_READING_DIRECTION STDMETHODCALLTYPE
-  GetParagraphReadingDirection() override {
+  GetParagraphReadingDirection() noexcept override {
     return DWRITE_READING_DIRECTION_LEFT_TO_RIGHT;
   }
 
-  HRESULT STDMETHODCALLTYPE GetLocaleName(UINT32 position, UINT32* length,
-                                          const WCHAR** locale) override {
+  HRESULT STDMETHODCALLTYPE GetLocaleName(
+      UINT32 position, UINT32* length, const WCHAR** locale) noexcept override {
     *locale = locale_.data();
     *length = static_cast<UINT32>(text_.size()) -
               std::min(position, static_cast<UINT32>(text_.size()));
     return S_OK;
   }
 
-  HRESULT STDMETHODCALLTYPE
-  GetNumberSubstitution(UINT32 position, UINT32* length,
-                        IDWriteNumberSubstitution** substitution) override {
+  HRESULT STDMETHODCALLTYPE GetNumberSubstitution(
+      UINT32 position, UINT32* length,
+      IDWriteNumberSubstitution** substitution) noexcept override {
     *substitution = nullptr;
     *length = static_cast<UINT32>(text_.size()) -
               std::min(position, static_cast<UINT32>(text_.size()));

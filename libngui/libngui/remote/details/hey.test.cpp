@@ -691,7 +691,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   const HeyRun stale = run_hey("-s nh-stale get Title of Window 0");
   app.disable_remote_control();
   (void)window_messenger.send_message(msg_quit_requested);
-  (void)window_messenger.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window_messenger.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
   std::filesystem::remove_all(runtime, ignored);
 

@@ -169,6 +169,8 @@ Interfaces traced beyond the scope. Their scores refer to the parts read only:
 
 **Addendum on the fix status (2026-12-22, PR #478, branch `fix/defect-analysis-2026-12-21`).** Every finding was checked against the code at `e1c9272f`. A ticked entry is fixed in the pull request; an entry without a tick is open. Fixed: 1 to 5, 7 to 14, 16 to 20. Partly fixed: 6. Not fixed: 15 (the comparison is a small constant cost, and no gain was measured). The open questions 21 to 40 are undecided.
 
+**Second addendum (2026-12-22, PR #482).** The maintainer decided the open questions; each carries the decision and what was done. The questions 21 to 40 are all settled: 21 to 35, 37 and 39 by a change or a documented rule, 36, 38 and 40 without one. Finding 6 is still fixed in part and 15 is not fixed.
+
 ### 🔴 Critical
 
 None. No finding is reachable on a normal-operation path.
@@ -385,7 +387,8 @@ None. No finding is reachable on a normal-operation path.
 
 ### ❔ Open questions
 
-- [ ] 21. [./libngui/libngui/message.cpp:271] {Potential: High} {Confidence: low} {Open question} {error handling}
+- [x] 21. [./libngui/libngui/message.cpp:271] {Potential: High} {Confidence: low} {Open question} {error handling}
+  - **Decided (2026-12-22, PR #482):** allocation failure ends the program and is no state to recover from: ADR-151, `./CONVENTION.md` rule 2. No code change.
   - Missing premise: the project's position on `std::bad_alloc`. Three operations change state before the allocation that completes them:
     - `send_reply` marks the token answered (`:271`) before it builds the answer (`:273-277`), so a synchronous sender waits forever if that throws and the handler catches it;
     - `FontTextSystem::add` registers an index (`./libngui/libngui/text/font_text_system.cpp:385-391`) before `styles_.push_back`, leaving an index past the end;
@@ -394,103 +397,122 @@ None. No finding is reachable on a normal-operation path.
   - Potential impact if confirmed: a hanging thread and undefined behavior after a caught allocation failure. These are A5, A6 and A10.
   - Fix strategy: decide the policy once; if allocation failure is recoverable, build the new state completely before publishing it.
 
-- [ ] 22. [./libngui/libngui/platform/sdl3/sdl_platform_services.cpp:55] {Potential: Medium} {Confidence: low} {Open question} {error handling}
+- [x] 22. [./libngui/libngui/platform/sdl3/sdl_platform_services.cpp:55] {Potential: Medium} {Confidence: low} {Open question} {error handling}
+  - **Decided (2026-12-22, PR #482):** hooks and callbacks of the application do not throw, and every callback that C code calls is `noexcept` (ADR-151): SDL's, Xlib's, AccessKit's, the window procedure, the COM methods and the Cocoa drag operation. `show_file_dialog()` documents it for `done`. The Windows and macOS parts are compiled by the CI only.
   - Missing premise: earlier open question 114, refined. `FileDialogRequest::callback` (`:55-70`) runs under SDL's C frames and calls the extension's `done`. The contract (`./libngui/libngui/platform/extension/platform.hpp:618-623`) does not say whether `done` may throw, so any exception, not only `bad_alloc`, can cross C frames. `frame_hit_test` (`./libngui/libngui/platform/sdl3/sdl_native_window.cpp:155-175`) allocates only under `NGUI_TRACE_FRAME`.
   - Missing evidence: the policy on exceptions at C boundaries.
   - Potential impact if confirmed: `std::terminate`, or UB while unwinding through C.
   - Fix strategy: catch at the boundary or mark the callbacks `noexcept`.
 
-- [ ] 23. [./libngui/libngui/message.cpp:287] {Potential: Low} {Confidence: low} {Open question} {error handling}
+- [x] 23. [./libngui/libngui/message.cpp:287] {Potential: Low} {Confidence: low} {Open question} {error handling}
+  - **Decided (2026-12-22, PR #482):** a reply that could not be sent does not count as the answer; `send_reply()` marks the message answered after the delivery and documents it. Test `MessengerTest.AReplyThatCouldNotBeSentMayBeSentAgain` checks what the caller sees; the moment between the check and the sending cannot be made in a test.
   - Missing premise: whether a failed asynchronous `send_reply` counts as answered. The token is consumed at `:271`; when `token->reply_to.send` fails (`:287`), a retry gets `invalid_argument`. The doc at `message.hpp:230-237` is silent.
   - Missing evidence: an intended-behavior statement.
   - Potential impact if confirmed: a reply that can never be delivered.
   - Fix strategy: consume the token only after the send succeeded.
 
-- [ ] 24. [./libngui/libngui/message_flatten.cpp:473] {Potential: Low} {Confidence: low} {Open question} {persistence & I/O}
+- [x] 24. [./libngui/libngui/message_flatten.cpp:473] {Potential: Low} {Confidence: low} {Open question} {persistence & I/O}
+  - **Decided (2026-12-22, PR #482):** an alignment outside its enumerators is a programming error: asserted, else `invalid_argument`, and nothing is stored. Test `MessageTest.AnAlignmentOutsideItsEnumeratorsIsRefused`.
   - Missing premise: `flatten()` writes alignment values outside the enumerators (valid values of the `std::int8_t` enums, `./libngui/libngui/interface_defs.hpp:42,51`), and `read_alignment` refuses them (`:473-479`), although `unflatten` takes bytes "as flatten() gives them" (`message.hpp:1617`).
   - Missing evidence: which side the contract means.
   - Potential impact if confirmed: messages that do not round-trip.
 
-- [ ] 25. [./libngui/libngui/message_flatten.cpp:125] {Potential: Medium} {Confidence: low} {Open question} {robustness}
+- [x] 25. [./libngui/libngui/message_flatten.cpp:125] {Potential: Medium} {Confidence: low} {Open question} {robustness}
+  - **Decided (2026-12-22, PR #482):** no further limit. Who has the token is trusted; `./libngui/libngui/remote/remote_control.hpp` says so, and that a frame of many small items takes a multiple of its size in memory.
   - Missing premise: the trust model and memory budget for authenticated remote peers.
     - A 16 MiB frame of one-byte items expands to roughly 0.7 to 1 GB in memory (estimate, about 40 B per `Item`, not measured).
     - The duplicate-name check uses `std::unordered_set<std::string_view>` with libstdc++'s fixed-seed hash, which crafted names could make quadratic.
   - Missing evidence: a stated budget, and a measurement.
   - Potential impact if confirmed: memory exhaustion or a stalled looper from a token holder.
 
-- [ ] 26. [./libngui/libngui/widgets/scroll_bar.cpp:587] {Potential: Medium} {Confidence: low} {Open question} {lifetime & memory}
+- [x] 26. [./libngui/libngui/widgets/scroll_bar.cpp:587] {Potential: Medium} {Confidence: low} {Open question} {lifetime & memory}
+  - **Decided (2026-12-22, PR #482):** `value_changed()` may remove and destroy the bar (not its target). `mouse_down()`, `value_changed()` and the repeat watch the bar. Test `WidgetHookTest.AScrollBarMayEndInValueChanged`.
   - Missing premise: whether `ScrollBar::value_changed()` may destroy the bar. `mouse_down` calls `set_value()` (hook last at `:735`) and then uses the bar (`:587-600`). The hook's doc (`scroll_bar.hpp:161-164`) is silent, whereas the spinner's grants it (`abstract_spinner.hpp:118-123`).
   - Missing evidence: a decision whether widget hooks inherit the ADR-150 promise.
   - Potential impact if confirmed: use-after-free.
 
-- [ ] 27. [./libngui/libngui/widgets/scroll_bar.cpp:479] {Potential: Low} {Confidence: low} {Open question} {correctness}
+- [x] 27. [./libngui/libngui/widgets/scroll_bar.cpp:479] {Potential: Low} {Confidence: low} {Open question} {correctness}
+  - **Decided (2026-12-22, PR #482):** intended: the wheel and assistive technology scroll in an inactive window too; documented at `ScrollBar`. Test `ScrollBarTest.TheWheelScrollsInAnInactiveWindowToo`.
   - Missing premise: whether the wheel should move a bar of an inactive window. `mouse_down` checks `enabled` (`:526`), and the wheel (`:479-497`) and the accessibility action do not. `scroll_bar.hpp:148` documents inactivity at `window_activated()`. The test name `TheWheelScrollsAndAnInactiveBarIgnoresTheMouse` limits the assertion to clicks.
   - Missing evidence: the intended behavior. Many desktops scroll inactive windows on purpose.
   - Potential impact if confirmed: scrolling in a background window (A18).
 
-- [ ] 28. [./libngui/libngui/widgets/abstract_spinner_parts.cpp:244] {Potential: Low} {Confidence: low} {Open question} {correctness}
+- [x] 28. [./libngui/libngui/widgets/abstract_spinner_parts.cpp:244] {Potential: Low} {Confidence: low} {Open question} {correctness}
+  - **Decided (2026-12-22, PR #482):** a window that becomes inactive ends the press. Test `SpinnerTest.AnInactiveWindowEndsThePressAndADisabledSpinnerTakesNoKeys`.
   - Missing premise: a held spinner button has no `window_activated` override, so the repeat runs until a release arrives, which is "up to the platform". ScrollBar settled the same question by ending the press (`scroll_bar.cpp:701-709`).
   - Missing evidence: the platform's release delivery after deactivation.
   - Potential impact if confirmed: a value that keeps stepping in a background window.
 
-- [ ] 29. [./libngui/libngui/widgets/abstract_spinner_parts.cpp:385] {Potential: Low} {Confidence: low} {Open question} {correctness}
+- [x] 29. [./libngui/libngui/widgets/abstract_spinner_parts.cpp:385] {Potential: Low} {Confidence: low} {Open question} {correctness}
+  - **Decided (2026-12-22, PR #482):** a disabled spinner does not step by the keys (marked `NewGUI:`). Same test as 28.
   - Missing premise: whether the keyboard should step a disabled spinner. `Field::key_down` steps on Up and Down without an enabled check (`:385-409`), and a disabled spinner keeps its focus (`./libngui/libngui/widgets/control.cpp:135-154`). Haiku behaves the same.
   - Missing evidence: the intended behavior.
   - Potential impact if confirmed: messages from a disabled control.
 
-- [ ] 30. [./libngui/libngui/widgets/abstract_spinner_parts.cpp:301] {Potential: Low} {Confidence: low} {Open question} {undefined behavior}
+- [x] 30. [./libngui/libngui/widgets/abstract_spinner_parts.cpp:301] {Potential: Low} {Confidence: low} {Open question} {undefined behavior}
+  - **Decided (2026-12-22, PR #482):** the parity is computed in floating point, so no conversion can overflow.
   - Missing premise: whether a button of about 2^31 px or more is drawn. `static_cast<int>(rect.width() - 1) % 2` (`:301`, `:304`) is UB out of range, and view sizes are limited only to finite values (`./libngui/libngui/view_geometry.cpp:90-100`).
   - Missing evidence: a run with such a frame, under clang's `float-cast-overflow`.
   - Potential impact if confirmed: UB (in practice a parity off by one pixel).
 
-- [ ] 31. [./libngui/libngui/platform/sdl3/sdl_platform.cpp:434] {Potential: Low} {Confidence: low} {Open question} {correctness}
+- [x] 31. [./libngui/libngui/platform/sdl3/sdl_platform.cpp:434] {Potential: Low} {Confidence: low} {Open question} {correctness}
+  - **Decided (2026-12-22, PR #482):** reproduced on Xvfb without a compositing manager: after another window had covered it, all 20,000 pixels compared of a GPU window were wrong; a CPU window was right. Fixed: the window shows its last frame again when it is exposed (`show_gpu_frame_again()`). Test `SdlX11WindowTest.AGpuWindowShowsItsFrameAgainWhenUncovered`.
   - Missing premise: whether uncovered GL default framebuffers lose their content. `show_frames_again()` re-shows only CPU frames (`:434-458`), and `SDL_EVENT_WINDOW_EXPOSED` is not translated.
   - Missing evidence: a run with the opt-in GPU renderer on non-composited X11.
   - Potential impact if confirmed: garbage in uncovered parts of a static GPU window.
 
-- [ ] 32. [./libngui/libngui/platform/sdl3/private/sdl_platform_state.hpp:246] {Potential: Low} {Confidence: low} {Open question} {undefined behavior}
+- [x] 32. [./libngui/libngui/platform/sdl3/private/sdl_platform_state.hpp:246] {Potential: Low} {Confidence: low} {Open question} {undefined behavior}
+  - **Decided (2026-12-22, PR #482):** the platform keeps the hot spot within the image; NaN and infinity count as 0. Test `SdlX11PlatformTest.AnImagesHotSpotIsKeptWithinIt`.
   - Missing premise: whether extension callers must validate `CursorImage::hotspot`. `static_cast<int>(image.hotspot.x)` (`:246-247`) is UB for NaN or out-of-range values. `Cursor` clamps (`./libngui/libngui/cursor.cpp:68-75`), but a direct `extension::Platform::set_cursor()` does not.
   - Missing evidence: the contract of `CursorImage` (`platform.hpp:413-418`).
   - Potential impact if confirmed: UB.
 
-- [ ] 33. [./libngui/libngui/platform/sdl3/dbus_notifications.cpp:136] {Potential: Low} {Confidence: low} {Open question} {robustness}
+- [x] 33. [./libngui/libngui/platform/sdl3/dbus_notifications.cpp:136] {Potential: Low} {Confidence: low} {Open question} {robustness}
+  - **Decided (2026-12-22, PR #482):** the thread waits for an answer in small steps: at most 5 s for a call and 0.5 s in all once the platform ends; what was taken before the end is still sent. With 100 notifications waiting, `show_notification()` fails with `timed_out`. Test `DbusNotificationsTest.AServerThatDoesNotAnswerHoldsUpNothing`.
   - Missing premise: whether a hung (not absent) notification server is supported. `run()` checks `stop` once per pass and sends every queued entry with a 5 s blocking call (`:136-145`); `~DbusNotifications` joins (`:370-372`); `show()` queues without a limit (`:383`).
   - Missing evidence: a bound on shutdown time.
   - Potential impact if confirmed: exit delayed by N × 5 s, and a growing queue.
 
-- [ ] 34. [./libngui/libngui/platform/sdl3/cocoa_drag_drop.mm:242] {Potential: Medium} {Confidence: low} {Open question} {robustness}
+- [x] 34. [./libngui/libngui/platform/sdl3/cocoa_drag_drop.mm:242] {Potential: Medium} {Confidence: low} {Open question} {robustness}
+  - **Decided (2026-12-22, PR #482):** the method is put into the class of the window itself (`class_replaceMethod()`), not into a class above it. Compiled and tested by the CI only.
   - Missing premise: `class_replaceMethod(object_getClass(ns_window), ...)` uses the dynamic class. If the first window were KVO-swizzled, the method would land on the swizzle subclass. A second swizzled window would then store NewGUI's own method as `sdl_perform()`, and drops on unregistered windows would recurse (`:154-159`).
   - Missing evidence: any observer that swizzles SDL's NSWindow before `accept_cocoa_drops()`. None was found in the repo.
   - Potential impact if confirmed: a crash on drops into popups.
 
-- [ ] 35. [./libngui/libngui/platform/sdl3/ole_drag_drop.cpp:293] {Potential: Low} {Confidence: low} {Open question} {persistence & I/O}
+- [x] 35. [./libngui/libngui/platform/sdl3/ole_drag_drop.cpp:293] {Potential: Low} {Confidence: low} {Open question} {persistence & I/O}
+  - **Decided (2026-12-22, PR #482):** a known limit, documented at the code.
   - Missing premise: a drag source whose HGLOBAL is larger than its payload. `items_of()` copies `GlobalSize()` bytes for binary types (`:293`), and only text is trimmed.
   - Missing evidence: such a source.
   - Potential impact if confirmed: trailing bytes in dropped binary data.
 
-- [ ] 36. [./libngui/libngui/text/font_text_system.cpp:249] {Potential: Medium} {Confidence: low} {Open question} {performance}
+- [x] 36. [./libngui/libngui/text/font_text_system.cpp:249] {Potential: Medium} {Confidence: low} {Open question} {performance}
+  - **Decided (2026-12-22, PR #482):** measured, no change: with 506 font files under fontconfig a missing character costs about 0.36 ms the first time (300 different CJK characters: 110 ms) and nothing afterwards. A cache by script would change which font a character gets.
   - Missing premise: earlier open question 94, still open. There is one `FontSource::fallback()` per distinct (primary font, missing code point), keyed by `std::pair(primary.file.id, code_point)` (`:249-285`, `:290-321`). Fallback fonts already loaded are not tried first. With fontconfig, each question is a full `FcFontSort` under the source's lock (`./libngui/libngui/text/fontconfig_source.cpp:187`, `:218-220`), so window threads serialize on it.
   - Missing evidence: a measurement with CJK or other non-Noto scripts.
   - Potential impact if confirmed: a long first layout.
 
-- [ ] 37. [./libngui/libngui/platform/sdl3/x11_drop_target.cpp:223] {Potential: Low} {Confidence: low} {Open question} {robustness}
+- [x] 37. [./libngui/libngui/platform/sdl3/x11_drop_target.cpp:223] {Potential: Low} {Confidence: low} {Open question} {robustness}
+  - **Decided (2026-12-22, PR #482):** a source or target that is silent for 30 s is given up, a target that has taken the drop after 300 s, as it may ask its user first. Test `SdlX11SilentPeersTest.ADropOrDragNobodyAnswersEnds`.
   - Missing premise: earlier open question 115, still open: there is no XDND time limit.
     - Leaves are ignored while requests are pending (`:223-225`), and `request_next` and `piece_of` wait without a limit (`:125-135`, `:348-393`).
     - On the source side, a released drag with a position in flight waits only for XdndStatus (`./libngui/libngui/platform/sdl3/x11_drag_source.cpp:316-319`, `:345-347`).
   - Missing evidence: the required feedback while a drop is pending.
   - Potential impact if confirmed: stale drop feedback, retained data and selection ownership.
 
-- [ ] 38. [./libngui/libngui/platform/sdl3/x11_drag_source.cpp:159] {Potential: Low} {Confidence: low} {Open question} {performance}
+- [x] 38. [./libngui/libngui/platform/sdl3/x11_drag_source.cpp:159] {Potential: Low} {Confidence: low} {Open question} {performance}
+  - **Decided (2026-12-22, PR #482):** measured, no change: a round trip takes 9 µs on a local server (Xvfb), and a movement needs 9 to 15 of them by the code, so about 0.1 ms. Over a network connection it is slower; that is accepted.
   - Missing premise: the cost on remote displays. Every motion, release and XI2 event during a drag runs `track()` without coalescing: `XQueryPointer`, error traps with an `XSync` in constructor, check and destructor (`./libngui/libngui/platform/sdl3/private/x11_drag_drop_state.hpp:237-261`), and up to 16 × (`XTranslateCoordinates` + `XGetWindowProperty`). That is roughly 10 to 20 round trips per event.
   - Missing evidence: a measurement over `ssh -X`.
   - Potential impact if confirmed: drag lag.
 
-- [ ] 39. [./libngui/libngui/platform/sdl3/x11_drag_source.cpp:136] {Potential: Low} {Confidence: low} {Open question} {correctness}
+- [x] 39. [./libngui/libngui/platform/sdl3/x11_drag_source.cpp:136] {Potential: Low} {Confidence: low} {Open question} {correctness}
+  - **Decided (2026-12-22, PR #482):** a known limit, documented at `target_at()`: XdndProxy is not followed. The entry of finding 21 in `DEFECT_ANALYSIS-2026-12-19T20-52-47.md` is corrected.
   - Missing premise: whether targets that delegate through `XdndProxy` must be supported. `target_at` and `aware_of` (`:136-185`) never follow a proxy. The record of finding 21 in `DEFECT_ANALYSIS-2026-12-19T20-52-47.md` mentions XdndProxy reading that does not exist (`git log -S"XdndProxy"` hits only the report).
   - Missing evidence: a requirement.
   - Potential impact if confirmed: no drops onto proxy targets; an inaccurate earlier record.
 
-- [ ] 40. [./libngui/libngui/platform/sdl3/private/x11_drag_drop_state.hpp] {Potential: Low} {Confidence: low} {Open question} {lifetime & memory}
+- [x] 40. [./libngui/libngui/platform/sdl3/private/x11_drag_drop_state.hpp] {Potential: Low} {Confidence: low} {Open question} {lifetime & memory}
+  - **Decided (2026-12-22, PR #482):** no change: the contract requires the windows to be gone before the platform ends, and each window takes its entry out.
   - Missing premise: whether a platform can be destroyed and a new one created while windows of the first still exist. `drop_targets()` and `running_drag()` keep raw `Display*`/`SDL_Window*` keyed by XIDs and are not reset in `~SdlPlatform` (`./libngui/libngui/platform/sdl3/sdl_platform.cpp:160-164`), so reused XIDs could match stale entries.
   - Missing evidence: a path that destroys the platform before its windows (`./libngui/libngui/platform/sdl_platform.hpp:66-70` requires the opposite).
   - Potential impact if confirmed: stale state in tests that restart the platform.

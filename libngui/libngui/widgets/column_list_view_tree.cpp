@@ -18,6 +18,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/list_view.hpp>
@@ -117,7 +118,13 @@ void ColumnListView::make_focus(bool focus) {
     return;
   }
 
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   View::make_focus(focus);
+  if (watch.left_window()) {
+    return;
+  }
   invalidate();
   row_view_->invalidate();
 }

@@ -248,7 +248,13 @@ void MenuField::make_focus(bool focused) {
     return;
   }
 
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   View::make_focus(focused);
+  if (watch.left_window()) {
+    return;
+  }
 
   if (window() != nullptr) {
     invalidate();  // the whole view, not only the label (as in Haiku)

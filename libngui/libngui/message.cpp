@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -264,7 +265,6 @@ std::expected<void, Error> Message::send_reply(const Message& reply) {
   if (token == nullptr || (!waiting && !token->reply_to.is_valid())) {
     return failure(ErrorCode::not_found, "nobody to reply to");
   }
-  (void)token->answer();
 
   auto answer = std::make_unique<Message>(reply);
   answer->delivery_ = std::make_unique<details::MessageDelivery>();
@@ -277,10 +277,17 @@ std::expected<void, Error> Message::send_reply(const Message& reply) {
       return failure(ErrorCode::not_found, "the sender stopped waiting");
     }
     waiter->deliver(std::move(*answer));
+    (void)token->answer();
     return {};
   }
   answer->delivery_->handler_token = token->reply_to.token_;
-  return token->reply_to.send(std::move(answer));
+  // answered only once it is on its way: a reply that could not be sent may
+  // be tried again
+  std::expected<void, Error> sent = token->reply_to.send(std::move(answer));
+  if (sent.has_value()) {
+    (void)token->answer();
+  }
+  return sent;
 }
 
 std::expected<void, Error> Message::send_reply(std::uint32_t command) {
@@ -416,11 +423,41 @@ std::expected<void, Error> Message::rename(std::string_view old_name,
   return {};
 }
 
+namespace {
+
+// Whether \a value may be an item: an alignment outside its enumerators is a
+// programming error (ADR-138). flatten() would write what unflatten()
+// refuses.
+template <typename T>
+bool is_valid_item(const T& value) {
+  if constexpr (std::is_same_v<T, layout::Alignment>) {
+    const bool valid =
+        std::to_underlying(value.horizontal) >= 0 &&
+        value.horizontal <= layout::HorizontalAlignment::use_full_width &&
+        std::to_underlying(value.vertical) >= 0 &&
+        value.vertical <= layout::VerticalAlignment::use_full_height;
+    assert(valid && "an alignment outside its enumerators");
+    return valid;
+  } else {
+    return true;
+  }
+}
+
+std::unexpected<Error> invalid_item() {
+  return failure(ErrorCode::invalid_argument,
+                 "an alignment outside its enumerators");
+}
+
+}  // namespace
+
 template <typename T>
 std::expected<void, Error> Message::add(std::string_view name, TypeCode type,
                                         T value) {
   if (name.empty()) {
     return failure(ErrorCode::invalid_argument, "empty field name");
+  }
+  if (!is_valid_item(value)) {
+    return invalid_item();
   }
   Field* field = find_field(name);
   if (field == nullptr) {
@@ -468,6 +505,9 @@ std::expected<void, Error> Message::replace(std::string_view name,
   }
   if (index < 0 || static_cast<std::size_t>(index) >= field->items.size()) {
     return std::unexpected(missing_index(name, index));
+  }
+  if (!is_valid_item(value)) {
+    return invalid_item();
   }
   field->items[static_cast<std::size_t>(index)] = std::move(value);
   return {};

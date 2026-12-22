@@ -31,6 +31,7 @@ struct GpuWindow {
 };
 
 void show_gpu_frame(PlatformState& platform, WindowState& state);
+void show_gpu_frame_again(PlatformState& platform, WindowState& state);
 std::expected<extension::ShownFrame, Error> read_gpu_frame(
     PlatformState& platform, WindowState& state);
 std::expected<GpuWindow, std::string> make_gpu_window(

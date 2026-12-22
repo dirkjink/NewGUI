@@ -262,8 +262,10 @@ struct WinNotifications::Impl {
     return DefWindowProcW(window, message, w_param, l_param);
   }
 
+  // noexcept: an exception ends the program instead of running through
+  // Windows (ADR-151)
   static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM w_param,
-                                    LPARAM l_param) {
+                                    LPARAM l_param) noexcept {
     auto* impl =
         // Win32 keeps the pointer in the window's user data
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)

@@ -66,6 +66,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-003](003-platform-calls-safe-at-any-time.md) — Platform calls from any thread are safe at any time (Accepted)
 - [ADR-004](004-application-ends-all-looper-threads.md) — BApplication ends all looper threads before Run() returns (Accepted)
 - [ADR-150](150-hooks-that-change-the-view-tree.md) — Hooks that change the view tree (Accepted)
+- [ADR-151](151-allocation-failure-and-throwing-callbacks.md) — Allocation failure and exceptions of callbacks (Accepted)
 
 ### Rendering
 

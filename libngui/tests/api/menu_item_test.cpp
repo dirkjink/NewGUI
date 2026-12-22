@@ -223,7 +223,7 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   const bool other_removed = menu.remove_item(&other) != nullptr;
   const std::unique_ptr<widgets::MenuItem> removed = menu.remove_item(sub);
   (void)target.send_message(msg_quit_requested);
-  (void)target.wait_for_looper_quit(std::chrono::seconds(5));
+  EXPECT_TRUE(target.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -286,7 +286,7 @@ TEST(MenuItemTest, ALooseItemWorksWithoutAMenu) {
   ModifierFlags modifiers;
   const std::uint32_t changed_key = loose.shortcut(&modifiers);
   (void)target.send_message(msg_quit_requested);
-  (void)target.wait_for_looper_quit(std::chrono::seconds(5));
+  EXPECT_TRUE(target.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
 
   // Then
   EXPECT_TRUE(enabled);

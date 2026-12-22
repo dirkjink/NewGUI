@@ -156,6 +156,8 @@ long aware_of(const Xlib& x, const Drag& drag, ::Window window) {
 // XdndAware, the application's window inside the window manager's frame),
 // and its version; none under an own window that takes no drops
 // (own_without_drops()), or where a window went away while it was asked.
+// Known limit: a window that hands its drops to another one (XdndProxy) is
+// not followed; only a root window or an old embedded plug-in does that.
 std::pair<::Window, long> target_at(const Xlib& x, const Drag& drag, int root_x,
                                     int root_y) {
   const ::Window root = x.root_window_of(drag.display);
@@ -201,6 +203,8 @@ void release(const Xlib& x, Drag& drag) {
     // a target gone takes no drop
     if (send_to(x, drag, drag.atoms.drop, 0, CurrentTime, 0, 0)) {
       drag.dropped = true;
+      drag.heard = SDL_GetTicks();
+      watch_peers();
       return;
     }
   } else if (drag.target != 0) {
@@ -320,8 +324,11 @@ void track(const Xlib& x, Drag& drag) {
   if ((buttons & (Button1Mask | Button2Mask | Button3Mask)) == 0) {
     restore_cursor(drag);
     drag.released = true;
+    drag.heard = SDL_GetTicks();
     // with a position on its way, its status decides
-    if (!drag.waiting) {
+    if (drag.waiting) {
+      watch_peers();
+    } else {
       release(x, drag);
     }
     return;
@@ -374,6 +381,7 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
     return false;
   }
   Drag& drag = *running;
+  drag.heard = SDL_GetTicks();
   // the requestor may be gone, and the property and the target are numbers
   // it sent
   const PeerErrorTrap trap(x, drag.display);

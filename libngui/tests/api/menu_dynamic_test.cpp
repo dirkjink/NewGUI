@@ -211,7 +211,7 @@ TEST(MenuDynamicTest, DynamicItemsComeWhenTheMenuOpens) {
   key_event(window, keys::escape, Modifier::command);
   const DynamicState again = ask(window);
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(before.log, (std::vector<std::string>{"bar initial"}));
@@ -261,7 +261,7 @@ TEST(MenuDynamicTest, ATrackingHookEndsTheTracking) {
     std::this_thread::sleep_for(10ms);
   }
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_TRUE(open.tracking);

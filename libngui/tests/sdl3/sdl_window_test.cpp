@@ -101,7 +101,7 @@ class Recorder {
 
   ~Recorder() {
     (void)looper_.send_message(msg_quit_requested);
-    (void)looper_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(looper_.wait_for_looper_quit(5s).has_value());
   }
 
   Recorder(const Recorder&) = delete;
@@ -725,7 +725,7 @@ TEST(SdlWindowTest, TypedTextOutlivesTheWorkThatRunsBeforeItIsDelivered) {
       record->wait_for_entry("looper:" + std::to_string(msg_key_down), 1);
   window.reset();
   (void)target.send_message(msg_quit_requested);
-  (void)target.wait_for_looper_quit(5s);
+  EXPECT_TRUE(target.wait_for_looper_quit(5s).has_value());
   // The looper notes a message before its action runs: the bytes are read
   // once the looper has quit, when the action for the key is done.
   std::vector<std::string> bytes;

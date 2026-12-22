@@ -210,7 +210,7 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
     messages = received->messages;
   }
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   ASSERT_EQ(messages.size(), 9u);

@@ -78,7 +78,13 @@ void TextView::mouse_down(gfx::Point where) {
   cancel_input_method();
 
   if (!is_focus()) {
+    // the hook of the view that had the focus may destroy this one or take
+    // it out (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     make_focus();
+    if (watch.left_window()) {
+      return;
+    }
   }
 
   hide_caret();

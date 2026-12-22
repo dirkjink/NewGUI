@@ -12,6 +12,7 @@
 #include "running_app.hpp"
 #include "support/recording_looper.hpp"
 #include <libngui/app_defs.hpp>
+#include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -28,6 +29,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <expected>
 #include <format>
 #include <fstream>
 #include <memory>
@@ -655,6 +657,54 @@ TEST(DbusNotificationsTest, NotificationsGoOnAfterTheBusRestarted) {
 
   // When / Then
   EXPECT_EXIT(std::_Exit(restarted_bus()), testing::ExitedWithCode(0), "");
+}
+
+TEST(DbusNotificationsTest, AServerThatDoesNotAnswerHoldsUpNothing) {
+  // What is tested: The SDL platform under Linux and the test as the
+  // desktop's notification server, which answers nothing: notifications are
+  // shown until one is refused, then the application ends. Then the server
+  // reads its calls.
+  // Success criteria: A notification is refused with timed_out after some 100;
+  // the application ends within 3 s (one call alone has 5 s to be answered);
+  // the server finds every notification that was taken. Skipped without a
+  // session bus or when another server owns the name.
+  // Why it matters: A notification server that hangs must neither fill the
+  // memory nor keep a program from ending, and a notification shown right
+  // before the end must still appear.
+  //
+  // Given
+  if (std::getenv("DBUS_SESSION_BUS_ADDRESS") == nullptr) {
+    GTEST_SKIP() << "no session bus";
+  }
+  Server server;
+  if (!server.is_owner()) {
+    GTEST_SKIP() << "another notification server runs";
+  }
+  auto app = std::make_unique<RunningApp>();
+  ASSERT_NE(app->platform(), nullptr);
+  extension::NotificationSpec spec;
+  spec.application = "example";
+  spec.title = "Title";
+
+  // When
+  std::size_t taken = 0;
+  std::expected<void, Error> shown;
+  while (shown.has_value() && taken < 1000) {
+    shown = app->platform()->show_notification(spec);
+    taken += shown.has_value() ? 1U : 0U;
+  }
+  const auto begin = std::chrono::steady_clock::now();
+  app.reset();
+  const auto took = std::chrono::steady_clock::now() - begin;
+  server.serve(taken, 5s);
+
+  // Then
+  ASSERT_FALSE(shown.has_value());
+  EXPECT_EQ(shown.error().code, ErrorCode::timed_out);
+  EXPECT_GE(taken, 100U);
+  EXPECT_LE(taken, 201U);
+  EXPECT_LT(took, 3s);
+  EXPECT_EQ(server.calls.size(), taken);
 }
 
 TEST(DbusNotificationsTest, ClosedOrRefusedNotificationsAreForgotten) {

@@ -144,7 +144,7 @@ TEST(ContextMenuKeyTest, TheFocusAndItsParentsAreAsked) {
   Message reply;
   EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   std::vector<std::string> log;
@@ -214,7 +214,7 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

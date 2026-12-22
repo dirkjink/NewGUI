@@ -148,7 +148,7 @@ ngui::gfx::Point content_point(NSWindow* window, NSPoint point) {
 
 // In place of SDL's performDragOperation: on its window class: for the
 // windows that take drops, all the data in a DropPayload in SDL's queue.
-BOOL perform_drag_operation(id self, SEL selector, id<NSDraggingInfo> sender) {
+BOOL perform_drag_operation(id self, SEL selector, id<NSDraggingInfo> sender) noexcept {
   const auto found = drop_windows().find((__bridge void*)self);
   if (found == drop_windows().end()) {
     using Perform = BOOL (*)(id, SEL, id<NSDraggingInfo>);
@@ -240,8 +240,10 @@ void accept_cocoa_drops(SDL_Window* window, std::uint32_t event_type) {
   drop_event() = event_type;
   drop_windows()[(__bridge void*)ns_window] = SDL_GetWindowID(window);
   if (sdl_perform() == nullptr) {
+    // SDL's class, which -class names also when key-value observing put a
+    // subclass of its own under the window
     sdl_perform() =
-        class_replaceMethod(object_getClass(ns_window), @selector(performDragOperation:),
+        class_replaceMethod([ns_window class], @selector(performDragOperation:),
                             // the Objective-C runtime takes a method as an IMP
                             // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
                             reinterpret_cast<IMP>(&perform_drag_operation), "c@:@");

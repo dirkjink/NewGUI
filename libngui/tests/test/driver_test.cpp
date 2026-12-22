@@ -246,7 +246,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   const ViewRef focus_after_tab =
       window.find_if([](View& view) { return view.is_focus(); });
   (void)form.send_message(msg_quit_requested);
-  (void)form.wait_for_looper_quit(5s);
+  EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -289,7 +289,7 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   ASSERT_TRUE(busy.send_message(four_char_code("SPIN")).has_value());
   const auto busy_idle = driver.wait_for_idle(50ms);
   (void)busy.send_message(msg_quit_requested);
-  (void)busy.wait_for_looper_quit(5s);
+  EXPECT_TRUE(busy.wait_for_looper_quit(5s).has_value());
   (void)environment.clock().schedule(environment.clock().now() + 100ms, [form] {
     (void)form.send_message(msg_ok);
   });
@@ -298,7 +298,7 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   const auto advanced = driver.advance(100ms);
   const std::string after = driver.window("Form").find("count").text();
   (void)form.send_message(msg_quit_requested);
-  (void)form.wait_for_looper_quit(5s);
+  EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -369,7 +369,7 @@ TEST(DriverTest, AWindowThatNeverRunsDoesNotHoldUpTheWait) {
   // When
   const auto idle = driver.wait_for_idle(1s);
   (void)form.send_message(msg_quit_requested);
-  (void)form.wait_for_looper_quit(5s);
+  EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -684,9 +684,9 @@ TEST(DriverTest, LabelsPathsDragsAndTheWheel) {
                        .value_or(0);
   const std::string notes = wheel_ref.find("notes").text();
   (void)wheel_messenger.send_message(msg_quit_requested);
-  (void)wheel_messenger.wait_for_looper_quit(5s);
+  EXPECT_TRUE(wheel_messenger.wait_for_looper_quit(5s).has_value());
   (void)form.send_message(msg_quit_requested);
-  (void)form.wait_for_looper_quit(5s);
+  EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -752,7 +752,7 @@ TEST(DriverTest, TheReportNamesQueuedMessagesAndDueTimers) {
   const auto busy = driver.wait_for_idle(50ms);
   release.set_value();
   (void)blocked.send_message(msg_quit_requested);
-  (void)blocked.wait_for_looper_quit(5s);
+  EXPECT_TRUE(blocked.wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   (void)environment.clock().schedule(environment.clock().now(), [] {});
   const auto due = driver.wait_for_idle(50ms);

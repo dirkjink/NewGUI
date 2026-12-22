@@ -153,7 +153,8 @@ std::optional<gfx::extension::PixelFormat> format_of(SDL_PixelFormat format) {
 
 // SDL's hit test of a window with NewGUI's frame; main thread.
 SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
-                                         const SDL_Point* area, void* data) {
+                                         const SDL_Point* area,
+                                         void* data) noexcept {
   auto* state = static_cast<WindowState*>(data);
   const std::scoped_lock lock(state->frame_lock);
   const SDL_HitTestResult hit = details::hit_of(

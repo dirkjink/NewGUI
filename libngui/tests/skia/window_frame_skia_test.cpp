@@ -84,7 +84,7 @@ class FramedSession {
   ~FramedSession() {
     for (const Messenger& looper : {other_, framed_}) {
       (void)looper.send_message(msg_quit_requested);
-      (void)looper.wait_for_looper_quit(5s);
+      EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
     }
     driver_.reset();
     Application::set_color_scheme(ColorScheme::light);

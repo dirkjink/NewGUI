@@ -277,6 +277,8 @@ TEST(TextSkiaTest, TwiceTheScaleIsTwiceTheText) {
   // sharp on HiDPI screens instead of being scaled as pixels.
   //
   // Given
+  // the numbers are Noto's; other looks have fonts of their own
+  const ScopedLook look("haiku");
   const auto text = std::move(*text::FontTextSystem::create_bundled());
 
   // When

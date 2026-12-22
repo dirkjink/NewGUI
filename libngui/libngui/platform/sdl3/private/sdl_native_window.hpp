@@ -22,7 +22,8 @@ gfx::extension::NativeWindow native_of(SDL_Window* window);
 void update_geometry(WindowState& state);
 bool screen_of(WindowState& state);
 SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* window,
-                                         const SDL_Point* area, void* data);
+                                         const SDL_Point* area,
+                                         void* data) noexcept;
 SDL_FunctionPointer gl_proc_address(const char* name);
 void apply_input_shape(SDL_Window* window, const std::vector<gfx::Rect>& input);
 void show_frame(WindowState& state);

@@ -24,6 +24,7 @@
 #include <thread>
 #include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -693,6 +694,57 @@ TEST(MessengerTest, AReplyAfterTheSenderGaveUpIsRefused) {
   ASSERT_FALSE(waited.has_value());
   EXPECT_EQ(waited.error().code, ErrorCode::timed_out);
   EXPECT_EQ(late, ErrorCode::not_found);
+}
+
+TEST(MessengerTest, AReplyThatCouldNotBeSentMayBeSentAgain) {
+  // What is tested: A looper gets msg_ask with the reply to go to a second
+  // looper that has quit by then; it calls send_reply() twice. Another msg_ask
+  // with a second looper that runs is answered twice as well.
+  // Success criteria: Both calls fail with not_found, as nobody is there to
+  // answer; of the other two the first succeeds and the second is refused
+  // with invalid_argument, as answered already.
+  // Why it matters: A reply that failed is no answer, and a handler may try
+  // again. A looper that quits between the check and the sending counted as
+  // answered; that moment cannot be made here, what the caller sees can.
+  //
+  // Given
+  auto record = std::make_shared<LooperRecord>();
+  auto answered = std::make_shared<LooperRecord>();
+  std::promise<void> release;
+  std::shared_future<void> released = release.get_future().share();
+  std::promise<std::vector<std::optional<ErrorCode>>> replied;
+  std::vector<std::optional<ErrorCode>> results;
+  const Messenger looper = run_looper(record, [&](Message& message) {
+    if (message.what != msg_ask) {
+      return;
+    }
+    released.wait();
+    for (int i = 0; i < 2; i++) {
+      const auto sent = message.send_reply(Message(msg_answer));
+      results.push_back(sent.has_value() ? std::nullopt
+                                         : std::optional(sent.error().code));
+    }
+    if (results.size() == 4) {
+      replied.set_value(results);
+    }
+  });
+  const Messenger gone = run_looper(answered, [](Message&) {});
+  const Messenger there = run_looper(answered, [](Message&) {});
+
+  // When
+  EXPECT_TRUE(looper.send_message(Message(msg_ask), gone).has_value());
+  EXPECT_TRUE(looper.send_message(Message(msg_ask), there).has_value());
+  quit_and_wait(gone);
+  release.set_value();
+  const std::vector<std::optional<ErrorCode>> codes =
+      replied.get_future().get();
+  quit_and_wait(looper);
+  quit_and_wait(there);
+
+  // Then
+  EXPECT_EQ(codes, (std::vector<std::optional<ErrorCode>>{
+                       ErrorCode::not_found, ErrorCode::not_found, std::nullopt,
+                       ErrorCode::invalid_argument}));
 }
 
 }  // namespace

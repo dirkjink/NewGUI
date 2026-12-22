@@ -444,6 +444,13 @@ void show_frames_again(details::PlatformState& data,
     if (state == nullptr) {
       continue;
     }
+    if (state->gl != nullptr) {
+      // at another size the window draws a new frame itself
+      if (shown.type == SDL_EVENT_WINDOW_EXPOSED) {
+        details::show_gpu_frame_again(data, *state);
+      }
+      continue;
+    }
     {
       const std::scoped_lock lock(state->lock);
       if (state->pixels.empty()) {

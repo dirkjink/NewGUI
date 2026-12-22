@@ -72,10 +72,11 @@ class AccessKitBridge {
  private:
   AccessKitBridge(Messenger target, std::string title);
 
-  static accesskit_tree_update* activated(void* userdata);
-  static void action(accesskit_action_request* request, void* userdata);
-  static void deactivated(void* userdata);
-  static accesskit_tree_update* update(void* userdata);
+  static accesskit_tree_update* activated(void* userdata) noexcept;
+  static void action(accesskit_action_request* request,
+                     void* userdata) noexcept;
+  static void deactivated(void* userdata) noexcept;
+  static accesskit_tree_update* update(void* userdata) noexcept;
 
   accesskit_tree_update* current_update();
 

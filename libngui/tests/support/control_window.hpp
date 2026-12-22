@@ -56,7 +56,8 @@ class ControlWindow {
 
   ~ControlWindow() {
     (void)window_.send_message(msg_quit_requested);
-    (void)window_.wait_for_looper_quit(std::chrono::seconds(5));
+    EXPECT_TRUE(
+        window_.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
     driver_.reset();
     text::TextSystem::set_default(nullptr);
   }

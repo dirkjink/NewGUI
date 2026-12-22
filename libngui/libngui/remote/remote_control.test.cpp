@@ -268,7 +268,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   const auto bad_reply = remote::details::read_frame(*raw, 5s);
   app.disable_remote_control();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

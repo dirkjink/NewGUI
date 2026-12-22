@@ -117,6 +117,46 @@ TEST(TextViewUndoTest, CutAndClearAreUndoneAndRedone) {
   EXPECT_EQ(clear_redone, "");
 }
 
+TEST(TextViewUndoTest, UndoLeavesTheSelectionHaikuLeaves) {
+  // What is tested: "Hello world" with "Hello" selected: pasted over with
+  // "Bye", cut, and cleared; each undone.
+  // Success criteria: Undoing the paste selects "Hello" again, (0, 5); undoing
+  // the cut and the clear leaves the caret at 0 with nothing selected.
+  // Why it matters: The difference is Haiku's, and undo() documents it: a
+  // program that goes on with the selection after an undo relies on it.
+  //
+  // Given
+  const FixedText fixed;
+  Clipboard clipboard("text-view-undo-selection");
+  widgets::TextView source({0, 0, 200, 100}, "source", {0, 0, 200, 100});
+  source.set_text("Bye");
+  source.select_all();
+  source.copy(&clipboard);
+  const auto selection_after = [&](const auto& change) {
+    widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
+    view.set_text("Hello world");
+    view.select(0, 5);
+    change(view);
+    EXPECT_NE(view.text(), "Hello world");
+    view.undo(&clipboard);
+    EXPECT_EQ(view.text(), "Hello world");
+    return selection(view);
+  };
+
+  // When
+  const auto pasted =
+      selection_after([&](widgets::TextView& view) { view.paste(&clipboard); });
+  const auto cleared =
+      selection_after([](widgets::TextView& view) { view.clear(); });
+  const auto cut =
+      selection_after([&](widgets::TextView& view) { view.cut(&clipboard); });
+
+  // Then
+  EXPECT_EQ(pasted, std::pair(0, 5));
+  EXPECT_EQ(cut, std::pair(0, 0));
+  EXPECT_EQ(cleared, std::pair(0, 0));
+}
+
 TEST(TextViewUndoTest, ANewTextForgetsTheRecordedStep) {
   // What is tested: A text view with "Hello world" whose "Hello " is
   //   clear()ed, then set_text("abc"), then undo(); undo_state() after

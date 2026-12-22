@@ -236,7 +236,7 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   EXPECT_TRUE(closed);
 
   (void)locked_window.send_message(msg_quit_requested);
-  (void)locked_window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(locked_window.wait_for_looper_quit(5s).has_value());
   runner.finish();
 }
 
@@ -663,7 +663,7 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
   ASSERT_TRUE(platform_window->wait_for_presents(1));
   const auto limits = platform_window->size_limits();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   runner.finish();
 
   // Then

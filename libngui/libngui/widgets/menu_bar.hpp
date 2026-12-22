@@ -58,7 +58,8 @@ enum class MenuBarBorder : std::uint8_t {
 /// own: read it, but change the bar's items instead (see overflow_item()).
 /// Removing an item of the bar while that menu is in use closes the open menus
 /// first; menus_ended() may then change or destroy the bar, and remove_item()
-/// gives back nullptr if the item is gone. In a layout the bar may be as narrow
+/// gives back nullptr if the item is gone. Menus that it opens again close as
+/// well. In a layout the bar may be as narrow
 /// as its first item and "»".
 ///
 /// Differences to Haiku: tracking runs on the window's thread, driven by events

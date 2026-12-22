@@ -263,7 +263,7 @@ TEST(ScriptingTest, LoopersAndHandlersAnswerScripting) {
   const Message range_reply = ask(looper, out_of_range);
   const Message plain_reply = ask(looper, Message(msg_get_property));
   (void)looper.send_message(msg_quit_requested);
-  (void)looper.wait_for_looper_quit(5s);
+  EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_TRUE(scripting_result(set_reply).has_value());
@@ -311,7 +311,7 @@ TEST(ScriptingTest, AReverseIndexCountsHandlersFromTheEnd) {
   const Message lowest_reply =
       ask(looper, reverse(std::numeric_limits<std::int32_t>::min()));
   (void)looper.send_message(msg_quit_requested);
-  (void)looper.wait_for_looper_quit(5s);
+  EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(last_reply.get_string("result", ""), "counter");

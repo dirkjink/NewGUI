@@ -15,6 +15,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
@@ -189,10 +190,19 @@ std::expected<void, Error> ColumnListView::perform_accessible_item_action(
     case accessibility::AccessibleAction::click:
       click_row(row, {});
       return {};
-    case accessibility::AccessibleAction::focus:
+    case accessibility::AccessibleAction::focus: {
+      // the hook of the view that had the focus may destroy the list or take
+      // it out (ADR-150), or remove the row
+      const ngui::details::ViewWatch watch(this);
       make_focus(true);
-      set_focus_row(row);
+      if (!watch.left_window() &&
+          std::ranges::any_of(visible_rows(), [row](const VisibleRow& still) {
+            return still.row == row;
+          })) {
+        set_focus_row(row);
+      }
       return {};
+    }
     case accessibility::AccessibleAction::expand:
     case accessibility::AccessibleAction::collapse:
       if (!row->has_latch()) {

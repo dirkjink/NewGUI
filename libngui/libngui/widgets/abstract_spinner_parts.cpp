@@ -38,6 +38,7 @@
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -49,6 +50,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 namespace ngui::widgets {
@@ -243,6 +245,16 @@ void AbstractSpinner::Button::end_press() {
   repeater_.reset();
 }
 
+void AbstractSpinner::Button::window_activated(bool active) {
+  View::window_activated(active);
+  // NewGUI: as ScrollBar's: whether the release still arrives in an inactive
+  // window is up to the platform
+  if (!active && is_mouse_down_) {
+    end_press();
+    invalidate();
+  }
+}
+
 void AbstractSpinner::Button::message_received(Message* message) {
   switch (message->what) {
     case msg_repeat: {
@@ -305,11 +317,12 @@ void AbstractSpinner::Button::draw_plus_minus(look::DrawContext& context,
   // text color (Haiku's high color)
   const float inset = std::floor(text::Font::plain().size() / 4);
   rect.inset_by(inset, inset);
-  // Haiku's inclusive width and height: one less
-  if (static_cast<int>(rect.width() - 1) % 2 != 0) {
+  // Haiku's inclusive width and height: one less. Whether they are odd is
+  // asked in float: an int does not hold every size a view may have.
+  if (std::fmod(std::trunc(rect.width() - 1), 2.0F) != 0.0F) {
     rect.x1 -= 1;
   }
-  if (static_cast<int>(rect.height() - 1) % 2 != 0) {
+  if (std::fmod(std::trunc(rect.height() - 1), 2.0F) != 0.0F) {
     rect.y1 -= 1;
   }
 
@@ -344,6 +357,34 @@ void AbstractSpinner::Field::detached_from_window() {
   TextView::detached_from_window();
 }
 
+namespace {
+
+// The step that \a key means in the field of a spinner with \a style; none for
+// the keys of the text.
+std::optional<details::SpinnerDirection> step_of(char key,
+                                                 SpinnerButtonStyle style,
+                                                 bool control) {
+  if (style == SpinnerButtonStyle::horizontal_arrows) {
+    // need to hold down control, otherwise can't move cursor
+    if (key == keys::left_arrow && control) {
+      return details::SpinnerDirection::decrement;
+    }
+    if (key == keys::right_arrow && control) {
+      return details::SpinnerDirection::increment;
+    }
+    return std::nullopt;
+  }
+  if (key == keys::up_arrow) {
+    return details::SpinnerDirection::increment;
+  }
+  if (key == keys::down_arrow) {
+    return details::SpinnerDirection::decrement;
+  }
+  return std::nullopt;
+}
+
+}  // namespace
+
 void AbstractSpinner::Field::key_down(std::string_view bytes) {
   if (parent_ == nullptr || bytes.empty()) {
     TextView::key_down(bytes);
@@ -367,6 +408,21 @@ void AbstractSpinner::Field::key_down(std::string_view bytes) {
   // Every case ends with its call: a step or the text may change the
   // value, and the spinner's value_changed() may remove the spinner from
   // its parent and destroy it, and this field with it.
+  if (const auto step = step_of(bytes[0], parent_->button_style(), control);
+      step.has_value()) {
+    // NewGUI: a disabled spinner does not step (Haiku's did); the arrows that
+    // step do nothing then
+    if (!parent_->is_enabled()) {
+      return;
+    }
+    if (*step == details::SpinnerDirection::increment) {
+      parent_->increment();
+    } else {
+      parent_->decrement();
+    }
+    return;
+  }
+
   switch (bytes[0]) {
     case keys::enter:
     case keys::space:
@@ -377,42 +433,6 @@ void AbstractSpinner::Field::key_down(std::string_view bytes) {
       parent_->key_down(bytes);
       break;
 
-    case keys::left_arrow:
-      if (parent_->button_style() == SpinnerButtonStyle::horizontal_arrows &&
-          control) {
-        // need to hold down control, otherwise can't move cursor
-        parent_->decrement();
-      } else {
-        TextView::key_down(bytes);
-      }
-      break;
-
-    case keys::up_arrow:
-      if (parent_->button_style() != SpinnerButtonStyle::horizontal_arrows) {
-        parent_->increment();
-      } else {
-        TextView::key_down(bytes);
-      }
-      break;
-
-    case keys::right_arrow:
-      if (parent_->button_style() == SpinnerButtonStyle::horizontal_arrows &&
-          control) {
-        // need to hold down control, otherwise can't move cursor
-        parent_->increment();
-      } else {
-        TextView::key_down(bytes);
-      }
-      break;
-
-    case keys::down_arrow:
-      if (parent_->button_style() != SpinnerButtonStyle::horizontal_arrows) {
-        parent_->decrement();
-      } else {
-        TextView::key_down(bytes);
-      }
-      break;
-
     default:
       TextView::key_down(bytes);
       break;
@@ -420,9 +440,12 @@ void AbstractSpinner::Field::key_down(std::string_view bytes) {
 }
 
 void AbstractSpinner::Field::make_focus(bool focus) {
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   TextView::make_focus(focus);
 
-  if (parent_ == nullptr) {
+  if (watch.left_window() || parent_ == nullptr) {
     return;
   }
 

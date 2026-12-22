@@ -53,6 +53,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -341,7 +342,13 @@ void ListView::mouse_down(gfx::Point where) {
   }
 
   if (!is_focus()) {
+    // the hook of the view that had the focus may destroy this one or take
+    // it out (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     make_focus();
+    if (watch.left_window()) {
+      return;
+    }
   }
 
   const std::int32_t index = index_of(where);
@@ -559,7 +566,13 @@ void ListView::make_focus(bool focused) {
     return;
   }
 
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   View::make_focus(focused);
+  if (watch.left_window()) {
+    return;
+  }
 
   if (scroll_view_ != nullptr) {
     (void)scroll_view_->set_border_highlighted(focused);

@@ -170,7 +170,8 @@ class LIBNGUI_EXPORT Menu : public View {
   bool add_list(std::vector<std::unique_ptr<MenuItem>> items);
   /// Puts \a item in place of item \a index and gives that back (NewGUI: as
   /// ListView::replace_item()). In a matrix,
-  /// \a item takes the old item's frame.
+  /// \a item takes the old item's frame. If closing a menu bar's menus moved
+  /// the old item, \a item goes where that was then.
   /// \param index The index of the item to replace, from 0.
   /// \param item The new item, taken over by the menu.
   /// \return The old item, now owned by the caller; nullptr, destroying
@@ -354,7 +355,9 @@ class LIBNGUI_EXPORT Menu : public View {
 
   /// While this menu is the deepest open one (a menu bar: none of its menus
   /// open), \a hook is asked after every event and every 50 ms; true closes the
-  /// menus without choosing. An empty function removes it.
+  /// menus without choosing. An empty function removes it. The hook may close
+  /// the menus, set another hook, and remove and destroy the menu bar or the
+  /// pop-up menu that tracks (ADR-150).
   /// \param hook Gets this menu; returns true to end the tracking. Empty
   /// removes the hook.
   void set_tracking_hook(TrackingHook hook);
@@ -433,7 +436,9 @@ class LIBNGUI_EXPORT Menu : public View {
   void init_data();
   bool insert_item(std::unique_ptr<MenuItem> item, std::int32_t index);
   void add_dynamic_items();
-  [[nodiscard]] std::unique_ptr<MenuItem> remove_item_at(std::int32_t index);
+  // With \a removed_from, the index the item had when it left goes there.
+  [[nodiscard]] std::unique_ptr<MenuItem> remove_item_at(
+      std::int32_t index, std::int32_t* removed_from = nullptr);
   bool relayout_if_needed();
   void layout_items(std::int32_t index);
   void lay_out_changed_items(std::int32_t index);

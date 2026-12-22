@@ -56,6 +56,7 @@ bool property_of(const Xlib& x, const XPropertyEvent& property) {
         transfer->property != property.atom) {
       continue;
     }
+    drag.heard = SDL_GetTicks();
     if (send_piece(x, drag, *transfer)) {
       // done: no more property events of that window, unless they were
       // taken before or another transfer to it still needs them
@@ -77,12 +78,68 @@ bool property_of(const Xlib& x, const XPropertyEvent& property) {
   return false;
 }
 
+// The timer that asks for the silent peers while something waits for one;
+// main thread.
+SDL_TimerID& peer_timer() {
+  static SDL_TimerID value = 0;
+  return value;
+}
+
+// On the main thread, once a second while the timer runs.
+void SDLCALL check_peers(void* /* userdata*/) noexcept {
+  const Xlib* x = load_xlib();
+  if (peer_timer() != 0 &&
+      (x == nullptr || !give_up_silent_peers(*x, SDL_GetTicks()))) {
+    (void)SDL_RemoveTimer(peer_timer());
+    peer_timer() = 0;
+  }
+}
+
 }  // namespace
+
+bool give_up_silent_peers(const Xlib& x, Uint64 now) {
+  bool waiting = false;
+  for (auto& [window, target] : drop_targets()) {
+    if (target.pending.empty()) {
+      continue;
+    }
+    if (now - target.heard > peer_silence) {
+      give_up_drop(x, window, target);
+    } else {
+      waiting = true;
+    }
+  }
+  const std::optional<Drag>& running = running_drag();
+  if (running.has_value() && running->released) {
+    if (now - running->heard >
+        (running->dropped ? drop_silence : peer_silence)) {
+      end_drag(x);
+    } else {
+      waiting = true;
+    }
+  }
+  return waiting;
+}
+
+void watch_peers() {
+  if (peer_timer() != 0) {
+    return;
+  }
+  // on SDL's timer thread: the check goes to the main thread, and wakes it
+  peer_timer() = SDL_AddTimer(
+      1000,
+      [](void* /* userdata*/, SDL_TimerID /* timer*/,
+         Uint32 interval) noexcept -> Uint32 {
+        (void)SDL_RunOnMainThread(&check_peers, nullptr, false);
+        return interval;
+      },
+      nullptr);
+}
 
 // SDL's X11 event hook: the XDND messages of the windows that take drops,
 // the data they asked for, and the drag out of the application; everything
 // else goes on to SDL.
-bool SDLCALL hook(void* /* userdata*/, XEvent* event) {
+bool SDLCALL hook(void* /* userdata*/, XEvent* event) noexcept {
   const Xlib* x = load_xlib();
   if (x == nullptr) {
     return true;
@@ -143,6 +200,11 @@ void forget_x11_drops(SDL_Window* window) {
   const auto handle = static_cast<::Window>(SDL_GetNumberProperty(
       SDL_GetWindowProperties(window), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));
   drop_targets().erase(handle);
+  if (drop_targets().empty() && peer_timer() != 0) {
+    // SDL may end now, and the timer with it
+    (void)SDL_RemoveTimer(peer_timer());
+    peer_timer() = 0;
+  }
   const std::optional<Drag>& running = running_drag();
   if (const Xlib* x = load_xlib();
       x != nullptr && running.has_value() && running->source == handle) {

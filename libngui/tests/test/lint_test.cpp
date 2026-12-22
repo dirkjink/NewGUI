@@ -148,7 +148,7 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   // When
   const LintReport report = lint(driver.window("Broken"), options);
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then
@@ -204,7 +204,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
             "    Label \"label\" (10, 45, 50, 65)\n");
   LIBNGUI_EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 }
 
@@ -319,7 +319,7 @@ TEST(LintTest, ParentsNamesAndRowsAreChecked) {
   const LintReport nothing = lint(WindowRef());
   const std::string no_layout = layout_text(WindowRef());
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 
   // Then

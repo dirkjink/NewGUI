@@ -627,8 +627,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// Nothing, as flush().
   void sync() const;
   /// Sets the float "tab location" (pixels from the left of the frame) of the
-  /// frame NewGUI draws, as Haiku's decorators take it. not_supported for a
-  /// window in the window system's frame.
+  /// frame NewGUI draws, as Haiku's decorators take it. The tab stays there
+  /// when the look changes, as far as the new frame has room. not_supported for
+  /// a window in the window system's frame.
   /// \param settings The settings; only the float "tab location" is read.
   /// \return Nothing on success; ErrorCode::not_supported as above.
   [[nodiscard]] std::expected<void, Error> set_decorator_settings(
@@ -841,7 +842,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   virtual void screen_changed(gfx::Rect screen_frame, float scale);
   /// Hook: a menu of the window is about to open.
   virtual void menus_beginning();
-  /// Hook: the menus of the window have closed.
+  /// Hook: the menus of the window have closed. It may change the menus, also
+  /// remove and destroy the menu bar (ADR-150). Menus it opens again while an
+  /// item leaves the bar are closed once more.
   virtual void menus_ended();
   /// As Looper's, and ends the menus, the tooltip and a drag and closes the
   /// popups at once, while the window is whole: done callbacks and

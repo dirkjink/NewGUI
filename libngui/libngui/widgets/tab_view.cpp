@@ -599,7 +599,13 @@ void TabView::window_activated(bool active) {
 }
 
 void TabView::make_focus(bool focus) {
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   View::make_focus(focus);
+  if (watch.left_window()) {
+    return;
+  }
 
   set_focus_tab(selection(), focus);
 }

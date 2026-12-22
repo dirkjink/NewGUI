@@ -36,6 +36,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
@@ -85,7 +86,13 @@ OutlineListView::OutlineListView(std::string_view name, ListViewType type,
     : ListView(name, type, flags) {}
 
 void OutlineListView::mouse_down(gfx::Point where) {
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   make_focus();
+  if (watch.left_window()) {
+    return;
+  }
 
   const std::int32_t index = index_of(where);
   if (index != -1) {

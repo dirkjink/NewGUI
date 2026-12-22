@@ -837,7 +837,7 @@ No finding. No path was established on which ordinary operation of the library i
   - Fix strategy: Validate or replace invalid UTF-8 and bound the icon size at the API boundary before the message is built.
 
 - [x] 21. [./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:366] {Medium} {Confidence: medium} {Runtime defect} {robustness}
-  - **Fix:** PR #464 (`fix/defects-2026-12-19b`): Finding confirmed. The error trap of `x11_drag_drop.cpp` (`PeerErrorTrap`, renamed from `WindowErrorTrap`) absorbs every X error of the requests made while it lives, not only `BadWindow`, and `on_drop()` asks for the names of the offered types inside one; a type whose name the server does not give is left out of the drop like a type without a MIME type. All seven places that already used the trap (reading `XdndAware`, `XdndTypeList` and `XdndProxy`, `request_next()`, `request_of()`, sending client messages) get the wider trap with it. Test `SdlX11DragDropTest.ATypeThatIsNoAtomIsLeftOutOfTheDrop`, which drags with a type list and with inline types that hold a number that is no atom (without the fix: the process ends with "X Error of failed request: BadAtom … X_GetAtomName"). The test needs an X server and the XTest/Xfixes headers; it waits for the server's answers with a deadline like the other tests of the file.
+  - **Fix:** PR #464 (`fix/defects-2026-12-19b`): Finding confirmed. The error trap of `x11_drag_drop.cpp` (`PeerErrorTrap`, renamed from `WindowErrorTrap`) absorbs every X error of the requests made while it lives, not only `BadWindow`, and `on_drop()` asks for the names of the offered types inside one; a type whose name the server does not give is left out of the drop like a type without a MIME type. All seven places that already used the trap (reading `XdndAware` and `XdndTypeList`, `request_next()`, `request_of()`, sending client messages) get the wider trap with it. Test `SdlX11DragDropTest.ATypeThatIsNoAtomIsLeftOutOfTheDrop`, which drags with a type list and with inline types that hold a number that is no atom (without the fix: the process ends with "X Error of failed request: BadAtom … X_GetAtomName"). The test needs an X server and the XTest/Xfixes headers; it waits for the server's answers with a deadline like the other tests of the file.
   - An invalid atom from another X client ends the process → atoms taken from another client's XdndEnter or XdndTypeList are passed to `XGetAtomName` without an error trap, and the only trap in the file absorbs `BadWindow` alone.
     - Violated contract/invariant: the file's own rule that the peer may be faulty or gone (`./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:186-187` and every `WindowErrorTrap` scope).
     - Feasible path: XdndEnter with an unused atom: `./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:491-494` (stored unchecked; type list `:462-467`) → XdndDrop: `:551-552` → `:366` → `BadAtom` → Xlib's default error handler ends the process. Same class at `:1031`, `:1047`, `:1052`.
@@ -1528,7 +1528,8 @@ Not confirmed and not counted in the statistics of confirmed findings. The heade
     - Potential impact if confirmed: out-of-bounds access
   - Fix strategy: Size the flags by the channel count.
 
-- [ ] 94. [./libngui/libngui/text/font_text_system.cpp:521] {Potential: Medium} {Confidence: low} {Open question} {performance}
+- [x] 94. [./libngui/libngui/text/font_text_system.cpp:521] {Potential: Medium} {Confidence: low} {Open question} {performance}
+  - **Decided (2026-12-22, PR #482):** measured and left as it is, see question 36 of `DEFECT_ANALYSIS-2026-12-21T19-00-10.md`.
   - **Status:** PR #464 (`fix/defects-2026-12-19b`): Question left open. Read at the code: `FontTextSystem` asks the `FontSource` once per distinct code point no font has, and caches the answer per (font, code point) in `fallbacks_` (`libngui/libngui/text/font_text_system.cpp`, around lines 617-638); with fontconfig each such question is one font-sort query (`fontconfig_source.cpp`). Whether that is slow enough to matter needs a measurement of the query on real systems and of the number of distinct missing code points in real text (the bench feature would be the place); a cache per script or per query result changes which font a code point gets when fonts cover a script only in part, so it is a decision, not a cheap change. Nothing changed.
   - One font-sort query per distinct missing code point (`:521-552`; `./libngui/libngui/text/fontconfig_source.cpp:188`, `:215`).
     - Missing premise: the cost of such a query on the user's systems and how many distinct missing code points real text has.
@@ -1690,7 +1691,8 @@ The following open questions have a potential severity of Low. Fields are conden
     - Potential impact if confirmed: a popup ended with a foreign item
   - Fix strategy: Check the menu's own state.
 
-- [ ] 114. [./libngui/libngui/platform/sdl3/sdl_platform.cpp:2314] {Potential: Low} {Confidence: low} {Open question} {error handling}
+- [x] 114. [./libngui/libngui/platform/sdl3/sdl_platform.cpp:2314] {Potential: Low} {Confidence: low} {Open question} {error handling}
+  - **Decided (2026-12-22, PR #482):** ADR-151: allocation failure ends the program, and the C callbacks are `noexcept`.
   - **Status:** PR #464 (`fix/defects-2026-12-19b`): Question left open. The entry points exist as described (`sdl_platform.cpp:2314-2329`, `:2431`, `x11_drag_drop.cpp:1111`, `accesskit_bridge.cpp:592`, `:612`), and what can throw in them is `std::bad_alloc` only. Neither ADR-138 nor another document states the project's position on allocation failure, and the rest of the library does not handle it either, so a catch at these nine places alone would decide a policy (what a callback returns to SDL, X or AccessKit after a failed allocation) rather than fix a defect. Recommended: decide once whether `std::bad_alloc` ends the program (then mark these functions `noexcept`, which makes the end defined) or is reported, and apply it to all C boundaries in one change.
   - About nine C callback entry points run allocating C++ without a catch (`:2314-2329`, `:2431`; `./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:1111`; `./libngui/libngui/platform/sdl3/accesskit_bridge.cpp:592`, `:612`; reached from `./libngui/libngui/widgets/file_panel.cpp:122-148`).
     - Missing premise: whether allocation failure is in scope.
@@ -1698,7 +1700,8 @@ The following open questions have a potential severity of Low. Fields are conden
     - Potential impact if confirmed: an exception through C frames
   - Fix strategy: Catch at the boundary.
 
-- [ ] 115. [./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:477] {Potential: Low} {Confidence: low} {Open question} {robustness}
+- [x] 115. [./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:477] {Potential: Low} {Confidence: low} {Open question} {robustness}
+  - **Decided (2026-12-22, PR #482):** a silent peer is given up after 30 s, or 300 s once it has taken a drop, see question 37 of `DEFECT_ANALYSIS-2026-12-21T19-00-10.md`.
   - **Status:** PR #464 (`fix/defects-2026-12-19b`): Question left open. Confirmed at the code that a pending XDND transfer has no time limit (a peer that never answers keeps the drop feedback and the data), but a limit needs a timer on the platform's thread, a value, and a decision on what the target view hears when it runs out. That is a design, not a small robust form. Recommended: a limit of a few seconds per request, after which the drop ends as a leave (`msg_drag_exited` semantics), decided together with the same question for OLE and NSPasteboard.
   - The drag-and-drop protocol has no timeout for a peer that never answers (`:477-483`, `:957-963`, `:997-1000`, `:1244-1249`).
     - Missing premise: whether a time limit is required.

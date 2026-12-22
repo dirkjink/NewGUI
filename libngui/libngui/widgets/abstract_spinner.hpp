@@ -136,7 +136,7 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   void make_focus(bool focus = true) override;
   /// Also puts the divider after the label.
   void resize_to_preferred() override;
-  /// Draws the focus anew.
+  /// Draws the focus anew; an inactive window ends the press of a button.
   /// \param active true if the window became active, false if it became
   /// inactive.
   void window_activated(bool active) override;

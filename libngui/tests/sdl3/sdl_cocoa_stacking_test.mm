@@ -121,9 +121,9 @@ TEST(SdlCocoaStackingTest, WindowsGoBehindOthers) {
     one_sent = ask_send_behind(one, Messenger());
     one_behind = behind(@"One", @"Two");
     (void)one.send_message(msg_quit_requested);
-    (void)one.wait_for_looper_quit(5s);
+    EXPECT_TRUE(one.wait_for_looper_quit(5s).has_value());
     (void)two.send_message(msg_quit_requested);
-    (void)two.wait_for_looper_quit(5s);
+    EXPECT_TRUE(two.wait_for_looper_quit(5s).has_value());
     (void)app_messenger().send_message(msg_quit_requested);
   });
   (void)app.run();

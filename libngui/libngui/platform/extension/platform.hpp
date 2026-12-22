@@ -412,9 +412,11 @@ using ClipboardData =
 
 /// A cursor image: RGBA bytes, not premultiplied, rows without padding.
 struct CursorImage {
-  std::int32_t width = 0;          ///< Width in pixels.
-  std::int32_t height = 0;         ///< Height in pixels.
-  gfx::Point hotspot = {0, 0};     ///< The pixel that points.
+  std::int32_t width = 0;   ///< Width in pixels.
+  std::int32_t height = 0;  ///< Height in pixels.
+  /// The pixel that points; a platform keeps it within the image (a value that
+  /// is not finite is 0).
+  gfx::Point hotspot = {0, 0};
   std::vector<std::uint8_t> rgba;  ///< `width * height * 4` bytes.
 
   /// Same size, hot spot and pixels.
@@ -620,7 +622,8 @@ class LIBNGUI_EXPORT Platform {
   /// from any thread. not_supported by default.
   /// \param spec What the dialog asks for.
   /// \param done Called once with the chosen paths, empty if canceled, or an
-  /// error.
+  /// error. It must not throw (ADR-151): it may run inside the window system's
+  /// callback.
   /// \return Nothing if the dialog was shown; ErrorCode::not_supported by
   /// default.
   [[nodiscard]] virtual std::expected<void, Error> show_file_dialog(

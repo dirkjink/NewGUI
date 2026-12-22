@@ -74,7 +74,7 @@ std::optional<gfx::Rect> icon_of(widgets::AlertType type,
   Message key(msg_key_down);
   (void)key.add_string("bytes", "\n");
   (void)shown.send_message(key);
-  (void)shown.wait_for_looper_quit(5s);
+  EXPECT_TRUE(shown.wait_for_looper_quit(5s).has_value());
   if (!reply.has_rect("icon")) {
     return std::nullopt;
   }
@@ -167,7 +167,7 @@ TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
   Message reply;
   (void)shown.send_message(Message(msg_ask), &reply);
   (void)shown.send_message(msg_quit_requested);
-  (void)shown.wait_for_looper_quit(5s);
+  EXPECT_TRUE(shown.wait_for_looper_quit(5s).has_value());
   gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);
 
@@ -258,7 +258,7 @@ TEST(AlertIconTest, TheTypeIconIsDrawnForTheDevicePixels) {
   const std::set<std::string> one = drawn_at(1);
   const std::set<std::string> two_again = drawn_at(2);
   (void)shown.send_message(msg_quit_requested);
-  (void)shown.wait_for_looper_quit(5s);
+  EXPECT_TRUE(shown.wait_for_looper_quit(5s).has_value());
   gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);
 

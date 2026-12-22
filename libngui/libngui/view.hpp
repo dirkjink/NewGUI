@@ -728,7 +728,10 @@ class LIBNGUI_EXPORT View : public Handler {
   // Events
 
   /// Takes (or gives up) the keyboard focus of its window; the view that had it
-  /// gets make_focus(false) first, as in Haiku.
+  /// gets make_focus(false) first, as in Haiku. That call is a hook: it may
+  /// remove and destroy views, this one included (ADR-150), which then does not
+  /// get the focus. An override does not touch the view after its base's call
+  /// unless it knows that the view is still there.
   /// \param focus true to take the focus, false to give it up.
   virtual void make_focus(bool focus = true);
   /// It has the focus.
