@@ -272,7 +272,8 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   //   bottom row the status view shares with the bar. Its minimal width is
   //   a bar's width less than that of a list in the same window whose bars
   //   lie beside the content (style legacy). Beside the content the rows
-  //   end before both bars.
+  //   end before both bars. All bars are as wide as a ScrollBar wants to
+  //   be, one pixel more than the look's scroll_bar_width().
   // Why it matters: A column list lays out its bars itself, not through
   //   ScrollView; it kept their room, so the last column ended a bar's
   //   width before the edge on a look with overlay bars (macOS look's
@@ -321,8 +322,12 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   EXPECT_LT(over.vertical->frame().x0, over.rows->frame().x1);
   EXPECT_LT(over.horizontal->frame().y0, over.rows->frame().y1);
   EXPECT_EQ(overlay->child_at(0), over.rows);
-  const float bar_width = overlay->look().scroll_bar_width(
-      text::TextSystem::get_default(), layout::Orientation::vertical);
+  const float bar_width =
+      overlay->look().scroll_bar_width(text::TextSystem::get_default(),
+                                       layout::Orientation::vertical) +
+      1;
+  EXPECT_EQ(over.vertical->frame().width(), bar_width);
+  EXPECT_EQ(over.horizontal->frame().height(), bar_width);
   EXPECT_EQ(overlay->min_size().w, legacy->min_size().w - bar_width);
 
   const auto status = parts(with_status);
@@ -330,6 +335,11 @@ TEST(OverlayScrollBarTest, AColumnListLaysItsBarsOverItsRows) {
   EXPECT_LE(status.rows->frame().y1, status.horizontal->frame().y0);
 
   const auto beside = parts(plain);
+  float own_width = 0;
+  dynamic_cast<widgets::ScrollBar*>(beside.vertical)
+      ->get_preferred_size(&own_width, nullptr);
+  EXPECT_EQ(beside.vertical->frame().width(), own_width);
+  EXPECT_EQ(beside.horizontal->frame().height(), own_width);
   EXPECT_LE(beside.rows->frame().x1, beside.vertical->frame().x0);
   EXPECT_LE(beside.rows->frame().y1, beside.horizontal->frame().y0);
 }
