@@ -240,8 +240,6 @@ def moved_namespace(ns, area, rel=''):
     if not parts or parts[0] != 'ngui' or area == 'rest':
         return ns
     rest = parts[1:]
-    if rest[:1] == ['compat'] and area != 'compat':
-        return ns           # the ported looks keep Haiku's names (ADR-134)
     if rest[:1] and rest[0] != area and os.path.isdir(ROOT + rest[0]):
         return ns           # another area's
     if area != 'core' and rest[:1] == [area]:
@@ -306,8 +304,7 @@ def rename_namespaces(area):
         for name in names:
             path = os.path.join(dirpath, name)
             rel = path[len(ROOT):]
-            if not name.endswith(('.hpp', '.cpp', '.mm')) or not in_area(rel) \
-                    or rel.startswith('compat/'):
+            if not name.endswith(('.hpp', '.cpp', '.mm')) or not in_area(rel):
                 continue
             t = open(path, encoding='utf-8').read()
 
@@ -374,11 +371,9 @@ def rename_in_text(out):
             files += [os.path.join(dirpath, n) for n in names
                       if n.endswith(('.hpp', '.cpp', '.mm', '.h'))]
     for path in files:
-        if not os.path.exists(path) or '/compat/' in path:
+        if not os.path.exists(path):
             continue
         t = open(path, encoding='utf-8').read()
-        if '\nnamespace ngui::compat {' in t:
-            continue        # a ported look: its comments name Haiku's functions
         if path.endswith('.md'):
             n = sub(t)
         else:
@@ -456,7 +451,6 @@ def main():
     # included); a name of a source file is one per place.
     msg = re.compile(r"invalid case style for (.+?) '([^']+)'")
     entities = {}
-    ported = {}     # name in ngui::compat (kept as Haiku's) -> whether it is a type
     for d in fixes:
         m = d['DiagnosticMessage']
         path = m['FilePath']
@@ -473,10 +467,6 @@ def main():
         is_type = kind.split()[-1] in ('class', 'struct', 'union', 'enum', 'typedef') \
             or kind.endswith('type alias')
         sc = scopes(path, m['FileOffset'])
-        if path[len(top + ROOT):].startswith('compat/') \
-                or namespace_of(sc).startswith('ngui::compat'):
-            ported[old] = ported.get(old, False) or is_type
-            continue
         qual = qualified(sc, old)
         friend = is_type and re.search(r'\bfriend\s+(?:class|struct)\s+$',
                                        text(path)[max(0, m['FileOffset'] - 30):m['FileOffset']])
@@ -615,9 +605,6 @@ def main():
     for e in entities.values():
         owners[e['old']] += 1
         type_owners[e['old']] += e['type']
-    for name, is_type in ported.items():
-        owners[name] += 1
-        type_owners[name] += is_type
     uses_area = re.compile(r'^\s*#\s*include\s*[<"](?:libngui/)?' + (
         re.escape(args.area) + '/' if args.area != 'core' else ''), re.M)
     words = {}      # word -> [(file, offset, whether the file uses the area)]
@@ -665,8 +652,6 @@ def main():
                     r'(?:\.|->)\s*$', t[max(0, off - 20):off]) and not re.match(
                     r'\s*\(', t[off + len(old):off + len(old) + 20]):
                 pass
-            elif ported.get(owner) and f.startswith(top + ROOT + 'compat/'):
-                continue        # compat::BFont, not ngui::BFont
             elif not (owner and re.match('[A-Z]', owner) and re.search(
                     r'\b' + re.escape(owner) + r'\s*::\s*$', t[max(0, off - 100):off])):
                 continue
