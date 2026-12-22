@@ -121,7 +121,7 @@ TEST(ControlLookTest, VocabularyMatchesHaiku) {
   // all_borders and the interface version.
   // Success criteria: The masks have Haiku's values (B_FOCUSED = 1,
   // B_BLEND_FRAME = 1 << 16, B_LEFT_BORDER = 1 …); all_borders holds all
-  // four sides; the interface is version 23, since flags(),
+  // four sides; the interface is version 24, since flags(),
   // create_window_decorator(), colors(), group_background(), tab_bar(), the
   // sizes and parts of 18.13, the switch, stepper and sizes of 18.14, the
   // overlay scroll bars of 18.15, the rounded menus, their shadow and the
@@ -152,7 +152,7 @@ TEST(ControlLookTest, VocabularyMatchesHaiku) {
   static_assert(
       look::ControlStateFlags(look::ControlState::selected_below).raw() ==
       1U << 12);
-  EXPECT_EQ(look::ControlLook::interface_version, 23U);
+  EXPECT_EQ(look::ControlLook::interface_version, 24U);
 }
 
 }  // namespace

@@ -180,50 +180,15 @@ void ControlLook::draw_menu_shadow(DrawContext& /* context*/,
 
 bool ControlLook::list_rows_by_look() const { return false; }
 
-void ControlLook::draw_list_row_background(DrawContext& context, gfx::Rect row,
-                                           const gfx::Color& /* base*/,
-                                           ControlStateFlags flags) const {
+void ControlLook::draw_list_row(DrawContext& context, gfx::Rect row,
+                                const gfx::Color& /* base*/,
+                                ControlStateFlags flags,
+                                ListKind /* kind*/) const {
   if (flags.has(ControlState::activated)) {
     context.canvas.fill_rect(
         row,
         {.color = context.palette.get(ColorRole::list_selected_background)});
   }
-}
-
-void ControlLook::draw_list_row(DrawContext& context, gfx::Rect row,
-                                const gfx::Color& base, ControlStateFlags flags,
-                                ListKind /* kind*/) const {
-  draw_list_row_background(context, row, base, flags);
-}
-
-gfx::Color ControlLook::list_row_text_color(const Palette& palette,
-                                            ControlStateFlags flags) const {
-  return palette.get(flags.has(ControlState::activated)
-                         ? ColorRole::list_selected_item_text
-                         : ColorRole::list_item_text);
-}
-
-void ControlLook::draw_disclosure(DrawContext& context, gfx::Rect rect,
-                                  const gfx::Color& base, bool expanded,
-                                  ControlStateFlags flags) const {
-  // Haiku's latch (BOutlineListView::DrawLatch(), BColumnListView's): on a
-  // dark background (the sum of red, green and blue as bytes at most
-  // 128 * 3) lighter
-  // a component that is not a number counts as 0: std::clamp() passes NaN
-  // on, and its conversion to an integer is undefined
-  const auto byte = [](float value) {
-    const float clamped = value > 0.0F ? std::min(value, 1.0F) : 0.0F;
-    // NOLINTNEXTLINE(bugprone-incorrect-roundings): the value is not negative
-    return static_cast<int>((clamped * 255.0F) + 0.5F);
-  };
-  const bool dark = byte(base.r) + byte(base.g) + byte(base.b) <= 128 * 3;
-  float tint = dark ? lighten2_tint : darken4_tint;
-  if (flags.has(ControlState::clicked)) {
-    tint = dark ? lighten_max_tint : darken_max_tint;
-  }
-  draw_arrow_shape(context, rect, base,
-                   expanded ? ArrowDirection::down : ArrowDirection::right, {},
-                   tint);
 }
 
 bool ControlLook::has_stepper() const { return false; }
@@ -322,14 +287,33 @@ std::optional<gfx::Color> ControlLook::list_background(
 gfx::Color ControlLook::list_item_text_color(const Palette& palette,
                                              ControlStateFlags flags,
                                              ListKind /* kind*/) const {
-  return list_row_text_color(palette, flags);
+  return palette.get(flags.has(ControlState::activated)
+                         ? ColorRole::list_selected_item_text
+                         : ColorRole::list_item_text);
 }
 
 void ControlLook::draw_list_latch(DrawContext& context, gfx::Rect rect,
                                   const gfx::Color& base, bool expanded,
                                   ControlStateFlags flags,
                                   ListKind /* kind*/) const {
-  draw_disclosure(context, rect, base, expanded, flags);
+  // Haiku's latch (BOutlineListView::DrawLatch(), BColumnListView's): on a
+  // dark background (the sum of red, green and blue as bytes at most
+  // 128 * 3) lighter
+  // a component that is not a number counts as 0: std::clamp() passes NaN
+  // on, and its conversion to an integer is undefined
+  const auto byte = [](float value) {
+    const float clamped = value > 0.0F ? std::min(value, 1.0F) : 0.0F;
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings): the value is not negative
+    return static_cast<int>((clamped * 255.0F) + 0.5F);
+  };
+  const bool dark = byte(base.r) + byte(base.g) + byte(base.b) <= 128 * 3;
+  float tint = dark ? lighten2_tint : darken4_tint;
+  if (flags.has(ControlState::clicked)) {
+    tint = dark ? lighten_max_tint : darken_max_tint;
+  }
+  draw_arrow_shape(context, rect, base,
+                   expanded ? ArrowDirection::down : ArrowDirection::right, {},
+                   tint);
 }
 
 gfx::Size ControlLook::color_well_size(const text::TextSystem& text,

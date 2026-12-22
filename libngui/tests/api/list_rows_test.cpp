@@ -6,8 +6,8 @@
 
 // The rows of lists by the look (specification 18.17): a look that draws the
 // selected rows itself (ControlLook::list_rows_by_look(),
-// draw_list_row_background(), list_row_text_color()), by the kind of list
-// (draw_list_row()), and the latches of outline lists (draw_disclosure()), for
+// draw_list_row(), list_item_text_color()), by the kind of list, and the
+// latches of outline lists (draw_list_latch()), for
 // ListView, OutlineListView and ColumnListView; the rows' height and text
 // inset and the column titles by the look (interface version 14); and the
 // defaults, which draw as Haiku.
@@ -128,8 +128,9 @@ class RowsLook : public StubLook {
     }
   }
 
-  gfx::Color list_row_text_color(const look::Palette& palette,
-                                 look::ControlStateFlags flags) const override {
+  gfx::Color list_item_text_color(const look::Palette& palette,
+                                  look::ControlStateFlags flags,
+                                  look::ListKind /*kind*/) const override {
     text_colors().push_back(flags);
     if (flags.has(look::ControlState::activated) &&
         flags.has(look::ControlState::focused)) {
@@ -138,9 +139,10 @@ class RowsLook : public StubLook {
     return palette.get(look::ColorRole::list_item_text);
   }
 
-  void draw_disclosure(look::DrawContext& /*context*/, gfx::Rect rect,
+  void draw_list_latch(look::DrawContext& /*context*/, gfx::Rect rect,
                        const gfx::Color& /*base*/, bool expanded,
-                       look::ControlStateFlags flags) const override {
+                       look::ControlStateFlags flags,
+                       look::ListKind /*kind*/) const override {
     drawn_latches().push_back({rect, expanded, flags});
   }
 };
@@ -514,9 +516,9 @@ TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook) {
   //   for each kind of list, list_item_text_color() and draw_list_latch() for a
   //   sidebar.
   // Success criteria: No background of its own for any kind (the list's
-  //   view color); the text color of a selected row is list_row_text_color()'s,
-  //   list_selected_item_text; the latch is draw_disclosure()'s, drawn the same
-  //   as of a ListKind::outline.
+  //   view color); the text color of a selected row is
+  //   list_selected_item_text; the latch is drawn as that of a
+  //   ListKind::outline.
   // Why it matters: A sidebar in Haiku's look, or in a look that knows
   //   nothing of sidebars, is drawn as any list (L8: new methods keep the
   //   behavior of the older ones by default).
@@ -815,15 +817,15 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
 
 TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
   // What is tested: The defaults of ControlLook (through StubLook):
-  //   list_rows_by_look(); draw_list_row_background() of a row selected and
-  //   not, and draw_list_row() of a selected row of a column list;
-  //   list_row_text_color() selected and not, with and without the focus;
-  //   draw_disclosure() expanded and collapsed, pressed, on a light and a
+  //   list_rows_by_look(); draw_list_row() of a row selected and not, and of a
+  //   selected row of a column list;
+  //   list_item_text_color() selected and not, with and without the focus;
+  //   draw_list_latch() expanded and collapsed, pressed, on a light and a
   //   dark base, against draw_arrow_shape() as OutlineListView and
   //   ColumnListView called it.
   // Success criteria: The lists draw the rows themselves; a selected row is
-  //   filled with list_selected_background, another not at all; draw_list_row()
-  //   draws as draw_list_row_background(); the text is
+  //   filled with list_selected_background, another not at all, for each
+  //   kind of list; the text is
   //   list_selected_item_text when selected, else list_item_text, regardless of
   //   the focus; the latch is the arrow down or right, darkened by
   //   darken4_tint on light (darken_max_tint pressed), lightened by
@@ -850,10 +852,11 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
   const gfx::Color dark{0.2F, 0.2F, 0.2F, 1};
   const auto latch = [&](const gfx::Color& base, bool expanded, bool pressed) {
     return dump([&](look::DrawContext& context) {
-      look.draw_disclosure(
+      look.draw_list_latch(
           context, {10, 10, 22, 22}, base, expanded,
           pressed ? look::ControlStateFlags(look::ControlState::clicked)
-                  : look::ControlStateFlags{});
+                  : look::ControlStateFlags{},
+          look::ListKind::outline);
     });
   };
   const auto arrow = [&](const gfx::Color& base, look::ArrowDirection direction,
@@ -866,12 +869,12 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
 
   // When
   const std::string selected = dump([&](look::DrawContext& context) {
-    look.draw_list_row_background(context, {0, 0, 100, 20}, light,
-                                  look::ControlState::activated);
+    look.draw_list_row(context, {0, 0, 100, 20}, light,
+                       look::ControlState::activated, look::ListKind::list);
   });
   const std::string plain = dump([&](look::DrawContext& context) {
-    look.draw_list_row_background(context, {0, 0, 100, 20}, light,
-                                  look::ControlState::focused);
+    look.draw_list_row(context, {0, 0, 100, 20}, light,
+                       look::ControlState::focused, look::ListKind::list);
   });
   const std::string of_columns = dump([&](look::DrawContext& context) {
     look.draw_list_row(context, {0, 0, 100, 20}, light,
@@ -884,12 +887,16 @@ TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
       << selected;
   EXPECT_EQ(plain.find("Fill"), std::string::npos) << plain;
   EXPECT_EQ(of_columns, selected);
-  EXPECT_EQ(look.list_row_text_color(palette, look::ControlState::activated),
+  EXPECT_EQ(look.list_item_text_color(palette, look::ControlState::activated,
+                                      look::ListKind::list),
             palette.get(look::ColorRole::list_selected_item_text));
-  EXPECT_EQ(look.list_row_text_color(palette, look::ControlState::activated |
-                                                  look::ControlState::focused),
-            palette.get(look::ColorRole::list_selected_item_text));
-  EXPECT_EQ(look.list_row_text_color(palette, look::ControlState::focused),
+  EXPECT_EQ(
+      look.list_item_text_color(
+          palette, look::ControlState::activated | look::ControlState::focused,
+          look::ListKind::list),
+      palette.get(look::ColorRole::list_selected_item_text));
+  EXPECT_EQ(look.list_item_text_color(palette, look::ControlState::focused,
+                                      look::ListKind::list),
             palette.get(look::ColorRole::list_item_text));
   EXPECT_EQ(latch(light, true, false),
             arrow(light, look::ArrowDirection::down, look::darken4_tint));
