@@ -9,7 +9,7 @@
  * frame, the active and the inactive tab, and the splitter.
  *
  * The rest of the class is in be_control_look.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
+ * changes to the original.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -20,506 +20,212 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
+#include <libngui/look/private/shared_parts.hpp>
 
-#include <cmath>
 #include <cstdint>
 
-namespace ngui::compat {
+namespace ngui::look::details {
 
-void BeControlLook::draw_tab_frame(CompatView* view, Rect& rect,
-                                   const Rect& /* updateRect*/,
-                                   const RgbColor& base,
-                                   look::ControlStateFlags /* flags*/,
-                                   look::BorderFlags /* borders*/,
-                                   BorderStyle /* borderStyle*/,
-                                   look::Border side) {
-  view->set_high_color(base);
-  view->fill_rect(rect);
+namespace {
 
-  const RgbColor lightenmax = tint_color(base, look::lighten_max_tint);
+// Which ends of a tab's outline are drawn: they run out into the line of the
+// tab frame, below the tab beside it.
+struct TabEnds {
+  bool first;
+  bool last;
+  bool corner;
+};
 
-  view->begin_line_array(1);
-
-  switch (side) {
-    case look::Border::left:
-      view->add_line(Point(rect.right, rect.top),
-                     Point(rect.right, rect.bottom), lightenmax);
-      break;
-
-    case look::Border::right:
-      view->add_line(Point(rect.left, rect.top), Point(rect.left, rect.bottom),
-                     lightenmax);
-      break;
-
-    default:
-    case look::Border::top:
-      view->add_line(Point(rect.left, rect.bottom),
-                     Point(rect.right, rect.bottom), lightenmax);
-      break;
-
-    case look::Border::bottom:
-      view->add_line(Point(rect.left, rect.top), Point(rect.right, rect.top),
-                     lightenmax);
-      break;
+// The outline of a tab at the top or the bottom. \a base_row is the row of the
+// tab frame, \a far_row the one opposite; the rows between count from
+// far_row down, at the bottom, too, as in Haiku.
+void add_upright_outline(PixelLines& lines, float left, float right,
+                         float base_row, float far_row, TabEnds ends,
+                         const gfx::Color& light, const gfx::Color& dark) {
+  if (ends.first) {
+    // before going up
+    lines.add_pixel({left - 1, base_row - 1}, light);
+    lines.add({left, base_row - 2}, {left, base_row - 3}, light);
   }
 
-  view->end_line_array();
+  // going up
+  lines.add({left + 1, base_row - 4}, {left + 1, far_row + 5}, light);
+
+  // before going right
+  lines.add({left + 2, far_row + 4}, {left + 2, far_row + 2}, light);
+  lines.add({left + 3, far_row + 1}, {left + 4, far_row + 1}, light);
+
+  // going right
+  lines.add({left + 5, far_row}, {right - 5, far_row}, light);
+
+  // after going right
+  lines.add({right - 4, far_row + 1}, {right - 3, far_row + 1}, light);
+  lines.add({right - 2, far_row + 2}, {right - 2, far_row + 3}, dark);
+
+  // going down
+  lines.add({right - 1, far_row + 4}, {right - 1, base_row - 4}, dark);
+
+  if (ends.last) {
+    // after going down
+    lines.add({right, base_row - 3}, {right, base_row - 2}, dark);
+    lines.add_pixel({right + 1, base_row - 1}, dark);
+  }
+  if (ends.corner) {
+    lines.add_pixel({right + 2, base_row}, dark);
+  }
+}
+
+// The same for a tab at the left or the right, with columns for rows.
+void add_sideways_outline(PixelLines& lines, float top, float bottom,
+                          float base_column, float far_column, TabEnds ends,
+                          const gfx::Color& light, const gfx::Color& dark) {
+  if (ends.first) {
+    // before going left
+    lines.add_pixel({base_column - 1, top - 1}, light);
+    lines.add({base_column - 2, top}, {base_column - 3, top}, light);
+  }
+
+  // going left
+  lines.add({base_column - 4, top + 1}, {far_column + 5, top + 1}, light);
+
+  // before going down
+  lines.add({far_column + 2, top + 2}, {far_column + 4, top + 2}, light);
+  lines.add({far_column + 1, top + 3}, {far_column + 1, top + 4}, light);
+
+  // going down
+  lines.add({far_column, top + 5}, {far_column, bottom - 5}, light);
+
+  // after going down
+  lines.add({far_column + 1, bottom - 4}, {far_column + 1, bottom - 3}, light);
+  lines.add({far_column + 2, bottom - 2}, {far_column + 3, bottom - 2}, dark);
+
+  // going right
+  lines.add({far_column + 4, bottom - 1}, {base_column - 4, bottom - 1}, dark);
+
+  if (ends.last) {
+    // after going right
+    lines.add({base_column - 3, bottom}, {base_column - 2, bottom}, dark);
+    lines.add_pixel({base_column - 1, bottom + 1}, dark);
+  }
+  if (ends.corner) {
+    lines.add_pixel({base_column, bottom + 2}, dark);
+  }
+}
+
+void draw_outline(gfx::Canvas& canvas, const gfx::Rect& rect, Border side,
+                  TabEnds ends, const gfx::Color& base) {
+  const gfx::Color light = tint_color(base, lighten_max_tint);
+  const gfx::Color dark = tint_color(base, darken4_tint);
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
+  switch (side) {
+    case Border::left:
+      add_sideways_outline(lines, top, bottom, right, left, ends, light, dark);
+      break;
+    case Border::right:
+      add_sideways_outline(lines, top, bottom, left, right, ends, light, dark);
+      break;
+    case Border::top:
+      add_upright_outline(lines, left, right, bottom, top, ends, light, dark);
+      break;
+    case Border::bottom:
+      add_upright_outline(lines, left, right, top, bottom, ends, light, dark);
+      break;
+  }
+  lines.draw(canvas);
+}
+
+// The line of the tab frame along \a rect, a tab or the whole frame on
+// \a side of the contents, \a beyond pixels longer at both ends.
+void draw_frame_line(gfx::Canvas& canvas, const gfx::Rect& rect, Border side,
+                     float beyond, const gfx::Color& color) {
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  if (side == Border::left || side == Border::right) {
+    const float x = side == Border::left ? right : left;
+    stroke_line(canvas, {x, top - beyond}, {x, bottom + beyond}, color);
+  } else {
+    const float y = side == Border::top ? bottom : top;
+    stroke_line(canvas, {left - beyond, y}, {right + beyond, y}, color);
+  }
+}
+
+}  // namespace
+
+void BeControlLook::draw_tab_frame(DrawContext& context, gfx::Rect& rect,
+                                   const gfx::Color& base,
+                                   ControlStateFlags /* flags*/,
+                                   BorderFlags /* borders*/,
+                                   BorderStyle /* border_style*/,
+                                   Border side) const {
+  fill_rect(context.canvas, rect, to_8_bits(base));
+  draw_frame_line(context.canvas, rect, side, 0,
+                  tint_color(base, lighten_max_tint));
 }
 
 void BeControlLook::draw_active_tab(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags /* flags*/, look::BorderFlags /* borders*/,
-    look::Border side, std::int32_t /*unused*/, std::int32_t /*unused*/,
-    std::int32_t /*unused*/, std::int32_t /*unused*/) {
-  if (!should_draw(view, rect, update_rect)) {
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags /* flags*/, BorderFlags /* borders*/, Border side,
+    std::int32_t /* index*/, std::int32_t /* selected*/,
+    std::int32_t /* first*/, std::int32_t /* last*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->push_state();
-
   // clip draw rect to rect plus 2px
-  view->clip_to_rect(rect.inset_by_copy(-2, -2));
-
-  // set colors and draw
-
-  const RgbColor lightenmax = tint_color(base, look::lighten_max_tint);
-  const RgbColor darken4 = tint_color(base, look::darken4_tint);
-  const RgbColor darkenmax = tint_color(base, look::darken_max_tint);
-
-  view->set_high_color(darkenmax);
-  view->set_low_color(base);
-
-  view->begin_line_array(12);
-
-  switch (side) {
-    case look::Border::left:
-      // before going left
-      view->add_line(Point(rect.right - 1, rect.top - 1),
-                     Point(rect.right - 1, rect.top - 1), lightenmax);
-      view->add_line(Point(rect.right - 2, rect.top),
-                     Point(rect.right - 3, rect.top), lightenmax);
-
-      // going left
-      view->add_line(Point(rect.right - 4, rect.top + 1),
-                     Point(rect.left + 5, rect.top + 1), lightenmax);
-
-      // before going down
-      view->add_line(Point(rect.left + 2, rect.top + 2),
-                     Point(rect.left + 4, rect.top + 2), lightenmax);
-      view->add_line(Point(rect.left + 1, rect.top + 3),
-                     Point(rect.left + 1, rect.top + 4), lightenmax);
-
-      // going down
-      view->add_line(Point(rect.left, rect.top + 5),
-                     Point(rect.left, rect.bottom - 5), lightenmax);
-
-      // after going down
-      view->add_line(Point(rect.left + 1, rect.bottom - 4),
-                     Point(rect.left + 1, rect.bottom - 3), lightenmax);
-      view->add_line(Point(rect.left + 2, rect.bottom - 2),
-                     Point(rect.left + 3, rect.bottom - 2), darken4);
-
-      // going right
-      view->add_line(Point(rect.left + 4, rect.bottom - 1),
-                     Point(rect.right - 4, rect.bottom - 1), darken4);
-
-      // after going right
-      view->add_line(Point(rect.right - 3, rect.bottom),
-                     Point(rect.right - 2, rect.bottom), darken4);
-      view->add_line(Point(rect.right - 1, rect.bottom + 1),
-                     Point(rect.right - 1, rect.bottom + 1), darken4);
-      view->add_line(Point(rect.right, rect.bottom + 2),
-                     Point(rect.right, rect.bottom + 2), darken4);
-      break;
-
-    case look::Border::right:
-      // before going right
-      view->add_line(Point(rect.left - 1, rect.top - 1),
-                     Point(rect.left - 1, rect.top - 1), lightenmax);
-      view->add_line(Point(rect.left - 2, rect.top),
-                     Point(rect.left - 3, rect.top), lightenmax);
-
-      // going right
-      view->add_line(Point(rect.left - 4, rect.top + 1),
-                     Point(rect.right + 5, rect.top + 1), lightenmax);
-
-      // before going down
-      view->add_line(Point(rect.right + 2, rect.top + 2),
-                     Point(rect.right + 4, rect.top + 2), lightenmax);
-      view->add_line(Point(rect.right + 1, rect.top + 3),
-                     Point(rect.right + 1, rect.top + 4), lightenmax);
-
-      // going down
-      view->add_line(Point(rect.right, rect.top + 5),
-                     Point(rect.right, rect.bottom - 5), lightenmax);
-
-      // after going down
-      view->add_line(Point(rect.right + 1, rect.bottom - 4),
-                     Point(rect.right + 1, rect.bottom - 3), lightenmax);
-      view->add_line(Point(rect.right + 2, rect.bottom - 2),
-                     Point(rect.right + 3, rect.bottom - 2), darken4);
-
-      // going left
-      view->add_line(Point(rect.right + 4, rect.bottom - 1),
-                     Point(rect.left - 4, rect.bottom - 1), darken4);
-
-      // after going left
-      view->add_line(Point(rect.left - 3, rect.bottom),
-                     Point(rect.left - 2, rect.bottom), darken4);
-      view->add_line(Point(rect.left - 1, rect.bottom + 1),
-                     Point(rect.left - 1, rect.bottom + 1), darken4);
-      view->add_line(Point(rect.left, rect.bottom + 2),
-                     Point(rect.left, rect.bottom + 2), darken4);
-      break;
-
-    default:
-    case look::Border::top:
-      // before going up
-      view->add_line(Point(rect.left - 1, rect.bottom - 1),
-                     Point(rect.left - 1, rect.bottom - 1), lightenmax);
-      view->add_line(Point(rect.left, rect.bottom - 2),
-                     Point(rect.left, rect.bottom - 3), lightenmax);
-
-      // going up
-      view->add_line(Point(rect.left + 1, rect.bottom - 4),
-                     Point(rect.left + 1, rect.top + 5), lightenmax);
-
-      // before going right
-      view->add_line(Point(rect.left + 2, rect.top + 4),
-                     Point(rect.left + 2, rect.top + 2), lightenmax);
-      view->add_line(Point(rect.left + 3, rect.top + 1),
-                     Point(rect.left + 4, rect.top + 1), lightenmax);
-
-      // going right
-      view->add_line(Point(rect.left + 5, rect.top),
-                     Point(rect.right - 5, rect.top), lightenmax);
-
-      // after going right
-      view->add_line(Point(rect.right - 4, rect.top + 1),
-                     Point(rect.right - 3, rect.top + 1), lightenmax);
-      view->add_line(Point(rect.right - 2, rect.top + 2),
-                     Point(rect.right - 2, rect.top + 3), darken4);
-
-      // going down
-      view->add_line(Point(rect.right - 1, rect.top + 4),
-                     Point(rect.right - 1, rect.bottom - 4), darken4);
-
-      // after going down
-      view->add_line(Point(rect.right, rect.bottom - 3),
-                     Point(rect.right, rect.bottom - 2), darken4);
-      view->add_line(Point(rect.right + 1, rect.bottom - 1),
-                     Point(rect.right + 1, rect.bottom - 1), darken4);
-      view->add_line(Point(rect.right + 2, rect.bottom),
-                     Point(rect.right + 2, rect.bottom), darken4);
-      break;
-
-    case look::Border::bottom:
-      // before going down
-      view->add_line(Point(rect.left - 1, rect.top - 1),
-                     Point(rect.left - 1, rect.top - 1), lightenmax);
-      view->add_line(Point(rect.left, rect.top - 2),
-                     Point(rect.left, rect.top - 3), lightenmax);
-
-      // going down
-      view->add_line(Point(rect.left + 1, rect.top - 4),
-                     Point(rect.left + 1, rect.bottom + 5), lightenmax);
-
-      // before going right
-      view->add_line(Point(rect.left + 2, rect.bottom + 4),
-                     Point(rect.left + 2, rect.bottom + 2), lightenmax);
-      view->add_line(Point(rect.left + 3, rect.bottom + 1),
-                     Point(rect.left + 4, rect.bottom + 1), lightenmax);
-
-      // going right
-      view->add_line(Point(rect.left + 5, rect.bottom),
-                     Point(rect.right - 5, rect.bottom), lightenmax);
-
-      // after going right
-      view->add_line(Point(rect.right - 4, rect.bottom + 1),
-                     Point(rect.right - 3, rect.bottom + 1), lightenmax);
-      view->add_line(Point(rect.right - 2, rect.bottom + 2),
-                     Point(rect.right - 2, rect.bottom + 3), darken4);
-
-      // going up
-      view->add_line(Point(rect.right - 1, rect.bottom + 4),
-                     Point(rect.right - 1, rect.top - 4), darken4);
-
-      // after going up
-      view->add_line(Point(rect.right, rect.top - 3),
-                     Point(rect.right, rect.top - 2), darken4);
-      view->add_line(Point(rect.right + 1, rect.top - 1),
-                     Point(rect.right + 1, rect.top - 1), darken4);
-      view->add_line(Point(rect.right + 2, rect.top),
-                     Point(rect.right + 2, rect.top), darken4);
-      break;
-  }
-  view->end_line_array();
+  const ClipScope clip(context.canvas, rect.inset_by_copy(-2, -2));
+  draw_outline(context.canvas, rect, side,
+               {.first = true, .last = true, .corner = true}, base);
 
   // undraw white line
-  view->begin_line_array(1);
-  switch (side) {
-    case look::Border::left:
-      view->add_line(Point(rect.right, rect.top - 1),
-                     Point(rect.right, rect.bottom + 1), base);
-      break;
-
-    case look::Border::right:
-      view->add_line(Point(rect.left, rect.top - 1),
-                     Point(rect.left, rect.bottom + 1), base);
-      break;
-
-    default:
-    case look::Border::top:
-      view->add_line(Point(rect.left - 1, rect.bottom),
-                     Point(rect.right + 1, rect.bottom), base);
-      break;
-
-    case look::Border::bottom:
-      view->add_line(Point(rect.left - 1, rect.top),
-                     Point(rect.right + 1, rect.top), base);
-      break;
-  }
-  view->end_line_array();
+  draw_frame_line(context.canvas, rect, side, 1, to_8_bits(base));
 
   // inset rect for view contents
   rect.inset_by(2, 2);
-
-  view->pop_state();
 }
 
-void BeControlLook::draw_inactive_tab(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags /* flags*/, look::BorderFlags /* borders*/,
-    look::Border side, std::int32_t index, std::int32_t selected,
-    std::int32_t first, std::int32_t /* last*/) {
-  if (!should_draw(view, rect, update_rect)) {
+void BeControlLook::draw_inactive_tab(DrawContext& context, gfx::Rect& rect,
+                                      const gfx::Color& base,
+                                      ControlStateFlags /* flags*/,
+                                      BorderFlags /* borders*/, Border side,
+                                      std::int32_t index, std::int32_t selected,
+                                      std::int32_t first,
+                                      std::int32_t /* last*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  const bool is_first = index == first;
-  // NewGUI: not `selected - 1`, which overflows for the least int32
-  const bool is_full = static_cast<std::int64_t>(index) + 1 !=
-                       static_cast<std::int64_t>(selected);
-
-  view->push_state();
-
   // clip draw rect to rect plus 2px
-  view->clip_to_rect(rect.inset_by_copy(-2, -2));
+  const ClipScope clip(context.canvas, rect.inset_by_copy(-2, -2));
 
-  // set colors and draw
-
-  const RgbColor lightenmax = tint_color(base, look::lighten_max_tint);
-  const RgbColor darken4 = tint_color(base, look::darken4_tint);
-  const RgbColor darkenmax = tint_color(base, look::darken_max_tint);
-
-  view->set_high_color(darkenmax);
-  view->set_low_color(base);
-
-  view->begin_line_array(12);
-
-  switch (side) {
-    case look::Border::left:
-      // only draw if first tab is unselected
-      if (is_first) {
-        // before going left
-        view->add_line(Point(rect.right - 1, rect.top - 1),
-                       Point(rect.right - 1, rect.top - 1), lightenmax);
-        view->add_line(Point(rect.right - 2, rect.top),
-                       Point(rect.right - 3, rect.top), lightenmax);
-      }
-
-      // going left
-      view->add_line(Point(rect.right - 4, rect.top + 1),
-                     Point(rect.left + 5, rect.top + 1), lightenmax);
-
-      // before going down
-      view->add_line(Point(rect.left + 2, rect.top + 2),
-                     Point(rect.left + 4, rect.top + 2), lightenmax);
-      view->add_line(Point(rect.left + 1, rect.top + 3),
-                     Point(rect.left + 1, rect.top + 4), lightenmax);
-
-      // going down
-      view->add_line(Point(rect.left, rect.top + 5),
-                     Point(rect.left, rect.bottom - 5), lightenmax);
-
-      // after going down
-      view->add_line(Point(rect.left + 1, rect.bottom - 4),
-                     Point(rect.left + 1, rect.bottom - 3), lightenmax);
-      view->add_line(Point(rect.left + 2, rect.bottom - 2),
-                     Point(rect.left + 3, rect.bottom - 2), darken4);
-
-      // going right
-      view->add_line(Point(rect.left + 4, rect.bottom - 1),
-                     Point(rect.right - 4, rect.bottom - 1), darken4);
-
-      // only draw if not before selected tab
-      if (is_full) {
-        // after going right
-        view->add_line(Point(rect.right - 3, rect.bottom),
-                       Point(rect.right - 2, rect.bottom), darken4);
-        view->add_line(Point(rect.right - 1, rect.bottom + 1),
-                       Point(rect.right - 1, rect.bottom + 1), darken4);
-      }
-      break;
-
-    case look::Border::right:
-      // only draw if first tab is unselected
-      if (is_first) {
-        // before going right
-        view->add_line(Point(rect.left - 1, rect.top - 1),
-                       Point(rect.left - 1, rect.top - 1), lightenmax);
-        view->add_line(Point(rect.left - 2, rect.top),
-                       Point(rect.left - 3, rect.top), lightenmax);
-      }
-
-      // going right
-      view->add_line(Point(rect.left - 4, rect.top + 1),
-                     Point(rect.right + 5, rect.top + 1), lightenmax);
-
-      // before going down
-      view->add_line(Point(rect.right + 2, rect.top + 2),
-                     Point(rect.right + 4, rect.top + 2), lightenmax);
-      view->add_line(Point(rect.right + 1, rect.top + 3),
-                     Point(rect.right + 1, rect.top + 4), lightenmax);
-
-      // going down
-      view->add_line(Point(rect.right, rect.top + 5),
-                     Point(rect.right, rect.bottom - 5), lightenmax);
-
-      // after going down
-      view->add_line(Point(rect.right + 1, rect.bottom - 4),
-                     Point(rect.right + 1, rect.bottom - 3), lightenmax);
-      view->add_line(Point(rect.right + 2, rect.bottom - 2),
-                     Point(rect.right + 3, rect.bottom - 2), darken4);
-
-      // going left
-      view->add_line(Point(rect.right + 4, rect.bottom - 1),
-                     Point(rect.left - 4, rect.bottom - 1), darken4);
-
-      // only draw if not before selected tab
-      if (is_full) {
-        // after going left
-        view->add_line(Point(rect.left - 3, rect.bottom),
-                       Point(rect.left - 2, rect.bottom), darken4);
-        view->add_line(Point(rect.left - 1, rect.bottom + 1),
-                       Point(rect.left - 1, rect.bottom + 1), darken4);
-      }
-      break;
-
-    default:
-    case look::Border::top:
-      // only draw if first tab is unselected
-      if (is_first) {
-        // before going up
-        view->add_line(Point(rect.left - 1, rect.bottom - 1),
-                       Point(rect.left - 1, rect.bottom - 1), lightenmax);
-        view->add_line(Point(rect.left, rect.bottom - 2),
-                       Point(rect.left, rect.bottom - 3), lightenmax);
-        ;
-      }
-
-      // going up
-      view->add_line(Point(rect.left + 1, rect.bottom - 4),
-                     Point(rect.left + 1, rect.top + 5), lightenmax);
-
-      // before going right
-      view->add_line(Point(rect.left + 2, rect.top + 4),
-                     Point(rect.left + 2, rect.top + 2), lightenmax);
-      view->add_line(Point(rect.left + 3, rect.top + 1),
-                     Point(rect.left + 4, rect.top + 1), lightenmax);
-
-      // going right
-      view->add_line(Point(rect.left + 5, rect.top),
-                     Point(rect.right - 5, rect.top), lightenmax);
-
-      // after going right
-      view->add_line(Point(rect.right - 4, rect.top + 1),
-                     Point(rect.right - 3, rect.top + 1), lightenmax);
-      view->add_line(Point(rect.right - 2, rect.top + 2),
-                     Point(rect.right - 2, rect.top + 3), darken4);
-
-      // going down
-      view->add_line(Point(rect.right - 1, rect.top + 4),
-                     Point(rect.right - 1, rect.bottom - 4), darken4);
-
-      // only draw if not before selected tab
-      if (is_full) {
-        // after going down
-        view->add_line(Point(rect.right, rect.bottom - 3),
-                       Point(rect.right, rect.bottom - 2), darken4);
-        view->add_line(Point(rect.right + 1, rect.bottom - 1),
-                       Point(rect.right + 1, rect.bottom - 1), darken4);
-      }
-      break;
-
-    case look::Border::bottom:
-      // only draw if first tab is unselected
-      if (is_first) {
-        // before going down
-        view->add_line(Point(rect.left - 1, rect.top - 1),
-                       Point(rect.left - 1, rect.top - 1), lightenmax);
-        view->add_line(Point(rect.left, rect.top - 2),
-                       Point(rect.left, rect.top - 3), lightenmax);
-      }
-
-      // before going down
-      view->add_line(Point(rect.left + 1, rect.top - 4),
-                     Point(rect.left + 1, rect.bottom + 5), lightenmax);
-
-      // before going right
-      view->add_line(Point(rect.left + 2, rect.bottom + 4),
-                     Point(rect.left + 2, rect.bottom + 2), lightenmax);
-      view->add_line(Point(rect.left + 3, rect.bottom + 1),
-                     Point(rect.left + 4, rect.bottom + 1), lightenmax);
-
-      // going right
-      view->add_line(Point(rect.left + 5, rect.bottom),
-                     Point(rect.right - 5, rect.bottom), lightenmax);
-
-      // after going right
-      view->add_line(Point(rect.right - 4, rect.bottom + 1),
-                     Point(rect.right - 3, rect.bottom + 1), lightenmax);
-      view->add_line(Point(rect.right - 2, rect.bottom + 2),
-                     Point(rect.right - 2, rect.bottom + 3), darken4);
-
-      // going up
-      view->add_line(Point(rect.right - 1, rect.bottom + 4),
-                     Point(rect.right - 1, rect.top - 4), darken4);
-
-      // only draw if not before selected tab
-      if (is_full) {
-        // after going up
-        view->add_line(Point(rect.right, rect.top - 3),
-                       Point(rect.right, rect.top - 2), darken4);
-        view->add_line(Point(rect.right + 1, rect.top - 1),
-                       Point(rect.right + 1, rect.top - 1), darken4);
-      }
-      break;
-  }
-
-  view->end_line_array();
+  // the beginning only for the first tab, the end not before the selected tab
+  // (not `selected - 1`, which overflows for the least int32)
+  const bool is_before_selected = static_cast<std::int64_t>(index) + 1 ==
+                                  static_cast<std::int64_t>(selected);
+  draw_outline(
+      context.canvas, rect, side,
+      {.first = index == first, .last = !is_before_selected, .corner = false},
+      base);
 
   // inset rect for view contents
   rect.inset_by(2, 2);
-
-  view->pop_state();
 }
 
-void BeControlLook::draw_splitter(CompatView* view, Rect& rect,
-                                  const Rect& update_rect, const RgbColor& base,
+void BeControlLook::draw_splitter(DrawContext& context, gfx::Rect& rect,
+                                  const gfx::Color& base,
                                   layout::Orientation orientation,
-                                  look::ControlStateFlags flags,
-                                  look::BorderFlags borders) {
-  draw_dotted_splitter(*this, view, rect, update_rect, base, orientation, flags,
-                       borders);
+                                  ControlStateFlags flags,
+                                  BorderFlags borders) const {
+  draw_dotted_splitter(*this, context, rect, base, orientation, flags, borders);
 }
 
-}  // namespace ngui::compat
+}  // namespace ngui::look::details

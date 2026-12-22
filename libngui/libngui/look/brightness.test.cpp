@@ -75,3 +75,23 @@ TEST(BrightnessTest, TheSumOfTheComponentsDecidesWhatIsLight) {
   EXPECT_FALSE(is_light_by_sum(blue));
   EXPECT_FALSE(is_light_by_sum(broken));
 }
+
+TEST(BrightnessTest, OneStepLighterStopsAtWhite) {
+  // What is tested: one_lighter() of a gray, and of a color with components of
+  // 255 and with alpha.
+  // Success criteria: Every component is one more, 255 stays 255, alpha stays.
+  // Why it matters: The look Be lightens the face of buttons this way. If 255
+  // went on to 0, as in Haiku, a button on a white background would be black.
+  //
+  // Given
+  const gfx::Color gray = gfx::Color::from_rgba8(231, 231, 231);
+  const gfx::Color yellow = gfx::Color::from_rgba8(255, 254, 0, 128);
+
+  // When
+  const gfx::Color lighter_gray = look::details::one_lighter(gray);
+  const gfx::Color lighter_yellow = look::details::one_lighter(yellow);
+
+  // Then
+  EXPECT_EQ(lighter_gray, gfx::Color::from_rgba8(232, 232, 232));
+  EXPECT_EQ(lighter_yellow, gfx::Color::from_rgba8(255, 255, 1, 128));
+}

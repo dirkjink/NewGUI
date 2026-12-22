@@ -12,14 +12,17 @@
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/line.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/pixel_line.hpp>
 #include <libngui/gfx/rect.hpp>
 
+#include <array>
 #include <cmath>
 #include <span>
+#include <vector>
 
 namespace ngui::look::details {
 
@@ -65,5 +68,89 @@ inline void fill_gradient(gfx::Canvas& canvas, const gfx::Rect& rect,
                      gfx::Paint{.gradient = *gradient});
   }
 }
+
+// The outermost pixels of a rectangle: its columns at the left and the right,
+// its rows at the top and the bottom.
+struct EdgePixels {
+  float left;
+  float top;
+  float right;
+  float bottom;
+};
+
+[[nodiscard]] inline EdgePixels edge_pixels(const gfx::Rect& rect) {
+  return {.left = rect.x0,
+          .top = rect.y0,
+          .right = rect.x1 - 1,
+          .bottom = rect.y1 - 1};
+}
+
+// Whether \a rect is at least one pixel wide and high.
+[[nodiscard]] inline bool has_pixels(const gfx::Rect& rect) {
+  const EdgePixels edges = edge_pixels(rect);
+  return edges.left <= edges.right && edges.top <= edges.bottom;
+}
+
+// Lines by their first and last pixel, drawn in one call.
+class PixelLines {
+ public:
+  void add(gfx::Point first, gfx::Point last, const gfx::Color& color) {
+    lines_.push_back(gfx::details::pixel_line(first, last, color));
+  }
+
+  void add_pixel(gfx::Point pixel, const gfx::Color& color) {
+    add(pixel, pixel, color);
+  }
+
+  void draw(gfx::Canvas& canvas) const {
+    if (!lines_.empty()) {
+      gfx::details::draw_pixel_lines(canvas, lines_);
+    }
+  }
+
+ private:
+  std::vector<gfx::Line> lines_;
+};
+
+// The triangle with its corners in the middle of the pixels \a corners.
+[[nodiscard]] inline std::array<gfx::Point, 3> pixel_triangle(
+    const std::array<gfx::Point, 3>& corners) {
+  std::array<gfx::Point, 3> centers = corners;
+  for (gfx::Point& corner : centers) {
+    corner = {std::floor(corner.x) + 0.5F, std::floor(corner.y) + 0.5F};
+  }
+  return centers;
+}
+
+inline void fill_triangle(gfx::Canvas& canvas,
+                          const std::array<gfx::Point, 3>& corners,
+                          const gfx::Color& color) {
+  canvas.fill_convex_polygon(pixel_triangle(corners),
+                             gfx::Paint{.color = color});
+}
+
+inline void stroke_triangle(gfx::Canvas& canvas,
+                            const std::array<gfx::Point, 3>& corners,
+                            const gfx::Color& color) {
+  canvas.stroke_polyline(pixel_triangle(corners), true,
+                         gfx::Paint{.color = color});
+}
+
+// Draws within a rectangle only, until the end of the scope.
+class ClipScope {
+ public:
+  ClipScope(gfx::Canvas& canvas, const gfx::Rect& rect) : canvas_(canvas) {
+    canvas_.save();
+    canvas_.clip_rect(rect);
+  }
+  ~ClipScope() { canvas_.restore(); }
+  ClipScope(const ClipScope&) = delete;
+  ClipScope& operator=(const ClipScope&) = delete;
+  ClipScope(ClipScope&&) = delete;
+  ClipScope& operator=(ClipScope&&) = delete;
+
+ private:
+  gfx::Canvas& canvas_;
+};
 
 }  // namespace ngui::look::details

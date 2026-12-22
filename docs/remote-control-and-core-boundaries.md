@@ -263,7 +263,7 @@ component, and its views remember pen and color. The layer in `compat/` (about 2
 NewGUI's canvas, so that Haiku's looks could be ported line by line. Its reasons no longer hold: a diff against Haiku
 does not line up since ADR-135, and 17 files outside the looks used it.
 
-The work, from easy to hard. Steps 1 to 4 are done:
+The work, from easy to hard. Steps 1 to 4 are done, of step 5 the look Be:
 
 | Step | Files | What it means |
 |---|---|---|

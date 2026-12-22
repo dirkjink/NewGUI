@@ -325,6 +325,7 @@ target_sources(libngui
         libngui/compat/point.cpp
         libngui/compat/rect.cpp
         libngui/look/decorator.cpp
+        libngui/look/shared_parts.cpp
         libngui/gfx/extension/backend.cpp
         libngui/gfx/backend_registry.cpp
         libngui/gfx/canvas.cpp
@@ -612,6 +613,7 @@ target_sources(libngui
         libngui/compat/private/string.hpp
         libngui/look/private/decorator.hpp
         libngui/look/private/pixel_drawing.hpp
+        libngui/look/private/shared_parts.hpp
         libngui/gfx/private/display_list_builder.hpp
         libngui/gfx/private/dump_number.hpp
         libngui/gfx/private/png_writer.hpp

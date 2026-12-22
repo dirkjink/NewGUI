@@ -10,7 +10,7 @@
  * and the arrow shape.
  *
  * The rest of the class is in be_control_look.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
+ * changes to the original.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -21,683 +21,385 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
+#include <libngui/look/private/shared_parts.hpp>
+#include <libngui/text/text_system.hpp>
 
-#include <cmath>
+#include <array>
 
-namespace ngui::compat {
+namespace ngui::look::details {
+
+namespace {
+
+// The background of a disabled scroll bar.
+gfx::Color disabled_background(const gfx::Color& base) {
+  // 239 + 1
+  return one_lighter(tint_color(base, lighten2_tint));
+}
+
+// The background of a scroll bar, or of its part before or after the thumb:
+// a shadow of two pixels at the left and the top, light at the other side of
+// the bar. The part \a after the thumb has no shadow at its beginning, but a
+// dark border.
+void draw_track(gfx::Canvas& canvas, const gfx::Rect& rect,
+                const gfx::Color& base, ControlStateFlags flags,
+                layout::Orientation orientation, bool after) {
+  if (!has_pixels(rect)) {
+    return;
+  }
+
+  const ClipScope clip(canvas, rect);
+
+  const bool is_enabled = !flags.has(ControlState::disabled);
+  const bool is_vertical = orientation == layout::Orientation::vertical;
+
+  // enabled: shadow = 184, background = 200; disabled: 240
+  const gfx::Color shadow =
+      is_enabled ? tint_color(base, darken1_tint) : disabled_background(base);
+  const gfx::Color background =
+      is_enabled ? tint_color(base, 1.074F) : disabled_background(base);
+  // the outer one of the two pixels, 255 if disabled
+  const gfx::Color outer_shadow =
+      is_enabled ? shadow : tint_color(base, lighten_max_tint);
+
+  gfx::Rect inside = rect;
+  PixelLines lines;
+  const auto add_left = [&](const gfx::Color& color) {
+    const EdgePixels at = edge_pixels(inside);
+    lines.add({at.left, at.top}, {at.left, at.bottom}, color);
+    inside.x0++;
+  };
+  const auto add_top = [&](const gfx::Color& color) {
+    const EdgePixels at = edge_pixels(inside);
+    lines.add({at.left, at.top}, {at.right, at.top}, color);
+    inside.y0++;
+  };
+  if (is_vertical) {
+    add_left(outer_shadow);
+    add_left(shadow);
+    if (!after) {
+      add_top(outer_shadow);
+      add_top(shadow);
+    }
+    const EdgePixels at = edge_pixels(inside);
+    lines.add({at.right, at.top}, {at.right, at.bottom}, to_8_bits(base));
+    inside.x1--;
+  } else {
+    if (!after) {
+      add_left(shadow);
+      add_left(shadow);
+    }
+    add_top(after ? outer_shadow : shadow);
+    add_top(shadow);
+    const EdgePixels at = edge_pixels(inside);
+    lines.add({at.left, at.bottom}, {at.right, at.bottom}, to_8_bits(base));
+    inside.y1--;
+  }
+  lines.draw(canvas);
+
+  fill_rect(canvas, inside, background);
+
+  // draw the border at both ends last
+  const gfx::Color border = tint_color(base, darken2_tint);  // 152
+  const gfx::Color first_border =
+      after ? tint_color(base, is_enabled ? darken4_tint : darken1_tint)
+            : border;
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines ends;
+  if (is_vertical) {
+    ends.add({left, top}, {right, top}, first_border);
+    ends.add({left, bottom}, {right, bottom}, border);
+  } else {
+    ends.add({left, top}, {left, bottom}, first_border);
+    ends.add({right, top}, {right, bottom}, border);
+  }
+  ends.draw(canvas);
+}
+
+// A dot of a thumb's knob around \a center.
+void draw_knob_dot(gfx::Canvas& canvas, gfx::Point center,
+                   const gfx::Color& dark, const gfx::Color& light) {
+  const auto [x, y] = center;
+  PixelLines lines;
+  lines.add({x + 2, y - 2}, {x + 2, y + 2}, dark);
+  lines.add({x + 2, y + 2}, {x - 2, y + 2}, dark);
+  lines.add({x - 2, y + 1}, {x - 2, y - 1}, light);
+  lines.add({x - 2, y - 1}, {x - 2, y + 1}, light);
+  lines.draw(canvas);
+}
+
+// A line of a thumb's knob around \a center, across the bar.
+void draw_knob_line(gfx::Canvas& canvas, gfx::Point center,
+                    const gfx::Color& dark, const gfx::Color& light,
+                    layout::Orientation orientation) {
+  const auto [x, y] = center;
+  PixelLines lines;
+  if (orientation == layout::Orientation::horizontal) {
+    lines.add({x, y + 3}, {x + 1, y + 3}, dark);
+    lines.add({x + 1, y + 3}, {x + 1, y - 3}, dark);
+    lines.add({x, y - 3}, {x - 1, y - 3}, light);
+    lines.add({x - 1, y - 3}, {x - 1, y + 3}, light);
+  } else {
+    lines.add({x + 3, y}, {x + 3, y + 1}, dark);
+    lines.add({x + 3, y + 1}, {x - 3, y + 1}, dark);
+    lines.add({x - 3, y}, {x - 3, y - 1}, light);
+    lines.add({x - 3, y - 1}, {x + 3, y - 1}, light);
+  }
+  lines.draw(canvas);
+}
+
+// The knob of the thumb \a rect: a dot or a line in its middle and, with room,
+// one on each side.
+void draw_knob(gfx::Canvas& canvas, const gfx::Rect& rect,
+               const gfx::Color& base, layout::Orientation orientation,
+               KnobStyle style) {
+  const gfx::Color dark = tint_color(base, darken1_tint);
+  const gfx::Color light = tint_color(base, lighten_max_tint);
+  const bool is_horizontal = orientation == layout::Orientation::horizontal;
+  const auto draw_at = [&](gfx::Point center) {
+    if (style == KnobStyle::dots) {
+      draw_knob_dot(canvas, center, dark, light);
+    } else {
+      draw_knob_line(canvas, center, dark, light, orientation);
+    }
+  };
+
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  const gfx::Point center{left + ((right - left) / 2),
+                          top + ((bottom - top) / 2)};
+  draw_at(center);
+
+  // along the bar
+  const float step = style == KnobStyle::dots ? 7.0F : 4.0F;
+  const float middle = is_horizontal ? center.x : center.y;
+  const float spacer = is_horizontal ? bottom - top : right - left;
+  const float start = is_horizontal ? left : top;
+  const float end = is_horizontal ? right : bottom;
+  // Haiku asks for one pixel more below the lines of a vertical bar
+  const float end_step =
+      style == KnobStyle::lines && !is_horizontal ? step + 1 : step;
+  const auto moved = [&](float by) {
+    return is_horizontal ? gfx::Point{center.x + by, center.y}
+                         : gfx::Point{center.x, center.y + by};
+  };
+  if (start + step < middle - spacer) {
+    draw_at(moved(-step));
+  }
+  if (end - end_step > middle + spacer) {
+    draw_at(moved(step));
+  }
+}
+
+// The corners of an arrow that points to \a direction, for the arrows of the
+// scroll bars and draw_arrow_shape().
+using Triangle = std::array<gfx::Point, 3>;
+
+Triangle moved_by(Triangle triangle, gfx::Point delta) {
+  for (gfx::Point& corner : triangle) {
+    corner = {corner.x + delta.x, corner.y + delta.y};
+  }
+  return triangle;
+}
+
+Triangle button_arrow(ArrowDirection direction) {
+  switch (direction) {
+    case ArrowDirection::left:
+      return {{{3, 7}, {10, 4}, {10, 10}}};
+    case ArrowDirection::up:
+      return {{{4, 10}, {7, 3}, {10, 10}}};
+    case ArrowDirection::down:
+      return {{{4, 4}, {10, 4}, {7, 11}}};
+    default:
+      return {{{4, 10}, {4, 4}, {11, 7}}};
+  }
+}
+
+Triangle arrow_shape(ArrowDirection direction) {
+  switch (direction) {
+    case ArrowDirection::left:
+      return {{{4, 6}, {8, 2}, {8, 10}}};
+    case ArrowDirection::up:
+      return {{{6, 4}, {2, 8}, {10, 8}}};
+    case ArrowDirection::down:
+      return {{{2, 4}, {10, 4}, {6, 8}}};
+    default:
+      return {{{4, 2}, {4, 10}, {8, 6}}};
+  }
+}
+
+// The color of the frame around a scroll bar or a scroll view.
+gfx::Color frame_color(const DrawContext& context, const gfx::Color& base,
+                       ControlStateFlags flags) {
+  return !flags.has(ControlState::disabled) && flags.has(ControlState::focused)
+             ? role_color(context, ColorRole::keyboard_navigation)
+             : tint_color(base, darken2_tint);
+}
+
+}  // namespace
+
+float BeControlLook::scroll_bar_width(
+    const text::TextSystem& text, layout::Orientation /* orientation*/) const {
+  return scroll_bar_width_for(default_item_spacing(text));
+}
 
 void BeControlLook::draw_scroll_bar_border(
-    CompatView* view, Rect rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags flags, layout::Orientation /* orientation*/) {
-  if (!should_draw(view, rect, update_rect)) {
+    DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+    ControlStateFlags flags, layout::Orientation /* orientation*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->push_state();
-
-  view->clip_to_rect(rect);
-
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
-  const bool is_focused = flags.has(look::ControlState::focused);
-
-  if (is_enabled && is_focused) {
-    view->set_high_color(view->ui_color(look::ColorRole::keyboard_navigation));
-  } else {
-    view->set_high_color(tint_color(base, look::darken2_tint));
-  }
-
-  view->stroke_rect(rect);
-
-  view->pop_state();
+  const ClipScope clip(context.canvas, rect);
+  stroke_rect(context.canvas, rect, frame_color(context, base, flags));
 }
 
-void BeControlLook::draw_scroll_bar_button(
-    CompatView* view, Rect rect, const Rect& /* updateRect*/,
-    const RgbColor& base, const RgbColor& /* text*/,
-    look::ControlStateFlags flags, look::ArrowDirection direction,
-    layout::Orientation /* orientation*/, bool down) {
-  view->push_state();
-
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
+void BeControlLook::draw_scroll_bar_button(DrawContext& context, gfx::Rect rect,
+                                           const gfx::Color& base,
+                                           const gfx::Color& /* text*/,
+                                           ControlStateFlags flags,
+                                           ArrowDirection direction,
+                                           layout::Orientation /* orientation*/,
+                                           bool down) const {
+  gfx::Canvas& canvas = context.canvas;
+  const bool is_enabled = !flags.has(ControlState::disabled);
 
   // border = 152, shine = 144/255, shadow = 208/184/192
-  const RgbColor shine = down ? tint_color(base, 1.333F)
-                              : tint_color(base, look::lighten_max_tint);
-  RgbColor shadow{};
-  if (is_enabled && down) {
-    shadow = tint_color(base, 1.037F);
-  } else if (is_enabled) {
-    shadow = tint_color(base, look::darken1_tint);
-  } else {
-    shadow = tint_color(base, 1.111F);
-  }
-
-  view->begin_line_array(4);
-  view->add_line(rect.left_top(), rect.left_bottom() - Point(0, 1), shine);
-  view->add_line(rect.left_top(), rect.right_top() - Point(1, 0), shine);
-  view->add_line(rect.right_top(), rect.right_bottom() - Point(0, 1), shadow);
-  view->add_line(rect.left_bottom(), rect.right_bottom(), shadow);
-  view->end_line_array();
-
-  RgbColor bg{};
+  const gfx::Color shine = tint_color(base, down ? 1.333F : lighten_max_tint);
+  float shadow_tint = 1.111F;
   if (is_enabled) {
-    // bg = 176/216
-    bg = down ? tint_color(base, 1.185F) : base;
-  } else {
-    // bg = 240
-    RgbColor lighten2 = tint_color(base, look::lighten2_tint);
-    lighten2.red++;
-    lighten2.green++;
-    lighten2.blue++;
-    // lighten2 = 239, 240 = 239 + 1
-    bg = lighten2;
+    shadow_tint = down ? 1.037F : darken1_tint;
   }
-  view->set_high_color(bg);
-  rect.inset_by(1, 1);
-  view->fill_rect(rect);
+  const gfx::Color shadow = tint_color(base, shadow_tint);
+
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines frame;
+  frame.add({left, top}, {left, bottom - 1}, shine);
+  frame.add({left, top}, {right - 1, top}, shine);
+  frame.add({right, top}, {right, bottom - 1}, shadow);
+  frame.add({left, bottom}, {right, bottom}, shadow);
+  frame.draw(canvas);
+
+  // background = 176/216, disabled 240
+  gfx::Color background = disabled_background(base);
+  if (is_enabled) {
+    background = down ? tint_color(base, 1.185F) : to_8_bits(base);
+  }
+  fill_rect(canvas, rect.inset_by_copy(1, 1), background);
 
   // draw button triangle
-  // don't use DrawArrowShape because we use that to draw arrows differently
+  // don't use draw_arrow_shape() because we use that to draw arrows differently
   // in menus and outline list view
+  const Triangle arrow =
+      moved_by(button_arrow(direction), {rect.x0 - 1, rect.y0 - 1});
+  const auto draw_arrow = [&canvas](const Triangle& at, const gfx::Color& dark,
+                                    const gfx::Color& light) {
+    PixelLines lines;
+    lines.add(at[1], at[2], dark);
+    lines.add(at[0], at[2], dark);
+    lines.add(at[0], at[1], light);
+    lines.draw(canvas);
+  };
 
-  rect.inset_by(1, 1);
-  rect.offset_by(-3, -3);
-
-  Point tri1;
-  Point tri2;
-  Point tri3;
-  Point off1;
-  Point off2;
-  Point off3;
-  Rect r(rect.left, rect.top, rect.left + 14, rect.top + 14);
-  const RgbColor lightenmax = tint_color(base, look::lighten_max_tint);
-  RgbColor light{};
-  RgbColor dark{};
-  RgbColor arrow{};
-  RgbColor arrow2{};
-
-  switch (direction) {
-    case look::ArrowDirection::left:
-      tri1.set(r.left + 3, std::floor((r.top + r.bottom) / 2));
-      tri2.set(r.right - 4, r.top + 4);
-      tri3.set(r.right - 4, r.bottom - 4);
-      break;
-
-    default:
-    case look::ArrowDirection::right:
-      tri1.set(r.left + 4, r.bottom - 4);
-      tri2.set(r.left + 4, r.top + 4);
-      tri3.set(r.right - 3, std::floor((r.top + r.bottom) / 2));
-      break;
-
-    case look::ArrowDirection::up:
-      tri1.set(r.left + 4, r.bottom - 4);
-      tri2.set(std::floor((r.left + r.right) / 2), r.top + 3);
-      tri3.set(r.right - 4, r.bottom - 4);
-      break;
-
-    case look::ArrowDirection::down:
-      tri1.set(r.left + 4, r.top + 4);
-      tri2.set(r.right - 4, r.top + 4);
-      tri3.set(std::floor((r.left + r.right) / 2), r.bottom - 3);
-      break;
-  }
-
-  r.inset_by(1, 1);
-
-  float tint = look::no_tint;
-  if (!is_enabled) {
-    tint = (tint + look::no_tint + look::no_tint) / 3;
-  }
-
-  view->set_high_color(tint_color(base, tint));
-  view->move_pen_to(origin);
-  view->set_drawing_mode(DrawingMode::over);
-
-  view->set_high_color(tint_color(base, tint));
-
-  if (is_enabled) {
-    arrow2 = light = tint_color(base, look::darken2_tint);
-    dark = tint_color(base, look::darken3_tint);
-    arrow = tint_color(base, look::darken_max_tint);
-  } else {
-    arrow = arrow2 = light = dark = tint_color(base, look::darken1_tint);
-  }
-
-  // white triangle offset by 1px
-  off1.set(tri1.x + 1, tri1.y + 1);
-  off2.set(tri2.x + 1, tri2.y + 1);
-  off3.set(tri3.x + 1, tri3.y + 1);
-
-  // draw white triangle
-  view->begin_line_array(3);
-  view->add_line(off2, off3, lightenmax);
-  view->add_line(off1, off3, lightenmax);
-  view->add_line(off1, off2, lightenmax);
-  view->end_line_array();
-
-  // draw triangle on top
-  view->begin_line_array(3);
-  view->add_line(tri2, tri3, dark);
-  view->add_line(tri1, tri3, dark);
-  view->add_line(tri1, tri2, arrow2);
-  view->end_line_array();
-
-  view->pop_state();
+  // white triangle offset by 1px, the triangle on top
+  const gfx::Color white = tint_color(base, lighten_max_tint);
+  draw_arrow(moved_by(arrow, {1, 1}), white, white);
+  draw_arrow(arrow, tint_color(base, is_enabled ? darken3_tint : darken1_tint),
+             tint_color(base, is_enabled ? darken2_tint : darken1_tint));
 }
 
 void BeControlLook::draw_scroll_bar_background(
-    CompatView* view, Rect& rect1, Rect& rect2, const Rect& update_rect,
-    const RgbColor& base, look::ControlStateFlags flags,
-    layout::Orientation orientation) {
-  draw_scroll_bar_background_first(view, rect1, update_rect, base, flags,
-                                   orientation);
-  draw_scroll_bar_background_second(view, rect2, update_rect, base, flags,
-                                    orientation);
+    DrawContext& context, gfx::Rect& rect1, gfx::Rect& rect2,
+    const gfx::Color& base, ControlStateFlags flags,
+    layout::Orientation orientation) const {
+  draw_track(context.canvas, rect1, base, flags, orientation, false);
+  draw_track(context.canvas, rect2, base, flags, orientation, true);
 }
 
 void BeControlLook::draw_scroll_bar_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags flags, layout::Orientation orientation) {
-  draw_scroll_bar_background_first(view, rect, update_rect, base, flags,
-                                   orientation);
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, layout::Orientation orientation) const {
+  draw_track(context.canvas, rect, base, flags, orientation, false);
 }
 
-void BeControlLook::draw_scroll_bar_thumb(CompatView* view, Rect& rect,
-                                          const Rect& update_rect,
-                                          const RgbColor& base,
-                                          look::ControlStateFlags flags,
+void BeControlLook::draw_scroll_bar_thumb(DrawContext& context, gfx::Rect& rect,
+                                          const gfx::Color& base,
+                                          ControlStateFlags flags,
                                           layout::Orientation orientation,
-                                          look::KnobStyle knob_style) {
-  if (!should_draw(view, rect, update_rect)) {
+                                          KnobStyle knob_style) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->push_state();
+  gfx::Canvas& canvas = context.canvas;
+  const ClipScope clip(canvas, rect);
 
-  view->clip_to_rect(rect);
+  // shine = 255, background = 216, disabled 240
+  const gfx::Color shine = tint_color(base, lighten_max_tint);
+  const gfx::Color background = flags.has(ControlState::disabled)
+                                    ? disabled_background(base)
+                                    : to_8_bits(base);
 
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
+  lines.add({left, top}, {left, bottom}, shine);
+  lines.add({left + 1, top}, {right, top}, shine);
+  lines.draw(canvas);
 
-  const Rect orig(rect);
+  fill_rect(canvas, {rect.x0 + 1, rect.y0 + 1, rect.x1, rect.y1}, background);
 
-  // shine = 255
-  const RgbColor shine = tint_color(base, look::lighten_max_tint);
-  RgbColor bg{};
-  if (is_enabled) {
-    // bg = 216
-    bg = base;
-  } else {
-    // bg = 240
-    RgbColor lighten2 = tint_color(base, look::lighten2_tint);
-    lighten2.red++;
-    lighten2.green++;
-    lighten2.blue++;
-    // lighten2 = 239, 240 = 239 + 1
-    bg = lighten2;
-  }
+  // undraw a pixel at the right top or the left bottom
+  const gfx::Point pixel = orientation == layout::Orientation::vertical
+                               ? gfx::Point{right - 1, top + 1}
+                               : gfx::Point{left + 1, bottom - 1};
+  stroke_line(canvas, pixel, pixel, to_8_bits(base));
 
-  // draw thumb over background
-  view->set_drawing_mode(DrawingMode::over);
-
-  view->begin_line_array(2);
-  // NOLINTNEXTLINE(bugprone-branch-clone): identical branches as in Haiku
-  if (orientation == layout::Orientation::vertical) {
-    // shine
-    view->add_line(rect.left_top(), rect.left_bottom(), shine);
-    rect.left++;
-    view->add_line(rect.left_top(), rect.right_top(), shine);
-    rect.top++;
-  } else {
-    // shine
-    view->add_line(rect.left_top(), rect.left_bottom(), shine);
-    rect.left++;
-    view->add_line(rect.left_top(), rect.right_top(), shine);
-    rect.top++;
-  }
-  view->end_line_array();
-
-  // fill bg
-  view->set_high_color(bg);
-  view->fill_rect(rect);
-
-  // undraw right top or left bottom point
-  view->begin_line_array(1);
-  if (orientation == layout::Orientation::vertical) {
-    rect.right--;
-    view->add_line(rect.right_top(), rect.right_top(), base);
-  } else {
-    rect.bottom--;
-    view->add_line(rect.left_bottom(), rect.left_bottom(), base);
-  }
-  view->end_line_array();
-
-  // restore rect
-  rect = orig;
-
-  // knobs
-
-  if (knob_style != look::KnobStyle::none) {
-    const float hcenter = rect.left + (rect.width() / 2);
-    const float vmiddle = rect.top + (rect.height() / 2);
-    const RgbColor knob_dark = tint_color(base, look::darken1_tint);
-    const RgbColor knob_light = tint_color(base, look::lighten_max_tint);
-
-    if (knob_style == look::KnobStyle::dots) {
-      draw_scroll_bar_knob_dots(view, rect, hcenter, vmiddle, knob_dark,
-                                knob_light, orientation);
-    } else if (knob_style == look::KnobStyle::lines) {
-      draw_scroll_bar_knob_lines(view, rect, hcenter, vmiddle, knob_dark,
-                                 knob_light, orientation);
-    }
-  }
-
-  view->pop_state();
-}
-
-// Draws the center/middle dot of a thumb and, with room, one on each side.
-void BeControlLook::draw_scroll_bar_knob_dots(CompatView* view,
-                                              const Rect& rect, float hcenter,
-                                              float vmiddle,
-                                              const RgbColor& knob_dark,
-                                              const RgbColor& knob_light,
-                                              layout::Orientation orientation) {
-  // center/middle dot
-  draw_scroll_bar_knob_dot(view, hcenter, vmiddle, knob_dark, knob_light,
-                           orientation);
-  if (orientation == layout::Orientation::horizontal) {
-    const float spacer = rect.height();
-    // left dot
-    if (rect.left + 7 < hcenter - spacer) {
-      draw_scroll_bar_knob_dot(view, hcenter - 7, vmiddle, knob_dark,
-                               knob_light, orientation);
-    }
-    // right dot
-    if (rect.right - 7 > hcenter + spacer) {
-      draw_scroll_bar_knob_dot(view, hcenter + 7, vmiddle, knob_dark,
-                               knob_light, orientation);
-    }
-  } else {
-    const float spacer = rect.width();
-    // top dot
-    if (rect.top + 7 < vmiddle - spacer) {
-      draw_scroll_bar_knob_dot(view, hcenter, vmiddle - 7, knob_dark,
-                               knob_light, orientation);
-    }
-    // bottom dot
-    if (rect.bottom - 7 > vmiddle + spacer) {
-      draw_scroll_bar_knob_dot(view, hcenter, vmiddle + 7, knob_dark,
-                               knob_light, orientation);
-    }
-  }
-}
-
-// Draws the center/middle line of a thumb and, with room, one on each side.
-void BeControlLook::draw_scroll_bar_knob_lines(
-    CompatView* view, const Rect& rect, float hcenter, float vmiddle,
-    const RgbColor& knob_dark, const RgbColor& knob_light,
-    layout::Orientation orientation) {
-  // center/middle line
-  draw_scroll_bar_knob_line(view, hcenter, vmiddle, knob_dark, knob_light,
-                            orientation);
-  if (orientation == layout::Orientation::horizontal) {
-    const float spacer = rect.height();
-    // left line
-    if (rect.left + 4 < hcenter - spacer) {
-      draw_scroll_bar_knob_line(view, hcenter - 4, vmiddle, knob_dark,
-                                knob_light, orientation);
-    }
-    // right line
-    if (rect.right - 4 > hcenter + spacer) {
-      draw_scroll_bar_knob_line(view, hcenter + 4, vmiddle, knob_dark,
-                                knob_light, orientation);
-    }
-  } else {
-    const float spacer = rect.width();
-    // top line
-    if (rect.top + 4 < vmiddle - spacer) {
-      draw_scroll_bar_knob_line(view, hcenter, vmiddle - 4, knob_dark,
-                                knob_light, orientation);
-    }
-    // bottom line
-    if (rect.bottom - 5 > vmiddle + spacer) {
-      draw_scroll_bar_knob_line(view, hcenter, vmiddle + 4, knob_dark,
-                                knob_light, orientation);
-    }
+  if (knob_style != KnobStyle::none) {
+    draw_knob(canvas, rect, base, orientation, knob_style);
   }
 }
 
 void BeControlLook::draw_scroll_view_frame(
-    CompatView* view, Rect& rect, const Rect& /* updateRect*/,
-    Rect /* verticalScrollBarFrame*/, Rect /* horizontalScrollBarFrame*/,
-    const RgbColor& base, BorderStyle /* borderStyle*/,
-    look::ControlStateFlags flags, look::BorderFlags /* requested_borders*/) {
-  const RgbColor darken1 = tint_color(base, look::darken1_tint);
-  const RgbColor lightenmax = tint_color(base, look::lighten_max_tint);
+    DrawContext& context, gfx::Rect& rect,
+    gfx::Rect /* vertical_scroll_bar_frame*/,
+    gfx::Rect /* horizontal_scroll_bar_frame*/, const gfx::Color& base,
+    BorderStyle /* border_style*/, ControlStateFlags flags,
+    BorderFlags /* borders*/) const {
+  const gfx::Color dark = tint_color(base, darken1_tint);
+  const gfx::Color light = tint_color(base, lighten_max_tint);
 
-  view->begin_line_array(4);
-  view->add_line(rect.left_bottom(), rect.left_top(), darken1);
-  view->add_line(rect.left_top(), rect.right_top(), darken1);
-  view->add_line(rect.right_top(), rect.right_bottom(), lightenmax);
-  view->add_line(rect.right_bottom(), rect.left_bottom(), lightenmax);
-  view->end_line_array();
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
+  lines.add({left, bottom}, {left, top}, dark);
+  lines.add({left, top}, {right, top}, dark);
+  lines.add({right, top}, {right, bottom}, light);
+  lines.add({right, bottom}, {left, bottom}, light);
+  lines.draw(context.canvas);
 
   rect.inset_by(1, 1);
-
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
-  const bool is_focused = flags.has(look::ControlState::focused);
-
-  if (is_enabled && is_focused) {
-    view->set_high_color(view->ui_color(look::ColorRole::keyboard_navigation));
-  } else {
-    view->set_high_color(tint_color(base, look::darken2_tint));
-  }
-
-  view->stroke_rect(rect);
+  stroke_rect(context.canvas, rect, frame_color(context, base, flags));
 }
 
-void BeControlLook::draw_arrow_shape(CompatView* view, Rect& rect,
-                                     const Rect& update_rect,
-                                     const RgbColor& base,
-                                     look::ArrowDirection direction,
-                                     look::ControlStateFlags /* flags*/,
-                                     float /* tint*/) {
-  if (!should_draw(view, rect, update_rect)) {
+void BeControlLook::draw_arrow_shape(DrawContext& context, gfx::Rect& rect,
+                                     const gfx::Color& base,
+                                     ArrowDirection direction,
+                                     ControlStateFlags /* flags*/,
+                                     float /* tint*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->push_state();
-
-  const RgbColor fill = tint_color(base, 1.074F);    // 200
-  const RgbColor stroke = tint_color(base, 1.629F);  // 80
-
-  switch (direction) {
-    case look::ArrowDirection::left:
-      view->set_high_color(fill);
-      view->fill_triangle(rect.left_top() + Point(4, 6),
-                          rect.left_top() + Point(8, 2),
-                          rect.left_top() + Point(8, 10));
-      view->set_high_color(stroke);
-      view->stroke_triangle(rect.left_top() + Point(4, 6),
-                            rect.left_top() + Point(8, 2),
-                            rect.left_top() + Point(8, 10));
-      break;
-
-    default:
-    case look::ArrowDirection::right:
-      view->set_high_color(fill);
-      view->fill_triangle(rect.left_top() + Point(4, 2),
-                          rect.left_top() + Point(4, 10),
-                          rect.left_top() + Point(8, 6));
-      view->set_high_color(stroke);
-      view->stroke_triangle(rect.left_top() + Point(4, 2),
-                            rect.left_top() + Point(4, 10),
-                            rect.left_top() + Point(8, 6));
-      break;
-
-    case look::ArrowDirection::up:
-      view->set_high_color(fill);
-      view->fill_triangle(rect.left_top() + Point(6, 4),
-                          rect.left_top() + Point(2, 8),
-                          rect.left_top() + Point(10, 8));
-      view->set_high_color(stroke);
-      view->stroke_triangle(rect.left_top() + Point(6, 4),
-                            rect.left_top() + Point(2, 8),
-                            rect.left_top() + Point(10, 8));
-      break;
-
-    case look::ArrowDirection::down:
-      view->set_high_color(fill);
-      view->fill_triangle(rect.left_top() + Point(2, 4),
-                          rect.left_top() + Point(10, 4),
-                          rect.left_top() + Point(6, 8));
-      view->set_high_color(stroke);
-      view->stroke_triangle(rect.left_top() + Point(2, 4),
-                            rect.left_top() + Point(10, 4),
-                            rect.left_top() + Point(6, 8));
-      break;
-  }
-
-  view->pop_state();
+  const Triangle arrow = moved_by(arrow_shape(direction), rect.left_top());
+  fill_triangle(context.canvas, arrow, tint_color(base, 1.074F));    // 200
+  stroke_triangle(context.canvas, arrow, tint_color(base, 1.629F));  // 80
 }
 
-void BeControlLook::draw_scroll_bar_background_first(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags flags, layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  view->push_state();
-
-  view->clip_to_rect(rect);
-
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
-  const Rect orig(rect);
-
-  // border = 152
-  const RgbColor border = tint_color(base, look::darken2_tint);
-  RgbColor shine{};
-  RgbColor shadow{};
-  RgbColor bg{};
-  if (is_enabled) {
-    // shine = 216, shadow = 184, bg = 200
-    shine = base;
-    shadow = tint_color(base, look::darken1_tint);
-    bg = tint_color(base, 1.074F);
-  } else {
-    // shine = 255, shadow = bg = 240
-    shine = tint_color(base, look::lighten_max_tint);
-    RgbColor lighten2 = tint_color(base, look::lighten2_tint);
-    lighten2.red++;
-    lighten2.green++;
-    lighten2.blue++;
-    // lighten2 = 239, 240 = 239 + 1
-    shadow = bg = lighten2;
-  }
-
-  // fill background, we'll draw arrows and thumb on top
-  view->set_drawing_mode(DrawingMode::copy);
-
-  view->begin_line_array(5);
-  if (orientation == layout::Orientation::vertical) {
-    // left shadow
-    view->add_line(rect.left_top(), rect.left_bottom(),
-                   is_enabled ? shadow : shine);
-    rect.left++;
-    view->add_line(rect.left_top(), rect.left_bottom(), shadow);
-    rect.left++;
-    // top shadow
-    view->add_line(rect.left_top(), rect.right_top(),
-                   is_enabled ? shadow : shine);
-    rect.top++;
-    view->add_line(rect.left_top(), rect.right_top(), shadow);
-    rect.top++;
-    // shine
-    view->add_line(rect.right_top(), rect.right_bottom(), base);
-    rect.right--;
-  } else {
-    // left shadow
-    view->add_line(rect.left_top(), rect.left_bottom(), shadow);
-    rect.left++;
-    view->add_line(rect.left_top(), rect.left_bottom(), shadow);
-    rect.left++;
-    // top shadow
-    view->add_line(rect.left_top(), rect.right_top(), shadow);
-    rect.top++;
-    view->add_line(rect.left_top(), rect.right_top(), shadow);
-    rect.top++;
-    // shine
-    view->add_line(rect.left_bottom(), rect.right_bottom(), base);
-    rect.bottom--;
-  }
-  view->end_line_array();
-
-  // fill bg
-  view->set_high_color(bg);
-  view->fill_rect(rect);
-
-  rect = orig;
-
-  // draw border last
-  view->begin_line_array(2);
-  if (orientation == layout::Orientation::vertical) {
-    // top border
-    view->add_line(rect.left_top(), rect.right_top(), border);
-    // bottom border
-    view->add_line(rect.left_bottom(), rect.right_bottom(), border);
-  } else {
-    // left border
-    view->add_line(rect.left_top(), rect.left_bottom(), border);
-    // right border
-    view->add_line(rect.right_top(), rect.right_bottom(), border);
-  }
-  view->end_line_array();
-
-  view->pop_state();
-}
-
-void BeControlLook::draw_scroll_bar_background_second(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags flags, layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  view->push_state();
-
-  view->clip_to_rect(rect);
-
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
-
-  const Rect orig(rect);
-
-  // border = 152
-  const RgbColor border = tint_color(base, look::darken2_tint);
-  RgbColor dark_border{};
-  RgbColor shine{};
-  RgbColor shadow{};
-  RgbColor bg{};
-  if (is_enabled) {
-    // darkBorder = 96 shine = 216, shadow = 184, bg = 200
-    dark_border = tint_color(base, look::darken4_tint);
-    shine = base;
-    shadow = tint_color(base, look::darken1_tint);
-    bg = tint_color(base, 1.074F);
-  } else {
-    // darkBorder = 184, shine = 255, shadow = bg = 240
-    dark_border = tint_color(base, look::darken1_tint);
-    shine = tint_color(base, look::lighten_max_tint);
-    RgbColor lighten2 = tint_color(base, look::lighten2_tint);
-    lighten2.red++;
-    lighten2.green++;
-    lighten2.blue++;
-    // lighten2 = 239, 240 = 239 + 1
-    shadow = bg = lighten2;
-  }
-
-  // fill background, we'll draw arrows and thumb on top
-  view->set_drawing_mode(DrawingMode::copy);
-
-  view->begin_line_array(3);
-  if (orientation == layout::Orientation::vertical) {
-    // left shadow (no top shadow on second rect)
-    view->add_line(rect.left_top(), rect.left_bottom(),
-                   is_enabled ? shadow : shine);
-    rect.left++;
-    view->add_line(rect.left_top(), rect.left_bottom(), shadow);
-    rect.left++;
-    // shine (use base color)
-    view->add_line(rect.right_top(), rect.right_bottom(), base);
-    rect.right--;
-  } else {
-    // left shadow (no top shadow on second rect)
-    view->add_line(rect.left_top(), rect.right_top(),
-                   is_enabled ? shadow : shine);
-    rect.top++;
-    view->add_line(rect.left_top(), rect.right_top(), shadow);
-    rect.top++;
-    // shine (use base color)
-    view->add_line(rect.left_bottom(), rect.right_bottom(), base);
-    rect.bottom--;
-  }
-  view->end_line_array();
-
-  // fill bg
-  view->set_high_color(bg);
-  view->fill_rect(rect);
-
-  rect = orig;
-
-  // draw border over bg
-  view->begin_line_array(2);
-  if (orientation == layout::Orientation::vertical) {
-    // top border
-    view->add_line(rect.left_top(), rect.right_top(), dark_border);
-    // bottom border
-    view->add_line(rect.left_bottom(), rect.right_bottom(), border);
-  } else {
-    // left border
-    view->add_line(rect.left_top(), rect.left_bottom(), dark_border);
-    // right border
-    view->add_line(rect.right_top(), rect.right_bottom(), border);
-  }
-  view->end_line_array();
-
-  view->pop_state();
-}
-
-void BeControlLook::draw_scroll_bar_knob_dot(
-    CompatView* view, float hcenter, float vmiddle, RgbColor dark,
-    RgbColor light, layout::Orientation /* orientation*/) {
-  // orientation is unused
-  view->begin_line_array(4);
-  view->add_line(Point(hcenter + 2, vmiddle - 2),
-                 Point(hcenter + 2, vmiddle + 2), dark);
-  view->add_line(Point(hcenter + 2, vmiddle + 2),
-                 Point(hcenter - 2, vmiddle + 2), dark);
-  view->add_line(Point(hcenter - 2, vmiddle + 1),
-                 Point(hcenter - 2, vmiddle - 1), light);
-  view->add_line(Point(hcenter - 2, vmiddle - 1),
-                 Point(hcenter - 2, vmiddle + 1), light);
-  view->end_line_array();
-}
-
-void BeControlLook::draw_scroll_bar_knob_line(CompatView* view, float hcenter,
-                                              float vmiddle, RgbColor dark,
-                                              RgbColor light,
-                                              layout::Orientation orientation) {
-  if (orientation == layout::Orientation::horizontal) {
-    view->begin_line_array(4);
-    view->add_line(Point(hcenter, vmiddle + 3), Point(hcenter + 1, vmiddle + 3),
-                   dark);
-    view->add_line(Point(hcenter + 1, vmiddle + 3),
-                   Point(hcenter + 1, vmiddle - 3), dark);
-    view->add_line(Point(hcenter, vmiddle - 3), Point(hcenter - 1, vmiddle - 3),
-                   light);
-    view->add_line(Point(hcenter - 1, vmiddle - 3),
-                   Point(hcenter - 1, vmiddle + 3), light);
-    view->end_line_array();
-  } else {
-    view->begin_line_array(4);
-    view->add_line(Point(hcenter + 3, vmiddle), Point(hcenter + 3, vmiddle + 1),
-                   dark);
-    view->add_line(Point(hcenter + 3, vmiddle + 1),
-                   Point(hcenter - 3, vmiddle + 1), dark);
-    view->add_line(Point(hcenter - 3, vmiddle), Point(hcenter - 3, vmiddle - 1),
-                   light);
-    view->add_line(Point(hcenter - 3, vmiddle - 1),
-                   Point(hcenter + 3, vmiddle - 1), light);
-    view->end_line_array();
-  }
-}
-
-}  // namespace ngui::compat
+}  // namespace ngui::look::details

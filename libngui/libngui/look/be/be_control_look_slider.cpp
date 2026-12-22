@@ -9,7 +9,7 @@
  * thumb, triangle and hash marks.
  *
  * The rest of the class is in be_control_look.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
+ * changes to the original.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -20,355 +20,216 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
+#include <libngui/look/private/shared_parts.hpp>
 
-#include <cmath>
 #include <cstdint>
 
-namespace ngui::compat {
+namespace ngui::look::details {
 
-namespace {
-
-// Positions and colors of a slider's hash marks.
-struct HashMarkLines {
-  float start_pos;
-  float factor;
-  std::int32_t count;
-  RgbColor dark_color;
-  RgbColor light_color;
-};
-
-// Draws the hash marks above a horizontal or left of a vertical slider.
-void draw_top_or_left_hash_marks(CompatView* view, const Rect& rect,
-                                 const HashMarkLines& lines,
-                                 layout::Orientation orientation) {
-  view->begin_line_array(lines.count * 2);
-
-  if (orientation == layout::Orientation::horizontal) {
-    float pos = lines.start_pos;
-    for (std::int32_t i = 0; i < lines.count; i++) {
-      view->add_line(Point(pos, rect.top), Point(pos, rect.top + 4),
-                     lines.dark_color);
-      view->add_line(Point(pos + 1, rect.top), Point(pos + 1, rect.top + 4),
-                     lines.light_color);
-
-      pos += lines.factor;
-    }
-  } else {
-    float pos = lines.start_pos;
-    for (std::int32_t i = 0; i < lines.count; i++) {
-      view->add_line(Point(rect.left, pos), Point(rect.left + 4, pos),
-                     lines.dark_color);
-      view->add_line(Point(rect.left, pos + 1), Point(rect.left + 4, pos + 1),
-                     lines.light_color);
-
-      pos += lines.factor;
-    }
-  }
-
-  view->end_line_array();
+gfx::Color BeControlLook::slider_bar_color(const Palette& palette,
+                                           const gfx::Color& /* base*/) const {
+  return tint_color(palette.get(ColorRole::panel_background), darken1_tint);
 }
 
-// Draws the hash marks below a horizontal or right of a vertical slider.
-void draw_bottom_or_right_hash_marks(CompatView* view, const Rect& rect,
-                                     const HashMarkLines& lines,
-                                     layout::Orientation orientation) {
-  view->begin_line_array(lines.count * 2);
-
-  if (orientation == layout::Orientation::horizontal) {
-    float pos = lines.start_pos;
-    for (std::int32_t i = 0; i < lines.count; i++) {
-      view->add_line(Point(pos, rect.bottom - 4), Point(pos, rect.bottom),
-                     lines.dark_color);
-      view->add_line(Point(pos + 1, rect.bottom - 4),
-                     Point(pos + 1, rect.bottom), lines.light_color);
-
-      pos += lines.factor;
-    }
-  } else {
-    float pos = lines.start_pos;
-    for (std::int32_t i = 0; i < lines.count; i++) {
-      view->add_line(Point(rect.right - 4, pos), Point(rect.right, pos),
-                     lines.dark_color);
-      view->add_line(Point(rect.right - 4, pos + 1), Point(rect.right, pos + 1),
-                     lines.light_color);
-
-      pos += lines.factor;
-    }
-  }
-
-  view->end_line_array();
-}
-
-}  // namespace
-
-RgbColor BeControlLook::slider_bar_color(const RgbColor& /* base*/) {
-  // NewGUI: ui_color() without a view reads the palette of the caller.
-  return tint_color(
-      to_rgb_color(palette_.get(look::ColorRole::panel_background)),
-      look::darken1_tint);
-}
-
-void BeControlLook::draw_slider_bar(
-    CompatView* view, Rect rect, const Rect& update_rect, const RgbColor& base,
-    RgbColor left_fill_color, RgbColor right_fill_color, float slider_scale,
-    look::ControlStateFlags flags, layout::Orientation orientation) {
-  draw_slider_bar_in_two(*this, view, rect, update_rect, base, left_fill_color,
+void BeControlLook::draw_slider_bar(DrawContext& context, gfx::Rect rect,
+                                    const gfx::Color& base,
+                                    gfx::Color left_fill_color,
+                                    gfx::Color right_fill_color,
+                                    float slider_scale, ControlStateFlags flags,
+                                    layout::Orientation orientation) const {
+  draw_slider_bar_in_two(*this, context, rect, base, left_fill_color,
                          right_fill_color, slider_scale, flags, orientation);
 }
 
-void BeControlLook::draw_slider_bar(CompatView* view, Rect rect,
-                                    const Rect& update_rect,
-                                    const RgbColor& base, RgbColor fill_color,
-                                    look::ControlStateFlags /* flags*/,
-                                    layout::Orientation /* orientation*/) {
-  if (!should_draw(view, rect, update_rect)) {
+void BeControlLook::draw_slider_bar(
+    DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+    gfx::Color fill_color, ControlStateFlags /* flags*/,
+    layout::Orientation /* orientation*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->set_high_color(fill_color);
-  view->fill_rect(rect);
+  fill_rect(context.canvas, rect, to_8_bits(fill_color));
 
-  const RgbColor lightenmax = tint_color(base, look::lighten_max_tint);
-  const RgbColor darken1 = tint_color(base, look::darken1_tint);
-  const RgbColor darken2 = tint_color(base, look::darken2_tint);
-  const RgbColor darkenmax = tint_color(base, look::darken_max_tint);
+  const gfx::Color light = tint_color(base, lighten_max_tint);
+  const gfx::Color corner = tint_color(base, darken1_tint);
+  const gfx::Color dark = tint_color(base, darken2_tint);
+  const gfx::Color darkest = tint_color(base, darken_max_tint);
 
-  view->begin_line_array(9);
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
+  lines.add({left, top}, {left + 1, top}, corner);
+  lines.add({left, bottom}, {left + 1, bottom}, corner);
+  lines.add({right - 1, top}, {right, top}, corner);
 
-  view->add_line(Point(rect.left, rect.top), Point(rect.left + 1, rect.top),
-                 darken1);
-  view->add_line(Point(rect.left, rect.bottom),
-                 Point(rect.left + 1, rect.bottom), darken1);
-  view->add_line(Point(rect.right - 1, rect.top), Point(rect.right, rect.top),
-                 darken1);
+  lines.add({left + 1, top}, {right - 1, top}, dark);
+  lines.add({left, bottom - 1}, {left, top + 1}, dark);
 
-  view->add_line(Point(rect.left + 1, rect.top),
-                 Point(rect.right - 1, rect.top), darken2);
-  view->add_line(Point(rect.left, rect.bottom - 1),
-                 Point(rect.left, rect.top + 1), darken2);
+  lines.add({left + 1, bottom}, {right, bottom}, light);
+  lines.add({right, top + 1}, {right, bottom}, light);
 
-  view->add_line(Point(rect.left + 1, rect.bottom),
-                 Point(rect.right, rect.bottom), lightenmax);
-  view->add_line(Point(rect.right, rect.top + 1),
-                 Point(rect.right, rect.bottom), lightenmax);
-
-  rect.inset_by(1, 1);
-
-  view->add_line(Point(rect.left, rect.top), Point(rect.left, rect.bottom),
-                 darkenmax);
-  view->add_line(Point(rect.left, rect.top), Point(rect.right, rect.top),
-                 darkenmax);
-
-  view->end_line_array();
+  lines.add({left + 1, top + 1}, {left + 1, bottom - 1}, darkest);
+  lines.add({left + 1, top + 1}, {right - 1, top + 1}, darkest);
+  lines.draw(context.canvas);
 }
 
-void BeControlLook::draw_slider_thumb(CompatView* view, Rect& rect,
-                                      const Rect& update_rect,
-                                      const RgbColor& base,
-                                      look::ControlStateFlags /* flags*/,
-                                      layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
+void BeControlLook::draw_slider_thumb(DrawContext& context, gfx::Rect& rect,
+                                      const gfx::Color& base,
+                                      ControlStateFlags /* flags*/,
+                                      layout::Orientation orientation) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  const RgbColor lighten2 = tint_color(base, look::lighten2_tint);
-  const RgbColor dark = tint_color(base, 1.333F);    // 144
-  const RgbColor darker = tint_color(base, 1.444F);  // 120
-  const RgbColor darkenmax = tint_color(base, look::darken_max_tint);
+  const gfx::Color dark = tint_color(base, 1.333F);    // 144
+  const gfx::Color darker = tint_color(base, 1.444F);  // 120
+  const gfx::Color darkest = tint_color(base, darken_max_tint);
 
-  view->begin_line_array(14);
+  // the pixels of the outline
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
 
   // outline
-  view->add_line(Point(rect.left, rect.bottom - 2),
-                 Point(rect.left, rect.top + 1), darker);
-  view->add_line(Point(rect.left + 1, rect.top),
-                 Point(rect.right - 2, rect.top), darker);
-  view->add_line(Point(rect.right, rect.top + 2),
-                 Point(rect.right, rect.bottom - 1), darker);
-  view->add_line(Point(rect.left + 2, rect.bottom),
-                 Point(rect.right - 1, rect.bottom), darker);
+  lines.add({left, bottom - 2}, {left, top + 1}, darker);
+  lines.add({left + 1, top}, {right - 2, top}, darker);
+  lines.add({right, top + 2}, {right, bottom - 1}, darker);
+  lines.add({left + 2, bottom}, {right - 1, bottom}, darker);
 
   // first bevel
-  rect.inset_by(1, 1);
+  fill_rect(context.canvas, rect.inset_by_copy(1, 1),
+            tint_color(base, lighten2_tint));
+  lines.add({left + 1, bottom - 1}, {right - 2, bottom - 1}, darkest);
+  lines.add({right - 1, bottom - 2}, {right - 1, top + 1}, darkest);
 
-  view->set_high_color(lighten2);
-  view->fill_rect(rect);
-
-  view->add_line(Point(rect.left, rect.bottom),
-                 Point(rect.right - 1, rect.bottom), darkenmax);
-  view->add_line(Point(rect.right, rect.bottom - 1),
-                 Point(rect.right, rect.top), darkenmax);
-
-  rect.inset_by(1, 1);
-
-  // second bevel and center dots
-  view->set_high_color(dark);
-  view->add_line(Point(rect.left, rect.bottom), Point(rect.right, rect.bottom),
-                 dark);
-  view->add_line(Point(rect.right, rect.top), Point(rect.right, rect.bottom),
-                 dark);
+  // second bevel
+  lines.add({left + 2, bottom - 2}, {right - 2, bottom - 2}, dark);
+  lines.add({right - 2, top + 2}, {right - 2, bottom - 2}, dark);
 
   // center dots
-  const float h_center = rect.width() / 2;
-  const float v_middle = rect.height() / 2;
+  const gfx::Point center{left + 2 + ((right - left - 4) / 2),
+                          top + 2 + ((bottom - top - 4) / 2)};
   if (orientation == layout::Orientation::horizontal) {
-    view->add_line(Point(rect.left + h_center, rect.top + 1),
-                   Point(rect.left + h_center, rect.top + 1), dark);
-    view->add_line(Point(rect.left + h_center, rect.top + 3),
-                   Point(rect.left + h_center, rect.top + 3), dark);
-    view->add_line(Point(rect.left + h_center, rect.top + 5),
-                   Point(rect.left + h_center, rect.top + 5), dark);
+    lines.add_pixel({center.x, top + 3}, dark);
+    lines.add_pixel({center.x, top + 5}, dark);
+    lines.add_pixel({center.x, top + 7}, dark);
   } else {
-    view->add_line(Point(rect.left + 1, rect.top + v_middle),
-                   Point(rect.left + 1, rect.top + v_middle), dark);
-    view->add_line(Point(rect.left + 3, rect.top + v_middle),
-                   Point(rect.left + 3, rect.top + v_middle), dark);
-    view->add_line(Point(rect.left + 5, rect.top + v_middle - 1),
-                   Point(rect.left + 5, rect.top + v_middle), dark);
+    lines.add_pixel({left + 3, center.y}, dark);
+    lines.add_pixel({left + 5, center.y}, dark);
+    lines.add({left + 7, center.y - 1}, {left + 7, center.y}, dark);
   }
 
-  view->add_line(Point(rect.right + 1, rect.bottom + 1),
-                 Point(rect.right + 1, rect.bottom + 1), dark);
-
-  rect.inset_by(1, 1);
+  lines.add_pixel({right - 1, bottom - 1}, dark);
 
   // third bevel
-  view->add_line(Point(rect.left, rect.bottom), Point(rect.right, rect.bottom),
-                 base);
-  view->add_line(Point(rect.right, rect.top), Point(rect.right, rect.bottom),
-                 base);
+  lines.add({left + 3, bottom - 3}, {right - 3, bottom - 3}, to_8_bits(base));
+  lines.add({right - 3, top + 3}, {right - 3, bottom - 3}, to_8_bits(base));
+  lines.draw(context.canvas);
 
-  view->end_line_array();
+  rect.inset_by(3, 3);
 }
 
-void BeControlLook::draw_slider_triangle(CompatView* view, Rect& rect,
-                                         const Rect& update_rect,
-                                         const RgbColor& base,
-                                         look::ControlStateFlags flags,
-                                         layout::Orientation orientation) {
-  draw_slider_triangle(view, rect, update_rect, base, base, flags, orientation);
+void BeControlLook::draw_slider_triangle(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, layout::Orientation orientation) const {
+  draw_slider_triangle(context, rect, base, base, flags, orientation);
 }
 
-void BeControlLook::draw_slider_triangle(CompatView* view, Rect& rect,
-                                         const Rect& update_rect,
-                                         const RgbColor& base,
-                                         const RgbColor& /* fill*/,
-                                         look::ControlStateFlags /* flags*/,
-                                         layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
+void BeControlLook::draw_slider_triangle(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    const gfx::Color& /* fill*/, ControlStateFlags /* flags*/,
+    layout::Orientation orientation) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  const RgbColor lighten1 = tint_color(base, look::lighten1_tint);
-  const RgbColor darken2 = tint_color(base, look::darken2_tint);
-  const RgbColor darkenmax = tint_color(base, look::darken_max_tint);
+  gfx::Canvas& canvas = context.canvas;
+  const gfx::Color light = tint_color(base, lighten1_tint);
+  const gfx::Color dark = tint_color(base, darken2_tint);
+  const gfx::Color darkest = tint_color(base, darken_max_tint);
+  const gfx::Color inner = to_8_bits(base);
 
+  const auto [left, top, right, bottom] = edge_pixels(rect);
   if (orientation == layout::Orientation::horizontal) {
-    view->set_high_color(lighten1);
-    view->fill_triangle(Point(rect.left, rect.bottom - 1),
-                        Point(rect.left + 6, rect.top),
-                        Point(rect.right, rect.bottom - 1));
+    fill_triangle(canvas,
+                  {{{left, bottom - 1}, {left + 6, top}, {right, bottom - 1}}},
+                  light);
 
-    view->set_high_color(darkenmax);
-    view->stroke_line(Point(rect.right, rect.bottom + 1),
-                      Point(rect.left, rect.bottom + 1));
-    view->stroke_line(Point(rect.right, rect.bottom),
-                      Point(rect.left + 6, rect.top));
+    stroke_line(canvas, {right, bottom + 1}, {left, bottom + 1}, darkest);
+    stroke_line(canvas, {right, bottom}, {left + 6, top}, darkest);
 
-    view->set_high_color(darken2);
-    view->stroke_line(Point(rect.right - 1, rect.bottom),
-                      Point(rect.left, rect.bottom));
-    view->stroke_line(Point(rect.left, rect.bottom),
-                      Point(rect.left + 5, rect.top + 1));
+    stroke_line(canvas, {right - 1, bottom}, {left, bottom}, dark);
+    stroke_line(canvas, {left, bottom}, {left + 5, top + 1}, dark);
 
-    view->set_high_color(base);
-    view->stroke_line(Point(rect.right - 2, rect.bottom - 1),
-                      Point(rect.left + 3, rect.bottom - 1));
-    view->stroke_line(Point(rect.right - 3, rect.bottom - 2),
-                      Point(rect.left + 6, rect.top + 1));
+    stroke_line(canvas, {right - 2, bottom - 1}, {left + 3, bottom - 1}, inner);
+    stroke_line(canvas, {right - 3, bottom - 2}, {left + 6, top + 1}, inner);
   } else {
-    view->set_high_color(lighten1);
-    view->fill_triangle(Point(rect.left + 1, rect.top),
-                        Point(rect.left + 7, rect.top + 6),
-                        Point(rect.left + 1, rect.bottom));
+    fill_triangle(canvas,
+                  {{{left + 1, top}, {left + 7, top + 6}, {left + 1, bottom}}},
+                  light);
 
-    view->set_high_color(darkenmax);
-    view->stroke_line(Point(rect.left, rect.top + 1),
-                      Point(rect.left, rect.bottom));
-    view->stroke_line(Point(rect.left + 1, rect.bottom),
-                      Point(rect.left + 7, rect.top + 6));
+    stroke_line(canvas, {left, top + 1}, {left, bottom}, darkest);
+    stroke_line(canvas, {left + 1, bottom}, {left + 7, top + 6}, darkest);
 
-    view->set_high_color(darken2);
-    view->stroke_line(Point(rect.left, rect.top),
-                      Point(rect.left, rect.bottom - 1));
-    view->stroke_line(Point(rect.left + 1, rect.top),
-                      Point(rect.left + 6, rect.top + 5));
+    stroke_line(canvas, {left, top}, {left, bottom - 1}, dark);
+    stroke_line(canvas, {left + 1, top}, {left + 6, top + 5}, dark);
 
-    view->set_high_color(base);
-    view->stroke_line(Point(rect.left + 1, rect.top + 2),
-                      Point(rect.left + 1, rect.bottom - 1));
-    view->stroke_line(Point(rect.left + 2, rect.bottom - 2),
-                      Point(rect.left + 6, rect.top + 6));
+    stroke_line(canvas, {left + 1, top + 2}, {left + 1, bottom - 1}, inner);
+    stroke_line(canvas, {left + 2, bottom - 2}, {left + 6, top + 6}, inner);
   }
 }
 
 void BeControlLook::draw_slider_hash_marks(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    std::int32_t count, HashMarkLocation location,
-    look::ControlStateFlags flags, layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    std::int32_t count, HashMarkLocation location, ControlStateFlags flags,
+    layout::Orientation orientation) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  RgbColor light_color{};
-  RgbColor dark_color{};
+  const bool is_enabled = !flags.has(ControlState::disabled);
+  const gfx::Color light = tint_color(base, is_enabled ? 0.8F : 0.9F);
+  const gfx::Color dark = tint_color(base, is_enabled ? 1.14F : 1.07F);
 
-  if (flags.has(look::ControlState::disabled)) {
-    light_color = tint_color(base, 0.9F);
-    dark_color = tint_color(base, 1.07F);
-  } else {
-    light_color = tint_color(base, 0.8F);
-    dark_color = tint_color(base, 1.14F);
-  }
+  const bool is_horizontal = orientation == layout::Orientation::horizontal;
+  const std::int32_t mark_count = hash_marks_along(rect, count, orientation);
+  const float length = is_horizontal ? rect.width() : rect.height();
+  const float step = (length - 3) / static_cast<float>(mark_count - 1);
 
-  // NewGUI: limited, see hash_marks_along()
-  const std::int32_t hash_mark_count =
-      hash_marks_along(rect, count, orientation);
-  // draw at least two hash marks at min/max if there are any (Haiku: if
-  // fHashMarks != B_HASH_MARKS_NONE)
-  float factor = 0.0F;
-  float start_pos = 0.0F;
-  if (orientation == layout::Orientation::horizontal) {
-    factor = (rect.width() - 2) / static_cast<float>(hash_mark_count - 1);
-    start_pos = rect.left + 1;
-  } else {
-    factor = (rect.height() - 2) / static_cast<float>(hash_mark_count - 1);
-    start_pos = rect.top + 1;
-  }
-
-  const HashMarkLines lines{.start_pos = start_pos,
-                            .factor = factor,
-                            .count = hash_mark_count,
-                            .dark_color = dark_color,
-                            .light_color = light_color};
+  // the marks five pixels long from \a from on, across the slider
+  const auto draw_marks = [&](float from) {
+    PixelLines lines;
+    float at = (is_horizontal ? rect.x0 : rect.y0) + 1;
+    for (std::int32_t i = 0; i < mark_count; i++) {
+      if (is_horizontal) {
+        lines.add({at, from}, {at, from + 4}, dark);
+        lines.add({at + 1, from}, {at + 1, from + 4}, light);
+      } else {
+        lines.add({from, at}, {from + 4, at}, dark);
+        lines.add({from, at + 1}, {from + 4, at + 1}, light);
+      }
+      at += step;
+    }
+    lines.draw(context.canvas);
+  };
 
   if (location == HashMarkLocation::top_or_left ||
       location == HashMarkLocation::both) {
-    draw_top_or_left_hash_marks(view, rect, lines, orientation);
+    draw_marks(is_horizontal ? rect.y0 : rect.x0);
   }
-
-  if ((location == HashMarkLocation::bottom_or_right ||
-       location == HashMarkLocation::both)) {
-    draw_bottom_or_right_hash_marks(view, rect, lines, orientation);
+  if (location == HashMarkLocation::bottom_or_right ||
+      location == HashMarkLocation::both) {
+    draw_marks((is_horizontal ? rect.y1 : rect.x1) - 5);
   }
 }
 
-}  // namespace ngui::compat
+}  // namespace ngui::look::details
