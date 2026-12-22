@@ -213,8 +213,8 @@ class LIBNGUI_EXPORT LookRegistry {
   // Workaround (libc++ without __cpp_lib_atomic_shared_ptr, Xcode's): a lock
   // and a pointer, not std::atomic<std::shared_ptr>, which that libc++ does
   // not have. It can go once the oldest libc++ of the matrix (Xcode 16's)
-  // defines __cpp_lib_atomic_shared_ptr; which LLVM release brings it is not
-  // verified here (CONVENTION.md, N1, says LLVM 20).
+  // defines __cpp_lib_atomic_shared_ptr; no LLVM release did by 2026-12-22
+  // (CONVENTION.md, N1).
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;
   // get_default(): set_current() sends msg_look_changed.
