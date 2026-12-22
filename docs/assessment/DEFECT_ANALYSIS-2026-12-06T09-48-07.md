@@ -506,8 +506,9 @@ No finding met the Critical criteria. No undefined behavior on a path that every
 
 ### 🟢 Low
 
-- [ ] 23. [./src/TextLayout.cpp:783] {Low} {Confidence: high} {Runtime defect} {performance}
+- [x] 23. [./src/TextLayout.cpp:783] {Low} {Confidence: high} {Runtime defect} {performance}
   - **Fix (partly):** PR #335 (`fix/text-2`): `_Layout` finds each paragraph's bounds once, asks `VisualRuns` once whether the paragraph is a single left-to-right run (then no line is reordered) and caches the paragraph direction (50 KB: 509 ms → 44 ms). Test `TextLayoutTest.ALongLeftToRightParagraphIsOrderedOnce`. Paragraphs that contain right-to-left text are still ordered per line; that needs a new text-system API and an ADR.
+  - **Status (2026-12-22):** Done (PR #484). A layout analyzes a paragraph once and keeps the order for all of its lines, also with right-to-left text.
   - Laying out a long paragraph costs O(P²/L), even for prose with spaces. For every drawn line, `_Measure`:
     - scans byte by byte to both paragraph ends (`:783-788`);
     - passes the whole paragraph to `VisualRuns` (`:791-792`), which scans it in `HasRightToLeft` and, if the paragraph has RTL text, runs SheenBidi over all of it (`./src/text/FontTextSystem.cpp:126-149`, `:1094-1095`);
@@ -694,8 +695,9 @@ No finding met the Critical criteria. No undefined behavior on a path that every
   - Missing premise: whether a plugin look's destructor uses the plugin's own static objects. Those are destroyed before the registry (a function-local static, `./src/LookRegistry.cpp:51`, `:156`) deletes the look at exit.
   - Missing evidence: a plugin contract, or an ASan run of `./tests/plugin` with a look that owns a static.
   - Potential impact if confirmed: use after destruction at exit.
-- [ ] Q2. [./src/text/FontTextSystem.cpp:471, :488-515 with ./src/text/FontconfigSource.cpp:202] {potential Medium} {Open question} {performance}. Base Q4, the code is unchanged.
+- [x] Q2. [./src/text/FontTextSystem.cpp:471, :488-515 with ./src/text/FontconfigSource.cpp:202] {potential Medium} {Open question} {performance}. Base Q4, the code is unchanged.
   - **Status:** PR #335 (`fix/text-2`): confirmed by timing: the first layout of 3,000 distinct CJK characters takes 3–6 s, again for bold and for mono. Needs a decision because it changes which fallback font is chosen; recommended: try already loaded fallback fonts first and share the cache across roles. No code change.
+  - **Status (2026-12-22):** Answered. The measured cost was accepted (PR #482).
   - Missing premise: the real cost of one `FcFontSort` per distinct (font, missing code point). Results are cached. Fallback fonts that are already loaded are not tried first, and the plain, bold and mono fonts each pay the cost separately.
   - Missing evidence: a timing of the first layout of a CJK document with about 3,000 distinct characters.
   - Potential impact if confirmed: the window thread stalls for seconds.
@@ -739,8 +741,9 @@ No finding met the Critical criteria. No undefined behavior on a path that every
   - Missing premise: whether multi-MB untrusted lists are fed to `Deserialize`. The validation is quadratic (linear finds per operation).
   - Missing evidence: a timing run with a large input.
   - Potential impact if confirmed: slow validation.
-- [ ] Q10. [./src/TextView.cpp:3532 and :3559-3574] {potential Low} {Open question} {correctness}
+- [x] Q10. [./src/TextView.cpp:3532 and :3559-3574] {potential Low} {Open question} {correctness}
   - **Status:** PR #335 (`fix/text-2`): needs a decision; no code change. Options: keep the composed text but treat it as typed (MaxBytes, disallowed characters, undo step), remove it on cancel, or document the current behaviour. Recommended: treat it as typed.
+  - **Status (2026-12-22):** Done (PR #464). Composed text counts as typed text: `max_bytes()` and `disallow_char()` apply to it before it is confirmed.
   - Missing premise: whether composed text that is left in place counts as typed (`./include/ngui/TextView.h:386-399`). An unconfirmed IME composition is inserted without the byte limit, the disallowed-character filter and undo (`:3532`). `_CancelInputMethod` keeps it (reached from `:636`, `:4024`, `:1093`, `:3244`, `:1028`, `:1626`). Haiku behaves the same.
   - Missing evidence: a spec or ADR decision, plus an SDL trace of whether `SDL_ClearComposition` (`./src/platform/sdl3/SdlPlatform.cpp:1294`) commits or cancels on each platform.
   - Potential impact if confirmed: the MaxBytes invariant is broken, and the text cannot be undone. If the platform commits as well, the text appears twice.

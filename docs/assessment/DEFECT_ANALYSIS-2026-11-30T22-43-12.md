@@ -1018,7 +1018,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether MSVC's `std::filesystem::path(std::u8string)` throws `std::system_error` for invalid UTF-8. `SetSaveText`/`SetPanelDirectory`, `GetFileIcon` and system icon names do not validate UTF-8.
   - Missing evidence: the MSVC STL source of `_Convert_narrow_to_wide`, or a Windows run with `"\xff"`.
   - Potential impact if confirmed: an exception escapes a public API (`std::terminate`).
-- [ ] Q2. [./src/LookPlugins.cpp:164] {potential Low} {Open question} {lifetime & memory}
+- [x] Q2. [./src/LookPlugins.cpp:164] {potential Low} {Open question} {lifetime & memory}
+  - **Status (2026-12-22):** Superseded by question Q1 of `DEFECT_ANALYSIS-2026-12-06T09-48-07.md`, the same question.
   - Missing premise: whether a plugin look's destructor uses the plugin's own static objects. Those are destroyed (`__cxa_atexit`, registered later) before the registry deletes the look at exit.
   - Missing evidence: a plugin contract, or an ASan run of `./tests/plugin` with a look that owns a static.
   - Potential impact if confirmed: use-after-destruction at exit.
@@ -1027,7 +1028,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether libunibreak sets no mandatory break after `'\n'` that follows a broken UTF-8 lead byte (e.g. `"\xC3\nfoo"`). In that case the tail of the line after the `'\n'` gets no segment.
   - Missing evidence: libunibreak's `ub_get_next_char_utf8` source, or `Boundaries("\xC3\nfoo")` executed.
   - Potential impact if confirmed: invisible text and wrong carets after the newline.
-- [ ] Q4. [./src/text/FontTextSystem.cpp:456-483 with ./src/text/FontconfigSource.cpp:202] {potential Medium} {Open question} {performance}
+- [x] Q4. [./src/text/FontTextSystem.cpp:456-483 with ./src/text/FontconfigSource.cpp:202] {potential Medium} {Open question} {performance}
+  - **Status (2026-12-22):** Answered. The cost was measured (PR #335) and accepted (PR #482).
   - Missing premise: the cost of one `FcFontSort` per distinct missing code point on a real desktop. Fallback fonts already loaded are not tried first.
   - Missing evidence: a measurement with a CJK document.
   - Potential impact if confirmed: a window thread stalls for seconds on the first layout.
@@ -1036,7 +1038,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether `HAVE_THREADS_H` is defined in the vcpkg arm64-osx build of plutovg. Without it, plutovg's font-cache mutex is a no-op (`plutovg-font.c:115-140`), although `Render` is documented as thread-safe (`./include/ngui/IconUtils.h:38-43`).
   - Missing evidence: that build's CMakeCache.
   - Potential impact if confirmed: heap corruption on macOS when two windows render SVGs containing `<text>`.
-- [ ] Q6. [./src/platform/sdl3/AccessKitBridge.cpp:400] {potential Medium} {Open question} {lifetime & memory}
+- [x] Q6. [./src/platform/sdl3/AccessKitBridge.cpp:400] {potential Medium} {Open question} {lifetime & memory}
+  - **Status (2026-12-22):** Done. Freeing the adapter on Linux only queues its removal, so a handler looks its bridge up by number under `live_bridges_lock` and finds none once the bridge is gone.
   - Missing premise: whether `accesskit_unix_adapter_free` waits for callbacks that are already running on AccessKit's thread (`:499-541`).
   - Missing evidence: AccessKit-C adapter drop semantics, or an ASan/TSan run that closes a window during AT-SPI activity.
   - Potential impact if confirmed: use-after-free of the bridge.
@@ -1045,7 +1048,8 @@ These are not confirmed and not counted in the statistics. Each carries a potent
   - Missing premise: whether `detail::PathsOf` (`./src/DragData.cpp`) can yield non-UTF-8 bytes. `stringWithUTF8String` would then return nil, and `fileURLWithPath:nil` raises an Objective-C exception through C++ frames.
   - Missing evidence: PathsOf's UTF-8 validation, or a macOS drag of `file:///a%FF`.
   - Potential impact if confirmed: crash on macOS.
-- [ ] Q8. [./src/platform/sdl3/SdlPlatform.cpp:2021] {potential Low} {Open question} {concurrency}
+- [x] Q8. [./src/platform/sdl3/SdlPlatform.cpp:2021] {potential Low} {Open question} {concurrency}
+  - **Status (2026-12-22):** Done. `SdlPlatform::accent_color()` makes the accent object without holding `accent_lock`.
   - Missing premise: whether the main thread can call `AccentColor()` while a window thread holds `accentLock` across `OnMain(create)` (`:2029-2031`, macOS).
   - Missing evidence: a trace of that interleaving.
   - Potential impact if confirmed: deadlock.

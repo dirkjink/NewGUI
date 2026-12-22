@@ -1613,6 +1613,7 @@ The following open questions have a potential severity of Low. Fields are conden
 
 - [ ] 104. [./libngui/libngui/text/fontconfig_source.cpp:309] {Potential: Low} {Confidence: low} {Open question} {correctness}
   - **Status:** PR #464 (`fix/defects-2026-12-19b`): Question left open. `fontconfig_source.cpp:309-314` masks the instance out of the font index (the upper 16 bits name an instance of a variable font), so every named instance of a variable font file arrives as the same face 0 of that file with the family and style fontconfig gives for the instance. Whether the style list should show one entry per file, one per named instance (which needs the instance applied when the font is opened, in HarfBuzz and FreeType), or the default instance only is the mapping decision the report asks for; nothing changed.
+  - **Status (2026-12-22):** Still open, and visible with Ubuntu's own fonts: fontconfig lists each named instance of a variable font as a style, and NewGUI opens every one of them as the default instance.
   - Variable fonts in the system list (`:309-314`; `./libngui/libngui/text/font_text_system.cpp:688-693`).
     - Missing premise: how one file with several instances must appear in the style list.
     - Missing evidence: the intended mapping.
