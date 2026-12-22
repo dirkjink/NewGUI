@@ -14,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -364,6 +365,60 @@ TEST(SvgCursorTest, CursorsFromSvgRefuseWhatTheyCannotDraw) {
   EXPECT_EQ(too_large, ErrorCode::invalid_argument);
   EXPECT_EQ(no_svg, ErrorCode::bad_data);
   EXPECT_EQ(in_percent, ErrorCode::bad_data);
+}
+
+TEST(SvgCursorTest, UseElementsThatMultiplyAreLimited) {
+  // What is tested: Cursor::from_svg(), on a thread of its own, of an SVG of
+  // under 2 KB with nine groups, each of ten <use> elements of the group
+  // before it; and of one whose square is drawn by a <use> of a <use>.
+  // Success criteria: The first is done within 10 seconds (well under one);
+  // the second is a cursor whose image is not empty.
+  // Why it matters: lunasvg copies the element a <use> refers to, and the
+  // copies of its <use> elements copy theirs: 10^9 elements here, which take
+  // the memory of the machine. Cursors and icons come from themes of any
+  // origin.
+  //
+  // Given
+  constexpr std::string_view start =
+      R"svg(<svg xmlns="http://www.w3.org/2000/svg" width="22" )svg"
+      R"svg(height="22" viewBox="0 0 44 44">)svg"
+      R"svg(<circle id="ngui.hotspot" cx="2" cy="2" r="0"/>)svg";
+  std::string multiplied =
+      std::string(start) +
+      R"svg(<g id="g0"><rect width="4" height="4"/></g>)svg";
+  for (int level = 1; level <= 9; level++) {
+    multiplied += "<g id=\"g" + std::to_string(level) + "\">";
+    for (int i = 0; i < 10; i++) {
+      multiplied += "<use href=\"#g" + std::to_string(level - 1) + "\"/>";
+    }
+    multiplied += "</g>";
+  }
+  multiplied += "</svg>";
+  const std::string plain =
+      std::string(start) +
+      R"svg(<defs><rect id="a" width="40" height="40"/>)svg"
+      R"svg(<g id="b"><use href="#a"/></g></defs><use href="#b"/></svg>)svg";
+  // for the life of the program: a thread left running still draws with it
+  static const svg::LunaSvgRenderer renderer;
+  const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
+
+  // When
+  auto finished = std::make_shared<std::promise<void>>();
+  const std::future<void> done = finished->get_future();
+  std::thread([finished, multiplied] {
+    (void)Cursor::from_svg(bytes(multiplied));
+    finished->set_value();
+  }).detach();
+  const bool in_time =
+      done.wait_for(std::chrono::seconds(10)) == std::future_status::ready;
+  const auto cursor = Cursor::from_svg(bytes(plain));
+
+  // Then
+  ASSERT_TRUE(in_time) << "<use> elements multiplied for over 10 seconds";
+  ASSERT_TRUE(cursor.has_value()) << cursor.error().message;
+  ASSERT_NE(cursor->shape().image, nullptr);
+  EXPECT_TRUE(std::ranges::any_of(cursor->shape().image->rgba,
+                                  [](auto byte) { return byte != 0; }));
 }
 
 TEST(SvgCursorTest, NestedSvgElementsAreLimited) {

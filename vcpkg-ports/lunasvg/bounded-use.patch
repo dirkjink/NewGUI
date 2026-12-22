@@ -1,0 +1,48 @@
+diff --git a/source/svgelement.cpp b/source/svgelement.cpp
+index 942ce97..b4e45d9 100644
+--- a/source/svgelement.cpp
++++ b/source/svgelement.cpp
+@@ -744,6 +744,15 @@ void SVGRootElement::forceLayout()
+     layout(state);
+ }
+ 
++bool SVGRootElement::takeClones(SVGElement* element)
++{
++    constexpr size_t maxCloneCount = 100000;
++    if(m_cloneCount >= maxCloneCount)
++        return false;
++    element->transverse([this](SVGElement*) { ++m_cloneCount; });
++    return m_cloneCount <= maxCloneCount;
++}
++
+ SVGUseElement::SVGUseElement(Document* document)
+     : SVGGraphicsElement(document, ElementID::Use)
+     , SVGURIReference(this)
+@@ -827,6 +836,10 @@ std::unique_ptr<SVGElement> SVGUseElement::cloneTargetElement(SVGElement* target
+         parent = parent->parentElement();
+     }
+ 
++    // groups of <use> of each other multiply the elements with every level
++    if(!rootElement()->takeClones(targetElement))
++        return nullptr;
++
+     auto tagId = targetElement->id();
+     if(tagId == ElementID::Symbol) {
+         tagId = ElementID::Svg;
+diff --git a/source/svgelement.h b/source/svgelement.h
+index 7a9c6b1..dd5abce 100644
+--- a/source/svgelement.h
++++ b/source/svgelement.h
+@@ -352,7 +352,12 @@ public:
+ 
+     void forceLayout();
+ 
++    // Whether a <use> may copy the element and what is in it: at most
++    // 100000 elements are copied for all <use> of a document.
++    bool takeClones(SVGElement* element);
++
+ private:
++    size_t m_cloneCount{0};
+     std::map<std::string, SVGElement*, std::less<>> m_idCache;
+     float m_intrinsicWidth{-1.f};
+     float m_intrinsicHeight{-1.f};

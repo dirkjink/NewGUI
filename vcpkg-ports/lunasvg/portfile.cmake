@@ -1,5 +1,5 @@
-# The port of the vcpkg baseline (ports/lunasvg), with NewGUI's patch
-# unclosed-style-comment.patch; drop the overlay once lunasvg has the fix.
+# The port of the vcpkg baseline (ports/lunasvg), with NewGUI's patches;
+# drop the overlay once lunasvg has the fixes.
 
 vcpkg_from_github(
   OUT_SOURCE_PATH SOURCE_PATH
@@ -11,6 +11,8 @@ vcpkg_from_github(
     # an unclosed CSS comment at the second character of a style hung the
     # parser forever (found by NewGUI's fuzz target VectorIcon)
     unclosed-style-comment.patch
+    # groups of <use> of each other multiplied the elements with every level
+    bounded-use.patch
 )
 
 vcpkg_cmake_configure(
