@@ -375,11 +375,8 @@ TEST(DumpBackendTest, CapsAreEqualOnlyInEveryFlag) {
   // Given
   const auto flags = std::to_array<bool extension::Caps::*>(
       {&extension::Caps::core, &extension::Caps::gpu_surfaces,
-       &extension::Caps::affine_transform, &extension::Caps::path_clip,
        &extension::Caps::bezier_paths, &extension::Caps::concave_polygons,
-       &extension::Caps::radial_gradient, &extension::Caps::conic_gradient,
-       &extension::Caps::blend_modes, &extension::Caps::offscreen_targets,
-       &extension::Caps::blur_filter, &extension::Caps::linear_blending});
+       &extension::Caps::linear_blending});
   const extension::Caps defaults;
 
   for (bool extension::Caps::* const flag : flags) {

@@ -233,7 +233,7 @@ public:
 | `stroke_polyline` | centered stroke with `stroke_width`, `cap` and `join` from the paint |
 | `stroke_arc` | Arc on the ellipse inscribed in `oval`. Angles in degrees, 0° at 3 o'clock, positive **clockwise** (y down). |
 | `draw_lines` | Draws independent lines, each in its own color. There are no joins between the lines. Axis-aligned lines follow rule A3. |
-| `draw_image` | Draws the section `src` of the image (in image pixels) scaled to `dst`. `alpha` is applied multiplicatively. Filtering: at size 1:1 *nearest*, otherwise *linear*. |
+| `draw_image` | Draws the section `src` of the image (in image pixels) scaled to `dst`. `src` may begin and end between pixels, which are sampled, not rounded; what of it lies outside the image is not drawn, and `dst` shrinks accordingly. `alpha` is applied multiplicatively. Filtering: at size 1:1 *nearest*, otherwise *linear*. |
 | `draw_glyph_run` | see section 10 |
 | `draw_list` | Inserts another DisplayList at the position `offset`, under the current clip. Recursion through cycles is not permitted. |
 
@@ -363,15 +363,8 @@ struct Caps {
     // Surface kinds (13.3)
     bool gpu_surfaces      = false;
     // Extended (section 16)
-    bool affine_transform  = false;
-    bool path_clip         = false;
     bool bezier_paths      = false;
     bool concave_polygons  = false;
-    bool radial_gradient   = false;
-    bool conic_gradient    = false;
-    bool blend_modes       = false;
-    bool offscreen_targets = false;
-    bool blur_filter       = false;
     bool linear_blending   = false;  // Blending::linear (24.1)
 };
 
@@ -483,7 +476,7 @@ The API names in this section refer to the current Blend2D version and are to be
 | `stroke_arc` | path with an elliptical arc, then `strokePath`. The angle convention from 6.1 is to be checked. |
 | `draw_lines` | axis-aligned as `fill_rect` (A3), otherwise `strokeLine` |
 | Gradient | `BLGradient` with `BLLinearGradientValues` and `addStop`. Whether interpolation is premultiplied MUST be checked against section 8. |
-| `draw_image` | `blitImage(dstRect, image, srcArea)` with `setGlobalAlpha(alpha)`, filtering per 6.1 |
+| `draw_image` | `blitImage(dstRect, image, srcArea)` with `setGlobalAlpha(alpha)`, filtering per 6.1; for a `src` between pixels `fillRect` with a `BLPattern` of the pixels it touches |
 | `draw_glyph_run` | `BLFontFace` from the same font file (`createFromFile`), `BLFont` with `size_px`, `BLGlyphRun` from glyph IDs and positions, then `fillGlyphRun` |
 | Antialiasing | Blend2D always rasterizes analytically with AA. A1 is met by rounding to whole device pixels, because integer edges give full coverage. |
 
@@ -494,7 +487,7 @@ The API names in this section refer to the current Blend2D version and are to be
 
 ### 14.3 Capabilities
 
-Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2D draws paths natively). **Not** reported are `affine_transform`, `path_clip`, `radial_gradient`, `conic_gradient`, `blend_modes`, `offscreen_targets`, `blur_filter`, `linear_blending` and `gpu_surfaces`.
+Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2D draws paths natively). **Not** reported are `linear_blending` and `gpu_surfaces`.
 
 ### 14.4 Integration
 
@@ -503,7 +496,7 @@ Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2
 
 ## 15. Dump backend
 
-- Outputs a DisplayList as deterministic text or JSON. Coordinates are rounded to 3 decimal places, opcodes appear by name, clip regions are resolved.
+- Outputs a DisplayList as deterministic text. Coordinates are rounded to 3 decimal places, opcodes appear by name, clip regions are resolved.
 - Purpose: snapshot tests without a GPU, and debugging.
 - Does not render and does not present.
 
@@ -512,7 +505,7 @@ Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2
 | Capability | Need in the Haiku code | Recommended substitute while it is missing |
 |---|---|---|
 | Invert (`B_OP_INVERT`, `InvertRect`) | BeControlLook (once, pressed state, `BeControlLook.cpp:2737`), ColumnListView (4), TextView (1) | Highlighting with the highlight color and alpha. In the BeControlLook port, the inverted rectangle is replaced by `fill_rect` with `tint_color(base, B_DARKEN_2_TINT)` at alpha 0.5. This is a deliberate and documented visual deviation. |
-| Constant alpha overlay, false bold, glow | HaikuControlLook, glow or outline of labels | Draw the glyph run several times, offset, with reduced alpha. Later `blur_filter`. **Implemented (2026-11-29):** false bold for glyph runs (`GlyphRun::false_bold_width`, `Font::set_false_bold_width()`): the width in the `flags` of `draw_glyph_run`, drawn as a fill plus a contour of double the width (like Haiku's contour) in Skia, Blend2D and SVG export, in the dump as `bold=`. |
+| Constant alpha overlay, false bold, glow | HaikuControlLook, glow or outline of labels | Draw the glyph run several times, offset, with reduced alpha. **Implemented (2026-11-29):** false bold for glyph runs (`GlyphRun::false_bold_width`, `Font::set_false_bold_width()`): the width in the `flags` of `draw_glyph_run`, drawn as a fill plus a contour of double the width (like Haiku's contour) in Skia, Blend2D and SVG export, in the dump as `bold=`. |
 | Affine transformation | TabView (`RotateBy`, vertical tabs) | Rotation by 90° as a special case through a turned glyph run. **Implemented (2026-11-29):** quarter turns of glyph runs (`Canvas::set_text_turn()`, the `flags` of `draw_glyph_run`) in Skia, Blend2D, dump and SVG export; the labels of side tabs are turned. There is still no general rotation. |
 | Clipping by paths or rounded rectangles | none of the ControlLooks | — **Rounded rectangles implemented (2026-12-02):** `Canvas::clip_rrect()` (7.1), for the round corners of a window frame; paths still not. |
 | Bézier paths, concave polygons | none of the ControlLooks | — |
@@ -671,7 +664,7 @@ public:
 - **L5: Shared vocabulary modeled on Haiku.** What is adopted is the **meaning** of Haiku's status flags (focused, clicked, activated, hover, disabled, default button, ignore outline, partially activated, flat, invalid, is control, blend frame), border masks, frame and background types, arrow directions and knob types. **Names and values are free** (principle K1). Type-safe enumerations with bit sets are planned, e.g. `enum class ControlState : uint32_t { Focused = 1u << 0, Clicked = 1u << 1, … }` as `ControlStateFlags` and `enum class Border : uint8_t { Left, Right, Top, Bottom }` as `BorderFlags`. This vocabulary is shared by all looks. The internal compatibility layer maps Haiku's constants onto it (section 17).
 - **L6: Rectangle by reference.** As in Haiku, `draw_…_frame()` methods shrink the passed rectangle by the border they used, so that the following `draw_…_background()` call draws in the remainder. Rectangles are half-open according to 4.1.
 - **L7: Two ways of implementing, one outside view.** 1:1 ports create an adapter of the compatibility layer in each method (`CompatView v(ctx.canvas, ctx.palette, ctx.text)`) and convert at the interface with `FromBRect` (section 17). New looks draw directly on `ctx.canvas`. The difference is not visible to the controls.
-- **L8: New methods** are only added at the end of the class and receive a default implementation in the base class, e.g. as a fallback to a related method. The interface version (18.6) is incremented in the process.
+- **L8: New methods** are only added at the end of the class and receive a default implementation in the base class, e.g. as a fallback to a related method. The interface version (18.6) is incremented in the process. Removing a method increments it too, so that a plugin built with the method is refused (L12).
 
 ### 18.4 Registry and selection
 
@@ -871,20 +864,18 @@ For frames and menus with rounded corners and shadows, as in macOS (interface ve
 
 ### 18.17 Rows of lists
 
-A look can draw the rows of lists itself, as in macOS (interface version 12, the kind of list 13, measurements and column headers 14, divider lines 17, sidebars 19, rows of an outline 20, L8):
+A look can draw the rows of lists itself, as in macOS (interface version 12, the kind of list 13, measurements and column headers 14, divider lines 17, sidebars 19, rows of an outline 20, L8; version 24 removed the methods without the kind of list):
 
-- **Selection:** If `ControlLook::list_rows_by_look()` returns `true` (default `false`), `ListView`, `OutlineListView` and `ColumnListView` draw the background of every visible row across the whole width of the list with `draw_list_row(context, row, base, flags, kind)` before they draw the row itself; `kind` is `ListKind::list`, `outline` or `columns`, because macOS draws the rows of a table differently from those of an outline. The default of `draw_list_row()` calls `draw_list_row_background(context, row, base, flags)`; a look to which the kind does not matter overrides only that one. The row comes with `ControlState::activated` when it is selected, and `ControlState::focused` as long as the list has the focus in the active window; a selected row whose next row is also selected additionally comes with `ControlState::selected_below` (interface version 23, a NewGUI bit between Haiku's), so that the look can join them like macOS. `StringItem` then does not fill its selected row itself, and `ColumnListView` does not use its own colors for it. The application's own items continue to draw as they like. The default of `draw_list_row_background()` fills the selected row with `list_selected_background`. `ColumnListView` draws the background of each row through its hook `draw_row_background(view, context, frame, row, shown_index, state)` (a NewGUI addition), with the same flags; its default does what this item describes, so that a subclass can color rows by their data or let them alternate and leave the others, and the selection, to the default.
-- **Text:** `list_row_text_color(palette, flags)` gives the text color of a row in the same state; default `list_selected_item_text` for a selected row, otherwise `list_item_text`, regardless of focus. `ListView` passes it to the items (except disabled ones), `ColumnListView` to the fields, when the look draws the rows.
+- **Selection:** If `ControlLook::list_rows_by_look()` returns `true` (default `false`), `ListView`, `OutlineListView` and `ColumnListView` draw the background of every visible row across the whole width of the list with `draw_list_row(context, row, base, flags, kind)` before they draw the row itself; `kind` is `ListKind::list`, `outline` or `columns`, because macOS draws the rows of a table differently from those of an outline. The row comes with `ControlState::activated` when it is selected, and `ControlState::focused` as long as the list has the focus in the active window; a selected row whose next row is also selected additionally comes with `ControlState::selected_below` (interface version 23, a NewGUI bit between Haiku's), so that the look can join them like macOS. `StringItem` then does not fill its selected row itself, and `ColumnListView` does not use its own colors for it. The application's own items continue to draw as they like. The default of `draw_list_row()` fills the selected row with `list_selected_background`. `ColumnListView` draws the background of each row through its hook `draw_row_background(view, context, frame, row, shown_index, state)` (a NewGUI addition), with the same flags; its default does what this item describes, so that a subclass can color rows by their data or let them alternate and leave the others, and the selection, to the default.
+- **Text:** `list_item_text_color(palette, flags, kind)` gives the text color of a row in the same state; default `list_selected_item_text` for a selected row, otherwise `list_item_text`, regardless of focus. `ListView` passes it to the items (except disabled ones), `ColumnListView` to the fields, when the look draws the rows.
 - **Redrawing:** A `ListView` redraws when it gains or loses the focus or its window is activated or deactivated, provided the look draws the rows; `ColumnListView` does that anyway.
-- **Disclosure triangles:** `draw_disclosure(context, rect, base, expanded, flags)` draws the disclosure triangle of a row with children in `OutlineListView` (`DrawLatch()`) and `ColumnListView` (`DrawLatch()`), with `ControlState::clicked` while it is pressed. The default is Haiku's arrow (`draw_arrow_shape()`) pointing right or down, darkened by `darken4_tint` on a light background (pressed `darken_max_tint`), lightened by `lighten2_tint` on a dark one (pressed `lighten_max_tint`).
+- **Disclosure triangles:** `draw_list_latch(context, rect, base, expanded, flags, kind)` draws the disclosure triangle of a row with children in `OutlineListView` (`DrawLatch()`) and `ColumnListView` (`DrawLatch()`), with `ControlState::clicked` while it is pressed. The default is Haiku's arrow (`draw_arrow_shape()`) pointing right or down, darkened by `darken4_tint` on a light background (pressed `darken_max_tint`), lightened by `lighten2_tint` on a dark one (pressed `lighten_max_tint`).
 - **Row height:** `list_row_height(height)` gives the height of a row whose content needs `height`; default `height`. `ListItem::update()` and `StringItem::Update()` take it as the height of the item; `StringItem` places its text in the middle of the increase (rounded down). `ColumnListView` takes it for every row (`Row::height()` stays the requested one) and for its preferred size and scroll steps; it measures the rows again when it is added to a window whose look determines them.
 - **Text position:** `list_row_text_inset(text, kind)` gives how far from the left edge of its row the text of `StringItem` starts, in a `OutlineListView` with `ListKind::outline`, otherwise `list`; default `default_label_spacing()`.
 - **Divider lines:** `column_row_dividers()` says whether `ColumnListView` draws a line under every row (`ColumnListViewColor::row_divider`); default `true`, as in Haiku. The tables of macOS have none.
 - **Sidebars:** `ListView::set_sidebar(true)` (NewGUI) marks a list as a sidebar beside the content of a window, like the source list of macOS; default unmarked. `look_kind()` gives the kind as which the look draws it: `ListKind::list` or `outline`, when marked `sidebar_list` or `sidebar_outline`. With this kind the lists ask the look:
   - `list_background(palette, kind)`: a color with which the list fills its whole area before the rows and on which rows and disclosure triangles lie; default `std::nullopt` (the color of the view, as in Haiku).
-  - `list_item_text_color(palette, flags, kind)`: the text color of a row; default `list_row_text_color()`. `ColumnListView` asks this way too, with `ListKind::columns`.
-  - `draw_list_latch(context, rect, base, expanded, flags, kind)`: the disclosure triangle; default `draw_disclosure()`. `ColumnListView` asks this way too.
-  - `draw_list_row()` and `list_row_text_inset()` receive the kind as well. If the marking changes, the list recomputes the rows and redraws.
+  - `list_item_text_color()`, `draw_list_latch()`, `draw_list_row()` and `list_row_text_inset()` receive the kind as well. If the marking changes, the list recomputes the rows and redraws.
 - **Rows of an outline:** `outline_row(text, row, level, kind)` gives, for a row `row` at level `level` of a `OutlineListView` (`ListKind::outline` or `sidebar_outline`), an `OutlineRowLayout`: the rectangle of the disclosure triangle (`latch`; `DrawLatch()` draws it there, a click there expands and collapses, `latch_rect()` returns it) and the left edge from which the item draws itself (`content_left`), with or without children. Default as in Haiku: the disclosure triangle is a square of font size + 1, indented by `level` times `default_item_spacing()`, in the middle of the row; the item from its right edge (inclusive).
 - **Column headers:** `ColumnListView` draws its headers through the look:
   - `column_title_height(height)`: their height, where Haiku's `height` (one line of the font and 6 pixels) suffices; default `height`.
@@ -962,15 +953,11 @@ struct ExportOptions {
     bool  pretty      = false;    // indentation and line breaks
     float scale       = 1.0f;     // factor for width/height, viewBox stays logical
 };
-
-class ExportBackend {
-public:
-    virtual ~ExportBackend() = default;
-    virtual Caps   capabilities() const = 0;
-    virtual Status write(const DisplayList&, const Rect& bounds,
-                          OutputStream&, const ExportOptions&) = 0;
-};
 ```
+
+The writers, `gfx::SvgExportBackend` (19.3) and `gfx::PdfExportBackend` (19.4), have the same two members:
+`capabilities()` and `write(list, bounds, out, options)`. They share no base class: a program names the format it
+wants, and nothing in the library chooses between them.
 
 - Export backends use the same DisplayList as the render backends. Rules R1–R3 apply.
 - An export backend MUST fully support the core profile.
@@ -985,7 +972,7 @@ public:
 | `stroke_rrect` | `<path>`, inset by `w/2` (the frame lies inside, 6.1) |
 | linear gradient | `<linearGradient gradientUnits="userSpaceOnUse">` in `<defs>` |
 | clip region | `<clipPath>` of rectangles in `<defs>`, deduplicated according to the DisplayList's clip table |
-| `draw_image` | `<image>` with `data:image/png;base64,…`; images used several times go once into `<defs>` and then via `<use>` |
+| `draw_image` | `<image>` with `data:image/png;base64,…`; images used several times go once into `<defs>` and then via `<use>`; a `src` between pixels is rounded to whole ones |
 | `draw_glyph_run`, mode `paths` | glyph outlines as `<path>`. The text subsystem supplies the outlines (`TextSystem::glyph_outline(FontId, glyph)`). |
 | `draw_glyph_run`, mode `text` | `<text>` with `font-family`, `font-size` and x/y lists per character. Only possible if `GlyphRun::text` is present and the clusters map 1:1, otherwise fallback to `paths`. |
 | `draw_list` | `<g transform="translate(…)">` |
@@ -1001,7 +988,7 @@ The Skia backend can additionally play back a DisplayList into `SkSVGCanvas` or 
 The PDF path is implemented (`ngui_skia`, Skia's vcpkg feature `pdf`); the own SVG backend from 19.3 remains the path for SVG:
 
 - **`gfx::PdfDocument`** writes pages of any size in points (1/72 inch, origin top left). `draw(list, area, at, points_per_pixel)` places a section of a list at a position on the page, with `pdf_points_per_pixel` = 0.75 (96 logical pixels per inch) as the default.
-- **`gfx::PdfExportBackend`** is the `ExportBackend` for a page of size `bounds × 0.75 × scale` points; `gfx::export_pdf()` is the shortcut for it.
+- **`gfx::PdfExportBackend`** writes a page of size `bounds × 0.75 × scale` points; `gfx::export_pdf()` is the shortcut for it.
 - **Drawing:** The backend plays back the list as vectors. The edges of rule A1 lie on a grid of `PdfOptions::resolution` (576 dpi: 8 per point, 6 per pixel at 96 dpi, so that edges stay on whole pixels there); clip regions are set as paths, because regions do not know the page matrix. Glyph runs become text in embedded fonts; images are embedded losslessly (Deflate).
 - **Determinism:** Without a date, the same lists yield the same bytes. Pages are at most `pdf_max_page_size` = 14400 points (200 inches) in size.
 - **Recording for export:** `Window::record()` and `View::record()` record the window or view anew like `snapshot()` (S1), on the panel's background, and return the list; its `bounds()` are the area.
@@ -1222,7 +1209,7 @@ Further findings:
 | M9 | **Skia backend (CPU raster)** | player, region → `SkRegion`, paint conversion, images, text blobs, raster surface | — | 900 – 1,500 |
 | M9b | **Skia GPU surface** | Ganesh or Graphite, context and swapchain management, flush | — | 200 – 400 |
 | M18 | **Blend2D backend** | player, clip fan-out, path construction for rounded rectangles and rings, gradients, glyph runs | — | 700 – 1,100 |
-| M10 | **Dump backend** | text and JSON output | — | 300 – 500 |
+| M10 | **Dump backend** | text output | — | 300 – 500 |
 | M11 | **Backend infrastructure** | `Backend`, `Caps`, `Surface`, CPU presenter, registry for handles, backend selection, pixel density | — | 400 – 700 |
 | M12 | **Compatibility layer (internal)** | BView-like API with state according to section 17, line arrays, conversions | — | 800 – 1,200 |
 | M13-Be | **BeControlLook, 1:1 port** | transfer BeControlLook onto M12, substitute for invert | original 3,142 | 2,900 – 3,200 |
@@ -1234,7 +1221,7 @@ Further findings:
 | M17b | **Switching at runtime, look per window** | atomic exchange, snapshot per cycle, `LOOK_CHANGED`, relayout, override per window | — | 200 – 350 |
 | M17c | **Plugin loader** (optional) | `dlopen`/`LoadLibrary`, version check, deleter bound to the library | — | 150 – 300 |
 | M19 | **Screenshot API** | `Window::snapshot`, `View::snapshot`, `capture_frame`, overlaying popups, PNG encoding | Haiku: server-side (`AS_READ_BITMAP`) | 200 – 400 |
-| M20 | **SVG export backend** | `ExportBackend`, mapping according to 19.3, deterministic output, text as paths or as text | — | 600 – 1,000 |
+| M20 | **SVG export backend** | mapping according to 19.3, deterministic output, text as paths or as text | — | 600 – 1,000 |
 | M21 | **Extension of GlyphRun** | `text`, `clusters`, recording in the DisplayList, `glyph_outline` in the text subsystem | — | 50 – 100 |
 | M22 | **Headless platform** | virtual windows and screen, virtual clipboard, `Clock` controlled by the test | — | 300 – 600 |
 | M23 | **Test driver** | input injection, `wait_for_idle` with diagnostics, queries, snapshot macros, adapters for test frameworks | uses M14 | 800 – 1,500 |

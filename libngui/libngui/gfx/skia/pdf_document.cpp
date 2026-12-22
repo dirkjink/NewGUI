@@ -8,7 +8,7 @@
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/export_options.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -186,7 +186,7 @@ PdfExportBackend::PdfExportBackend(const text::TextSystem* text,
 
 PdfExportBackend::~PdfExportBackend() = default;
 
-extension::Caps PdfExportBackend::capabilities() const {
+extension::Caps PdfExportBackend::capabilities() {
   extension::Caps caps;
   caps.bezier_paths = true;
   caps.concave_polygons = true;

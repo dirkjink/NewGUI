@@ -30,17 +30,10 @@ namespace ngui::gfx::extension {
 
 /// What a backend can do beyond the core profile (specification 12).
 struct Caps {
-  bool core = true;                ///< Always true.
-  bool gpu_surfaces = false;       ///< SurfaceKind::gpu (13.3).
-  bool affine_transform = false;   ///< Extended profile (16).
-  bool path_clip = false;          ///< Extended profile.
-  bool bezier_paths = false;       ///< Extended profile.
-  bool concave_polygons = false;   ///< Extended profile.
-  bool radial_gradient = false;    ///< Extended profile.
-  bool conic_gradient = false;     ///< Extended profile.
-  bool blend_modes = false;        ///< Extended profile.
-  bool offscreen_targets = false;  ///< Extended profile.
-  bool blur_filter = false;        ///< Extended profile.
+  bool core = true;               ///< Always true.
+  bool gpu_surfaces = false;      ///< SurfaceKind::gpu (13.3).
+  bool bezier_paths = false;      ///< Extended profile.
+  bool concave_polygons = false;  ///< Extended profile.
   /// Blending::linear (specification 24.1).
   bool linear_blending = false;
 

@@ -11,6 +11,7 @@
 
 #include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/on_application.hpp"
 #include "support/recording_login.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
@@ -283,13 +284,17 @@ TEST(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
 #endif
 
   // When
-  const auto started_linked = app.start_recording(linked);
-  const auto stopped_linked = app.stop_recording();
+  const auto started_linked =
+      on_application(app, [&] { return app.start_recording(linked); });
+  const auto stopped_linked =
+      on_application(app, [&] { return app.stop_recording(); });
   const auto read_linked = remote::Recording::load(linked);
   const std::uintmax_t shared_size = std::filesystem::file_size(shared);
 #ifndef _WIN32
-  const auto started_symbolic = app.start_recording(symbolic);
-  const auto stopped_symbolic = app.stop_recording();
+  const auto started_symbolic =
+      on_application(app, [&] { return app.start_recording(symbolic); });
+  const auto stopped_symbolic =
+      on_application(app, [&] { return app.stop_recording(); });
   const auto read_symbolic = remote::Recording::load(symbolic);
   const bool still_a_link = std::filesystem::is_symlink(symbolic);
   const std::uintmax_t target_size = std::filesystem::file_size(target);

@@ -10,6 +10,7 @@
 // tokens.
 
 #include "support/code_of.hpp"
+#include "support/on_application.hpp"
 #include "support/remote_directory.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -84,7 +85,8 @@ TEST(RemoteProtocolTest, ConnectionsNeedTheToken) {
   Application app(signature);
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   const std::filesystem::path token_file = remote::token_path(*path);
   Message count(msg_count_properties);
@@ -155,12 +157,13 @@ TEST(RemoteProtocolTest, ConnectionsNeedTheToken) {
   const int stated = stat(token_file.c_str(), &status);
 #endif
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
-  const auto again = app.enable_remote_control(directory.path());
+  const auto again = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   const auto new_token = remote::details::read_token(token_file);
   std::error_code ignored;
   std::filesystem::remove(token_file, ignored);
   const auto without_file = remote::Client::connect(*path);
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
 
   // Then
   ASSERT_TRUE(token.has_value()) << token.error().message;
@@ -206,7 +209,8 @@ TEST(RemoteProtocolTest, AHelloLargerThanAHelloNeedsIsRefused) {
   Application app(signature);
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   const std::uint32_t announced = 1024 * 1024;
   std::vector<std::byte> header;
@@ -232,7 +236,7 @@ TEST(RemoteProtocolTest, AHelloLargerThanAHelloNeedsIsRefused) {
           ? client->send(count)
           : std::expected<Message, Error>(std::unexpected(client.error()));
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
 
   // Then
   EXPECT_TRUE(wrote.has_value());

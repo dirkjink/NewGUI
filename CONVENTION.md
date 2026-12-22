@@ -445,6 +445,10 @@ checked in.
   and `PRIVATE`. On Linux `ngui::sdl3` also makes SDL's symbols local
   (`libngui/cmake/NguiHideSdl.cmake`, ADR-120). The job `sdl-boundary` checks
   both (`.github/scripts/check-sdl-boundary.py`).
+- **The areas have a fixed order** (ADR-152): a file includes headers of its
+  own area and of areas before it. Where the code runs against that, the
+  direction is turned round, or the exception and its reason stand in
+  `.github/scripts/check-area-order.py`, which the job `area-order` runs.
 - **At most 1,000 lines of code per C++ file** (ADR-149), counted with
   tokei (comment and blank lines not counted); the aim for a split file is
   800. The files not split yet, and three that stay above the limit, are

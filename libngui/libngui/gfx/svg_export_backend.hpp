@@ -8,8 +8,12 @@
 /// \file
 /// \brief SvgExportBackend: a DisplayList as an SVG document.
 
+#include <libngui/error.hpp>
 #include <libngui/export.hpp>
-#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/export_options.hpp>
+#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
 
 #include <expected>
 #include <ostream>
@@ -40,17 +44,22 @@ namespace ngui::gfx {
 /// three decimals. The viewBox is the bounds in logical pixels, width and
 /// height the bounds times the scale (E2); colors are `#rrggbb` with a separate
 /// opacity (E3).
-class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
+class LIBNGUI_EXPORT SvgExportBackend final {
  public:
   /// Glyphs from \a text (outlines, family names); TextSystem::get_default() if
   /// nullptr.
   /// \param text The text system for glyph outlines and family names, or
   /// nullptr for the default; not owned, it must outlive the backend.
   explicit SvgExportBackend(const text::TextSystem* text = nullptr);
+  ~SvgExportBackend() = default;
+  SvgExportBackend(const SvgExportBackend&) = delete;
+  SvgExportBackend& operator=(const SvgExportBackend&) = delete;
+  SvgExportBackend(SvgExportBackend&&) = delete;
+  SvgExportBackend& operator=(SvgExportBackend&&) = delete;
 
   /// The core profile, Bézier paths and concave polygons.
   /// \return The capabilities: core, `bezier_paths` and `concave_polygons`.
-  [[nodiscard]] extension::Caps capabilities() const override;
+  [[nodiscard]] static extension::Caps capabilities();
   /// Writes \a list as SVG.
   /// \param list The list to write.
   /// \param bounds The area to export, in logical pixels; becomes the viewBox.
@@ -59,9 +68,10 @@ class LIBNGUI_EXPORT SvgExportBackend final : public ExportBackend {
   /// \return Nothing on success; ErrorCode::invalid_argument for empty or
   /// non-finite \a bounds or a scale that is not positive and finite,
   /// ErrorCode::io_error if \a out fails.
-  [[nodiscard]] std::expected<void, Error> write(
-      const DisplayList& list, const Rect& bounds, std::ostream& out,
-      const ExportOptions& options) override;
+  [[nodiscard]] std::expected<void, Error> write(const DisplayList& list,
+                                                 const Rect& bounds,
+                                                 std::ostream& out,
+                                                 const ExportOptions& options);
 
  private:
   const text::TextSystem* text_;

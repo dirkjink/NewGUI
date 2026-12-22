@@ -12,7 +12,8 @@
 #include <libngui/error.hpp>
 #include <libngui/export_skia.hpp>
 #include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/export_options.hpp>
+#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -141,13 +142,13 @@ class LIBNGUI_SKIA_EXPORT PdfDocument {
   std::unique_ptr<Data> data_;
 };
 
-/// The ExportBackend of PDF documents (specification 19.4): a list as a
+/// Writes PDF documents (specification 19.4): a list as a
 /// document of one page, its bounds times pdf_points_per_pixel times
 /// ExportOptions::scale points large. ExportOptions::text and
 /// ExportOptions::embed_images do not apply: glyph runs are always text in
 /// embedded fonts, images always embedded. Draws with a SkiaBackend of its own;
 /// it needs no window.
-class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
+class LIBNGUI_SKIA_EXPORT PdfExportBackend final {
  public:
   /// Fonts from \a text (TextSystem::get_default() if nullptr), added before
   /// each export; \a options for the documents.
@@ -156,7 +157,7 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   /// \param options The metadata and the resolution of the documents written.
   explicit PdfExportBackend(const text::TextSystem* text = nullptr,
                             PdfOptions options = {});
-  ~PdfExportBackend() override;
+  ~PdfExportBackend();
   PdfExportBackend(const PdfExportBackend&) = delete;
   PdfExportBackend& operator=(const PdfExportBackend&) = delete;
   PdfExportBackend(PdfExportBackend&&) = delete;
@@ -164,7 +165,7 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
 
   /// What the Skia backend draws: the core profile, paths and concave polygons.
   /// \return Caps with bezier_paths and concave_polygons set.
-  [[nodiscard]] extension::Caps capabilities() const override;
+  [[nodiscard]] static extension::Caps capabilities();
   /// Writes \a list, cut to \a bounds, as a PDF page. invalid_argument for
   /// empty or not finite bounds, a scale that is not positive or a page larger
   /// than pdf_max_page_size, io_error if \a out fails. Nothing is written to
@@ -179,9 +180,10 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final : public ExportBackend {
   /// finite \a bounds, a scale that is not positive or a page larger than
   /// pdf_max_page_size; ErrorCode::not_supported if Skia cannot begin the page;
   /// ErrorCode::io_error if \a out fails.
-  [[nodiscard]] std::expected<void, Error> write(
-      const DisplayList& list, const Rect& bounds, std::ostream& out,
-      const ExportOptions& options) override;
+  [[nodiscard]] std::expected<void, Error> write(const DisplayList& list,
+                                                 const Rect& bounds,
+                                                 std::ostream& out,
+                                                 const ExportOptions& options);
 
  private:
   const text::TextSystem* text_;

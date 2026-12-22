@@ -26,7 +26,7 @@ Alternatives recorded:
 
 ## Decision
 
-An own **`gfx::SvgExportBackend`** in the core implements `gfx::ExportBackend` (spec 19.2/19.3, PR #100):
+An own **`gfx::SvgExportBackend`** in the core writes the SVG (spec 19.2/19.3, PR #100):
 
 - `gfx::ExportSvg(list, bounds, options)` writes to a `std::ostream`; `ExportOptions` select text mode, embedded
   images, indentation and scale.

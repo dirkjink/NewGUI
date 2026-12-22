@@ -76,3 +76,11 @@ and the lists call it instead of `DrawListRowBackground()`. A new method rather 
 rule of interface versions holds (new virtual methods at the end, L8), and with its own name, so that a look that
 overrides one does not hide the other. Plugins built for version 12 are refused (L12).
 
+## Addendum: one method for each part (interface version 24)
+
+Interface versions 13 and 19 (ADR-125) added `draw_list_row()`, `list_item_text_color()` and `draw_list_latch()`, which
+know the kind of list. The three methods above, now named `draw_list_row_background()`, `list_row_text_color()` and
+`draw_disclosure()`, were called by nothing but the defaults of the newer ones, and a look had two places for the same
+decision. Interface version 24 (2026-12-22) removes them; the defaults moved into the newer methods and draw the same. A
+look that overrode one of the three overrides the newer method instead and leaves the kind unused. Plugins built for
+version 23 are refused (L12).

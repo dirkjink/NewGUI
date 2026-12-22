@@ -47,9 +47,8 @@ bool find_specifier(std::uint32_t form, const PropertyInfoEntry& entry) {
 
 }  // namespace
 
-PropertyInfo::PropertyInfo(std::span<const PropertyInfoEntry> properties,
-                           std::span<const PropertyValue> values)
-    : properties_(properties), values_(values) {}
+PropertyInfo::PropertyInfo(std::span<const PropertyInfoEntry> properties)
+    : properties_(properties) {}
 
 std::int32_t PropertyInfo::find_match(const Message& message,
                                       std::int32_t index, std::uint32_t form,
@@ -76,12 +75,6 @@ std::int32_t PropertyInfo::count_properties() const {
   return static_cast<std::int32_t>(properties_.size());
 }
 
-std::span<const PropertyValue> PropertyInfo::values() const { return values_; }
-
-std::int32_t PropertyInfo::count_values() const {
-  return static_cast<std::int32_t>(values_.size());
-}
-
 Message PropertyInfo::to_message() const {
   Message table;
   for (const PropertyInfoEntry& entry : properties_) {
@@ -98,15 +91,6 @@ Message PropertyInfo::to_message() const {
       (void)property.add_uint32("types", static_cast<std::uint32_t>(type));
     }
     (void)table.add_message("property", property);
-  }
-  for (const PropertyValue& entry : values_) {
-    Message value;
-    (void)value.add_string("name", entry.name);
-    (void)value.add_uint32("value", entry.value);
-    (void)value.add_int32("kind", static_cast<std::int32_t>(entry.kind));
-    (void)value.add_string("usage", entry.usage);
-    (void)value.add_uint32("extra", entry.extra_data);
-    (void)table.add_message("value", value);
   }
   return table;
 }

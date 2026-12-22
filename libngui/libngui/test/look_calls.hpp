@@ -28,7 +28,7 @@ namespace ngui::test {
 // every_added_look_call() and raise the number here, so that the tests of every
 // look reach them.
 static_assert(
-    look::ControlLook::interface_version == 23,
+    look::ControlLook::interface_version == 24,
     "ControlLook has a new interface version: add its drawing methods to "
     "every_added_look_call() in libngui/test/look_calls.hpp");
 
@@ -297,7 +297,7 @@ struct LookCall {
 /// of list, each style of color well, a latch open and closed), on a rectangle
 /// of about 100 x 40. \a look must outlive the calls. Together with
 /// every_look_call() every drawing method of ControlLook up to its interface
-/// version 23.
+/// version 24.
 /// \param look The look whose methods the calls draw with; kept by reference.
 /// \return One LookCall per added method and per variant that draws a
 /// different shape, named after the method and its variant.
@@ -378,27 +378,6 @@ struct LookCall {
              look.draw_sort_indicator(c,
                                       {r.x0 + 20, r.y0, r.x0 + 27, r.y0 + 4.5F},
                                       panel, false, true);
-           }},
-      {.name = "DrawDisclosure",
-       .draw =
-           [=, &look](look::DrawContext& c, gfx::Rect& r,
-                      look::ControlStateFlags f) {
-             look.draw_disclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, panel,
-                                  false, f);
-           }},
-      {.name = "DrawDisclosure expanded",
-       .draw =
-           [=, &look](look::DrawContext& c, gfx::Rect& r,
-                      look::ControlStateFlags f) {
-             look.draw_disclosure(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, panel,
-                                  true, f);
-           }},
-      {.name = "DrawListRowBackground",
-       .draw =
-           [=, &look](look::DrawContext& c, gfx::Rect& r,
-                      look::ControlStateFlags f) {
-             look.draw_list_row_background(c, {r.x0, r.y0, r.x1, r.y0 + 24},
-                                           panel, f);
            }},
   };
   static const auto row_names = std::to_array<const char*>(

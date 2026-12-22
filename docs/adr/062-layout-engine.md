@@ -25,7 +25,7 @@ layouts built on them. Two questions came up while porting:
 ## Decision
 
 The layouters are ported internally (`src/layout/`, namespace `ngui::layout`), with sizes as pixel counts, and
-two parts are replaced:
+these parts are replaced or added:
 
 - **Exact bounds in `ComplexLayouter`** (PR #40): the constraints are difference constraints on prefix sums, so
   their tightest bounds are shortest paths, computed incrementally in O(n²) per constraint. Contradictory maxima
@@ -41,6 +41,12 @@ two parts are replaced:
   stored as constants and are resolved by `BLayoutUtils::ComposeSpacing()` when used, with the current look and
   `TextSystem::Default()`. "If the look or the font changes, the spacings thus follow with the next
   InvalidateLayout(true) (rule L11)." `BSpaceLayoutItem` resolves them as well.
+
+- **One more pass after a hook's change** (2026-12-22): a layout in progress takes no invalidation, so a size that a
+  frame hook changed after it was read was lost until something else invalidated the layout. `LayoutPass` remembers what
+  was invalidated in vain; after the pass it is invalidated again and exactly one further pass follows. What hooks
+  change in that second pass is dropped as before, so that a hook that changes a size at every layout does not lay out
+  for ever.
 
 The remaining defects are fixed in place and described in `ComplexLayouter.cpp`; the group and grid layouts carry
 further marked corrections (e.g. `BGridLayout::ItemAt()` returned the placeholder pointer `0x1` for the extra

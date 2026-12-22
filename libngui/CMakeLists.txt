@@ -342,6 +342,7 @@ target_sources(libngui
         libngui/layout/collapsing_layouter.cpp
         libngui/layout/complex_layouter.cpp
         libngui/layout/layout_optimizer.cpp
+        libngui/layout/layout_pass.cpp
         libngui/layout/layouter.cpp
         libngui/layout/one_element_layouter.cpp
         libngui/layout/simple_layouter.cpp
@@ -505,7 +506,7 @@ target_sources(libngui
         libngui/gfx/display_list.hpp
         libngui/gfx/dump.hpp
         libngui/gfx/dump_backend.hpp
-        libngui/gfx/export_backend.hpp
+        libngui/gfx/export_options.hpp
         libngui/gfx/glyph_run.hpp
         libngui/gfx/image_registry.hpp
         libngui/gfx/insets.hpp
@@ -618,6 +619,7 @@ target_sources(libngui
         libngui/layout/private/collapsing_layouter.hpp
         libngui/layout/private/complex_layouter.hpp
         libngui/layout/private/layout_optimizer.hpp
+        libngui/layout/private/layout_pass.hpp
         libngui/layout/private/layouter.hpp
         libngui/layout/private/one_element_layouter.hpp
         libngui/layout/private/simple_layouter.hpp

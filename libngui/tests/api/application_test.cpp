@@ -25,6 +25,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <future>
 #include <memory>
 #include <optional>
@@ -183,6 +184,58 @@ TEST(ApplicationTest, ThereIsOneApplicationWithAProperSignature) {
   EXPECT_TRUE(third.init_check().has_value());
   EXPECT_EQ(third.signature(), "application/x-vnd.ngui-third");
   EXPECT_TRUE(third.is_launching());
+}
+
+TEST(ApplicationTest, SettersFromAnotherThreadAreIgnored) {
+  // What is tested: On an application that does not run yet, from a thread
+  // that did not make it: use_platform(), set_app_metadata(),
+  // enable_remote_control(), start_recording(), stop_recording(),
+  // set_pulse_rate() and disable_remote_control(); in a debug build
+  // set_pulse_rate() alone.
+  // Success criteria: In a release build those with a result return
+  // invalid_argument, there is no platform, no metadata, no remote control and
+  // no recording afterwards, and the recording's file does not exist. In a
+  // debug build the assertion fails.
+  // Why it matters: These change what the application's thread reads. They
+  // were not checked, a data race in a release build that nothing reported;
+  // every other member that changes a looper is ignored there (ADR-138).
+  //
+  // Given
+  Application app("application/x-vnd.ngui-thread-test");
+#ifdef NDEBUG
+  const std::filesystem::path file =
+      std::filesystem::temp_directory_path() / "ngui-setter-thread-test";
+  std::vector<std::expected<void, Error>> results;
+
+  // When
+  std::thread([&] {
+    results.push_back(app.use_platform("headless"));
+    results.push_back(app.set_app_metadata("Name", "1.0", {}));
+    const auto endpoint = app.enable_remote_control();
+    results.push_back(endpoint.has_value() ? std::expected<void, Error>()
+                                           : std::unexpected(endpoint.error()));
+    results.push_back(app.start_recording(file));
+    results.push_back(app.stop_recording());
+    app.set_pulse_rate(Clock::Time::zero());
+    app.disable_remote_control();
+  }).join();
+
+  // Then
+  for (const auto& result : results) {
+    ASSERT_FALSE(result.has_value());
+    EXPECT_EQ(result.error().code, ErrorCode::invalid_argument);
+  }
+  EXPECT_EQ(app.platform(), nullptr);
+  EXPECT_EQ(app.app_metadata().name, "");
+  EXPECT_TRUE(app.remote_control_path().empty());
+  EXPECT_FALSE(app.is_recording());
+  EXPECT_FALSE(std::filesystem::exists(file));
+#else
+  // When / Then
+  EXPECT_DEATH(
+      std::thread([&app] { app.set_pulse_rate(Clock::Time::zero()); }).join(),
+      "from another thread");
+#endif
 }
 
 TEST(ApplicationTest, PulseFollowsTheClock) {

@@ -298,7 +298,7 @@ One rule makes sure that the interface stays sharp. Horizontal and vertical edge
 |---|---|
 | **Skia** | The default. Skia draws on the processor (CPU) or through OpenGL on the graphics card (GPU). |
 | **Blend2D** | A second, independent renderer, CPU only. It proves that the canvas layer is truly exchangeable. `NGUI_BACKEND=blend2d` starts any application with it. What it does differently from Skia is described in section 3.5. |
-| **Dump** | Outputs a list as readable text or JSON, for tests and debugging. |
+| **Dump** | Outputs a list as readable text, for tests and debugging. |
 | **Export** | Writes lists as SVG or PDF (chapter 19). |
 
 NewGUI uses the graphics card on request (`NGUI_RENDERER=gpu`), with Skia as the renderer. If there is no OpenGL, drawing happens on the processor.

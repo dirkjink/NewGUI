@@ -748,6 +748,55 @@ TEST(LooperTest, FiltersThatLoseTheTargetAndBadSpecifiersDropTheMessage) {
   EXPECT_NE(reply.get_int32("error", 0), 0);
 }
 
+TEST(LooperTest, AMessageThatFiltersHandRoundInACircleIsDropped) {
+  // What is tested: A running looper with two handlers whose filters hand
+  // 'RING' to each other and let every other message through; 'RING' is sent
+  // to the first one with a reply awaited, then the marker is sent to it.
+  // Success criteria: The filters see 'RING' 64 times in all and no handler
+  // gets it; the waiting sender is told so with msg_no_reply; the marker
+  // arrives.
+  // Why it matters: After the last round the message went to the handler
+  // chosen last without that handler's filters. A filter that guards a
+  // handler, as one that lets no message of another process through, must not
+  // be got round by a circle.
+  //
+  // Given
+  constexpr std::uint32_t ring = four_char_code("RING");
+  auto record = std::make_shared<LooperRecord>();
+  auto owned = std::make_unique<RecordingLooper>(record);
+  RecordingHandler first("first", record);
+  RecordingHandler second("second", record);
+  owned->add_handler(&first);
+  owned->add_handler(&second);
+  int seen = 0;
+  const auto hand_to = [&seen](Handler* other) {
+    return [&seen, other](Message*, Handler** target, MessageFilter*) {
+      seen++;
+      *target = other;
+      return FilterResult::dispatch;
+    };
+  };
+  (void)first.add_filter(
+      std::make_unique<MessageFilter>(ring, hand_to(&second)));
+  (void)second.add_filter(
+      std::make_unique<MessageFilter>(ring, hand_to(&first)));
+  const Messenger to_first(&first);
+  const Messenger looper = *Looper::run(std::move(owned));
+  Message reply;
+
+  // When
+  ASSERT_TRUE(to_first.send_message(Message(ring), &reply, 5s).has_value());
+  ASSERT_TRUE(to_first.send_message(marker).has_value());
+  ASSERT_TRUE(record->wait_for_entry("first:" + std::to_string(marker), 1));
+  quit_and_wait(looper);
+
+  // Then
+  EXPECT_EQ(seen, 64);
+  EXPECT_EQ(reply.what, msg_no_reply);
+  EXPECT_EQ(record->all_received(),
+            std::vector<std::string>{"first:" + std::to_string(marker)});
+}
+
 TEST(LooperTest, AFilterThatRemovesItsHandlerDropsTheMessage) {
   // What is tested: A running looper with a handler whose own filter for
   // 'GONE' removes that handler from the looper and lets the message go
@@ -831,24 +880,18 @@ TEST(LooperTest, AFilterThatDestroysItsHandlerDropsTheMessage) {
   EXPECT_EQ(handler, nullptr);
 }
 
-TEST(LooperTest,
-     FiltersThatPassATargetBackAndForthEndAndRepliesFindTheirHandler) {
-  // What is tested: A running looper with two handlers whose filters for
-  // 'PING' send it on to each other, without end; then post_message() of
+TEST(LooperTest, RepliesFindTheirHandler) {
+  // What is tested: A running looper with two handlers; post_message() of
   // 'ASK' from within to the second handler with the first as reply_to,
   // given as a handler and as a messenger, which the second answers with
   // 'ANSR'; then Messenger::send_message() of 'ASK' to the second with a
   // messenger of the first as reply_to (API consistency analysis
   // 2026-12-16T15-02-14, finding 62).
-  // Success criteria: 'PING' is delivered once, after the filters gave up
-  // (an even number of rounds: to the first handler); each answer to 'ASK'
-  // reaches the first handler. Why it matters: Filters that disagree must not
-  // hang the looper's thread (Haiku's _TopLevelFilter() follows each new
-  // target); and Haiku's PostMessage(message, handler, replyTo) sends replies
-  // to a handler of the same looper.
+  // Success criteria: Each answer to 'ASK' reaches the first handler.
+  // Why it matters: Haiku's PostMessage(message, handler, replyTo) sends
+  // replies to a handler of the same looper.
   //
   // Given
-  constexpr std::uint32_t ping = four_char_code("PING");
   constexpr std::uint32_t ask = four_char_code("ASK ");
   static constexpr std::uint32_t answer = four_char_code("ANSR");
   constexpr std::uint32_t start = four_char_code("STRT");
@@ -859,16 +902,6 @@ TEST(LooperTest,
   RecordingHandler second("second", record);
   looper->add_handler(&first);
   looper->add_handler(&second);
-  first.add_filter(std::make_unique<MessageFilter>(
-      ping, [&second](Message*, Handler** target, MessageFilter*) {
-        *target = &second;
-        return FilterResult::dispatch;
-      }));
-  second.add_filter(std::make_unique<MessageFilter>(
-      ping, [&first](Message*, Handler** target, MessageFilter*) {
-        *target = &first;
-        return FilterResult::dispatch;
-      }));
   first.action = [&](const Message& message) {
     if (message.what == start) {
       (void)looper->post_message(Message(ask), &second, &first);
@@ -885,11 +918,10 @@ TEST(LooperTest,
 
   // When
   const Messenger to_looper = *Looper::run(std::move(owned));
-  ASSERT_TRUE(to_first.send_message(ping).has_value());
   ASSERT_TRUE(to_first.send_message(start).has_value());
-  ASSERT_TRUE(record->wait_for(6));
+  ASSERT_TRUE(record->wait_for(5));
   ASSERT_TRUE(to_second.send_message(ask, to_first).has_value());
-  ASSERT_TRUE(record->wait_for(8));
+  ASSERT_TRUE(record->wait_for(7));
   quit_and_wait(to_looper);
 
   // Then
@@ -897,27 +929,26 @@ TEST(LooperTest,
   const std::string answered = "first:" + std::to_string(answer);
   EXPECT_EQ(
       record->all_received(),
-      (std::vector<std::string>{"first:" + std::to_string(ping),
-                                "first:" + std::to_string(start), asked, asked,
+      (std::vector<std::string>{"first:" + std::to_string(start), asked, asked,
                                 answered, answered, asked, answered}));
 }
 
 TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // What is tested: On a running looper, from the test thread (not the
   //   looper's): lock(), post_message(), add_common_filter(), add_handler(),
-  //   set_preferred_handler(), the looper's own add_filter() and
-  //   set_next_handler() as a handler, a Messenger made from a handler of
-  //   the looper and Messenger::set_to() with it, a Messenger to the looper
-  //   itself, and quit(); in a debug build lock() alone.
+  //   set_preferred_handler(), the looper's own add_filter(),
+  //   set_next_handler() and set_name() as a handler, a Messenger made from a
+  //   handler of the looper and Messenger::set_to() with it, a Messenger to the
+  //   looper itself, and quit(); in a debug build lock() alone.
   // Success criteria: In a release build none of them changes anything:
   //   lock() returns false, post_message() returns invalid_argument, the
   //   filters and the handler are not added, the preferred and the next
-  //   handler, both set to a handler of the looper before it ran, stay, the
-  //   messenger to the handler is invalid and set_to() returns
-  //   invalid_argument, and the looper still answers a message after quit().
-  //   The messenger to the looper itself is valid: a looper is its own handler
-  //   all its life. In a debug build lock() from another thread fails its
-  //   assertion.
+  //   handler, both set to a handler of the looper before it ran, stay, so
+  //   does the name, the messenger to the handler is invalid and set_to()
+  //   returns invalid_argument, and the looper still answers a message after
+  //   quit(). The messenger to the looper itself is valid: a looper is its own
+  //   handler all its life. In a debug build lock() from another thread fails
+  //   its assertion.
   // Why it matters: These belong to the looper's thread (ADR-019). In a
   //   release build some of them asserted and carried on, a data race with
   //   the looper's dispatch; a programming error is now ignored the same way
@@ -951,6 +982,8 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   MessageFilter* const own_filter =
       looper->add_filter(std::make_unique<MessageFilter>(marker));
   looper->set_next_handler(nullptr);
+  const std::string name = looper->name();
+  looper->set_name("renamed");
   const Messenger to_handler(&added);
   const Messenger to_looper(looper);
   Messenger set;
@@ -972,6 +1005,7 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   EXPECT_EQ(handler.looper(), nullptr);
   EXPECT_EQ(own_filter, nullptr);
   EXPECT_TRUE(looper->filter_list().empty());
+  EXPECT_EQ(looper->name(), name);
   EXPECT_EQ(next, &added);
   EXPECT_EQ(looper->next_handler(), &added);
   EXPECT_EQ(looper->preferred_handler(), &added);

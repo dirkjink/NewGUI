@@ -407,7 +407,7 @@ Application::Application(std::string_view signature, int argc, char** argv)
 Application::~Application() {
   // no requests any more, before the looper goes
   remote_.reset();
-  if (const auto stopped = stop_recording(); !stopped.has_value()) {
+  if (const auto stopped = end_recording(); !stopped.has_value()) {
     std::fputs(
         std::format("ngui: recording: {}\n", stopped.error().message).c_str(),
         stderr);
@@ -429,6 +429,11 @@ std::expected<void, Error> Application::use_platform(
   if (thread() != std::thread::id()) {
     return failure(ErrorCode::invalid_argument, "the application runs already");
   }
+  assert(on_own_thread() && "Application::use_platform() from another thread");
+  if (!on_own_thread()) {
+    return failure(ErrorCode::invalid_argument,
+                   "Application::use_platform() from another thread");
+  }
   platform_ = std::move(platform);
   platform_->set_app_metadata(app_metadata_);
   return {};
@@ -447,6 +452,12 @@ std::expected<void, Error> Application::set_app_metadata(
     std::string_view name, std::string_view version, std::string_view id) {
   if (thread() != std::thread::id()) {
     return failure(ErrorCode::invalid_argument, "the application runs already");
+  }
+  assert(on_own_thread() &&
+         "Application::set_app_metadata() from another thread");
+  if (!on_own_thread()) {
+    return failure(ErrorCode::invalid_argument,
+                   "Application::set_app_metadata() from another thread");
   }
   if (!id.empty() && !is_app_id(id)) {
     return failure(
@@ -716,9 +727,11 @@ AppInfo Application::get_app_info() const {
 }
 
 void Application::set_pulse_rate(Clock::Time rate) {
+  assert(on_own_thread() &&
+         "Application::set_pulse_rate() from another thread");
   assert(rate >= Clock::Time::zero() &&
          "Application::set_pulse_rate(): negative");
-  if (rate < Clock::Time::zero()) {
+  if (!on_own_thread() || rate < Clock::Time::zero()) {
     return;
   }
   pulse_rate_ = rate;
@@ -1069,6 +1082,12 @@ std::expected<void, Error> Application::get_supported_suites(Message* data) {
 
 std::expected<std::filesystem::path, Error> Application::enable_remote_control(
     const std::filesystem::path& directory) {
+  assert(on_own_thread() &&
+         "Application::enable_remote_control() from another thread");
+  if (!on_own_thread()) {
+    return failure(ErrorCode::invalid_argument,
+                   "Application::enable_remote_control() from another thread");
+  }
   std::filesystem::path where = directory;
   if (where.empty()) {
     auto found = remote::default_directory();
@@ -1104,7 +1123,14 @@ std::expected<std::filesystem::path, Error> Application::enable_remote_control(
   return remote_->path();
 }
 
-void Application::disable_remote_control() { remote_.reset(); }
+void Application::disable_remote_control() {
+  assert(on_own_thread() &&
+         "Application::disable_remote_control() from another thread");
+  if (!on_own_thread()) {
+    return;
+  }
+  remote_.reset();
+}
 
 std::filesystem::path Application::remote_control_path() const {
   return remote_ != nullptr ? remote_->path() : std::filesystem::path();
@@ -1112,6 +1138,12 @@ std::filesystem::path Application::remote_control_path() const {
 
 std::expected<void, Error> Application::start_recording(
     const std::filesystem::path& file) {
+  assert(on_own_thread() &&
+         "Application::start_recording() from another thread");
+  if (!on_own_thread()) {
+    return failure(ErrorCode::invalid_argument,
+                   "Application::start_recording() from another thread");
+  }
   remote::RecordingStart start;
   start.signature = signature_;
   if (const auto look = look::LookRegistry::default_look()) {
@@ -1128,6 +1160,16 @@ std::expected<void, Error> Application::start_recording(
 }
 
 std::expected<void, Error> Application::stop_recording() {
+  assert(on_own_thread() &&
+         "Application::stop_recording() from another thread");
+  if (!on_own_thread()) {
+    return failure(ErrorCode::invalid_argument,
+                   "Application::stop_recording() from another thread");
+  }
+  return end_recording();
+}
+
+std::expected<void, Error> Application::end_recording() {
   if (!recording_) {
     return {};
   }

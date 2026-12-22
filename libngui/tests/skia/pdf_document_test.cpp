@@ -459,7 +459,7 @@ TEST(PdfDocumentTest, EveryArgumentIsChecked) {
   extension::Caps caps;
   caps.bezier_paths = true;
   caps.concave_polygons = true;
-  EXPECT_EQ(exporter.capabilities(), caps);
+  EXPECT_EQ(PdfExportBackend::capabilities(), caps);
   EXPECT_TRUE(first.has_value());
   EXPECT_TRUE(second.has_value());
   EXPECT_EQ(once.str(), twice.str());

@@ -8,6 +8,7 @@
 
 #include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/on_application.hpp"
 #include "support/remote_directory.hpp"
 #include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
@@ -232,7 +233,8 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   Driver driver(app);
   const Messenger window = open_settings();
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
@@ -267,7 +269,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
       std::byte{'b'}, std::byte{'a'}, std::byte{'d'}};
   const auto wrote = raw->write_all(garbage, 5s);
   const auto bad_reply = remote::details::read_frame(*raw, 5s);
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
@@ -387,7 +389,8 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   SourceApp app;
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
@@ -399,7 +402,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   Message local_reply;
   const auto local = app_messenger().send_message(count, &local_reply, 5s);
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
 
   // Then
   ASSERT_TRUE(remote_reply.has_value()) << remote_reply.error().message;
@@ -410,7 +413,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
 TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
   // What is tested: A client that sends requests (msg_quit_requested, which
   // remote control answers itself) without reading the answers, until the
-  // connection takes no more; then disable_remote_control(), on a thread.
+  // connection takes no more; then disable_remote_control().
   // Success criteria: Disabling returns within 5 s although the
   // application's answers are stuck in the full connection.
   // Why it matters: Remote control's thread must not block for ever
@@ -435,9 +438,17 @@ TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
   }
 
   // When
-  const bool in_time = finishes_within(
-      5s, [&app] { app.disable_remote_control(); },
-      [&client] { client->close(); });
+  std::promise<void> disabled;
+  bool in_time = false;
+  std::thread watch([&] {
+    in_time = disabled.get_future().wait_for(5s) == std::future_status::ready;
+    if (!in_time) {
+      client->close();
+    }
+  });
+  app.disable_remote_control();
+  disabled.set_value();
+  watch.join();
 
   // Then
   EXPECT_GT(sent, 0);
@@ -495,7 +506,8 @@ TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   DisablingApp app;
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
@@ -554,7 +566,8 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   SlowApp app;
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
@@ -573,7 +586,7 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
           : std::expected<Message, Error>(std::unexpected(again.error()));
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   again = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
 
   // Then
   ASSERT_FALSE(late.has_value());
@@ -602,7 +615,8 @@ TEST(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
   SlowApp app;
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   Message slow(msg_count_properties);
   (void)slow.add_specifier("Window");
@@ -621,9 +635,11 @@ TEST(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
           answer = client->send(slow, infinite_timeout);
         }
       },
-      [&app] { app.disable_remote_control(); });
+      [&app] {
+        (void)on_application(app, [&] { app.disable_remote_control(); });
+      });
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
 
   // Then
   EXPECT_TRUE(in_time);
@@ -656,7 +672,8 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   (void)count.add_specifier("Window");
 
   // When
-  const auto path = app.enable_remote_control(named);
+  const auto path =
+      on_application(app, [&] { return app.enable_remote_control(named); });
   const std::vector<remote::Endpoint> listed = remote::list_applications(named);
   auto client =
       path.has_value()
@@ -667,7 +684,7 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
           ? client->send(count)
           : std::expected<Message, Error>(std::unexpected(client.error()));
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
 
   // Then
   ASSERT_TRUE(path.has_value()) << path.error().message;
@@ -820,7 +837,8 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
       counter(local_seen)));
   Driver driver(app);
   (void)driver.wait_for_idle();
-  const auto path = app.enable_remote_control(directory.path());
+  const auto path = on_application(
+      app, [&] { return app.enable_remote_control(directory.path()); });
   ASSERT_TRUE(path.has_value()) << path.error().message;
   auto client = remote::Client::connect(*path);
   ASSERT_TRUE(client.has_value()) << client.error().message;
@@ -834,7 +852,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   Message local_reply;
   const auto local = app_messenger().send_message(count, &local_reply, 5s);
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
-  app.disable_remote_control();
+  (void)on_application(app, [&] { app.disable_remote_control(); });
 
   // Then
   ASSERT_TRUE(remote_reply.has_value()) << remote_reply.error().message;

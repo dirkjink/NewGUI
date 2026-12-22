@@ -210,27 +210,27 @@ this section applies them to the code of today.
 An earlier version of this document proposed messaging as the lowest layer. That does not fit: a `Message` can carry a
 rectangle or a color, so `gfx` comes before it.
 
-Of about 2,150 includes between the areas, 123 run against the order. Unit tests are not counted, nor is the
-compatibility layer, which goes ([section 6](#6-the-compatibility-layer)). By reason:
+Of about 2,150 includes between the areas, 123 ran against the order on 2026-12-22. Unit tests are not counted, nor is
+the compatibility layer, which goes ([section 6](#6-the-compatibility-layer)). Since then the includes left over from
+splitting `window.cpp` are gone, and files that stood in the wrong area are assigned to the right one: `Locker` and
+`app_defs.hpp` to messaging, the file types to `gfx`, `current_event.hpp` to the toolkit, the exporters behind `text`.
+57 includes are left:
 
 | From | To | Includes | Why it is there | Intended answer |
 |---|---|---|---|---|
-| foundation | `gfx` | 3 | parses a color from the environment; icon of a file type | turn round: parse the color where it is used, move the file type to the toolkit |
-| foundation | messaging | 2 | `Locker` serves the platform's work while it waits; `app_defs.hpp` names message codes | move both files to messaging, where they belong |
-| `gfx` | `text` | 2 | the exporters to SVG and PDF draw text | move the exporters behind `text` |
-| messaging | toolkit | 2 | `private/current_event.hpp` knows the view and the window of an event | move the file to the toolkit |
+| foundation | `gfx` | 2 | parses a color from the environment | turn round: parse the color where it is used |
 | messaging | `remote` | 1 | the message loop calls the recorder | turn round with the hook of [section 4](#4-options) |
 | `text` | `look` | 2 | the text system asks the current look for its fonts | turn round: the look tells the text system |
-| `look` | toolkit | 8 | a changed look or palette is posted to all windows; decorators and `ControlLook` include `window.hpp` | turn round with a listener; remove includes that are not needed |
+| `look` | toolkit | 8 | a changed look or palette is posted to all windows; decorators read the window's look and flags | turn round with a listener; move the enumerations out of `window.hpp` |
 | `look` | `widgets` | 1 | `ControlLook::flags()` reads a `Control` | turn round: the control gives its state |
-| `platform` | toolkit | 9 | events go to the application through `app_messenger()`; settings are read from `Application` | turn round: the platform gets the messenger and the settings when it starts |
-| toolkit | `widgets` | 77 | see below | mixed |
-| toolkit | `remote` | 16 | 12 in the sources of `Window`, only one of them used; 4 in `application.cpp` | hook for the window; justified for `Application`, whose functions and environment variables start both features |
+| `platform` | toolkit | 7 | events go to the application through `app_messenger()`; settings are read from `Application` | turn round: the platform gets the messenger and the settings when it starts |
+| toolkit | `widgets` | 30 | see below | mixed |
+| toolkit | `remote` | 5 | 4 in `application.cpp`, 1 in `window.cpp` | justified for `Application`, whose functions and environment variables start both features; hook for the window |
+
+`.github/scripts/check-area-order.py` holds the current list, file by file, with these reasons.
 
 The includes from the toolkit to the widgets have several causes:
 
-- **Left over.** By a text search, 41 of the 65 in the sources of `Window` and `View` name no type the file uses. They
-  come from splitting `window.cpp`.
 - **Haiku's API.** The default button, the menu bar and the scroll bars are part of the window's and the view's public
   functions ([ADR-074](adr/074-windows-without-app-server.md)). These exceptions are justified.
 - **Questions about a type.** The window asks a view "are you a …?" although the view could answer a general question.
@@ -287,11 +287,11 @@ step has to leave them unchanged. Three traps are known:
 
 Each step is one or more pull requests, is useful by itself, and can be reverted alone.
 
-1. **Includes that are left over**, without any change in behavior.
+1. **Includes that are left over**, without any change in behavior. Done.
 2. **The hook** for the recorder (option B). Proof: the recorder's tests pass unchanged, and a new test links a program
    with only a `Message` and checks that it contains no `Window`.
 3. **The script** with the order and the exceptions that are left, in the Build workflow. From then on nothing gets
-   worse unnoticed.
+   worse unnoticed. Done, before step 2.
 4. **The compatibility layer**, steps 1 to 3 of section 6.
 5. **The other directions** of section 5, one by one. Each removes an exception.
 6. **The compatibility layer**, steps 4 to 6.
@@ -314,7 +314,8 @@ For the column "with a hook", a copy of `looper.cpp` called a function pointer i
 nothing else was changed. That shows the effect on the linker. It is not a finished implementation, and the recorder
 was not tested with it.
 
-The includes of section 5 were counted by a script that reads the tracked sources; it is not part of the repository yet.
+The includes of section 5 were counted by a script that reads the tracked sources, the forerunner of
+`check-area-order.py`.
 
 The sizes apply to static linking. A shared library contains everything in any case, so there the hook changes only
 the structure of the code. Sizes on Windows and macOS were not measured.

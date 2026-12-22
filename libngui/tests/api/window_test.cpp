@@ -22,6 +22,8 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_layout.hpp>
+#include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -261,11 +263,15 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
   // Success criteria: Both windows and the popup exist as without a
   // platform; stderr holds one line for the window and one for the popup,
   // each with the window's title and the platform's reason "no display".
+  // init_check() gives that error for the first window and none for the
+  // second, nor for one made without an application.
   // Why it matters: The error of the platform was dropped: the application
   // went on with a window that nobody could ever see, and nothing said
-  // why.
+  // why; the program itself could not tell either.
   //
   // Given
+  const auto without_platform =
+      Window(gfx::Rect{0, 0, 10, 10}, "alone").init_check();
   Application app("application/x-vnd.ngui-window-test");
   app.set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(
@@ -282,6 +288,8 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
   testing::internal::CaptureStderr();
   std::int32_t children = 0;
   std::int32_t popups = 0;
+  std::expected<void, Error> refused_check;
+  std::expected<void, Error> main_check;
   {
     Window refused(gfx::Rect{0, 0, 100, 50}, "refused");
     refused.add_child(
@@ -291,6 +299,8 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
     (void)main_window.open_popup(
         std::make_unique<View>(gfx::Rect{10, 10, 60, 40}, "popup"));
     popups = main_window.count_popups();
+    refused_check = refused.init_check();
+    main_check = main_window.init_check();
   }
   const std::string told = testing::internal::GetCapturedStderr();
   runner.finish();
@@ -302,6 +312,10 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
             "ngui: window \"refused\": no platform window: no display\n"
             "ngui: window \"main\": no platform window for a popup: no "
             "display\n");
+  ASSERT_FALSE(refused_check.has_value());
+  EXPECT_EQ(refused_check.error().message, "no display");
+  EXPECT_TRUE(main_check.has_value());
+  EXPECT_TRUE(without_platform.has_value());
 }
 
 TEST(WindowTest, ANotClosableWindowRefusesOnlyTheUsersCloseRequest) {
@@ -621,6 +635,53 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
             (gfx::Rect{0, 0, 60, 40}));
   EXPECT_EQ(preferred.find_rect("bounds").value_or(gfx::Rect{}),
             (gfx::Rect{0, 0, 70, 45}));
+}
+
+// A view that gives \a other a minimum width of 150 when it is resized.
+class WidensOther : public View {
+ public:
+  WidensOther() : View("widener", ViewFlag::frame_events) {}
+
+  void frame_resized(float /*new_width*/, float /*new_height*/) override {
+    if (other != nullptr) {
+      other->set_explicit_min_size({150, 10});
+    }
+  }
+
+  View* other = nullptr;
+};
+
+TEST(WindowTest, SizeLimitsFollowAHookThatChangesASize) {
+  // What is tested: A window of 200 × 100 with auto_update_size_limits and a
+  // row of two views at least 10 wide; the second one gives the first one a
+  // minimum width of 150 when the first layout resizes it.
+  // Success criteria: After the first frame the window's minimum width is
+  // 160.
+  // Why it matters: The limits are taken before the layout. The pass that
+  // follows such a hook leaves the layout valid, so no later frame would
+  // take them again, and the user could make the window smaller than its
+  // content.
+  //
+  // Given
+  auto owned = std::make_unique<TestWindow>(
+      gfx::Rect{0, 0, 200, 100}, WindowFlag::auto_update_size_limits);
+  layout::Layout* row = owned->set_layout(std::make_unique<layout::GroupLayout>(
+      layout::Orientation::horizontal, 0.0F));
+  View* first = row->add_view(std::make_unique<View>("first"))->view();
+  first->set_explicit_min_size({10, 10});
+  auto* second = dynamic_cast<WidensOther*>(
+      row->add_view(std::make_unique<WidensOther>())->view());
+  second->set_explicit_min_size({10, 10});
+  second->other = first;
+
+  // When
+  const Messenger window = *Looper::run(std::move(owned));
+  const Message state = ask(window);
+  ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(state.get_float("minWidth", 0), 160);
 }
 
 TEST(WindowTest, SizeLimitsReachThePlatformWindow) {

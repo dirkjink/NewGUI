@@ -155,7 +155,13 @@ Looper* Handler::looper() const { return looper_; }
 
 const std::string& Handler::name() const { return name_; }
 
-void Handler::set_name(std::string_view name) { name_ = name; }
+void Handler::set_name(std::string_view name) {
+  assert(on_looper_thread() && "Handler::set_name() from another thread");
+  if (!on_looper_thread()) {
+    return;
+  }
+  name_ = name;
+}
 
 // NewGUI: the looper's thread walks the filters and the chain while it
 // dispatches; from another thread a change is a programming error, ignored

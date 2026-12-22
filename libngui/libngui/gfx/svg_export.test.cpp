@@ -9,7 +9,7 @@
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/export_options.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
@@ -412,7 +412,7 @@ TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors) {
   extension::Caps expected;
   expected.bezier_paths = true;
   expected.concave_polygons = true;
-  EXPECT_EQ(backend.capabilities(), expected);
+  EXPECT_EQ(SvgExportBackend::capabilities(), expected);
 }
 
 // A stream buffer that fails every write.

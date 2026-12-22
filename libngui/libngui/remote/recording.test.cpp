@@ -8,6 +8,7 @@
 
 #include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/on_application.hpp"
 #include "support/recording_login.hpp"
 #include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
@@ -228,12 +229,16 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
-  ASSERT_TRUE(app.start_recording(file).has_value());
+  ASSERT_TRUE(on_application(app, [&] {
+                return app.start_recording(file);
+              }).has_value());
   const bool recording = app.is_recording();
-  const auto again = app.start_recording(file);
+  const auto again =
+      on_application(app, [&] { return app.start_recording(file); });
   fill_in(driver);
   const Form filled = read(driver);
-  const auto stopped = app.stop_recording();
+  const auto stopped =
+      on_application(app, [&] { return app.stop_recording(); });
   const std::vector<std::byte> bytes = read_bytes(file);
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
@@ -341,7 +346,9 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   }
   const Messenger login = open_login();
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  ASSERT_TRUE(app.start_recording(file).has_value());
+  ASSERT_TRUE(on_application(app, [&] {
+                return app.start_recording(file);
+              }).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 
   // When
@@ -353,7 +360,8 @@ TEST(RecordingTest, WriteErrorsAreReported) {
         driver.type(driver.window("Login").find("name"), "Ada").has_value());
     ASSERT_TRUE(driver.wait_for_idle().has_value());
   }
-  const auto stopped = app.stop_recording();
+  const auto stopped =
+      on_application(app, [&] { return app.stop_recording(); });
   const auto loaded = remote::Recording::load(file);
   std::expected<void, Error> save = {};
   if (loaded.has_value()) {
@@ -816,8 +824,10 @@ TEST(RecordingTest, ARecordingHasTheUsersAccessListOnly) {
   }
 
   // When
-  const auto started = app.start_recording(recorded);
-  const auto stopped = app.stop_recording();
+  const auto started =
+      on_application(app, [&] { return app.start_recording(recorded); });
+  const auto stopped =
+      on_application(app, [&] { return app.stop_recording(); });
   const auto over = recording.save(old);
   const auto made = recording.save(fresh);
   const AccessList recorded_list = access_list_of(recorded);

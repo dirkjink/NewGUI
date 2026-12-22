@@ -706,7 +706,9 @@ void Blend2DBackend::Data::draw_lines(const Op& op,
   }
 }
 
-// draw_image: the source rectangle of the image into the destination.
+// draw_image: the source rectangle of the image into the destination, as Skia
+// draws it (kStrict_SrcRectConstraint): only the part of the source within the
+// image, and fractions of pixels are sampled, not rounded.
 void Blend2DBackend::Data::draw_image(const Op& op,
                                       const Transform& transform) {
   const auto& record = op.as<ImageRecord>();
@@ -727,13 +729,35 @@ void Blend2DBackend::Data::draw_image(const Op& op,
   (void)context.setPatternQuality(one_to_one ? BL_PATTERN_QUALITY_NEAREST
                                              : BL_PATTERN_QUALITY_BILINEAR);
   (void)context.setGlobalAlpha(record.alpha);
-  const BLRectI area(static_cast<int>(std::lround(record.src.x0)),
-                     static_cast<int>(std::lround(record.src.y0)),
-                     static_cast<int>(std::lround(record.src.width())),
-                     static_cast<int>(std::lround(record.src.height())));
-  (void)context.blitImage(BLRect(record.dst.x0, record.dst.y0,
-                                 record.dst.width(), record.dst.height()),
-                          image, area);
+  const double scale_x =
+      static_cast<double>(record.dst.width()) / record.src.width();
+  const double scale_y =
+      static_cast<double>(record.dst.height()) / record.src.height();
+  const Rect src = record.src & Rect{0, 0, static_cast<float>(image.width()),
+                                     static_cast<float>(image.height())};
+  if (src.is_empty()) {
+    return;
+  }
+  const BLRect dst(record.dst.x0 + ((src.x0 - record.src.x0) * scale_x),
+                   record.dst.y0 + ((src.y0 - record.src.y0) * scale_y),
+                   src.width() * scale_x, src.height() * scale_y);
+  // the whole pixels that src touches: sampling does not go beyond them
+  const BLRectI area(static_cast<int>(std::floor(src.x0)),
+                     static_cast<int>(std::floor(src.y0)),
+                     static_cast<int>(std::ceil(src.x1) - std::floor(src.x0)),
+                     static_cast<int>(std::ceil(src.y1) - std::floor(src.y0)));
+  if (src == Rect{std::floor(src.x0), std::floor(src.y0), std::ceil(src.x1),
+                  std::ceil(src.y1)}) {
+    (void)context.blitImage(dst, image, area);
+    return;
+  }
+  // blitImage() takes whole pixels only: a pattern of the area, placed so that
+  // src lies on dst
+  const BLMatrix2D placed(scale_x, 0, 0, scale_y,
+                          dst.x + ((std::floor(src.x0) - src.x0) * scale_x),
+                          dst.y + ((std::floor(src.y0) - src.y0) * scale_y));
+  (void)context.fillRect(dst,
+                         BLPattern(image, area, BL_EXTEND_MODE_PAD, placed));
 }
 
 // draw_glyph_run: the glyphs filled, and widened for false bold.

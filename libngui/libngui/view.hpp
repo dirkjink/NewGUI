@@ -272,7 +272,9 @@ struct MouseState {
 ///   frame_resized(). When a layout places the view, a hook
 ///   may add or remove items of that layout; the layout then lays out
 ///   anew, up to three times (a hook that keeps changing the items
-///   leaves the rest of them where they were).
+///   leaves the rest of them where they were). When it changes a size that
+///   the running layout has read already, one more pass follows; what the
+///   hooks change in that one waits for the next layout.
 /// - Positions are given to the mouse hooks; buttons, modifiers and clicks
 ///   are in window()->current_message() as in Haiku. key_down() gets the
 ///   typed text as std::string_view.
@@ -1024,7 +1026,8 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] layout::LayoutContext* layout_context() const;
 
   /// Lays out the view and its descendants where needed; with \a force all
-  /// views, but a valid layout keeps its placement (as in Haiku).
+  /// views, but a valid layout keeps its placement (as in Haiku). Once more if
+  /// a hook changed a size that was read before.
   /// \param force true to lay out all views of the subtree, false only those
   /// that need it.
   void layout(bool force);

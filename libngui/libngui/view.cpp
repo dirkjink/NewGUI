@@ -17,6 +17,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/private/layout_pass.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/message.hpp>
@@ -106,6 +107,7 @@ View::~View() {
          "View destroyed while in a parent; remove_child() it first");
   // Code that called one of its hooks learns not to touch it any more.
   details::ViewWatch::view_destroyed(this);
+  layout::details::LayoutPass::forget(this);
   // Destroyed in one of its own detach hooks, which took it out of its
   // parent first: the window forgets it and its subtree here, since detach()
   // does not go on with a view that is gone.

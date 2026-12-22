@@ -37,11 +37,19 @@ class MenuItem;
 
 namespace ngui::widgets::details {
 
-class MenuTracker : public MenuTracking {
+// The what of the tick that re-evaluates the mouse while it stands still
+// (the navigation area's timeout); the window passes it to its tracker.
+inline constexpr std::uint32_t menu_tracker_tick = four_char_code("_MTT");
+// The poll of a menu's tracking hook (Menu::set_tracking_hook()) to the window.
+inline constexpr std::uint32_t menu_tracker_hook_tick = four_char_code("_MTH");
+
+// While it runs, the window hands it all mouse events on the screen, from every
+// surface, and the keys.
+class MenuTracker {
  public:
   // \a root is a menu bar or a stand-alone pop-up menu.
   explicit MenuTracker(widgets::Menu* root);
-  ~MenuTracker() override;
+  ~MenuTracker();
   MenuTracker(const MenuTracker&) = delete;
   MenuTracker& operator=(const MenuTracker&) = delete;
   MenuTracker(MenuTracker&&) = delete;
@@ -63,21 +71,29 @@ class MenuTracker : public MenuTracking {
                     std::optional<gfx::Point> screen, MouseButtons buttons,
                     bool auto_invoke,
                     std::function<void(widgets::MenuItem*)> done);
-  void tick() override;
-  void poll_hook() override;
-  void track_wheel(float delta_y, bool shift) override;
+  // The tick the tracking asked for (menu_tracker_tick to the window).
+  void tick();
+  // The poll of a tracking hook (menu_tracker_hook_tick to the window).
+  void poll_hook();
+  // The mouse wheel turned by \a delta_y (msg_mouse_wheel_changed).
+  void track_wheel(float delta_y, bool shift);
   // Ends the tracking; the hooks it calls last (done,
   // menus_ended()) may destroy this tracker. With \a ended_later,
   // menus_ended() comes with a message after the current one (the
   // bar is being detached; menus_ended() may remove it).
   void stop(widgets::MenuItem* chosen, bool ended_later = false);
 
-  void track_mouse(std::uint32_t what, gfx::Point screen,
-                   MouseButtons buttons) override;
-  bool track_key(std::uint32_t what, std::string_view bytes) override;
-  void cancel_tracking() override;
-  bool choose(widgets::MenuItem* item) override;
-  void view_detached(View* view) override;
+  void track_mouse(std::uint32_t what, gfx::Point screen, MouseButtons buttons);
+  // True if the key was used.
+  bool track_key(std::uint32_t what, std::string_view bytes);
+  // The window was deactivated or a popup closed by the window system.
+  void cancel_tracking();
+  // Assistive technology chose \a item of an open menu: a submenu opens,
+  // any other item is invoked, as with Enter. False, and nothing happens,
+  // if the item is in no menu that this tracking has open.
+  bool choose(widgets::MenuItem* item);
+  // \a view leaves the window.
+  void view_detached(View* view);
 
  private:
   // What Haiku's _Track() of each menu keeps on its stack.

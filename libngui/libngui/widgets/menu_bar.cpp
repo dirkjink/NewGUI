@@ -322,7 +322,7 @@ bool MenuBar::close_lent_submenus() {
     return true;
   }
   if (Window* window = shown->window(); window != nullptr) {
-    if (details::MenuTracking* tracking =
+    if (details::MenuTracker* tracking =
             ngui::details::WidgetWindowAccess::menu_tracking(*window);
         tracking != nullptr) {
       const std::weak_ptr<bool> alive = tracker_->alive();

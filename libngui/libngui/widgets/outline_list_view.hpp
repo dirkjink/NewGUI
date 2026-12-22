@@ -349,7 +349,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// coordinates.
   [[nodiscard]] virtual gfx::Rect latch_rect(gfx::Rect item_rect,
                                              std::int32_t level) const;
-  /// The look's latch (ControlLook::draw_disclosure(), 18.17), by default an
+  /// The look's latch (ControlLook::draw_list_latch(), 18.17), by default an
   /// arrow pointing right (collapsed) or down. Called while the list walks
   /// its items, as draw_item(): it must not add, remove or move items.
   /// \param context The canvas, look and environment to draw with, valid for

@@ -46,13 +46,12 @@ TEST(DumpUnitTest, NumbersThatAreNotFiniteHaveNames) {
   EXPECT_EQ(details::dump_number(2.5F), "2.5");
 }
 
-TEST(DumpUnitTest, UncheckedListsStillGiveValidJson) {
-  // What is tested: dump_text() and dump_json() of a list from the builder
-  // with a NaN rectangle edge and an infinite stroke width.
-  // Success criteria: The text writes "nan" and "inf"; the JSON writes null
-  // for each number that is not finite (JSON has no NaN).
+TEST(DumpUnitTest, UncheckedListsShowWhatIsWrong) {
+  // What is tested: dump_text() of a list from the builder with a NaN
+  // rectangle edge and an infinite stroke width.
+  // Success criteria: The text writes "nan" and "inf".
   // Why it matters: The dumps are the tool to look at lists that went
-  // wrong; they must not themselves produce invalid JSON for them.
+  // wrong; they must show the numbers that are not finite.
   //
   // Given
   details::DisplayListBuilder builder({0, 0, 10, 10});
@@ -64,29 +63,23 @@ TEST(DumpUnitTest, UncheckedListsStillGiveValidJson) {
 
   // When
   const std::string text = dump_text(*list);
-  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_NE(text.find("FillRect rect=[nan 0 10 10] color=(1 0 0 1) width=inf"
                       " cap=Butt join=Miter aa=1"),
             std::string::npos)
       << text;
-  EXPECT_NE(json.find(R"("rect":[null,0,10,10],"paint":{"color":[1,0,0,1],)"
-                      R"("width":null,"cap":"Butt","join":"Miter")"),
-            std::string::npos)
-      << json;
 }
 
 TEST(DumpUnitTest, ListsNestedTooDeeplyEndInAMarker) {
-  // What is tested: dump_text() and dump_json() of lists nested with the
-  // builder 44 levels deeper than DisplayList::max_depth, the innermost
+  // What is tested: dump_text() of lists nested with the builder
+  // 44 levels deeper than DisplayList::max_depth, the innermost
   // filling a rectangle.
   // Success criteria: max_depth levels below the outer list are written:
   // the text has max_depth + 1 "DisplayList" lines and once the line
-  // "nested too deeply, not written", indented max_depth + 1 levels; the
-  // JSON has max_depth + 1 "bounds" and once "list":null. The rectangle
-  // of the innermost list is in neither.
-  // Why it matters: The writers recurse for each level. Neither the
+  // "nested too deeply, not written", indented max_depth + 1 levels. The
+  // rectangle of the innermost list is not there.
+  // Why it matters: The writer recurses for each level. Neither the
   // Canvas nor deserialize() lets a list nest deeper than max_depth; a
   // list that broke that rule must still not overflow the stack of the
   // tool one looks at it with.
@@ -116,7 +109,6 @@ TEST(DumpUnitTest, ListsNestedTooDeeplyEndInAMarker) {
 
   // When
   const std::string text = dump_text(*list);
-  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_EQ(count(text, "DisplayList bounds="), levels);
@@ -124,9 +116,6 @@ TEST(DumpUnitTest, ListsNestedTooDeeplyEndInAMarker) {
                             "nested too deeply, not written\n"),
             1U);
   EXPECT_EQ(count(text, "FillRect"), 0U);
-  EXPECT_EQ(count(json, "\"bounds\""), levels);
-  EXPECT_EQ(count(json, "\"list\":null"), 1U);
-  EXPECT_EQ(count(json, "FillRect"), 0U);
 }
 
 }  // namespace

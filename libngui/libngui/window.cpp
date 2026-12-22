@@ -41,10 +41,8 @@
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>  // IWYU pragma: keep, MenuBar* as View*
 #include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/private/menu_private.hpp>
+#include <libngui/widgets/private/menu_tracker.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
-#include <libngui/widgets/text_view.hpp>
-#include <libngui/widgets/tool_tip.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -152,6 +150,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       }
     } else {
       details::report_no_platform_window(title_, "", window.error());
+      init_result_ = std::unexpected(window.error());
     }
     if (decorator_ != nullptr) {
       frame_changed();
@@ -182,6 +181,8 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
   feel_ = feel;
   apply_feel();
 }
+
+std::expected<void, Error> Window::init_check() const { return init_result_; }
 
 Window::~Window() {
   {

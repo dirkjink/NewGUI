@@ -372,7 +372,7 @@ class LIBNGUI_EXPORT DisplayList {
   /// Canvas::discarded_operations(), and deserialize() rejects such data. It is
   /// the one limit of whatever recurses per level, and keeps the stack of
   /// each of them bounded: among others the backends, serialize(),
-  /// deserialize(), dump_text() and dump_json(), the exports and the
+  /// deserialize(), dump_text(), the exports and the
   /// destruction of nested lists.
   static constexpr int max_depth = 64;
 

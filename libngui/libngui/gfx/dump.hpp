@@ -6,7 +6,7 @@
 #pragma once
 
 /// \file
-/// \brief A DisplayList as deterministic text or JSON, for snapshot tests and
+/// \brief A DisplayList as deterministic text, for snapshot tests and
 /// debugging.
 
 #include <libngui/export.hpp>
@@ -36,15 +36,5 @@ namespace ngui::gfx {
 /// \param list The list to write, with its nested lists.
 /// \return The text, one line per operation, each ending in a newline.
 [[nodiscard]] LIBNGUI_EXPORT std::string dump_text(const DisplayList& list);
-
-/// The DisplayList \a list as deterministic JSON (specification 15): an object
-/// with `bounds` and `ops`; every operation is an object with `op` (its name),
-/// `clip` (the resolved rectangles) and its arguments; a DrawList carries the
-/// nested list as `list`, which would be `null` for a list nested deeper than
-/// DisplayList::max_depth, as in dump_text(). Numbers are rounded like in
-/// dump_text(); text is valid UTF-8 (invalid bytes become U+FFFD).
-/// \param list The list to write, with its nested lists.
-/// \return The JSON document.
-[[nodiscard]] LIBNGUI_EXPORT std::string dump_json(const DisplayList& list);
 
 }  // namespace ngui::gfx

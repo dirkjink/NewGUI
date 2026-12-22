@@ -328,10 +328,8 @@ struct DrawContext {
 /// - Menu shadows: a look may draw a shadow around an open menu
 ///   (menu_shadow_insets(), draw_menu_shadow()); 18.16, interface version 11.
 /// - List rows: a look may draw the selected rows of lists itself, across
-///   the whole row and depending on the list's focus (list_rows_by_look(),
-///   draw_list_row_background(), list_row_text_color()), and the latches of
-///   outline lists (draw_disclosure()); 18.17, interface version 12; by the
-///   kind of list (draw_list_row()), interface version 13.
+///   the whole row and depending on the list's focus and kind
+///   (list_rows_by_look(), draw_list_row()); 18.17, interface version 13.
 /// - List metrics and column titles: a look may raise the rows' height and
 ///   move their text (list_row_height(), list_row_text_inset()), and draw the
 ///   titles of a column list (column_title_height(),
@@ -365,6 +363,9 @@ struct DrawContext {
 ///   check box or radio button for its focus ring (mark_focus_insets(),
 ///   18.14), and learns which selected list rows the next one continues
 ///   (ControlState::selected_below, 18.17); interface version 23.
+/// - Interface version 24 removed three methods of version 12 that only the
+///   defaults of draw_list_row(), list_item_text_color() and draw_list_latch()
+///   still called.
 ///
 /// Methods added later go to the end of the class with a default
 /// implementation, and interface_version grows (L8, 18.6). Each of them states
@@ -372,7 +373,7 @@ struct DrawContext {
 class LIBNGUI_EXPORT ControlLook {
  public:
   /// Version of this interface, checked by look plugins (L12).
-  static constexpr std::uint32_t interface_version = 23;
+  static constexpr std::uint32_t interface_version = 24;
 
   ControlLook() = default;
   virtual ~ControlLook() = default;
@@ -1442,58 +1443,21 @@ class LIBNGUI_EXPORT ControlLook {
   virtual void draw_menu_shadow(DrawContext& context, gfx::Rect menu) const;
 
   /// Whether the lists (ListView, OutlineListView, ColumnListView) draw a
-  /// selected row's background through the look (draw_list_row(), by default
-  /// draw_list_row_background()), across the whole row, and StringItem no
+  /// selected row's background through the look (draw_list_row()),
+  /// across the whole row, and StringItem no
   /// longer fills its own (18.17). False by default: the items and the column
   /// list fill their selection, as in Haiku.
   /// \since Interface version 12.
   /// \return true if the look draws the selected rows, false if the items do
   /// (the default).
   [[nodiscard]] virtual bool list_rows_by_look() const;
-  /// The background of a list's \a row on \a base (the list's color) when
-  /// list_rows_by_look(): with ControlState::activated when it is selected,
-  /// ControlState::focused while the list has the focus in the active window;
-  /// for every kind of list, unless the look overrides draw_list_row(). By
-  /// default the selected row filled with ColorRole::list_selected_background.
-  /// \since Interface version 12.
-  /// \param context What to draw with (DrawContext), valid for this call only.
-  /// \param row The row's area, as wide as the list, in the list's coordinates.
-  /// \param base The list's background color.
-  /// \param flags activated for a selected row, focused while the list has the
-  /// focus in the active window, selected_below if the next row is selected
-  /// too.
-  virtual void draw_list_row_background(DrawContext& context, gfx::Rect row,
-                                        const gfx::Color& base,
-                                        ControlStateFlags flags) const;
-  /// The text color of a list's row in the state \a flags (as for
-  /// draw_list_row_background(); the lists dim a disabled item's themselves).
-  /// By default list_selected_item_text when selected, else list_item_text,
-  /// whatever the focus.
-  /// \since Interface version 12.
-  /// \param palette The palette to take the colors from.
-  /// \param flags The row's state, as for draw_list_row_background().
-  /// \return The color of the row's text.
-  [[nodiscard]] virtual gfx::Color list_row_text_color(
-      const Palette& palette, ControlStateFlags flags) const;
-  /// The latch of a row with children in \a rect, of an outline list or a
-  /// column list (18.17): \a expanded or not, ControlState::clicked while
-  /// pressed. By default Haiku's arrow (draw_arrow_shape()), right or down,
-  /// darkened by darken4_tint on a light \a base (lightened by lighten2_tint on
-  /// a dark one), at the darkest (lightest) while pressed.
-  /// \since Interface version 12.
-  /// \param context What to draw with (DrawContext), valid for this call only.
-  /// \param rect The latch's area, in the list's coordinates.
-  /// \param base The list's background color.
-  /// \param expanded true for an expanded row, false for a collapsed one.
-  /// \param flags clicked while the latch is pressed.
-  virtual void draw_disclosure(DrawContext& context, gfx::Rect rect,
-                               const gfx::Color& base, bool expanded,
-                               ControlStateFlags flags) const;
 
-  /// The background of a row of a list of \a kind, as
-  /// draw_list_row_background() (18.17): the lists call this one, so that a
-  /// look may draw the rows of each kind differently. By default
-  /// draw_list_row_background().
+  /// The background of a list's \a row on \a base (the list's color) when
+  /// list_rows_by_look() (18.17): with ControlState::activated when it is
+  /// selected, ControlState::focused while the list has the focus in the active
+  /// window; \a kind lets a look draw the rows of each kind of list
+  /// differently. By default the selected row filled with
+  /// ColorRole::list_selected_background.
   /// \since Interface version 13.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param row The row's area, as wide as the list, in the list's coordinates.
@@ -1652,21 +1616,23 @@ class LIBNGUI_EXPORT ControlLook {
   /// default).
   [[nodiscard]] virtual std::optional<gfx::Color> list_background(
       const Palette& palette, ListKind kind) const;
-  /// The text color of a row of a list of \a kind in the state \a flags, as
-  /// list_row_text_color() (18.17): the lists call this one, so that a look may
-  /// color the text of each kind differently. By default list_row_text_color().
+  /// The text color of a row of a list of \a kind in the state \a flags
+  /// (18.17), as for draw_list_row(); the lists dim a disabled item's
+  /// themselves. By default list_selected_item_text when selected, else
+  /// list_item_text, whatever the focus.
   /// \since Interface version 19.
   /// \param palette The palette to take the colors from.
-  /// \param flags The row's state, as for draw_list_row_background().
+  /// \param flags The row's state, as for draw_list_row().
   /// \param kind The kind of list.
   /// \return The color of the row's text.
   [[nodiscard]] virtual gfx::Color list_item_text_color(const Palette& palette,
                                                         ControlStateFlags flags,
                                                         ListKind kind) const;
-  /// The latch of a row with children of a list of \a kind, as
-  /// draw_disclosure() (18.17): every list with latches calls this one, the
-  /// outline lists with their kind and ColumnListView with ListKind::columns;
-  /// nothing calls draw_disclosure() directly. By default draw_disclosure().
+  /// The latch of a row with children in \a rect, of a list of \a kind
+  /// (18.17): \a expanded or not, ControlState::clicked while pressed. By
+  /// default Haiku's arrow (draw_arrow_shape()), right or down, darkened by
+  /// darken4_tint on a light \a base (lightened by lighten2_tint on a dark
+  /// one), at the darkest (lightest) while pressed.
   /// \since Interface version 19.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The latch's area, in the list's coordinates.

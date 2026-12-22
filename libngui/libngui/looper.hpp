@@ -50,11 +50,11 @@ namespace ngui {
 ///   returns ErrorCode::invalid_argument, detach_current_message() returns
 ///   nullptr, dispatch_nested() destroys its message. unlock() is checked by
 ///   the lock, which only its holder releases. The same holds for a
-///   handler's filters and next handler (Handler::add_filter(),
-///   remove_filter(), set_next_handler()), which the looper's thread walks
-///   while it dispatches. The members that only read (count_handlers(),
-///   handler_at(), current_message() ...) are not checked; from another
-///   thread they are a data race.
+///   handler's name, filters and next handler (Handler::set_name(),
+///   add_filter(), remove_filter(), set_next_handler()), which the looper's
+///   thread reads while it dispatches. The members that only read
+///   (count_handlers(), handler_at(), current_message() ...) are not checked;
+///   from another thread they are a data race.
 /// - A looper left running when Application::run() ends is quit without
 ///   being asked (quit(), not quit_requested()), and no filter sees that
 ///   message, so that none can keep the looper running; in Haiku it ends with
