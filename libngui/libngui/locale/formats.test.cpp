@@ -12,6 +12,7 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <chrono>
 #include <climits>
 #include <cmath>
@@ -307,13 +308,52 @@ TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
   }
 }
 
+TEST(FormatsTest, ANumberIsReadAsTheNearestDouble) {
+  // What is tested: NumberFormat("C").parse() of numbers that hand-made
+  // scaling misses: 8.41e21 and 9007199254740993 (between two doubles),
+  // 0.000001, the smallest and largest double written out, a number below
+  // the smallest one; parse() of what format() writes of six doubles, two
+  // of them negative.
+  // Success criteria: Each is the double the compiler makes of the same
+  // digits; the number below the smallest is 0; every double comes back.
+  // Why it matters: A spinner that reads its own text back must not change
+  // its value.
+  //
+  // Given
+  const locale::NumberFormat numbers("C");
+  const std::string smallest = "0." + std::string(323, '0') + "5";
+  const std::string below = "0." + std::string(330, '0') + "1";
+  const std::array<double, 6> values = {0.1,  1.0 / 3.0,           -2.0 / 3.0,
+                                        1e-7, 123456789.123456789, -5e-324};
+
+  // When
+  const auto large = numbers.parse("8410000000000000000000");
+  const auto between = numbers.parse("9007199254740993");
+  const auto small = numbers.parse("0.000001");
+  const auto denormal = numbers.parse(smallest);
+  const auto nothing = numbers.parse(below);
+  const auto most =
+      numbers.parse(numbers.format(std::numeric_limits<double>::max()));
+
+  // Then
+  EXPECT_EQ(large, 8.41e21);
+  EXPECT_EQ(between, 9007199254740992.0);
+  EXPECT_EQ(small, 1e-6);
+  EXPECT_EQ(denormal, 5e-324);
+  EXPECT_EQ(nothing, 0.0);
+  EXPECT_EQ(most, std::numeric_limits<double>::max());
+  for (const double value : values) {
+    EXPECT_EQ(numbers.parse(numbers.format(value)), value) << value;
+  }
+}
+
 TEST(FormatsTest, NumbersAreReadWhateverTheirBlanksAndLength) {
   // What is tested: NumberFormat("C").parse() of "\t12\t", "0.000", a 1
   //   with 400 zeros, "0." with 23 fraction digits, "-" and "1x";
   //   format() of minus infinity; a NumberFormat of "POSIX".
   // Success criteria: Tabs around the number are blanks (12); zeros are 0;
-  //   the long number is infinite; digits beyond the 19th of a fraction are
-  //   dropped (0.1234567890123456789 within a double's precision); a sign
+  //   the long number is infinite; a long fraction is the
+  //   nearest double; a sign
   //   alone and a letter are bad data. Minus infinity is "-inf". "POSIX" is
   //   C: not the system's locale, "1234.5" as it is.
   // Why it matters: Spinners and text fields parse whatever the user
@@ -339,7 +379,7 @@ TEST(FormatsTest, NumbersAreReadWhateverTheirBlanksAndLength) {
   ASSERT_TRUE(huge.has_value());
   EXPECT_TRUE(std::isinf(*huge));
   ASSERT_TRUE(fraction.has_value());
-  EXPECT_DOUBLE_EQ(*fraction, 0.1234567890123456789);
+  EXPECT_EQ(*fraction, 0.12345678901234567890123);
   ASSERT_FALSE(sign.has_value());
   EXPECT_EQ(sign.error().code, ErrorCode::bad_data);
   EXPECT_FALSE(letter.has_value());

@@ -64,10 +64,8 @@ class LIBNGUI_EXPORT NumberFormat {
   /// anything else (Haiku's Parse(): B_BAD_DATA).
   /// \param text The text to read.
   /// \return The number, or ErrorCode::bad_data if \a text is not a number in
-  /// this locale. The number is not always the double nearest to \a text: the
-  /// first 19 significant digits are scaled by powers of ten, which rounds
-  /// more than once and may miss by a few units in the last place, so
-  /// parse(format(x)) does not always give x back.
+  /// this locale. It is the double nearest to \a text, infinite if \a text is
+  /// beyond the largest one; parse(format(x)) gives a finite x back.
   [[nodiscard]] std::expected<double, Error> parse(std::string_view text) const;
 
   /// E.g. "," in German.

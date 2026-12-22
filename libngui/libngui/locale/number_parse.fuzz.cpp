@@ -10,7 +10,6 @@
 #include <libngui/private/byte_view.hpp>
 
 #include <cmath>
-#include <limits>
 #include <string_view>
 
 LIBNGUI_FUZZ_TARGET(NumberParse) {
@@ -19,8 +18,7 @@ LIBNGUI_FUZZ_TARGET(NumberParse) {
   // Success criteria: Nothing crashes (checked by the sanitizers); a
   // failure is bad_data; a number read is not NaN, its text had a digit,
   // and what format() writes of it (with as many digits as it needs)
-  // reads back as the same number: within one part in 10^14 (the
-  // scaling by powers of ten rounds), or both subnormal.
+  // reads back as the same number.
   // Why it matters: DecimalSpinner reads whatever is typed into it.
   //
   // Given
@@ -44,9 +42,5 @@ LIBNGUI_FUZZ_TARGET(NumberParse) {
   }
   const auto again = format.parse(format.format(*parsed));
   LIBNGUI_FUZZ_CHECK(again.has_value());
-  if (std::fabs(*parsed) < std::numeric_limits<double>::min()) {
-    LIBNGUI_FUZZ_CHECK(std::fabs(*again) < std::numeric_limits<double>::min());
-    return;
-  }
-  LIBNGUI_FUZZ_CHECK(std::fabs(*again - *parsed) <= std::fabs(*parsed) * 1e-14);
+  LIBNGUI_FUZZ_CHECK(*again == *parsed);
 }
