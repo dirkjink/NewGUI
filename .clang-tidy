@@ -61,8 +61,8 @@ WarningsAsErrors: '*'
 # filter and reports no header at all (clang-tidy 20).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/(\1|tests|fuzz)/.*'
 # Names as the template's rule CODE-13 asks (CONVENTION.md, "Code"), for
-# all code, the compatibility layer included (ADR-135); the few names that C
-# libraries or the standard dictate turn the check off with NOLINT.
+# all code; the few names that C libraries or the standard dictate turn the
+# check off with NOLINT.
 CheckOptions:
   # De Morgan turns !(x >= 0.0F && x <= 1.0F) into x < 0.0F || x > 1.0F,
   # which lets NaN through: the checks of the geometry types rely on it.

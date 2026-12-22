@@ -6,606 +6,268 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), the part of HaikuControlLook that draws the sliders: bar, thumb,
- * triangle and hash marks.
+ * b1d497bb69), the part of HaikuControlLook that draws the sliders:
+ * their bar, thumb, triangle and hash marks.
  *
  * The rest of the class is in haiku_control_look.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
+ * changes to the original.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/gradient.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/compat/private/shape.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
-#include <libngui/look/haiku/private/haiku_control_look_constants.hpp>
+#include <libngui/look/haiku/private/haiku_parts.hpp>
+#include <libngui/look/haiku/private/haiku_shapes.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/text/text_system.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
+#include <libngui/look/private/shared_parts.hpp>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 
-namespace ngui::compat {
+namespace ngui::look::details {
 
 namespace {
 
-// Draws the hash marks of a slider along its top or left edge.
-void draw_top_or_left_hash_marks(CompatView* view, const Rect& rect,
-                                 std::int32_t hash_mark_count, float start_pos,
-                                 float factor, layout::Orientation orientation,
-                                 const RgbColor& light_color,
-                                 const RgbColor& dark_color) {
-  view->begin_line_array(hash_mark_count * 2);
+// The frame of a slider's thumb or triangle and the shadow it casts.
+struct ThumbColors {
+  LitColors frame;
+  gfx::Color shadow;
+};
 
-  if (orientation == layout::Orientation::horizontal) {
-    float pos = start_pos;
-    for (std::int32_t i = 0; i < hash_mark_count; i++) {
-      view->add_line(Point(pos, rect.top), Point(pos, rect.top + 4),
-                     dark_color);
-      view->add_line(Point(pos + 1, rect.top), Point(pos + 1, rect.top + 4),
-                     light_color);
-
-      pos += factor;
-    }
-  } else {
-    float pos = start_pos;
-    for (std::int32_t i = 0; i < hash_mark_count; i++) {
-      view->add_line(Point(rect.left, pos), Point(rect.left + 4, pos),
-                     dark_color);
-      view->add_line(Point(rect.left, pos + 1), Point(rect.left + 4, pos + 1),
-                     light_color);
-
-      pos += factor;
-    }
+ThumbColors thumb_colors(const DrawContext& context, const gfx::Color& base,
+                         ControlStateFlags flags) {
+  if (flags.has(ControlState::focused)) {
+    const gfx::Color focus =
+        role_color(context, ColorRole::keyboard_navigation);
+    return {.frame = {.left_top = focus, .right_bottom = focus},
+            .shadow = gfx::Color::from_rgba8(0, 0, 0, 60)};
   }
-
-  view->end_line_array();
+  const bool is_disabled = flags.has(ControlState::disabled);
+  return {
+      .frame = {.left_top = tint_color(base, is_disabled ? 1.3F : 1.6F),
+                .right_bottom = tint_color(base, is_disabled ? 1.35F : 1.65F)},
+      .shadow = gfx::Color::from_rgba8(
+          0, 0, 0, is_disabled ? std::uint8_t{30} : std::uint8_t{60})};
 }
 
-// Draws the hash marks of a slider along its bottom or right edge.
-void draw_bottom_or_right_hash_marks(CompatView* view, const Rect& rect,
-                                     std::int32_t hash_mark_count,
-                                     float start_pos, float factor,
-                                     layout::Orientation orientation,
-                                     const RgbColor& light_color,
-                                     const RgbColor& dark_color) {
-  view->begin_line_array(hash_mark_count * 2);
-
-  if (orientation == layout::Orientation::horizontal) {
-    float pos = start_pos;
-    for (std::int32_t i = 0; i < hash_mark_count; i++) {
-      view->add_line(Point(pos, rect.bottom - 4), Point(pos, rect.bottom),
-                     dark_color);
-      view->add_line(Point(pos + 1, rect.bottom - 4),
-                     Point(pos + 1, rect.bottom), light_color);
-
-      pos += factor;
+// The hash marks of a slider, five pixels long from \a side on: \a count of
+// them, the first at \a start and each \a step after the one before.
+void draw_hash_marks(gfx::Canvas& canvas, float side, float start, float step,
+                     std::int32_t count, const gfx::Color& light,
+                     const gfx::Color& dark, layout::Orientation orientation) {
+  PixelLines lines;
+  const auto add = [&](float at, const gfx::Color& color) {
+    if (orientation == layout::Orientation::horizontal) {
+      lines.add({at, side}, {at, side + 4}, color);
+    } else {
+      lines.add({side, at}, {side + 4, at}, color);
     }
-  } else {
-    float pos = start_pos;
-    for (std::int32_t i = 0; i < hash_mark_count; i++) {
-      view->add_line(Point(rect.right - 4, pos), Point(rect.right, pos),
-                     dark_color);
-      view->add_line(Point(rect.right - 4, pos + 1), Point(rect.right, pos + 1),
-                     light_color);
-
-      pos += factor;
-    }
+  };
+  float at = start;
+  for (std::int32_t i = 0; i < count; i++) {
+    add(at, dark);
+    add(at + 1, light);
+    at += step;
   }
-
-  view->end_line_array();
+  lines.draw(canvas);
 }
 
 }  // namespace
 
-RgbColor HaikuControlLook::slider_bar_color(const RgbColor& /* base*/) {
-  return tint_color(ui_color(look::ColorRole::panel_background),
-                    look::darken1_tint);
+gfx::Color HaikuControlLook::slider_bar_color(
+    const Palette& palette, const gfx::Color& /* base*/) const {
+  return tint_color(palette.get(ColorRole::panel_background), darken1_tint);
 }
 
 void HaikuControlLook::draw_slider_bar(
-    CompatView* view, Rect rect, const Rect& update_rect, const RgbColor& base,
-    RgbColor left_fill_color, RgbColor right_fill_color, float slider_scale,
-    look::ControlStateFlags flags, layout::Orientation orientation) {
-  draw_slider_bar_in_two(*this, view, rect, update_rect, base, left_fill_color,
+    DrawContext& context, gfx::Rect rect, const gfx::Color& base,
+    gfx::Color left_fill_color, gfx::Color right_fill_color, float slider_scale,
+    ControlStateFlags flags, layout::Orientation orientation) const {
+  draw_slider_bar_in_two(*this, context, rect, base, left_fill_color,
                          right_fill_color, slider_scale, flags, orientation);
 }
 
-void HaikuControlLook::draw_slider_bar(CompatView* view, Rect rect,
-                                       const Rect& update_rect,
-                                       const RgbColor& base,
-                                       RgbColor fill_color,
-                                       look::ControlStateFlags flags,
-                                       layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_slider_bar(DrawContext& context, gfx::Rect rect,
+                                       const gfx::Color& base,
+                                       gfx::Color fill_color,
+                                       ControlStateFlags flags,
+                                       layout::Orientation orientation) const {
+  const bool is_disabled = flags.has(ControlState::disabled);
+  draw_round_slider_bar(
+      context.canvas, rect, base, fill_color,
+      {.blended_frame =
+           {.left_top = gfx::Color::from_rgba8(
+                0, 0, 0, is_disabled ? std::uint8_t{45} : std::uint8_t{107}),
+            .right_bottom = gfx::Color::from_rgba8(
+                0, 0, 0, is_disabled ? std::uint8_t{40} : std::uint8_t{92})},
+       .edge_light = is_disabled ? 1.0F : 0.65F,
+       .edge_shadow = is_disabled ? 1.0F : 1.07F,
+       .frame_light = is_disabled ? 1.2F : 1.4F,
+       .frame_shadow = is_disabled ? 1.25F : 1.5F,
+       .fill_light = is_disabled ? 0.9F : 0.8F,
+       .fill_shadow = is_disabled ? 1.05F : 1.1F},
+      flags, orientation);
+}
+
+void HaikuControlLook::draw_slider_thumb(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, layout::Orientation orientation) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  // separate the rect into corners
-  Rect left_corner(rect);
-  Rect right_corner(rect);
-  Rect bar_rect(rect);
-
-  if (orientation == layout::Orientation::horizontal) {
-    left_corner.right = left_corner.left + left_corner.height();
-    right_corner.left = right_corner.right - right_corner.height();
-    bar_rect.left += std::ceil(bar_rect.height() / 2);
-    bar_rect.right -= std::ceil(bar_rect.height() / 2);
-  } else {
-    left_corner.bottom = left_corner.top + left_corner.width();
-    right_corner.top = right_corner.bottom - right_corner.width();
-    bar_rect.top += std::ceil(bar_rect.width() / 2);
-    bar_rect.bottom -= std::ceil(bar_rect.width() / 2);
-  }
-
-  // fill the background for the corners, exclude the middle bar for now
-  view->push_state();
-  view->clip_to_rect(rect);
-  view->clip_to_inverse_rect(bar_rect);
-
-  if (!flags.has(look::ControlState::blend_frame)) {
-    view->set_high_color(base);
-    view->fill_rect(rect);
-  }
-
-  // figure out the tints to be used
-  float edge_light_tint = 0.0F;
-  float edge_shadow_tint = 0.0F;
-  float frame_light_tint = 0.0F;
-  float frame_shadow_tint = 0.0F;
-  float fill_light_tint = 0.0F;
-  float fill_shadow_tint = 0.0F;
-  std::uint8_t edge_light_alpha = 0;
-  std::uint8_t edge_shadow_alpha = 0;
-  std::uint8_t frame_light_alpha = 0;
-  std::uint8_t frame_shadow_alpha = 0;
-
-  if (flags.has(look::ControlState::disabled)) {
-    edge_light_tint = 1.0;
-    edge_shadow_tint = 1.0;
-    frame_light_tint = 1.20F;
-    frame_shadow_tint = 1.25;
-    fill_light_tint = 0.9F;
-    fill_shadow_tint = 1.05F;
-    edge_light_alpha = 12;
-    edge_shadow_alpha = 12;
-    frame_light_alpha = 40;
-    frame_shadow_alpha = 45;
-
-    fill_color.red =
-        static_cast<std::uint8_t>((fill_color.red * 0.4) + (base.red * 0.6));
-    fill_color.green = static_cast<std::uint8_t>((fill_color.green * 0.4) +
-                                                 (base.green * 0.6));
-    fill_color.blue =
-        static_cast<std::uint8_t>((fill_color.blue * 0.4) + (base.blue * 0.6));
-  } else {
-    edge_light_tint = 0.65F;
-    edge_shadow_tint = 1.07F;
-    frame_light_tint = 1.40F;
-    frame_shadow_tint = 1.50;
-    fill_light_tint = 0.8F;
-    fill_shadow_tint = 1.1F;
-    edge_light_alpha = 15;
-    edge_shadow_alpha = 15;
-    frame_light_alpha = 92;
-    frame_shadow_alpha = 107;
-  }
-
-  RgbColor edge_light_color{};
-  RgbColor edge_shadow_color{};
-  RgbColor frame_light_color{};
-  RgbColor frame_shadow_color{};
-  const RgbColor fill_light_color = tint_color(fill_color, fill_light_tint);
-  const RgbColor fill_shadow_color = tint_color(fill_color, fill_shadow_tint);
-
-  const DrawingMode old_mode = view->drawing_mode();
-
-  if (flags.has(look::ControlState::blend_frame)) {
-    edge_light_color = RgbColor{
-        .red = 255, .green = 255, .blue = 255, .alpha = edge_light_alpha};
-    edge_shadow_color =
-        RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = edge_shadow_alpha};
-    frame_light_color =
-        RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = frame_light_alpha};
-    frame_shadow_color =
-        RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = frame_shadow_alpha};
-
-    view->set_drawing_mode(DrawingMode::alpha);
-  } else {
-    edge_light_color = tint_color(base, edge_light_tint);
-    edge_shadow_color = tint_color(base, edge_shadow_tint);
-    frame_light_color = tint_color(fill_color, frame_light_tint);
-    frame_shadow_color = tint_color(fill_color, frame_shadow_tint);
-  }
-
-  if (orientation == layout::Orientation::horizontal) {
-    draw_round_bar_corner(view, left_corner, update_rect, edge_light_color,
-                          edge_shadow_color, frame_light_color,
-                          frame_shadow_color, fill_light_color,
-                          fill_shadow_color, 1.0, 1.0, 0.0, -1.0, orientation);
-
-    draw_round_bar_corner(view, right_corner, update_rect, edge_light_color,
-                          edge_shadow_color, frame_light_color,
-                          frame_shadow_color, fill_light_color,
-                          fill_shadow_color, 0.0, 1.0, -1.0, -1.0, orientation);
-  } else {
-    draw_round_bar_corner(view, left_corner, update_rect, edge_light_color,
-                          edge_shadow_color, frame_light_color,
-                          frame_shadow_color, fill_light_color,
-                          fill_shadow_color, 1.0, 1.0, -1.0, 0.0, orientation);
-
-    draw_round_bar_corner(view, right_corner, update_rect, edge_light_color,
-                          edge_shadow_color, frame_light_color,
-                          frame_shadow_color, fill_light_color,
-                          fill_shadow_color, 1.0, 0.0, -1.0, -1.0, orientation);
-  }
-
-  view->pop_state();
-  if (flags.has(look::ControlState::blend_frame)) {
-    view->set_drawing_mode(DrawingMode::alpha);
-  }
-
-  view->begin_line_array(4);
-  if (orientation == layout::Orientation::horizontal) {
-    view->add_line(bar_rect.left_top(), bar_rect.right_top(),
-                   edge_shadow_color);
-    view->add_line(bar_rect.left_bottom(), bar_rect.right_bottom(),
-                   edge_light_color);
-    bar_rect.inset_by(0, 1);
-    view->add_line(bar_rect.left_top(), bar_rect.right_top(),
-                   frame_shadow_color);
-    view->add_line(bar_rect.left_bottom(), bar_rect.right_bottom(),
-                   frame_light_color);
-    bar_rect.inset_by(0, 1);
-  } else {
-    view->add_line(bar_rect.left_top(), bar_rect.left_bottom(),
-                   edge_shadow_color);
-    view->add_line(bar_rect.right_top(), bar_rect.right_bottom(),
-                   edge_light_color);
-    bar_rect.inset_by(1, 0);
-    view->add_line(bar_rect.left_top(), bar_rect.left_bottom(),
-                   frame_shadow_color);
-    view->add_line(bar_rect.right_top(), bar_rect.right_bottom(),
-                   frame_light_color);
-    bar_rect.inset_by(1, 0);
-  }
-  view->end_line_array();
-
-  view->set_drawing_mode(old_mode);
-
-  fill_gradient(view, bar_rect, fill_color, fill_shadow_tint, fill_light_tint,
-                orientation);
-}
-
-void HaikuControlLook::draw_slider_thumb(CompatView* view, Rect& rect,
-                                         const Rect& update_rect,
-                                         const RgbColor& base,
-                                         look::ControlStateFlags flags,
-                                         layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  // figure out frame color
-  RgbColor frame_light_color{};
-  RgbColor frame_shadow_color{};
-  auto shadow_color = RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = 60};
-
-  if (flags.has(look::ControlState::focused)) {
-    // focused
-    frame_light_color = ui_color(look::ColorRole::keyboard_navigation);
-    frame_shadow_color = frame_light_color;
-  } else {
-    // figure out the tints to be used
-    float frame_light_tint = 0.0F;
-    float frame_shadow_tint = 0.0F;
-
-    if (flags.has(look::ControlState::disabled)) {
-      frame_light_tint = 1.30F;
-      frame_shadow_tint = 1.35F;
-      shadow_color.alpha = 30;
-    } else {
-      frame_light_tint = 1.6F;
-      frame_shadow_tint = 1.65F;
-    }
-
-    frame_light_color = tint_color(base, frame_light_tint);
-    frame_shadow_color = tint_color(base, frame_shadow_tint);
-  }
-
-  Rect original_rect(rect);
-  rect.right--;
-  rect.bottom--;
-
-  view->push_state();
-
-  draw_frame(view, rect, frame_light_color, frame_light_color,
-             frame_shadow_color, frame_shadow_color);
-
-  flags &= ~look::ControlStateFlags(look::ControlState::activated);
-  draw_button_background(view, rect, update_rect, base, flags);
-
-  // thumb shadow
-  view->set_drawing_mode(DrawingMode::alpha);
-  view->set_high_color(shadow_color);
-  original_rect.left++;
-  original_rect.top++;
-  view->stroke_line(original_rect.left_bottom(), original_rect.right_bottom());
-  original_rect.bottom--;
-  view->stroke_line(original_rect.right_top(), original_rect.right_bottom());
-
-  // thumb edge
-  if (orientation == layout::Orientation::horizontal) {
-    rect.inset_by(0, std::floor(rect.height() / 4));
-    rect.left = std::floor((rect.left + rect.right) / 2);
-    rect.right = rect.left + 1;
-    shadow_color = tint_color(base, look::darken2_tint);
-    shadow_color.alpha = 128;
-    view->set_high_color(shadow_color);
-    view->stroke_line(rect.left_top(), rect.left_bottom());
-    RgbColor light_color = tint_color(base, look::lighten2_tint);
-    light_color.alpha = 128;
-    view->set_high_color(light_color);
-    view->stroke_line(rect.right_top(), rect.right_bottom());
-  } else {
-    rect.inset_by(std::floor(rect.width() / 4), 0);
-    rect.top = std::floor((rect.top + rect.bottom) / 2);
-    rect.bottom = rect.top + 1;
-    shadow_color = tint_color(base, look::darken2_tint);
-    shadow_color.alpha = 128;
-    view->set_high_color(shadow_color);
-    view->stroke_line(rect.left_top(), rect.right_top());
-    RgbColor light_color = tint_color(base, look::lighten2_tint);
-    light_color.alpha = 128;
-    view->set_high_color(light_color);
-    view->stroke_line(rect.left_bottom(), rect.right_bottom());
-  }
-
-  view->pop_state();
-}
-
-void HaikuControlLook::draw_slider_triangle(CompatView* view, Rect& rect,
-                                            const Rect& update_rect,
-                                            const RgbColor& base,
-                                            look::ControlStateFlags flags,
-                                            layout::Orientation orientation) {
-  draw_slider_triangle(view, rect, update_rect, base, base, flags, orientation);
-}
-
-void HaikuControlLook::draw_slider_triangle(CompatView* view, Rect& rect,
-                                            const Rect& update_rect,
-                                            const RgbColor& base,
-                                            const RgbColor& fill,
-                                            look::ControlStateFlags flags,
-                                            layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  // figure out frame color
-  RgbColor frame_light_color{};
-  RgbColor frame_shadow_color{};
-  auto shadow_color = RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = 60};
-
-  float top_tint = 0.49F;
-  float middle_tint1 = 0.62F;
-  float middle_tint2 = 0.76F;
-  float bottom_tint = 0.90F;
-
-  if (flags.has(look::ControlState::disabled)) {
-    top_tint = (top_tint + look::no_tint) / 2;
-    middle_tint1 = (middle_tint1 + look::no_tint) / 2;
-    middle_tint2 = (middle_tint2 + look::no_tint) / 2;
-    bottom_tint = (bottom_tint + look::no_tint) / 2;
-  } else if (flags.has(look::ControlState::hover)) {
-    top_tint *= hover_tint_factor;
-    middle_tint1 *= hover_tint_factor;
-    middle_tint2 *= hover_tint_factor;
-    bottom_tint *= hover_tint_factor;
-  }
-
-  if (flags.has(look::ControlState::focused)) {
-    // focused
-    frame_light_color = ui_color(look::ColorRole::keyboard_navigation);
-    frame_shadow_color = frame_light_color;
-  } else {
-    // figure out the tints to be used
-    float frame_light_tint = 0.0F;
-    float frame_shadow_tint = 0.0F;
-
-    if (flags.has(look::ControlState::disabled)) {
-      frame_light_tint = 1.30F;
-      frame_shadow_tint = 1.35F;
-      shadow_color.alpha = 30;
-    } else {
-      frame_light_tint = 1.6F;
-      frame_shadow_tint = 1.65F;
-    }
-
-    frame_light_color = tint_color(base, frame_light_tint);
-    frame_shadow_color = tint_color(base, frame_shadow_tint);
-  }
+  gfx::Canvas& canvas = context.canvas;
+  const ThumbColors colors = thumb_colors(context, base, flags);
 
   // make room for the shadow
-  rect.right--;
-  rect.bottom--;
+  const EdgePixels outer = edge_pixels(rect);
+  rect.x1--;
+  rect.y1--;
+  draw_frame(canvas, rect, colors.frame, all_borders);
+  draw_button_background(context, rect, base,
+                         flags & ~ControlStateFlags(ControlState::activated),
+                         all_borders, layout::Orientation::horizontal);
+  stroke_line(canvas, {outer.left + 1, outer.bottom},
+              {outer.right, outer.bottom}, colors.shadow);
+  stroke_line(canvas, {outer.right, outer.top + 1},
+              {outer.right, outer.bottom - 1}, colors.shadow);
 
-  view->push_state();
-
-  const CompatViewFlags view_flags = view->flags();
-  view->set_flags(view_flags | CompatViewFlag::subpixel_precise);
-  view->set_line_mode(gfx::Paint::Cap::round, gfx::Paint::Join::round);
-
-  const float centerh = (rect.left + rect.right) / 2;
-  const float centerv = (rect.top + rect.bottom) / 2;
-
-  Shape shape;
+  // an engraved line in the middle
+  gfx::Color dark = tint_color(base, darken2_tint);
+  gfx::Color light = tint_color(base, lighten2_tint);
+  dark.a = 128 / 255.0F;
+  light.a = dark.a;
   if (orientation == layout::Orientation::horizontal) {
-    shape.move_to(Point(rect.left + 0.5F, rect.bottom + 0.5F));
-    shape.line_to(Point(rect.right + 0.5F, rect.bottom + 0.5F));
-    shape.line_to(Point(rect.right + 0.5F, rect.bottom - 1 + 0.5F));
-    shape.line_to(Point(centerh + 0.5F, rect.top + 0.5F));
-    shape.line_to(Point(rect.left + 0.5F, rect.bottom - 1 + 0.5F));
+    rect.inset_by(0, std::floor((rect.height() - 1) / 4));
+    rect.x0 = std::floor((rect.x0 + (rect.x1 - 1)) / 2);
+    rect.x1 = rect.x0 + 2;
+    const auto [left, top, right, bottom] = edge_pixels(rect);
+    stroke_line(canvas, {left, top}, {left, bottom}, dark);
+    stroke_line(canvas, {right, top}, {right, bottom}, light);
   } else {
-    shape.move_to(Point(rect.right + 0.5F, rect.top + 0.5F));
-    shape.line_to(Point(rect.right + 0.5F, rect.bottom + 0.5F));
-    shape.line_to(Point(rect.right - 1 + 0.5F, rect.bottom + 0.5F));
-    shape.line_to(Point(rect.left + 0.5F, centerv + 0.5F));
-    shape.line_to(Point(rect.right - 1 + 0.5F, rect.top + 0.5F));
+    rect.inset_by(std::floor((rect.width() - 1) / 4), 0);
+    rect.y0 = std::floor((rect.y0 + (rect.y1 - 1)) / 2);
+    rect.y1 = rect.y0 + 2;
+    const auto [left, top, right, bottom] = edge_pixels(rect);
+    stroke_line(canvas, {left, top}, {right, top}, dark);
+    stroke_line(canvas, {left, bottom}, {right, bottom}, light);
   }
-  shape.close();
+}
 
-  view->move_pen_to(Point(1, 1));
+void HaikuControlLook::draw_slider_triangle(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, layout::Orientation orientation) const {
+  draw_slider_triangle(context, rect, base, base, flags, orientation);
+}
 
-  view->set_drawing_mode(DrawingMode::alpha);
-  view->set_high_color(shadow_color);
-  view->stroke_shape(&shape);
+void HaikuControlLook::draw_slider_triangle(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    const gfx::Color& fill, ControlStateFlags flags,
+    layout::Orientation orientation) const {
+  if (!has_pixels(rect)) {
+    return;
+  }
 
-  view->move_pen_to(origin);
+  gfx::Canvas& canvas = context.canvas;
+  const ThumbColors colors = thumb_colors(context, base, flags);
+  const bool is_horizontal = orientation == layout::Orientation::horizontal;
 
-  view->set_drawing_mode(DrawingMode::copy);
-  view->set_high_color(frame_light_color);
-  view->stroke_shape(&shape);
+  // make room for the shadow
+  rect.x1--;
+  rect.y1--;
+
+  // the outline through the middle of the pixels, with a base of two pixels
+  const float middle_x = (rect.x0 + rect.x1) / 2;
+  const float middle_y = (rect.y0 + rect.y1) / 2;
+  const float left = rect.x0 + 0.5F;
+  const float top = rect.y0 + 0.5F;
+  const float right = rect.x1 - 0.5F;
+  const float bottom = rect.y1 - 0.5F;
+  std::array<gfx::Point, 5> outline =
+      is_horizontal ? std::array<gfx::Point, 5>{{{left, bottom},
+                                                 {right, bottom},
+                                                 {right, bottom - 1},
+                                                 {middle_x, top},
+                                                 {left, bottom - 1}}}
+                    : std::array<gfx::Point, 5>{{{right, top},
+                                                 {right, bottom},
+                                                 {right - 1, bottom},
+                                                 {left, middle_y},
+                                                 {right - 1, top}}};
+  const gfx::Paint frame{.color = colors.frame.left_top,
+                         .cap = gfx::Paint::Cap::round,
+                         .join = gfx::Paint::Join::round};
+  gfx::Paint shadow = frame;
+  shadow.color = colors.shadow;
+  canvas.save();
+  canvas.translate(1, 1);
+  canvas.stroke_polyline(outline, true, shadow);
+  canvas.restore();
+  canvas.stroke_polyline(outline, true, frame);
 
   rect.inset_by(1, 1);
-  shape.clear();
-  if (orientation == layout::Orientation::horizontal) {
-    shape.move_to(Point(rect.left, rect.bottom + 1));
-    shape.line_to(Point(rect.right + 1, rect.bottom + 1));
-    shape.line_to(Point(centerh + 0.5F, rect.top));
-  } else {
-    shape.move_to(Point(rect.right + 1, rect.top));
-    shape.line_to(Point(rect.right + 1, rect.bottom + 1));
-    shape.line_to(Point(rect.left, centerv + 0.5F));
+  const std::array<gfx::Point, 3> face =
+      is_horizontal
+          ? std::array<gfx::Point, 3>{{{rect.x0, rect.y1},
+                                       {rect.x1, rect.y1},
+                                       {middle_x, rect.y0}}}
+          : std::array<gfx::Point, 3>{
+                {{rect.x1, rect.y0}, {rect.x1, rect.y1}, {rect.x0, middle_y}}};
+  const GlossTints tints = in_state({.first = 0.49F,
+                                     .before_middle = 0.62F,
+                                     .after_middle = 0.76F,
+                                     .last = 0.9F},
+                                    flags);
+  const PixelGradient gradient =
+      flags.has(ControlState::disabled)
+          ? tinted_gradient(rect, fill, tints.first, tints.last,
+                            layout::Orientation::horizontal)
+          : glossy_gradient(rect, fill, tints, layout::Orientation::horizontal);
+  if (const auto paint =
+          gradient_paint(gradient.first, gradient.last, gradient.stops)) {
+    canvas.fill_convex_polygon(face, *paint);
   }
-  shape.close();
-
-  GradientLinear gradient;
-  if (flags.has(look::ControlState::disabled)) {
-    make_gradient(gradient, rect, fill, top_tint, bottom_tint);
-  } else {
-    make_glossy_gradient(gradient, rect, fill, top_tint, middle_tint1,
-                         middle_tint2, bottom_tint);
-  }
-
-  view->fill_shape(&shape, gradient);
-
-  view->set_flags(view_flags);
-  view->pop_state();
 }
 
 void HaikuControlLook::draw_slider_hash_marks(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    std::int32_t count, HashMarkLocation location,
-    look::ControlStateFlags flags, layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    std::int32_t count, HashMarkLocation location, ControlStateFlags flags,
+    layout::Orientation orientation) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  RgbColor light_color{};
-  RgbColor dark_color{};
+  const bool is_disabled = flags.has(ControlState::disabled);
+  const gfx::Color light = tint_color(base, is_disabled ? 0.9F : 0.8F);
+  const gfx::Color dark = tint_color(base, is_disabled ? 1.07F : 1.14F);
 
-  if (flags.has(look::ControlState::disabled)) {
-    light_color = tint_color(base, 0.9F);
-    dark_color = tint_color(base, 1.07F);
-  } else {
-    light_color = tint_color(base, 0.8F);
-    dark_color = tint_color(base, 1.14F);
-  }
-
-  // NewGUI: limited, see hash_marks_along()
-  const std::int32_t hash_mark_count =
-      hash_marks_along(rect, count, orientation);
-  // draw at least two hash marks at min/max if there are any (Haiku: if
-  // fHashMarks != B_HASH_MARKS_NONE)
-  float factor = 0.0F;
-  float start_pos = 0.0F;
-  if (orientation == layout::Orientation::horizontal) {
-    factor = (rect.width() - 2) / static_cast<float>(hash_mark_count - 1);
-    start_pos = rect.left + 1;
-  } else {
-    factor = (rect.height() - 2) / static_cast<float>(hash_mark_count - 1);
-    start_pos = rect.top + 1;
-  }
-
+  // at least two hash marks at min/max if there are any
+  const bool is_horizontal = orientation == layout::Orientation::horizontal;
+  const std::int32_t marks = hash_marks_along(rect, count, orientation);
+  const float length = is_horizontal ? rect.width() : rect.height();
+  const float start = (is_horizontal ? rect.x0 : rect.y0) + 1;
+  const float step = (length - 3) / static_cast<float>(marks - 1);
   if (location == HashMarkLocation::top_or_left ||
       location == HashMarkLocation::both) {
-    draw_top_or_left_hash_marks(view, rect, hash_mark_count, start_pos, factor,
-                                orientation, light_color, dark_color);
+    draw_hash_marks(context.canvas, is_horizontal ? rect.y0 : rect.x0, start,
+                    step, marks, light, dark, orientation);
   }
-
-  if ((location == HashMarkLocation::bottom_or_right ||
-       location == HashMarkLocation::both)) {
-    draw_bottom_or_right_hash_marks(view, rect, hash_mark_count, start_pos,
-                                    factor, orientation, light_color,
-                                    dark_color);
+  if (location == HashMarkLocation::bottom_or_right ||
+      location == HashMarkLocation::both) {
+    draw_hash_marks(context.canvas, (is_horizontal ? rect.y1 : rect.x1) - 5,
+                    start, step, marks, light, dark, orientation);
   }
 }
 
-void HaikuControlLook::draw_round_bar_corner(
-    CompatView* view, Rect& rect, const Rect& update_rect,
-    const RgbColor& edge_light_color, const RgbColor& edge_shadow_color,
-    const RgbColor& frame_light_color, const RgbColor& frame_shadow_color,
-    const RgbColor& fill_light_color, const RgbColor& fill_shadow_color,
-    float left_inset, float top_inset, float right_inset, float bottom_inset,
-    layout::Orientation orientation) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  GradientLinear gradient;
-  gradient.add_color(edge_shadow_color, 0);
-  gradient.add_color(edge_light_color, 255);
-  gradient.set_start(rect.left_top());
-  if (orientation == layout::Orientation::horizontal) {
-    gradient.set_end(rect.left_bottom());
-  } else {
-    gradient.set_end(rect.right_top());
-  }
-
-  view->fill_ellipse(rect, gradient);
-
-  rect.left += left_inset;
-  rect.top += top_inset;
-  rect.right += right_inset;
-  rect.bottom += bottom_inset;
-
-  gradient.make_empty();
-  gradient.add_color(frame_shadow_color, 0);
-  gradient.add_color(frame_light_color, 255);
-  gradient.set_start(rect.left_top());
-  if (orientation == layout::Orientation::horizontal) {
-    gradient.set_end(rect.left_bottom());
-  } else {
-    gradient.set_end(rect.right_top());
-  }
-
-  view->fill_ellipse(rect, gradient);
-
-  rect.left += left_inset;
-  rect.top += top_inset;
-  rect.right += right_inset;
-  rect.bottom += bottom_inset;
-
-  gradient.make_empty();
-  gradient.add_color(fill_shadow_color, 0);
-  gradient.add_color(fill_light_color, 255);
-  gradient.set_start(rect.left_top());
-  if (orientation == layout::Orientation::horizontal) {
-    gradient.set_end(rect.left_bottom());
-  } else {
-    gradient.set_end(rect.right_top());
-  }
-
-  view->fill_ellipse(rect, gradient);
-}
-
-}  // namespace ngui::compat
+}  // namespace ngui::look::details

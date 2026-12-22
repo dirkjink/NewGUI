@@ -16,7 +16,7 @@
 namespace ngui::look {
 
 /// The flat look, id "flat" (specification 18, 23.2: M13-Flat): Haiku's
-/// FlatControlLook, an add-on there, ported 1:1. It derives from the Haiku look
+/// FlatControlLook, an add-on there. It derives from the Haiku look
 /// (create_haiku_look()) and draws flatter frames, buttons, scroll bars,
 /// sliders and tabs. Needs conformance level C2 for its linear gradients.
 ///

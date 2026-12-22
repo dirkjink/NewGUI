@@ -262,14 +262,8 @@ later. They apply to all code, ported code included.
    (half-open, specification 4.1), `Color`. Haiku's `BPoint`, `BSize`,
    `BRect` and `rgb_color` are not ported for the public API or for new code.
    Ported code is converted where they occur, and every calculation with
-   inclusive bounds (`right - left + 1`, `right--` …) is checked.
-   **Exception: the compatibility layer** (`libngui/libngui/compat/`, its
-   headers in `compat/private/`, specification 17, K2 and K3).
-   For the 1:1 ports of the ControlLooks it holds `BPoint`, `BSize` and
-   `BRect` with Haiku's semantics (inclusive), `rgb_color` and Haiku's `B_`
-   constants, all in the namespace `ngui::compat`. The `CompatView` converts
-   only when drawing, with `FromBRect` and `PixelCenter` (17.1). These types
-   never appear in public headers, and their headers are not installed.
+   inclusive bounds (`right - left + 1`, `right--` …) is checked
+   (specification 17).
 2. **Errors** are `std::expected<T, ngui::Error>`, not `status_t`. No
    exception crosses the API, in either direction: a hook or a callback of
    the application does not throw, and a callback that a C library calls is
@@ -328,16 +322,14 @@ later. They apply to all code, ported code included.
     change only (ADR-140). Ranges are `set_range()`/`range()`; a
     constructor swaps a reversed pair, a setter refuses it (ADR-141).
 
-### N3. The compatibility layer
+### N3. Code ported from Haiku
 
-The internal compatibility layer `ngui::compat` (`libngui/libngui/compat/`,
-its headers in `compat/private/`) and the 1:1 ports of Haiku's ControlLooks
-over it follow every rule of this document, names and clang-tidy checks
-included (ADR-135). Their classes have no `B` (`compat::Rect`), Haiku's `B_`
-constants are NewGUI's enums (`look::ControlState::focused`), and comments
-name the Haiku original they were ported from.
-
-The layer is being dissolved (ADR-153): no new code uses it.
+Code ported from Haiku, the looks and the window frames included, follows
+every rule of this document, names and clang-tidy checks included. It draws
+with `gfx::Canvas`; lines that Haiku names by their pixels are drawn with
+`gfx/private/pixel_line.hpp`. Comments name the Haiku original they were
+ported from. The layer that once offered Haiku's drawing calls is gone
+(ADR-153).
 
 ### N4. File headers
 

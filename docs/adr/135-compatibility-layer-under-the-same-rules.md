@@ -1,7 +1,8 @@
 # ADR-135: The compatibility layer under the project's rules
 
-**Status:** Accepted  
+**Status:** Superseded by ADR-153 (2026-12-22)  
 **Date:** 2026-12-13  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-011 (the compatibility layer this renames), ADR-134 (whose exception for the layer this ends),
 ADR-018 (names describe the effect), ADR-012 (the deviations the ports mark)
@@ -86,3 +87,4 @@ Comments keep Haiku's names where they point to the original (`Ported from Haiku
 - The drawing stays the same: the snapshot tests compare the pixels before and after.
 - ADR-011's mapping rules (inclusive rectangles, pixel centers, `PushState()` as `Save()`) are unchanged; only the
   names changed.
+- Since 2026-12-22 the layer is gone (ADR-153). That ported code follows every rule holds on (CONVENTION.md, section N3).

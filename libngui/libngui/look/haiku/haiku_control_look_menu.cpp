@@ -6,462 +6,201 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), the part of HaikuControlLook that draws the menus: the menu bar,
- * the menu field with its background inside and outside, the menu and the menu
- * item.
+ * b1d497bb69), the part of HaikuControlLook that draws the menus,
+ * their items, the menu bar and the menu fields.
  *
  * The rest of the class is in haiku_control_look.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
+ * changes to the original.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/gradient.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
-#include <libngui/look/haiku/private/haiku_control_look_constants.hpp>
+#include <libngui/look/haiku/private/haiku_parts.hpp>
+#include <libngui/look/haiku/private/haiku_shapes.hpp>
+#include <libngui/look/haiku/private/haiku_surfaces.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
 
-#include <algorithm>
-#include <cmath>
+namespace ngui::look::details {
 
-namespace ngui::compat {
-
-void HaikuControlLook::draw_menu_bar_background(CompatView* view, Rect& rect,
-                                                const Rect& update_rect,
-                                                const RgbColor& base,
-                                                look::ControlStateFlags flags,
-                                                look::BorderFlags borders) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_menu_bar_background(DrawContext& context,
+                                                gfx::Rect& rect,
+                                                const gfx::Color& base,
+                                                ControlStateFlags flags,
+                                                BorderFlags borders) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  // the surface edges
-
-  // colors
-  float top_tint = 0.0F;
-  float bottom_tint = 0.0F;
-
-  if (flags.has(look::ControlState::activated)) {
-    const RgbColor bevel_color1 = tint_color(base, 1.40F);
-    const RgbColor bevel_color2 = tint_color(base, 1.25);
-
-    top_tint = 1.25;
-    bottom_tint = 1.20F;
-
-    draw_frame(view, rect, bevel_color1, bevel_color1, bevel_color2,
-               bevel_color2, borders & look::Border::top);
+  gfx::Canvas& canvas = context.canvas;
+  const bool is_activated = flags.has(ControlState::activated);
+  if (is_activated) {
+    draw_frame(canvas, rect, tint_color(base, 1.4F), borders & Border::top);
   } else {
-    const RgbColor corner_color = tint_color(base, 0.9F);
-    const RgbColor bevel_color_top = tint_color(base, 0.5);
-    const RgbColor bevel_color_left = tint_color(base, 0.7F);
-    const RgbColor bevel_color_right_bottom = tint_color(base, 1.08F);
-
-    top_tint = 0.69F;
-    bottom_tint = 1.03F;
-
-    draw_frame(view, rect, bevel_color_left, bevel_color_top,
-               bevel_color_right_bottom, bevel_color_right_bottom, corner_color,
-               corner_color, borders);
+    const gfx::Color dark = tint_color(base, 1.08F);
+    draw_frame_with_corners(canvas, rect,
+                            {.left = tint_color(base, 0.7F),
+                             .top = tint_color(base, 0.5F),
+                             .right = dark,
+                             .bottom = dark},
+                            tint_color(base, 0.9F), borders);
   }
-
-  // draw surface top
-  fill_gradient(view, rect, base, top_tint, bottom_tint);
+  fill_gradient(canvas, rect,
+                tinted_gradient(rect, base, is_activated ? 1.25F : 0.69F,
+                                is_activated ? 1.2F : 1.03F,
+                                layout::Orientation::horizontal));
 }
 
-void HaikuControlLook::draw_menu_field_frame(CompatView* view, Rect& rect,
-                                             const Rect& update_rect,
-                                             const RgbColor& base,
-                                             const RgbColor& background,
-                                             look::ControlStateFlags flags,
-                                             look::BorderFlags borders) {
-  draw_button_frame_with_radii(view, rect, update_rect, 0.0F, 0.0F, 0.0F, 0.0F,
-                               base, background, flags, borders);
+void HaikuControlLook::draw_menu_field_frame(DrawContext& context,
+                                             gfx::Rect& rect,
+                                             const gfx::Color& base,
+                                             const gfx::Color& background,
+                                             ControlStateFlags flags,
+                                             BorderFlags borders) const {
+  draw_button_frame(context, rect, 0, 0, 0, 0, base, background, flags,
+                    borders);
 }
 
-void HaikuControlLook::draw_menu_field_frame(CompatView* view, Rect& rect,
-                                             const Rect& update_rect,
-                                             float radius, const RgbColor& base,
-                                             const RgbColor& background,
-                                             look::ControlStateFlags flags,
-                                             look::BorderFlags borders) {
-  draw_button_frame_with_radii(view, rect, update_rect, radius, radius, radius,
-                               radius, base, background, flags, borders);
+void HaikuControlLook::draw_menu_field_frame(DrawContext& context,
+                                             gfx::Rect& rect, float radius,
+                                             const gfx::Color& base,
+                                             const gfx::Color& background,
+                                             ControlStateFlags flags,
+                                             BorderFlags borders) const {
+  draw_button_frame(context, rect, radius, base, background, flags, borders);
 }
 
 void HaikuControlLook::draw_menu_field_frame(
-    CompatView* view, Rect& rect, const Rect& update_rect,
-    float left_top_radius, float right_top_radius, float left_bottom_radius,
-    float right_bottom_radius, const RgbColor& base, const RgbColor& background,
-    look::ControlStateFlags flags, look::BorderFlags borders) {
-  draw_button_frame_with_radii(view, rect, update_rect, left_top_radius,
-                               right_top_radius, left_bottom_radius,
-                               right_bottom_radius, base, background, flags,
-                               borders);
+    DrawContext& context, gfx::Rect& rect, float left_top_radius,
+    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
+    const gfx::Color& base, const gfx::Color& background,
+    ControlStateFlags flags, BorderFlags borders) const {
+  draw_button_frame(context, rect, left_top_radius, right_top_radius,
+                    left_bottom_radius, right_bottom_radius, base, background,
+                    flags, borders);
 }
 
 void HaikuControlLook::draw_menu_field_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    bool popup_indicator, look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(view, rect, update_rect, 0.0F, 0.0F, 0.0F,
-                                     0.0F, base, popup_indicator, flags);
-}
-
-void HaikuControlLook::draw_menu_field_background(CompatView* view, Rect& rect,
-                                                  const Rect& update_rect,
-                                                  const RgbColor& base,
-                                                  look::ControlStateFlags flags,
-                                                  look::BorderFlags borders) {
-  draw_menu_field_background_inside(view, rect, update_rect, 0.0F, 0.0F, 0.0F,
-                                    0.0F, base, flags, borders);
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    bool popup_indicator, ControlStateFlags flags) const {
+  draw_menu_field_face(context, rect, gfx::Radii::uniform(0), base,
+                       popup_indicator, flags);
 }
 
 void HaikuControlLook::draw_menu_field_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, float radius,
-    const RgbColor& base, bool popup_indicator, look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(view, rect, update_rect, radius, radius,
-                                     radius, radius, base, popup_indicator,
-                                     flags);
+    DrawContext& context, gfx::Rect& rect, float radius, const gfx::Color& base,
+    bool popup_indicator, ControlStateFlags flags) const {
+  draw_menu_field_face(context, rect, gfx::Radii::uniform(radius), base,
+                       popup_indicator, flags);
 }
 
 void HaikuControlLook::draw_menu_field_background(
-    CompatView* view, Rect& rect, const Rect& update_rect,
-    float left_top_radius, float right_top_radius, float left_bottom_radius,
-    float right_bottom_radius, const RgbColor& base, bool popup_indicator,
-    look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(
-      view, rect, update_rect, left_top_radius, right_top_radius,
-      left_bottom_radius, right_bottom_radius, base, popup_indicator, flags);
+    DrawContext& context, gfx::Rect& rect, float left_top_radius,
+    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
+    const gfx::Color& base, bool popup_indicator,
+    ControlStateFlags flags) const {
+  draw_menu_field_face(context, rect,
+                       {.tl = left_top_radius,
+                        .tr = right_top_radius,
+                        .br = right_bottom_radius,
+                        .bl = left_bottom_radius},
+                       base, popup_indicator, flags);
 }
 
-void HaikuControlLook::draw_menu_background(CompatView* view, Rect& rect,
-                                            const Rect& update_rect,
-                                            const RgbColor& base,
-                                            look::ControlStateFlags flags,
-                                            look::BorderFlags borders) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_menu_field_background(DrawContext& context,
+                                                  gfx::Rect& rect,
+                                                  const gfx::Color& base,
+                                                  ControlStateFlags flags,
+                                                  BorderFlags borders) const {
+  fill_haiku_menu_field(context, rect, gfx::Radii::uniform(0), base, flags,
+                        borders);
+}
+
+void HaikuControlLook::draw_menu_field_face(DrawContext& context,
+                                            gfx::Rect& rect,
+                                            const gfx::Radii& radii,
+                                            const gfx::Color& base,
+                                            bool popup_indicator,
+                                            ControlStateFlags flags) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  // inner bevel colors
-  RgbColor bevel_light_color{};
-  RgbColor bevel_shadow_color{};
-
-  if (flags.has(look::ControlState::disabled)) {
-    bevel_light_color = tint_color(base, 0.80F);
-    bevel_shadow_color = tint_color(base, 1.07F);
-  } else {
-    bevel_light_color = tint_color(base, 0.6F);
-    bevel_shadow_color = tint_color(base, 1.12F);
-  }
-
-  // draw inner bevel
-  draw_frame(view, rect, bevel_light_color, bevel_light_color,
-             bevel_shadow_color, bevel_shadow_color, borders);
-
-  // draw surface top
-  view->set_high_color(base);
-  view->fill_rect(rect);
-}
-
-void HaikuControlLook::draw_menu_item_background(CompatView* view, Rect& rect,
-                                                 const Rect& update_rect,
-                                                 const RgbColor& base,
-                                                 look::ControlStateFlags flags,
-                                                 look::BorderFlags borders) {
-  if (!should_draw(view, rect, update_rect)) {
+  if (!popup_indicator) {
+    fill_haiku_menu_field(context, rect, radii, base, flags, all_borders);
     return;
   }
 
-  // surface edges
-  float top_tint = 0.0F;
-  float bottom_tint = 0.0F;
-  const RgbColor selected_color = base;
-
-  if (flags.has(look::ControlState::activated)) {
-    top_tint = 0.9F;
-    bottom_tint = 1.05F;
-  } else if (flags.has(look::ControlState::disabled)) {
-    top_tint = 0.80F;
-    bottom_tint = 1.07F;
-  } else {
-    top_tint = 0.6F;
-    bottom_tint = 1.12F;
-  }
-
-  const RgbColor bevel_light_color = tint_color(selected_color, top_tint);
-  const RgbColor bevel_shadow_color = tint_color(selected_color, bottom_tint);
-
-  // draw surface edges
-  draw_frame(view, rect, bevel_light_color, bevel_light_color,
-             bevel_shadow_color, bevel_shadow_color, borders);
-
-  // draw surface top
-  view->set_low_color(selected_color);
-  // The selected tab inverts the gradient, as in Haiku.
-  // NOLINTNEXTLINE(readability-suspicious-call-argument)
-  fill_gradient(view, rect, selected_color, bottom_tint, top_tint);
+  gfx::Canvas& canvas = context.canvas;
+  MenuFieldParts parts =
+      split_menu_field(rect, default_item_spacing(context.text));
+  fill_haiku_menu_field(
+      context, parts.field, {.tl = radii.tl, .tr = 0, .br = 0, .bl = radii.bl},
+      base, flags, Border::left | Border::top | Border::bottom);
+  fill_haiku_menu_field(context, parts.indicator,
+                        {.tl = 0, .tr = radii.tr, .br = radii.br, .bl = 0},
+                        base, flags,
+                        Border::top | Border::right | Border::bottom);
+  draw_growing_marker(canvas, parts.indicator, base, flags);
+  draw_menu_field_separator(canvas, parts.indicator, parts.spacing,
+                            rect.width(),
+                            bevel_colors(base, flags).right_bottom);
+  rect = parts.field;
 }
 
-void HaikuControlLook::draw_menu_field_background_outside(
-    CompatView* view, Rect& rect, const Rect& update_rect,
-    float left_top_radius, float right_top_radius, float left_bottom_radius,
-    float right_bottom_radius, const RgbColor& base, bool popup_indicator,
-    look::ControlStateFlags flags) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_menu_background(DrawContext& context,
+                                            gfx::Rect& rect,
+                                            const gfx::Color& base,
+                                            ControlStateFlags flags,
+                                            BorderFlags borders) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  if (popup_indicator) {
-    const float indicator_width =
-        compose_spacing(button_pop_up_indicator_width);
-    const float spacing =
-        (indicator_width <= 11.0F) ? 1.0F : std::round(indicator_width / 11.0F);
-
-    Rect left_rect(rect);
-    left_rect.right -= indicator_width - spacing;
-
-    Rect right_rect(rect);
-    right_rect.left = right_rect.right - (indicator_width - spacing * 2);
-
-    draw_menu_field_background_inside(
-        view, left_rect, update_rect, left_top_radius, 0.0F, left_bottom_radius,
-        0.0F, base, flags,
-        look::Border::left | look::Border::top | look::Border::bottom);
-
-    draw_menu_field_background_inside(
-        view, right_rect, update_rect, 0.0F, right_top_radius, 0.0F,
-        right_bottom_radius, base, flags,
-        look::Border::top | look::Border::right | look::Border::bottom);
-
-    draw_pop_up_marker(view, right_rect, base, flags);
-
-    // draw a line on the left of the popup frame
-    const RgbColor bevel_shadow = bevel_shadow_color(base, flags);
-    view->set_high_color(bevel_shadow);
-    const Point left_top_corner(std::floor(right_rect.left - spacing),
-                                std::floor(right_rect.top - spacing));
-    const Point left_bottom_corner(std::floor(right_rect.left - spacing),
-                                   std::floor(right_rect.bottom + spacing));
-    // NewGUI: no more lines than the field has columns, however large the
-    // font is that the spacing comes from
-    const float lines = std::min(spacing, rect.width() + 1);
-    for (int i = 0; static_cast<float>(i) < lines; i++) {
-      const Point offset(static_cast<float>(i), 0);
-      view->stroke_line(left_top_corner + offset, left_bottom_corner + offset);
-    }
-
-    rect = left_rect;
-  } else {
-    draw_menu_field_background_inside(view, rect, update_rect, left_top_radius,
-                                      right_top_radius, left_bottom_radius,
-                                      right_bottom_radius, base, flags);
-  }
+  const bool is_disabled = flags.has(ControlState::disabled);
+  draw_frame(
+      context.canvas, rect,
+      LitColors{.left_top = tint_color(base, is_disabled ? 0.8F : 0.6F),
+                .right_bottom = tint_color(base, is_disabled ? 1.07F : 1.12F)},
+      borders);
+  fill_rect(context.canvas, rect, to_8_bits(base));
 }
 
-void HaikuControlLook::draw_menu_field_background_inside(
-    CompatView* view, Rect& rect, const Rect& update_rect,
-    float left_top_radius, float right_top_radius, float left_bottom_radius,
-    float right_bottom_radius, const RgbColor& base,
-    look::ControlStateFlags flags, look::BorderFlags borders) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_menu_item_background(DrawContext& context,
+                                                 gfx::Rect& rect,
+                                                 const gfx::Color& base,
+                                                 ControlStateFlags flags,
+                                                 BorderFlags borders) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  // save the clipping constraints of the view
-  view->push_state();
-
-  // set clipping constraints to rect
-  view->clip_to_rect(rect);
-
-  // frame colors
-  const RgbColor frame_light = frame_light_color(base, flags);
-  const RgbColor frame_shadow = frame_shadow_color(base, flags);
-
-  // indicator background color
-  RgbColor indicator_base{};
-  if (borders.has(look::Border::left)) {
-    indicator_base = base;
-  } else {
-    if (flags.has(look::ControlState::disabled)) {
-      indicator_base = tint_color(base, 1.05F);
-    } else {
-      indicator_base = tint_color(base, 1.12F);
-    }
+  float light_tint = 0.6F;
+  float dark_tint = 1.12F;
+  if (flags.has(ControlState::activated)) {
+    light_tint = 0.9F;
+    dark_tint = 1.05F;
+  } else if (flags.has(ControlState::disabled)) {
+    light_tint = 0.8F;
+    dark_tint = 1.07F;
   }
-
-  // bevel colors
-  RgbColor corner_color = tint_color(indicator_base, 0.85F);
-  RgbColor bevel_color1 = tint_color(indicator_base, 0.3F);
-  RgbColor bevel_color2 = tint_color(indicator_base, 0.5);
-  RgbColor bevel_color3 = tint_color(indicator_base, 1.03F);
-
-  if (flags.has(look::ControlState::disabled)) {
-    corner_color = tint_color(indicator_base, 0.8F);
-    bevel_color1 = tint_color(indicator_base, 0.7F);
-    bevel_color2 = tint_color(indicator_base, 0.8F);
-    bevel_color3 = tint_color(indicator_base, 1.01F);
-  } else {
-    corner_color = tint_color(indicator_base, 0.85F);
-    bevel_color1 = tint_color(indicator_base, 0.3F);
-    bevel_color2 = tint_color(indicator_base, 0.5);
-    bevel_color3 = tint_color(indicator_base, 1.03F);
-  }
-
-  // surface top gradient
-  GradientLinear fill_gradient;
-  make_button_gradient(fill_gradient, rect, indicator_base, flags);
-
-  // rounded corners
-
-  if (borders.has(look::Border::left) && borders.has(look::Border::top) &&
-      left_top_radius > 0) {
-    // draw left top rounded corner
-    Rect left_top_corner(std::floor(rect.left), std::floor(rect.top),
-                         std::floor(rect.left + left_top_radius - 2.0F),
-                         std::floor(rect.top + left_top_radius - 2.0F));
-    const Rect corner_rect(left_top_corner);
-
-    view->push_state();
-    view->clip_to_rect(corner_rect);
-
-    Rect ellipse_rect(left_top_corner);
-    ellipse_rect.inset_by(-1.0, -1.0);
-    ellipse_rect.right = ellipse_rect.left + ellipse_rect.width() * 2;
-    ellipse_rect.bottom = ellipse_rect.top + ellipse_rect.height() * 2;
-
-    // draw the frame (again)
-    view->set_high_color(frame_light);
-    view->fill_ellipse(ellipse_rect);
-
-    // draw the bevel and background
-    draw_round_corner_background_left_top(view, left_top_corner, update_rect,
-                                          bevel_color1, fill_gradient);
-
-    view->pop_state();
-    view->clip_to_inverse_rect(corner_rect);
-  }
-
-  if (borders.has(look::Border::top) && borders.has(look::Border::right) &&
-      right_top_radius > 0) {
-    // draw right top rounded corner
-    Rect right_top_corner(std::floor(rect.right - right_top_radius + 2.0F),
-                          std::floor(rect.top), std::floor(rect.right),
-                          std::floor(rect.top + right_top_radius - 2.0F));
-    const Rect corner_rect(right_top_corner);
-
-    view->push_state();
-    view->clip_to_rect(corner_rect);
-
-    Rect ellipse_rect(right_top_corner);
-    ellipse_rect.inset_by(-1.0, -1.0);
-    ellipse_rect.left = ellipse_rect.right - ellipse_rect.width() * 2;
-    ellipse_rect.bottom = ellipse_rect.top + ellipse_rect.height() * 2;
-
-    // draw the frame (again)
-    if (frame_light == frame_shadow) {
-      view->set_high_color(frame_light);
-      view->fill_ellipse(ellipse_rect);
-    } else {
-      GradientLinear gradient;
-      gradient.add_color(frame_light, 0);
-      gradient.add_color(frame_shadow, 255);
-      gradient.set_start(right_top_corner.left_top());
-      gradient.set_end(right_top_corner.right_bottom());
-      view->fill_ellipse(ellipse_rect, gradient);
-    }
-
-    // draw the bevel and background
-    draw_round_corner_background_right_top(view, right_top_corner, update_rect,
-                                           bevel_color1, bevel_color3,
-                                           fill_gradient);
-
-    view->pop_state();
-    view->clip_to_inverse_rect(corner_rect);
-  }
-
-  if (borders.has(look::Border::left) && borders.has(look::Border::bottom) &&
-      left_bottom_radius > 0) {
-    // draw left bottom rounded corner
-    Rect left_bottom_corner(std::floor(rect.left),
-                            std::floor(rect.bottom - left_bottom_radius + 2.0F),
-                            std::floor(rect.left + left_bottom_radius - 2.0F),
-                            std::floor(rect.bottom));
-    const Rect corner_rect(left_bottom_corner);
-
-    view->push_state();
-    view->clip_to_rect(corner_rect);
-
-    Rect ellipse_rect(left_bottom_corner);
-    ellipse_rect.inset_by(-1.0, -1.0);
-    ellipse_rect.right = ellipse_rect.left + ellipse_rect.width() * 2;
-    ellipse_rect.top = ellipse_rect.bottom - ellipse_rect.height() * 2;
-
-    // draw the frame (again)
-    if (frame_light == frame_shadow) {
-      view->set_high_color(frame_light);
-      view->fill_ellipse(ellipse_rect);
-    } else {
-      GradientLinear gradient;
-      gradient.add_color(frame_light, 0);
-      gradient.add_color(frame_shadow, 255);
-      gradient.set_start(left_bottom_corner.left_top());
-      gradient.set_end(left_bottom_corner.right_bottom());
-      view->fill_ellipse(ellipse_rect, gradient);
-    }
-
-    // draw the bevel and background
-    draw_round_corner_background_left_bottom(view, left_bottom_corner,
-                                             update_rect, bevel_color2,
-                                             bevel_color3, fill_gradient);
-
-    view->pop_state();
-    view->clip_to_inverse_rect(corner_rect);
-  }
-
-  if (borders.has(look::Border::right) && borders.has(look::Border::bottom) &&
-      right_bottom_radius > 0) {
-    // draw right bottom rounded corner
-    Rect right_bottom_corner(
-        std::floor(rect.right - right_bottom_radius + 2.0F),
-        std::floor(rect.bottom - right_bottom_radius + 2.0F),
-        std::floor(rect.right), std::floor(rect.bottom));
-    const Rect corner_rect(right_bottom_corner);
-
-    view->push_state();
-    view->clip_to_rect(corner_rect);
-
-    Rect ellipse_rect(right_bottom_corner);
-    ellipse_rect.inset_by(-1.0, -1.0);
-    ellipse_rect.left = ellipse_rect.right - ellipse_rect.width() * 2;
-    ellipse_rect.top = ellipse_rect.bottom - ellipse_rect.height() * 2;
-
-    // draw the frame (again)
-    view->set_high_color(frame_shadow);
-    view->fill_ellipse(ellipse_rect);
-
-    // draw the bevel and background
-    draw_round_corner_background_right_bottom(
-        view, right_bottom_corner, update_rect, bevel_color3, fill_gradient);
-
-    view->pop_state();
-    view->clip_to_inverse_rect(corner_rect);
-  }
-
-  // draw the bevel
-  draw_frame(view, rect, bevel_color2, bevel_color1, bevel_color3, bevel_color3,
-             corner_color, corner_color, borders);
-
-  // fill in the background
-  view->fill_rect(rect, fill_gradient);
-
-  // restore the clipping constraints of the view
-  view->pop_state();
+  const LitColors colors{.left_top = tint_color(base, light_tint),
+                         .right_bottom = tint_color(base, dark_tint)};
+  draw_frame(context.canvas, rect, colors, borders);
+  // the surface runs the other way round, dark at the top
+  fill_gradient(context.canvas, rect,
+                gradient_across(rect, colors.right_bottom, colors.left_top,
+                                layout::Orientation::horizontal));
 }
 
-}  // namespace ngui::compat
+}  // namespace ngui::look::details

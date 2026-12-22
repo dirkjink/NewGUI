@@ -6,27 +6,23 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), Haiku's default BControlLook, line by line over the internal
- * compatibility layer (specification 17, 23.2: M13-Haiku). The adapter
- * PortedLook makes an ngui::look::ControlLook of it.
+ * b1d497bb69), Haiku's default BControlLook.
  *
- * Changes to the original, each marked with "NewGUI:" in the code:
- * - The halo of labels on Haiku's desktop (glow, outline) comes with
- *   look::ControlState::label_halo (B_LABEL_HALO), which the caller sets
- *   (Haiku: views in its desktop window); it is always drawn then, without
- *   Haiku's mutable cache of the workspace's background settings (specification
- *   18.3, L4).
+ * Changes to the original:
+ * - It draws on the canvas: rectangles are half-open, lines name their first
+ *   and last pixel.
+ * - The halo of labels on Haiku's desktop (glow, outline) is drawn for
+ *   ControlState::label_halo, which the caller sets, without Haiku's mutable
+ *   cache of the workspace's background settings (specification 18.3, L4).
  * - Flags(BControl*) comes with the controls (L8).
  * - No parent view: a flat button takes its base color instead of the
  *   parent's low color.
- * - be_plain_font is the plain font of the TextSystem given to the
- *   constructor, _UiColor() reads the palette, and ComposeSpacing() uses
- *   this look instead of be_control_look.
- * - Two helpers are virtual, hooks of the flat look; the slider bar and the
- *   splitter share their code with the port of BeControlLook
- *   (compat/private/control_look.hpp).
- * - The numbers of hash marks and of separator lines are limited to the pixels
- *   they are drawn on.
+ * - be_plain_font is the plain font of the TextSystem, and ui_color() without
+ *   a view reads the Palette, both of the DrawContext.
+ * - What the look Flat draws alike is in haiku_shapes.hpp and haiku_parts.hpp,
+ *   what the look Be does, too, in shared_parts.hpp.
+ * - The number of hash marks and of the lines in a menu field is limited to the
+ *   pixels they are drawn on.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -35,719 +31,422 @@
 
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 
-#include <libngui/compat/private/bitmap.hpp>
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/font.hpp>
-#include <libngui/compat/private/gradient.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/layout_utils.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/compat/private/size.hpp>
-#include <libngui/compat/private/string.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/look/haiku/private/haiku_control_look_constants.hpp>
+#include <libngui/look/haiku/private/haiku_shapes.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/text/font.hpp>
+#include <libngui/look/private/brightness.hpp>
+#include <libngui/look/private/decorator.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
+#include <libngui/look/private/shared_parts.hpp>
+#include <libngui/look/window_decorator.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <memory>
+#include <optional>
+#include <string_view>
 
-namespace ngui::compat {
+namespace ngui::look::details {
 
-constexpr RgbColor black = {.red = 0, .green = 0, .blue = 0, .alpha = 255};
-constexpr RgbColor white = {
-    .red = 255, .green = 255, .blue = 255, .alpha = 255};
+namespace {
 
-HaikuControlLook::HaikuControlLook(const text::TextSystem& text,
-                                   const look::Palette& palette)
-    : text_(text), palette_(palette) {}
+// The mark of a check box or radio button on \a base: paler while the button is
+// disabled or pressed; nullopt without a mark.
+std::optional<gfx::Color> mark_color(const DrawContext& context,
+                                     const gfx::Color& base,
+                                     ControlStateFlags flags) {
+  if (!flags.has_any(ControlState::activated |
+                     ControlState::partially_activated |
+                     ControlState::clicked)) {
+    return std::nullopt;
+  }
 
-HaikuControlLook::~HaikuControlLook() = default;
+  const gfx::Color mark = role_color(context, ColorRole::control_mark);
+  float share = 1;
+  if (flags.has(ControlState::disabled)) {
+    share = 0.4F;
+  } else if (flags.has(ControlState::clicked)) {
+    // losing activation, or becoming activated (or losing partial activation)
+    share = flags.has(ControlState::activated) ? 0.7F : 0.3F;
+  }
+  const auto mix = [share](float color, float background) {
+    return static_cast<std::uint8_t>(
+        (static_cast<float>(to_byte(color)) * share) +
+        (to_byte(background) * (1.0 - share)));
+  };
+  return gfx::Color::from_rgba8(mix(mark.r, base.r), mix(mark.g, base.g),
+                                mix(mark.b, base.b), to_byte(mark.a));
+}
+
+// The gradient of the surface of a check box or radio button.
+PixelGradient box_gradient(const gfx::Rect& rect, const gfx::Color& base,
+                           ControlStateFlags flags) {
+  const bool is_disabled = flags.has(ControlState::disabled);
+  return tinted_gradient(rect, base, is_disabled ? 0.4F : 0.15F,
+                         is_disabled ? 0.2F : 0.0F,
+                         layout::Orientation::horizontal);
+}
+
+}  // namespace
+
+LookInfo HaikuControlLook::info() const {
+  return {.id = "haiku",
+          .display_name = "Haiku",
+          .version = 1,
+          .required = ConformanceLevel::c2,
+          .extended_caps = {}};
+}
 
 layout::Alignment HaikuControlLook::default_label_alignment() const {
   return layout::Alignment(layout::HorizontalAlignment::left,
                            layout::VerticalAlignment::middle);
 }
 
-float HaikuControlLook::default_label_spacing() const {
+float HaikuControlLook::default_label_spacing(
+    const text::TextSystem& text) const {
+  return std::ceil(text.font_size(text::FontRole::plain) / 2);
+}
+
+float HaikuControlLook::default_item_spacing(
+    const text::TextSystem& text) const {
   return std::ceil(
-      static_cast<float>(text_.font_size(text::FontRole::plain) / 2.0));
+      static_cast<float>(text.font_size(text::FontRole::plain) * 0.85));
 }
 
-float HaikuControlLook::default_item_spacing() const {
-  return std::ceil(
-      static_cast<float>(text_.font_size(text::FontRole::plain) * 0.85));
+std::unique_ptr<WindowDecorator> HaikuControlLook::create_window_decorator(
+    const text::TextSystem& text) const {
+  return make_decorator("haiku", text);
 }
 
-// NewGUI: ui_color() reads the palette given to the constructor, the one
-// of the DrawContext.
-RgbColor HaikuControlLook::ui_color(look::ColorRole which) const {
-  return to_rgb_color(palette_.get(which));
-}
-
-// NewGUI: ComposeSpacing() of this look, not of be_control_look; the look
-// composes only B_USE_ITEM_SPACING. Flags(BControl*) comes with the controls
-// (L8).
-float HaikuControlLook::compose_spacing(float spacing) const {
-  if (static_cast<std::int32_t>(spacing) == use_item_spacing) {
-    return default_item_spacing();
-  }
-  return spacing;
-}
-
-void HaikuControlLook::draw_status_bar(CompatView* view, Rect& rect,
-                                       const Rect& update_rect,
-                                       const RgbColor& base,
-                                       const RgbColor& bar_color,
-                                       float progress_position) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_status_bar(DrawContext& context, gfx::Rect& rect,
+                                       const gfx::Color& base,
+                                       const gfx::Color& bar_color,
+                                       float progress_position) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  draw_outer_resessed_frame(view, rect, tint_color(base, 0.6F));
+  gfx::Canvas& canvas = context.canvas;
+  draw_frame(canvas, rect, edge_colors(tint_color(base, 0.6F), {}),
+             all_borders);
 
-  // colors
-  const RgbColor dark1_border_color = tint_color(base, 1.3F);
-  const RgbColor dark2_border_color = tint_color(base, 1.2F);
-  const RgbColor dark1_filled_border_color = tint_color(bar_color, 1.20F);
-  const RgbColor dark2_filled_border_color = tint_color(bar_color, 1.45F);
+  gfx::Rect filled = rect;
+  filled.x1 = progress_position;
+  gfx::Rect empty = rect;
+  empty.x0 = progress_position;
+  const bool has_filled = filled.width() > 1;
 
-  Rect filled_rect(rect);
-  filled_rect.right = progress_position - 1;
-
-  Rect nonfilled_rect(rect);
-  nonfilled_rect.left = progress_position;
-
-  const bool filled_surface = filled_rect.width() > 0;
-  const bool nonfilled_surface = nonfilled_rect.width() > 0;
-
-  if (filled_surface) {
-    draw_frame(view, filled_rect, dark1_filled_border_color,
-               dark1_filled_border_color, dark2_filled_border_color,
-               dark2_filled_border_color);
-
-    fill_glossy_gradient(view, filled_rect, bar_color, 0.55F, 0.68F, 0.76F,
-                         0.90F);
+  if (has_filled) {
+    draw_frame(canvas, filled,
+               LitColors{.left_top = tint_color(bar_color, 1.2F),
+                         .right_bottom = tint_color(bar_color, 1.45F)},
+               all_borders);
+    fill_gradient(canvas, filled,
+                  glossy_gradient(filled, bar_color,
+                                  {.first = 0.55F,
+                                   .before_middle = 0.68F,
+                                   .after_middle = 0.76F,
+                                   .last = 0.9F},
+                                  layout::Orientation::horizontal));
   }
 
-  if (nonfilled_surface) {
-    draw_frame(view, nonfilled_rect, dark1_border_color, dark1_border_color,
-               dark2_border_color, dark2_border_color,
-               look::Border::top | look::Border::bottom | look::Border::right);
+  if (empty.width() > 1) {
+    const gfx::Color dark = tint_color(base, 1.3F);
+    draw_frame(
+        canvas, empty,
+        LitColors{.left_top = dark, .right_bottom = tint_color(base, 1.2F)},
+        Border::top | Border::bottom | Border::right);
 
-    if (nonfilled_rect.left < nonfilled_rect.right) {
+    if (empty.width() > 1) {
       // shadow from fill bar, or left border
-      RgbColor left_border = dark1_border_color;
-      if (filled_surface) {
-        left_border = tint_color(base, 0.50);
-      }
-      view->set_high_color(left_border);
-      view->stroke_line(nonfilled_rect.left_top(),
-                        nonfilled_rect.left_bottom());
-      nonfilled_rect.left++;
+      const EdgePixels at = edge_pixels(empty);
+      stroke_line(canvas, {at.left, at.top}, {at.left, at.bottom},
+                  has_filled ? tint_color(base, 0.5F) : dark);
+      empty.x0++;
     }
 
-    fill_gradient(view, nonfilled_rect, base, 0.25F, 0.06F);
+    fill_gradient(canvas, empty,
+                  tinted_gradient(empty, base, 0.25F, 0.06F,
+                                  layout::Orientation::horizontal));
   }
 }
 
-void HaikuControlLook::draw_check_box(CompatView* view, Rect& rect,
-                                      const Rect& update_rect,
-                                      const RgbColor& base,
-                                      look::ControlStateFlags flags) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_check_box(DrawContext& context, gfx::Rect& rect,
+                                      const gfx::Color& base,
+                                      ControlStateFlags flags) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  RgbColor dark1_border_color{};
-  RgbColor dark2_border_color{};
-  const RgbColor navigation_color =
-      ui_color(look::ColorRole::keyboard_navigation);
+  gfx::Canvas& canvas = context.canvas;
+  const bool is_disabled = flags.has(ControlState::disabled);
 
-  if (flags.has(look::ControlState::disabled)) {
-    draw_outer_resessed_frame(view, rect, base, flags);
-
-    dark1_border_color = tint_color(base, 1.15F);
-    dark2_border_color = tint_color(base, 1.15F);
-  } else if (flags.has(look::ControlState::clicked)) {
-    dark1_border_color = tint_color(base, 1.50);
-    dark2_border_color = tint_color(base, 1.48F);
-
-    draw_frame(view, rect, dark1_border_color, dark1_border_color,
-               dark2_border_color, dark2_border_color);
-
-    dark2_border_color = dark1_border_color;
+  LitColors border{};
+  if (!is_disabled && flags.has(ControlState::clicked)) {
+    border = {.left_top = tint_color(base, 1.5F),
+              .right_bottom = tint_color(base, 1.48F)};
+    draw_frame(canvas, rect, border, all_borders);
+    border.right_bottom = border.left_top;
   } else {
-    draw_outer_resessed_frame(view, rect, base, flags);
-
-    dark1_border_color = tint_color(base, 1.40F);
-    dark2_border_color = tint_color(base, 1.38F);
+    draw_frame(canvas, rect, edge_colors(base, flags), all_borders);
+    border = {.left_top = tint_color(base, is_disabled ? 1.15F : 1.4F),
+              .right_bottom = tint_color(base, is_disabled ? 1.15F : 1.38F)};
   }
-
-  if (flags.has(look::ControlState::focused)) {
-    dark1_border_color = navigation_color;
-    dark2_border_color = navigation_color;
+  if (flags.has(ControlState::focused)) {
+    const gfx::Color focus =
+        role_color(context, ColorRole::keyboard_navigation);
+    border = {.left_top = focus, .right_bottom = focus};
   }
+  draw_frame(canvas, rect, border, all_borders);
+  fill_gradient(canvas, rect, box_gradient(rect, base, flags));
 
-  draw_frame(view, rect, dark1_border_color, dark1_border_color,
-             dark2_border_color, dark2_border_color);
-
-  if (flags.has(look::ControlState::disabled)) {
-    fill_gradient(view, rect, base, 0.4F, 0.2F);
-  } else {
-    fill_gradient(view, rect, base, 0.15F, 0.0F);
-  }
-
-  RgbColor mark_color{};
-  if (radio_button_and_check_box_mark_color(base, mark_color, flags)) {
-    view->push_state();
-    view->set_high_color(mark_color);
-
-    Font font;
-    font = view->font();
-    const float inset = std::max(2.0F, std::round(font.size() / 6));
-    rect.inset_by(inset, inset);
-
-    const float pen_size = std::max(1.0F, std::ceil(rect.width() / 3.5F));
-    if (pen_size > 1.0F && fmodf(pen_size, 2.0F) == 0.0F) {
-      // Tweak ends to "include" the pixel at the index,
-      // we need to do this in order to produce results like R5,
-      // where coordinates were inclusive
-      rect.right++;
-      rect.bottom++;
-    }
-
-    view->set_drawing_mode(DrawingMode::over);
-    view->set_pen_size(pen_size);
-    if (flags.has(look::ControlState::partially_activated)) {
-      const float x1 = rect.left;
-      const float x2 = rect.right;
-      const float y = (rect.top + rect.bottom) / 2;
-      view->stroke_line(Point(x1, y), Point(x2, y));
-    } else {
-      view->stroke_line(rect.left_top(), rect.right_bottom());
-      view->stroke_line(rect.left_bottom(), rect.right_top());
-    }
-    view->pop_state();
-  }
-}
-
-void HaikuControlLook::draw_radio_button(CompatView* view, Rect& rect,
-                                         const Rect& update_rect,
-                                         const RgbColor& base,
-                                         look::ControlStateFlags flags) {
-  if (!should_draw(view, rect, update_rect)) {
+  const std::optional<gfx::Color> mark = mark_color(context, base, flags);
+  if (!mark.has_value()) {
     return;
   }
 
-  RgbColor border_color{};
-  RgbColor bevel_light{};
-  RgbColor bevel_shadow{};
-  const RgbColor navigation_color =
-      ui_color(look::ColorRole::keyboard_navigation);
+  const float inset = std::max(2.0F, std::round(LabelFont(context).size() / 6));
+  rect.inset_by(inset, inset);
+  const float pen_size = std::max(1.0F, std::ceil((rect.width() - 1) / 3.5F));
+  if (pen_size > 1 && std::fmod(pen_size, 2.0F) == 0) {
+    // An even pen covers the pixels left of and above the line; one more at the
+    // right and the bottom gives the mark of R5.
+    rect.x1++;
+    rect.y1++;
+  }
 
-  if (flags.has(look::ControlState::disabled)) {
-    border_color = tint_color(base, 1.15F);
-    bevel_light = base;
-    bevel_shadow = base;
-  } else if (flags.has(look::ControlState::clicked)) {
-    border_color = tint_color(base, 1.50);
-    bevel_light = border_color;
-    bevel_shadow = border_color;
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  if (flags.has(ControlState::partially_activated)) {
+    const float middle = (top + bottom) / 2;
+    stroke_line(canvas, {left, middle}, {right, middle}, *mark, pen_size);
   } else {
-    border_color = tint_color(base, 1.45F);
-    bevel_light = tint_color(base, 0.55F);
-    bevel_shadow = tint_color(base, 1.11F);
-  }
-
-  if (flags.has(look::ControlState::focused)) {
-    border_color = navigation_color;
-  }
-
-  GradientLinear bevel_gradient;
-  bevel_gradient.add_color(bevel_shadow, 0);
-  bevel_gradient.add_color(bevel_light, 255);
-  bevel_gradient.set_start(rect.left_top());
-  bevel_gradient.set_end(rect.right_bottom());
-
-  view->fill_ellipse(rect, bevel_gradient);
-  rect.inset_by(1, 1);
-
-  bevel_gradient.make_empty();
-  bevel_gradient.add_color(border_color, 0);
-  bevel_gradient.add_color(tint_color(border_color, 0.8F), 255);
-  view->fill_ellipse(rect, bevel_gradient);
-  rect.inset_by(1, 1);
-
-  float top_tint = 0.0F;
-  float bottom_tint = 0.0F;
-  if (flags.has(look::ControlState::disabled)) {
-    top_tint = 0.4F;
-    bottom_tint = 0.2F;
-  } else {
-    top_tint = 0.15F;
-    bottom_tint = 0.0;
-  }
-
-  GradientLinear gradient;
-  make_gradient(gradient, rect, base, top_tint, bottom_tint);
-  view->fill_ellipse(rect, gradient);
-
-  RgbColor mark_color{};
-  if (radio_button_and_check_box_mark_color(base, mark_color, flags)) {
-    view->set_high_color(mark_color);
-    Font font;
-    font = view->font();
-    const float inset = std::round(font.size() / 4);
-    rect.inset_by(inset, inset);
-    view->fill_ellipse(rect);
+    stroke_line(canvas, {left, top}, {right, bottom}, *mark, pen_size);
+    stroke_line(canvas, {left, bottom}, {right, top}, *mark, pen_size);
   }
 }
 
-void HaikuControlLook::draw_border(CompatView* view, Rect& rect,
-                                   const Rect& /* updateRect*/,
-                                   const RgbColor& base,
+void HaikuControlLook::draw_radio_button(DrawContext& context, gfx::Rect& rect,
+                                         const gfx::Color& base,
+                                         ControlStateFlags flags) const {
+  if (!has_pixels(rect)) {
+    return;
+  }
+
+  gfx::Canvas& canvas = context.canvas;
+
+  gfx::Color border{};
+  LitColors bevel{};
+  if (flags.has(ControlState::disabled)) {
+    border = tint_color(base, 1.15F);
+    bevel = {.left_top = to_8_bits(base), .right_bottom = to_8_bits(base)};
+  } else if (flags.has(ControlState::clicked)) {
+    border = tint_color(base, 1.5F);
+    bevel = {.left_top = border, .right_bottom = border};
+  } else {
+    border = tint_color(base, 1.45F);
+    bevel = {.left_top = tint_color(base, 1.11F),
+             .right_bottom = tint_color(base, 0.55F)};
+  }
+  if (flags.has(ControlState::focused)) {
+    border = role_color(context, ColorRole::keyboard_navigation);
+  }
+
+  // from the left top to the right bottom of the outer circle
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  const auto draw_circle = [&, first = gfx::Point{left, top},
+                            last = gfx::Point{right, bottom}](
+                               const gfx::Color& from, const gfx::Color& to) {
+    fill_oval(canvas, rect,
+              PixelGradient{.first = first,
+                            .last = last,
+                            .stops = {{.offset = 0, .color = from},
+                                      {.offset = 1, .color = to}}});
+    rect.inset_by(1, 1);
+  };
+  draw_circle(bevel.left_top, bevel.right_bottom);
+  draw_circle(border, tint_color(border, 0.8F));
+  fill_oval(canvas, rect, box_gradient(rect, base, flags));
+
+  if (const std::optional<gfx::Color> mark = mark_color(context, base, flags)) {
+    const float inset = std::round(LabelFont(context).size() / 4);
+    rect.inset_by(inset, inset);
+    fill_oval(canvas, rect, *mark);
+  }
+}
+
+void HaikuControlLook::draw_border(DrawContext& context, gfx::Rect& rect,
+                                   const gfx::Color& base,
                                    BorderStyle border_style,
-                                   look::ControlStateFlags flags,
-                                   look::BorderFlags borders) {
+                                   ControlStateFlags flags,
+                                   BorderFlags borders) const {
   if (border_style == BorderStyle::none) {
     return;
   }
 
-  RgbColor scrollbar_frame_color = tint_color(base, look::darken2_tint);
-  if (base.red + base.green + base.blue <= 128 * 3) {
-    scrollbar_frame_color = tint_color(base, look::lighten1_tint);
-  }
-
-  if (flags.has(look::ControlState::focused)) {
-    scrollbar_frame_color = ui_color(look::ColorRole::keyboard_navigation);
-  }
-
   if (border_style == BorderStyle::fancy) {
-    draw_outer_resessed_frame(view, rect, base, flags, borders);
+    draw_frame(context.canvas, rect, edge_colors(base, flags), borders);
   }
-
-  draw_frame(view, rect, scrollbar_frame_color, scrollbar_frame_color,
-             scrollbar_frame_color, scrollbar_frame_color, borders);
-}
-
-void HaikuControlLook::draw_raised_border(CompatView* view, Rect& rect,
-                                          const Rect& /* updateRect*/,
-                                          const RgbColor& base,
-                                          look::ControlStateFlags flags,
-                                          look::BorderFlags borders) {
-  RgbColor light_color{};
-  RgbColor shadow_color{};
-
-  if (flags.has(look::ControlState::disabled)) {
-    light_color = base;
-    shadow_color = base;
-  } else {
-    light_color = tint_color(base, 0.85F);
-    shadow_color = tint_color(base, 1.07F);
-  }
-
-  draw_frame(view, rect, light_color, light_color, shadow_color, shadow_color,
+  draw_frame(context.canvas, rect,
+             flags.has(ControlState::focused)
+                 ? role_color(context, ColorRole::keyboard_navigation)
+                 : tint_color(base, is_light_by_sum(base) ? darken2_tint
+                                                          : lighten1_tint),
              borders);
 }
 
-void HaikuControlLook::draw_text_control_border(CompatView* view, Rect& rect,
-                                                const Rect& update_rect,
-                                                const RgbColor& base,
-                                                look::ControlStateFlags flags,
-                                                look::BorderFlags borders) {
-  if (!should_draw(view, rect, update_rect)) {
+void HaikuControlLook::draw_raised_border(DrawContext& context, gfx::Rect& rect,
+                                          const gfx::Color& base,
+                                          ControlStateFlags flags,
+                                          BorderFlags borders) const {
+  const bool is_disabled = flags.has(ControlState::disabled);
+  draw_frame(context.canvas, rect,
+             LitColors{.left_top = is_disabled ? to_8_bits(base)
+                                               : tint_color(base, 0.85F),
+                       .right_bottom = is_disabled ? to_8_bits(base)
+                                                   : tint_color(base, 1.07F)},
+             borders);
+}
+
+void HaikuControlLook::draw_text_control_border(DrawContext& context,
+                                                gfx::Rect& rect,
+                                                const gfx::Color& base,
+                                                ControlStateFlags flags,
+                                                BorderFlags borders) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  RgbColor dark1_border_color{};
-  RgbColor dark2_border_color{};
-  const RgbColor navigation_color =
-      ui_color(look::ColorRole::keyboard_navigation);
-  const RgbColor invalid_color = ui_color(look::ColorRole::failure);
+  gfx::Canvas& canvas = context.canvas;
+  const bool is_disabled = flags.has(ControlState::disabled);
+  const bool is_blended = flags.has(ControlState::blend_frame);
 
-  if (flags.has(look::ControlState::disabled)) {
-    draw_outer_resessed_frame(view, rect, base, flags, borders);
-
-    if (flags.has(look::ControlState::blend_frame)) {
-      dark1_border_color =
-          RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = 40};
-    } else {
-      dark1_border_color = tint_color(base, 1.15F);
-    }
-    dark2_border_color = dark1_border_color;
-  } else if (flags.has(look::ControlState::clicked)) {
-    dark1_border_color = tint_color(base, 1.50);
-    dark2_border_color = tint_color(base, 1.49F);
-
-    // BCheckBox uses this to indicate the clicked state...
-    draw_frame(view, rect, dark1_border_color, dark1_border_color,
-               dark2_border_color, dark2_border_color);
-
-    dark2_border_color = dark1_border_color;
+  LitColors border{};
+  if (!is_disabled && flags.has(ControlState::clicked)) {
+    border = {.left_top = tint_color(base, 1.5F),
+              .right_bottom = tint_color(base, 1.49F)};
+    // a check box shows the clicked state this way
+    draw_frame(canvas, rect, border, all_borders);
+    border.right_bottom = border.left_top;
   } else {
-    draw_outer_resessed_frame(view, rect, base, flags, borders);
-
-    if (flags.has(look::ControlState::blend_frame)) {
-      dark1_border_color =
-          RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = 102};
-      dark2_border_color =
-          RgbColor{.red = 0, .green = 0, .blue = 0, .alpha = 97};
+    draw_frame(canvas, rect, edge_colors(base, flags), borders);
+    if (is_blended) {
+      border = {
+          .left_top = gfx::Color::from_rgba8(
+              0, 0, 0, is_disabled ? std::uint8_t{40} : std::uint8_t{102}),
+          .right_bottom = gfx::Color::from_rgba8(
+              0, 0, 0, is_disabled ? std::uint8_t{40} : std::uint8_t{97})};
     } else {
-      dark1_border_color = tint_color(base, 1.40F);
-      dark2_border_color = tint_color(base, 1.38F);
+      border = {.left_top = tint_color(base, is_disabled ? 1.15F : 1.4F),
+                .right_bottom = tint_color(base, is_disabled ? 1.15F : 1.38F)};
     }
   }
 
-  if (!flags.has(look::ControlState::disabled) &&
-      flags.has(look::ControlState::focused)) {
-    dark1_border_color = navigation_color;
-    dark2_border_color = navigation_color;
+  if (!is_disabled &&
+      flags.has_any(ControlState::focused | ControlState::invalid)) {
+    const gfx::Color color =
+        role_color(context, flags.has(ControlState::invalid)
+                                ? ColorRole::failure
+                                : ColorRole::keyboard_navigation);
+    border = {.left_top = color, .right_bottom = color};
   }
-
-  if (!flags.has(look::ControlState::disabled) &&
-      flags.has(look::ControlState::invalid)) {
-    dark1_border_color = invalid_color;
-    dark2_border_color = invalid_color;
-  }
-
-  if (flags.has(look::ControlState::blend_frame)) {
-    const DrawingMode old_mode = view->drawing_mode();
-    view->set_drawing_mode(DrawingMode::alpha);
-
-    draw_frame(view, rect, dark1_border_color, dark1_border_color,
-               dark2_border_color, dark2_border_color, borders);
-
-    view->set_drawing_mode(old_mode);
-  } else {
-    draw_frame(view, rect, dark1_border_color, dark1_border_color,
-               dark2_border_color, dark2_border_color, borders);
-  }
+  draw_frame(canvas, rect, border, borders);
 }
 
-void HaikuControlLook::draw_group_frame(CompatView* view, Rect& rect,
-                                        const Rect& /* updateRect*/,
-                                        const RgbColor& base,
-                                        look::BorderFlags borders) {
-  const RgbColor frame_color = tint_color(base, 1.30F);
-  const RgbColor bevel_light = tint_color(base, 0.8F);
-  const RgbColor bevel_shadow = tint_color(base, 1.03F);
-
-  draw_frame(view, rect, bevel_shadow, bevel_shadow, bevel_light, bevel_light,
-             borders);
-
-  draw_frame(view, rect, frame_color, frame_color, frame_color, frame_color,
-             borders);
-
-  draw_frame(view, rect, bevel_light, bevel_light, bevel_shadow, bevel_shadow,
-             borders);
+void HaikuControlLook::draw_group_frame(DrawContext& context, gfx::Rect& rect,
+                                        const gfx::Color& base,
+                                        BorderFlags borders) const {
+  const gfx::Color light = tint_color(base, 0.8F);
+  const gfx::Color shadow = tint_color(base, 1.03F);
+  draw_frame(context.canvas, rect,
+             LitColors{.left_top = shadow, .right_bottom = light}, borders);
+  draw_frame(context.canvas, rect, tint_color(base, 1.3F), borders);
+  draw_frame(context.canvas, rect,
+             LitColors{.left_top = light, .right_bottom = shadow}, borders);
 }
 
-void HaikuControlLook::draw_label(CompatView* view, const char* label,
-                                  Rect rect, const Rect& update_rect,
-                                  const RgbColor& base,
-                                  look::ControlStateFlags flags,
-                                  const RgbColor* text_color) {
-  draw_label(view, label, nullptr, rect, update_rect, base, flags,
-             default_label_alignment(), text_color);
-}
-
-void HaikuControlLook::draw_label(CompatView* view, const char* label,
-                                  Rect rect, const Rect& update_rect,
-                                  const RgbColor& base,
-                                  look::ControlStateFlags flags,
-                                  const layout::Alignment& alignment,
-                                  const RgbColor* text_color) {
-  draw_label(view, label, nullptr, rect, update_rect, base, flags, alignment,
+void HaikuControlLook::draw_label(DrawContext& context, std::string_view label,
+                                  gfx::Rect rect, const gfx::Color& base,
+                                  ControlStateFlags flags,
+                                  const gfx::Color* text_color) const {
+  draw_label(context, label, 0, rect, base, flags, default_label_alignment(),
              text_color);
 }
 
-void HaikuControlLook::draw_label(CompatView* view, const char* label,
-                                  const RgbColor& base,
-                                  look::ControlStateFlags flags,
-                                  const Point& where,
-                                  const RgbColor* text_color) {
-  // setup the text color
-
-  // NewGUI: the halo by look::ControlState::label_halo, with \a base the color
-  // of the background (Haiku: a view in its desktop window, the parent's
-  // view color); no parent view, so no parent's high color.
-  const bool is_desktop = flags.has(look::ControlState::label_halo) &&
-                          !flags.has(look::ControlState::ignore_outline);
-
-  RgbColor low{};
-  RgbColor color{};
-  RgbColor glow_color{};
-
-  if (text_color != nullptr) {
-    glow_color = *text_color;
-  } else if (flags.has(look::ControlState::is_control)) {
-    glow_color = ui_color(look::ColorRole::control_text);
-  } else {
-    glow_color = ui_color(look::ColorRole::panel_text);
-  }
-
-  color = glow_color;
-
-  low = base;
-
-  view->push_state();
-
-  if (is_desktop) {
-    // enforce proper use of desktop label colors
-    if (low.brightness() <= ui_color(look::ColorRole::desktop).brightness()) {
-      color = white;
-      glow_color = black;
-    } else {
-      color = black;
-      glow_color = white;
-    }
-
-    // NewGUI: the outline is always wanted (Haiku asked the background
-    // settings of the current workspace, cached in a mutable member)
-    {
-      Font font;
-      font = view->font();
-
-      view->set_drawing_mode(DrawingMode::alpha);
-      view->set_blending_mode(SourceAlpha::constant, AlphaFunction::overlay);
-
-      // Draw glow or outline
-      if (glow_color.is_light()) {
-        font.set_false_bold_width(2.0);
-        view->set_font(&font, text::FontMode::false_bold_width);
-
-        glow_color.alpha = 30;
-        view->set_high_color(glow_color);
-        view->draw_string(label, where);
-
-        font.set_false_bold_width(1.0);
-        view->set_font(&font, text::FontMode::false_bold_width);
-
-        glow_color.alpha = 65;
-        view->set_high_color(glow_color);
-        view->draw_string(label, where);
-
-        font.set_false_bold_width(0.0);
-        view->set_font(&font, text::FontMode::false_bold_width);
-      } else {
-        font.set_false_bold_width(1.0);
-        view->set_font(&font, text::FontMode::false_bold_width);
-
-        glow_color.alpha = 30;
-        view->set_high_color(glow_color);
-        view->draw_string(label, where);
-
-        font.set_false_bold_width(0.0);
-        view->set_font(&font, text::FontMode::false_bold_width);
-
-        glow_color.alpha = 200;
-        view->set_high_color(glow_color);
-        view->draw_string(label, Point(where.x + 1, where.y + 1));
-      }
-    }
-  }
-
-  if (flags.has(look::ControlState::disabled)) {
-    color = disable_color(color, low);
-  }
-
-  view->set_high_color(color);
-  view->set_drawing_mode(DrawingMode::over);
-  view->draw_string(label, where);
-  view->pop_state();
-}
-
-void HaikuControlLook::draw_label(CompatView* view, const char* label,
-                                  const Bitmap* icon, Rect rect,
-                                  const Rect& update_rect, const RgbColor& base,
-                                  look::ControlStateFlags flags,
+void HaikuControlLook::draw_label(DrawContext& context, std::string_view label,
+                                  gfx::Rect rect, const gfx::Color& base,
+                                  ControlStateFlags flags,
                                   const layout::Alignment& alignment,
-                                  const RgbColor* text_color) {
-  if (!should_draw(view, rect, update_rect)) {
+                                  const gfx::Color* text_color) const {
+  draw_label(context, label, 0, rect, base, flags, alignment, text_color);
+}
+
+void HaikuControlLook::draw_label(DrawContext& context, std::string_view label,
+                                  const gfx::Color& base,
+                                  ControlStateFlags flags,
+                                  const gfx::Point& where,
+                                  const gfx::Color* text_color) const {
+  const LabelFont font(context);
+
+  // the halo by ControlState::label_halo, with \a base the color of the
+  // background (Haiku: a view in its desktop window, the parent's view color)
+  const bool has_halo = flags.has(ControlState::label_halo) &&
+                        !flags.has(ControlState::ignore_outline);
+  gfx::Color color = has_halo
+                         ? draw_label_halo(context, font, label, where, base)
+                         : label_color(context, flags, text_color);
+  if (flags.has(ControlState::disabled)) {
+    color = disable_color(color, base);
+  }
+  font.draw(context.canvas, label, where, color,
+            has_halo ? 0.0F : font.false_bold_width());
+}
+
+void HaikuControlLook::draw_label(DrawContext& context, std::string_view label,
+                                  gfx::ImageHandle icon, gfx::Rect rect,
+                                  const gfx::Color& base,
+                                  ControlStateFlags flags,
+                                  const layout::Alignment& alignment,
+                                  const gfx::Color* text_color) const {
+  if (!has_pixels(rect) || (label.empty() && icon == 0)) {
     return;
   }
 
-  if (label == nullptr && icon == nullptr) {
+  if (label.empty()) {
+    draw_icon(context.canvas, icon,
+              aligned_in(rect, icon_size(icon), alignment));
     return;
   }
 
-  if (label == nullptr) {
-    // icon only
-    const Rect aligned_rect =
-        LayoutUtils::align_in_frame(rect, icon->bounds().size(), alignment);
-    const DrawingMode old_mode = view->drawing_mode();
-    view->set_drawing_mode(DrawingMode::over);
-    view->draw_bitmap(icon, aligned_rect.left_top());
-    view->set_drawing_mode(old_mode);
-    return;
+  const LabelLayout layout = lay_out_label(
+      LabelFont(context), label, icon, rect, alignment,
+      default_label_spacing(context.text), text::TruncationMode::end);
+  if (icon != 0) {
+    draw_icon(context.canvas, icon, layout.icon);
   }
-
-  // label, possibly with icon
-  float available_width = rect.width() + 1;
-  float width = 0;
-  float text_offset = 0;
-  float height = 0;
-
-  if (icon != nullptr) {
-    width = icon->bounds().width() + default_label_spacing() + 1;
-    height = icon->bounds().height() + 1;
-    text_offset = width;
-    available_width -= text_offset;
-  }
-
-  // truncate the label if necessary and get the width and height
-  String truncated_label(label);
-
-  Font font;
-  font = view->font();
-
-  truncated_label = String(font.truncate_string(
-      truncated_label, text::TruncationMode::end, available_width));
-  width += std::ceil(font.string_width(truncated_label.c_string()));
-
-  FontHeight font_height{};
-  font_height = font.height();
-  const float text_height =
-      std::ceil(font_height.ascent) + std::ceil(font_height.descent);
-  height = std::max(height, text_height);
-
-  // handle alignment
-  const Rect aligned_rect(
-      LayoutUtils::align_on_rect(rect, Size(width - 1, height - 1), alignment));
-
-  if (icon != nullptr) {
-    Point location(aligned_rect.left_top());
-    if (icon->bounds().height() + 1 < height) {
-      location.y += std::ceil((height - icon->bounds().height() - 1) / 2);
-    }
-
-    const DrawingMode old_mode = view->drawing_mode();
-    view->set_drawing_mode(DrawingMode::over);
-    view->draw_bitmap(icon, location);
-    view->set_drawing_mode(old_mode);
-  }
-
-  Point location(aligned_rect.left + text_offset,
-                 aligned_rect.top + std::ceil(font_height.ascent));
-  if (text_height < height) {
-    location.y += std::ceil((height - text_height) / 2);
-  }
-
-  draw_label(view, truncated_label.c_string(), base, flags, location,
-             text_color);
+  draw_label(context, layout.shown, base, flags, layout.text, text_color);
 }
 
-void HaikuControlLook::get_frame_insets(look::FrameType frame_type,
-                                        look::ControlStateFlags flags,
-                                        float& left, float& top, float& right,
-                                        float& bottom) {
-  // All frames have the same inset on each side.
-  float inset = 0;
-
-  switch (frame_type) {
-    case look::FrameType::button:
-      inset = flags.has(look::ControlState::default_button) ? 5.0F : 2.0F;
-      break;
-    case look::FrameType::group:
-    case look::FrameType::menu_field:
-      inset = 3;
-      break;
-    case look::FrameType::scroll_view:
-    case look::FrameType::text_control:
-      inset = 2;
-      break;
-  }
-
-  inset = std::ceil(inset * (text_.font_size(text::FontRole::plain) / 12.0F));
-
-  left = inset;
-  top = inset;
-  right = inset;
-  bottom = inset;
+Insets HaikuControlLook::frame_insets(const text::TextSystem& text,
+                                      FrameType frame_type,
+                                      ControlStateFlags flags) const {
+  // All frames have the same inset on each side, larger with a larger font.
+  const float inset = std::ceil(frame_inset_for(frame_type, flags) *
+                                (text.font_size(text::FontRole::plain) / 12));
+  return {.left = inset, .top = inset, .right = inset, .bottom = inset};
 }
 
-void HaikuControlLook::get_background_insets(
-    look::BackgroundType background_type, look::ControlStateFlags /* flags*/,
-    float& left, float& top, float& right, float& bottom) {
-  // Most backgrounds have the same inset on each side.
-  float inset = 0;
-
-  switch (background_type) {
-    case look::BackgroundType::button:
-    case look::BackgroundType::menu:
-    case look::BackgroundType::menu_bar:
-    case look::BackgroundType::menu_field:
-    case look::BackgroundType::menu_item:
-      inset = 1;
-      break;
-    case look::BackgroundType::button_with_pop_up:
-      left = 1;
-      top = 1;
-      right = 1 + compose_spacing(button_pop_up_indicator_width);
-      bottom = 1;
-      return;
-    case look::BackgroundType::horizontal_scroll_bar:
-      left = 2;
-      top = 0;
-      right = 1;
-      bottom = 0;
-      return;
-    case look::BackgroundType::vertical_scroll_bar:
-      left = 0;
-      top = 2;
-      right = 0;
-      bottom = 1;
-      return;
-  }
-
-  left = inset;
-  top = inset;
-  right = inset;
-  bottom = inset;
+Insets HaikuControlLook::background_insets(const text::TextSystem& text,
+                                           BackgroundType background_type,
+                                           ControlStateFlags /* flags*/) const {
+  return background_insets_for(background_type, default_item_spacing(text));
 }
 
-bool HaikuControlLook::radio_button_and_check_box_mark_color(
-    const RgbColor& base, RgbColor& color,
-    look::ControlStateFlags flags) const {
-  if (!flags.has_any((look::ControlState::activated |
-                      look::ControlState::partially_activated |
-                      look::ControlState::clicked))) {
-    // no mark to be drawn at all
-    return false;
-  }
-
-  color = ui_color(look::ColorRole::control_mark);
-
-  float mix = 1.0;
-
-  if (flags.has(look::ControlState::disabled)) {
-    // activated, but disabled
-    mix = 0.4F;
-  } else if (flags.has(look::ControlState::clicked)) {
-    if (flags.has(look::ControlState::activated)) {
-      // losing activation
-      mix = 0.7F;
-    } else {
-      // becoming activated (or losing partial activation)
-      mix = 0.3F;
-    }
-  } else {
-    // simply activated or partially activated
-  }
-
-  color.red = static_cast<std::uint8_t>((static_cast<float>(color.red) * mix) +
-                                        (base.red * (1.0 - mix)));
-  color.green = static_cast<std::uint8_t>(
-      (static_cast<float>(color.green) * mix) + (base.green * (1.0 - mix)));
-  color.blue = static_cast<std::uint8_t>(
-      (static_cast<float>(color.blue) * mix) + (base.blue * (1.0 - mix)));
-
-  return true;
-}
-
-}  // namespace ngui::compat
+}  // namespace ngui::look::details

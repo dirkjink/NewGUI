@@ -6,11 +6,11 @@
  *
  * Ported from Haiku:
  * src/add-ons/control_look/FlatControlLook/FlatControlLook.cpp (commit
- * b1d497bb69), the part of FlatControlLook that draws the active tab and the
- * splitter.
+ * b1d497bb69), the part of FlatControlLook that draws the tabs and the
+ * splitters.
  *
  * The rest of the class is in flat_control_look.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
+ * changes to the original.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -18,353 +18,75 @@
  *      Nahuel Tello, ntello@unarix.com.ar
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/gradient.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
-#include <libngui/compat/private/region.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/private/pixel_line.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/flat/private/flat_control_look.hpp>
-#include <libngui/look/flat/private/flat_control_look_constants.hpp>
+#include <libngui/look/flat/private/flat_surfaces.hpp>
+#include <libngui/look/haiku/private/haiku_parts.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
+#include <libngui/look/private/shared_parts.hpp>
 
-#include <array>
-#include <cmath>
 #include <cstdint>
-#include <limits>
 
-namespace ngui::compat {
+namespace ngui::look::details {
+
+namespace {
+
+TabColors tab_colors(const gfx::Color& base, ControlStateFlags flags) {
+  const gfx::Color color = to_8_bits(base);
+  if (flags.has(ControlState::disabled)) {
+    return {
+        .edge = {.left_top = color, .right_bottom = color},
+        .frame = {.left_top = color, .right_bottom = tint_color(base, 1.3F)},
+        .bevel = {.left_top = tint_color(base, 0.8F),
+                  .right_bottom = tint_color(base, 1.07F)},
+        .fill = {{.offset = 0, .color = tint_color(base, 0.85F)},
+                 {.offset = 1, .color = color}}};
+  }
+  const gfx::Color frame =
+      tint_color(base, perceived_brightness(base) > 127 ? 1.3F : 0.8F);
+  return {
+      .edge = {.left_top = tint_color(base, 1.03F),
+               .right_bottom = tint_color(base, 0.95F)},
+      .frame = {.left_top = frame, .right_bottom = frame},
+      .bevel = {.left_top = color, .right_bottom = color},
+      .fill = {{.offset = 0, .color = tint_color(base, 0.95F)},
+               {.offset = gfx::haiku_gradient_offset(155), .color = color}}};
+}
+
+}  // namespace
 
 void FlatControlLook::draw_active_tab(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags flags, look::BorderFlags borders, look::Border side,
-    std::int32_t /*index*/, std::int32_t /*selected*/, std::int32_t /*first*/,
-    std::int32_t /*last*/) {
-  if (!should_draw(view, rect, update_rect)) {
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags borders, Border side,
+    std::int32_t /* index*/, std::int32_t /* selected*/,
+    std::int32_t /* first*/, std::int32_t /* last*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
   // Snap the rectangle to pixels to avoid rounding errors.
-  rect.left = std::floor(rect.left);
-  rect.right = std::floor(rect.right);
-  rect.top = std::floor(rect.top);
-  rect.bottom = std::floor(rect.bottom);
-
-  // save the clipping constraints of the view
-  view->push_state();
-
-  // set clipping constraints to rect
-  view->clip_to_rect(rect);
-
-  RgbColor edge_shadow_color{};
-  RgbColor edge_light_color{};
-  RgbColor frame_shadow_color{};
-  RgbColor frame_light_color{};
-  RgbColor bevel_shadow_color{};
-  RgbColor bevel_light_color{};
-  const float tint = (base.is_dark()) ? 0.8F : 1.3F;
-  GradientLinear fill_gradient;
-  fill_gradient.set_start(rect.left_top() + Point(3, 3));
-  fill_gradient.set_end(rect.left_bottom() + Point(3, -3));
-
-  if (flags.has(look::ControlState::disabled)) {
-    edge_light_color = base;
-    edge_shadow_color = base;
-    frame_light_color = tint_color(base, 1.0F);
-    frame_shadow_color = tint_color(base, 1.30F);
-    bevel_light_color = tint_color(base, 0.8F);
-    bevel_shadow_color = tint_color(base, 1.07F);
-    fill_gradient.add_color(tint_color(base, 0.85F), 0);
-    fill_gradient.add_color(base, 255);
-  } else {
-    edge_light_color = tint_color(base, 0.95F);
-    edge_shadow_color = tint_color(base, 1.03F);
-    frame_light_color = tint_color(base, tint);
-    frame_shadow_color = tint_color(base, tint);
-    bevel_light_color = tint_color(base, 1.0F);
-    bevel_shadow_color = tint_color(base, 1.0F);
-    fill_gradient.add_color(tint_color(base, 0.95F), 0);
-    fill_gradient.add_color(tint_color(base, 1.0F), 155);
-  }
-
-  constexpr float round_corner_radius = default_radius;
-
-  // left top corner dimensions
-  Rect left_top_corner(rect);
-  left_top_corner.right =
-      std::floor(left_top_corner.left + round_corner_radius);
-  left_top_corner.bottom = std::floor(rect.top + round_corner_radius);
-
-  // right top corner dimensions
-  Rect right_top_corner(rect);
-  right_top_corner.left =
-      std::floor(right_top_corner.right - round_corner_radius);
-  right_top_corner.bottom = std::floor(rect.top + round_corner_radius);
-
-  // left bottom corner dimensions
-  Rect left_bottom_corner(rect);
-  left_bottom_corner.right =
-      std::floor(left_bottom_corner.left + round_corner_radius);
-  left_bottom_corner.top = std::floor(rect.bottom - round_corner_radius);
-
-  // right bottom corner dimensions
-  Rect right_bottom_corner(rect);
-  right_bottom_corner.left =
-      std::floor(right_bottom_corner.right - round_corner_radius);
-  right_bottom_corner.top = std::floor(rect.bottom - round_corner_radius);
-
-  std::array<Rect, 2> round_corner;
-
-  switch (side) {
-    case look::Border::top:
-      round_corner[0] = left_top_corner;
-      round_corner[1] = right_top_corner;
-
-      // draw the left top corner
-      draw_round_corner_left_top(view, left_top_corner, update_rect, base,
-                                 edge_shadow_color, frame_light_color,
-                                 bevel_light_color, fill_gradient);
-      // draw the right top corner
-      // Light top and left, shadow right and bottom, as in Haiku.
-      // NOLINTNEXTLINE(readability-suspicious-call-argument)
-      draw_round_corner_right_top(
-          view, right_top_corner, update_rect, base, edge_shadow_color,
-          edge_light_color, frame_light_color, frame_shadow_color,
-          bevel_light_color, bevel_shadow_color, fill_gradient);
-      break;
-    case look::Border::bottom:
-      round_corner[0] = left_bottom_corner;
-      round_corner[1] = right_bottom_corner;
-
-      // draw the left bottom corner
-      // Light top and left, shadow right and bottom, as in Haiku.
-      // NOLINTNEXTLINE(readability-suspicious-call-argument)
-      draw_round_corner_left_bottom(
-          view, left_bottom_corner, update_rect, base, edge_shadow_color,
-          edge_light_color, frame_light_color, frame_shadow_color,
-          bevel_light_color, bevel_shadow_color, fill_gradient);
-      // draw the right bottom corner
-      draw_round_corner_right_bottom(view, right_bottom_corner, update_rect,
-                                     base, edge_light_color, frame_shadow_color,
-                                     bevel_shadow_color, fill_gradient);
-      break;
-    case look::Border::left:
-      round_corner[0] = left_top_corner;
-      round_corner[1] = left_bottom_corner;
-
-      // draw the left top corner
-      draw_round_corner_left_top(view, left_top_corner, update_rect, base,
-                                 edge_shadow_color, frame_light_color,
-                                 bevel_light_color, fill_gradient);
-      // draw the left bottom corner
-      // Light top and left, shadow right and bottom, as in Haiku.
-      // NOLINTNEXTLINE(readability-suspicious-call-argument)
-      draw_round_corner_left_bottom(
-          view, left_bottom_corner, update_rect, base, edge_shadow_color,
-          edge_light_color, frame_light_color, frame_shadow_color,
-          bevel_light_color, bevel_shadow_color, fill_gradient);
-      break;
-    case look::Border::right:
-      round_corner[0] = right_top_corner;
-      round_corner[1] = right_bottom_corner;
-
-      // draw the right top corner
-      // Light top and left, shadow right and bottom, as in Haiku.
-      // NOLINTNEXTLINE(readability-suspicious-call-argument)
-      draw_round_corner_right_top(
-          view, right_top_corner, update_rect, base, edge_shadow_color,
-          edge_light_color, frame_light_color, frame_shadow_color,
-          bevel_light_color, bevel_shadow_color, fill_gradient);
-      // draw the right bottom corner
-      draw_round_corner_right_bottom(view, right_bottom_corner, update_rect,
-                                     base, edge_light_color, frame_shadow_color,
-                                     bevel_shadow_color, fill_gradient);
-      break;
-    default:
-      break;
-  }
-
-  // clip out the corners
-  view->clip_to_inverse_rect(round_corner[0]);
-  view->clip_to_inverse_rect(round_corner[1]);
-
-  look::BorderFlags borders_to_draw;
-  switch (side) {
-    case look::Border::top:
-      borders_to_draw =
-          (look::Border::left | look::Border::top | look::Border::right);
-      break;
-    case look::Border::bottom:
-      borders_to_draw =
-          (look::Border::left | look::Border::bottom | look::Border::right);
-      break;
-    case look::Border::left:
-      borders_to_draw =
-          (look::Border::left | look::Border::bottom | look::Border::top);
-      break;
-    case look::Border::right:
-      borders_to_draw =
-          (look::Border::right | look::Border::bottom | look::Border::top);
-      break;
-    default:
-      break;
-  }
-
-  // draw the rest of frame and fill
-  draw_frame(view, rect, edge_shadow_color, edge_shadow_color, edge_light_color,
-             edge_light_color, borders);
-  if (side == look::Border::top || side == look::Border::bottom) {
-    if (!borders.has(look::Border::left)) {
-      rect.left++;
-    }
-    if (!borders.has(look::Border::right)) {
-      rect.right--;
-    }
-  } else if (side == look::Border::left || side == look::Border::right) {
-    if (!borders.has(look::Border::top)) {
-      rect.top++;
-    }
-    if (!borders.has(look::Border::bottom)) {
-      rect.bottom--;
-    }
-  }
-
-  draw_frame(view, rect, frame_light_color, frame_light_color,
-             frame_shadow_color, frame_shadow_color, borders_to_draw);
-
-  draw_frame(view, rect, bevel_light_color, bevel_light_color,
-             bevel_shadow_color, bevel_shadow_color);
-
-  view->fill_rect(rect, fill_gradient);
-
-  // restore the clipping constraints of the view
-  view->pop_state();
+  rect = gfx::details::pixel_rect(rect);
+  draw_round_tab(context.canvas, rect, base, tab_colors(base, flags),
+                 flat_radius, borders, side);
 }
 
-void FlatControlLook::draw_splitter(CompatView* view, Rect& rect,
-                                    const Rect& update_rect,
-                                    const RgbColor& base,
+void FlatControlLook::draw_splitter(DrawContext& context, gfx::Rect& rect,
+                                    const gfx::Color& base,
                                     layout::Orientation orientation,
-                                    look::ControlStateFlags flags,
-                                    look::BorderFlags borders) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  RgbColor background{};
-  if (flags.has_any(
-          (look::ControlState::clicked | look::ControlState::activated))) {
-    background = tint_color(base, look::darken1_tint);
-  } else {
-    background = base;
-  }
-
-  const RgbColor light = tint_color(background, 1.9F);
-  const RgbColor shadow = tint_color(background, 1.9F);
-
-  // frame
-  if (!borders.is_empty() && rect.width() > 3 && rect.height() > 3) {
-    draw_raised_border(view, rect, update_rect, background, flags, borders);
-  }
-
-  // dots and rest of background
-  if (orientation == layout::Orientation::horizontal) {
-    if (rect.width() > 2) {
-      // background on left/right
-      Region region(rect);
-      rect.left = std::floor(((rect.left + rect.right) / 2.0F) - 0.5F);
-      rect.right = rect.left + 1;
-      region.exclude(rect);
-      view->set_high_color(background);
-      view->fill_region(&region);
-    }
-
-    Point dot = rect.left_top();
-    const Point stop = rect.left_bottom();
-    std::int32_t num = 1;
-    // NewGUI: from 2^24 on a float has no next whole number; adding 1 leaves
-    // the position where it is, and the dots end there
-    float drawn = -std::numeric_limits<float>::infinity();
-    while (dot.y <= stop.y && dot.y > drawn) {
-      RgbColor col1{};
-      RgbColor col2{};
-      switch (num) {
-        case 1:
-          col1 = background;
-          col2 = background;
-          break;
-        case 2:
-          col1 = shadow;
-          col2 = background;
-          break;
-        case 3:
-        default:
-          col1 = background;
-          col2 = light;
-          num = 0;
-          break;
-      }
-      view->set_high_color(col1);
-      view->stroke_line(dot, dot, Pattern::solid_low);
-      view->set_high_color(col2);
-      dot.x++;
-      view->stroke_line(dot, dot, Pattern::solid_low);
-      dot.x -= 1.0F;
-      // next pixel
-      num++;
-      drawn = dot.y;
-      dot.y++;
-    }
-  } else {
-    if (rect.height() > 2) {
-      // background on left/right
-      Region region(rect);
-      rect.top = std::floor(((rect.top + rect.bottom) / 2.0F) - 0.5F);
-      rect.bottom = rect.top + 1;
-      region.exclude(rect);
-      view->set_high_color(background);
-      view->fill_region(&region);
-    }
-
-    Point dot = rect.left_top();
-    const Point stop = rect.right_top();
-    std::int32_t num = 1;
-    // NewGUI: from 2^24 on a float has no next whole number; adding 1 leaves
-    // the position where it is, and the dots end there
-    float drawn = -std::numeric_limits<float>::infinity();
-    while (dot.x <= stop.x && dot.x > drawn) {
-      RgbColor col1{};
-      RgbColor col2{};
-      switch (num) {
-        case 1:
-          col1 = background;
-          col2 = background;
-          break;
-        case 2:
-          col1 = shadow;
-          col2 = background;
-          break;
-        case 3:
-        default:
-          col1 = background;
-          col2 = light;
-          num = 0;
-          break;
-      }
-      view->set_high_color(col1);
-      view->stroke_line(dot, dot, Pattern::solid_low);
-      view->set_high_color(col2);
-      dot.y++;
-      view->stroke_line(dot, dot, Pattern::solid_low);
-      dot.y -= 1.0F;
-      // next pixel
-      num++;
-      drawn = dot.x;
-      dot.x++;
-    }
-  }
+                                    ControlStateFlags flags,
+                                    BorderFlags borders) const {
+  // Haiku draws the dots in the low color, which is white here: a line.
+  const gfx::Color white = gfx::Color::from_rgba8(255, 255, 255);
+  draw_dotted_splitter(*this, context, rect, splitter_background(base, flags),
+                       {.background = white, .shadow = white, .light = white},
+                       orientation, flags, borders);
 }
 
-}  // namespace ngui::compat
+}  // namespace ngui::look::details

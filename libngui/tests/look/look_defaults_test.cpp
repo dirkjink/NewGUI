@@ -151,7 +151,7 @@ TEST(LookDefaultsTest, ColorWellsDimTheirColorAndNeedRoomForIt) {
             std::string::npos)
       << disabled;
   EXPECT_EQ(tiny.find("color=(1 0 0"), std::string::npos) << tiny;
-  EXPECT_NE(tiny.find("FillRect"), std::string::npos) << tiny;
+  EXPECT_NE(tiny.find("DrawLines"), std::string::npos) << tiny;
 }
 
 TEST(LookDefaultsTest, PortedLooksAskForNoMaterial) {

@@ -323,9 +323,10 @@ TEST(FlatLookVariantsTest, BlendedFramesAreTranslucent) {
 TEST(FlatLookVariantsTest, FlatButtonsStayFlatUntilHovered) {
   // What is tested: draw_button_frame() and draw_button_background() of a
   // button with the state flat, alone, disabled, hovered and activated.
-  // Success criteria: Flat alone and flat while disabled record no
-  // gradient and leave the frame's rectangle inset by 2 as a normal frame;
-  // hovered or activated the background has a gradient.
+  // Success criteria: Flat alone and flat while disabled record neither a
+  // round corner nor a gradient and leave the frame's rectangle inset by 2
+  // as a normal frame; hovered the button has its round corners, filled
+  // with one color, and activated a gradient, too.
   // Why it matters: Toolbar buttons (B_FLAT) show their bevel only under
   // the mouse or when on (specification 18.3).
   //
@@ -345,12 +346,14 @@ TEST(FlatLookVariantsTest, FlatButtonsStayFlatUntilHovered) {
   // When / Then
   const std::string alone = draw_button(flat, &left);
   EXPECT_EQ(alone.find("gradient="), std::string::npos) << alone;
+  EXPECT_EQ(alone.find("FillEllipse"), std::string::npos) << alone;
   const std::string disabled = draw_button(
       flat | look::ControlState::hover | look::ControlState::disabled, &left);
   EXPECT_EQ(disabled.find("gradient="), std::string::npos) << disabled;
+  EXPECT_EQ(disabled.find("FillEllipse"), std::string::npos) << disabled;
   const std::string hovered =
       draw_button(flat | look::ControlState::hover, &left);
-  EXPECT_NE(hovered.find("gradient="), std::string::npos) << hovered;
+  EXPECT_NE(hovered.find("FillEllipse"), std::string::npos) << hovered;
   const std::string activated =
       draw_button(flat | look::ControlState::activated, &left);
   EXPECT_NE(activated.find("gradient="), std::string::npos) << activated;

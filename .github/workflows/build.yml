@@ -1037,9 +1037,8 @@ jobs:
       - name: Check where SDL is used
         run: python3 .github/scripts/check-sdl-boundary.py
 
-  # The areas of the library use each other in one direction (ADR-152), and
-  # no new file uses the compatibility layer (ADR-153). Reads the sources
-  # only, no build needed.
+  # The areas of the library use each other in one direction (ADR-152).
+  # Reads the sources only, no build needed.
   area-order:
     name: Order of the areas
     needs: changes

@@ -46,7 +46,6 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-017](017-haiku-api-scope.md) — Scope of the Haiku API: what is dropped and what is kept for porting (Accepted)
 - [ADR-018](018-names-describe-the-effect.md) — New names describe the effect (Accepted)
 - [ADR-134](134-names-of-the-template.md) — Names, files and format of the cmake-canonical template (Accepted)
-- [ADR-135](135-compatibility-layer-under-the-same-rules.md) — The compatibility layer under the project's rules (Accepted)
 - [ADR-137](137-nodiscard-on-results.md) — `[[nodiscard]]` on results that report failure or hand over ownership (Accepted)
 - [ADR-138](138-failure-contract.md) — Failure contract: bad input, indices out of range, batches and ownership (Accepted)
 - [ADR-139](139-index-type-and-none.md) — Indices stay `std::int32_t`, -1 says "none" (Accepted)
@@ -237,6 +236,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-010](010-port-phase-haiku-names.md) — Haiku names during the port phase, renamed before release (Superseded by ADR-134)
 - [ADR-011](011-compatibility-layer.md) — Internal compatibility layer for 1:1 ports of Haiku code (Superseded by ADR-153)
 - [ADR-130](130-target-names-and-namespaces.md) — Target names and namespaces (Superseded by ADR-134)
+- [ADR-135](135-compatibility-layer-under-the-same-rules.md) — The compatibility layer under the project's rules (Superseded by ADR-153)
 
 ## Notes
 

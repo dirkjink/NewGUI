@@ -36,12 +36,9 @@
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/glyph_run.hpp>
-#include <libngui/gfx/line.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
-#include <libngui/gfx/private/pixel_line.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -52,10 +49,8 @@
 #include <libngui/look/window_decorator.hpp>
 #include <libngui/text/text_system.hpp>
 
-#include <algorithm>
 #include <cmath>
 #include <memory>
-#include <string>
 #include <string_view>
 
 namespace ngui::look::details {
@@ -63,9 +58,6 @@ namespace ngui::look::details {
 namespace {
 
 constexpr float pop_up_indicator_width = 11;
-
-const gfx::Color black = gfx::Color::from_rgba8(0, 0, 0);
-const gfx::Color white = gfx::Color::from_rgba8(255, 255, 255);
 
 // One line in \a color along each of \a borders; \a rect is what is left.
 void add_border_lines(PixelLines& lines, gfx::Rect& rect,
@@ -142,24 +134,6 @@ void stroke_half_circle(gfx::Canvas& canvas, const gfx::Rect& rect,
                         bool left_top, const gfx::Color& color) {
   canvas.stroke_arc(rect, -45, left_top ? -180.0F : 180.0F,
                     gfx::Paint{.color = color});
-}
-
-// The halo of a label in \a glow (B_LABEL_HALO): a glow around a dark label,
-// otherwise an outline and a shadow.
-void draw_label_halo(gfx::Canvas& canvas, const LabelFont& font,
-                     std::string_view label, gfx::Point where,
-                     gfx::Color glow) {
-  const auto with_alpha = [&glow](int alpha) {
-    glow.a = static_cast<float>(alpha) / 255.0F;
-    return glow;
-  };
-  if (perceived_brightness(glow) > 127) {
-    font.draw(canvas, label, where, with_alpha(30), 2);
-    font.draw(canvas, label, where, with_alpha(65), 1);
-  } else {
-    font.draw(canvas, label, where, with_alpha(30), 1);
-    font.draw(canvas, label, {where.x + 1, where.y + 1}, with_alpha(200), 0);
-  }
 }
 
 }  // namespace
@@ -245,11 +219,8 @@ void BeControlLook::draw_check_box(DrawContext& context, gfx::Rect& rect,
     const gfx::Color color =
         is_enabled ? mark : tint_color(mark, disabled_mark_tint);
     const auto [left, top, right, bottom] = edge_pixels(rect);
-    for (const gfx::Line& line :
-         {gfx::details::pixel_line({left, top}, {right, bottom}, color),
-          gfx::details::pixel_line({left, bottom}, {right, top}, color)}) {
-      canvas.draw_lines({&line, 1}, 2, gfx::Paint::Cap::square);
-    }
+    stroke_line(canvas, {left, top}, {right, bottom}, color, 2);
+    stroke_line(canvas, {left, bottom}, {right, top}, color, 2);
   }
 }
 
@@ -442,24 +413,9 @@ void BeControlLook::draw_label(DrawContext& context, std::string_view label,
   const bool has_halo = flags.has(ControlState::label_halo) &&
                         !flags.has(ControlState::ignore_outline);
 
-  gfx::Color color{};
-  if (text_color != nullptr) {
-    color = to_8_bits(*text_color);
-  } else {
-    color = role_color(context, flags.has(ControlState::is_control)
-                                    ? ColorRole::control_text
-                                    : ColorRole::panel_text);
-  }
-
-  if (has_halo) {
-    // enforce proper use of desktop label colors
-    const bool is_dark =
-        perceived_brightness(base) <=
-        perceived_brightness(context.palette.get(ColorRole::desktop));
-    color = is_dark ? white : black;
-    draw_label_halo(context.canvas, font, label, where,
-                    is_dark ? black : white);
-  }
+  gfx::Color color = has_halo
+                         ? draw_label_halo(context, font, label, where, base)
+                         : label_color(context, flags, text_color);
 
   if (flags.has(ControlState::disabled)) {
     color = disable_color(color, base);
@@ -483,96 +439,45 @@ void BeControlLook::draw_label(DrawContext& context, std::string_view label,
     return;
   }
 
-  gfx::Canvas& canvas = context.canvas;
-  const gfx::Size icon_box = icon != 0 ? icon_size(icon) : gfx::Size{0, 0};
-
   if (label.empty()) {
     // icon only
-    draw_icon(canvas, icon,
-              aligned_in(rect.offset_by_copy(-2, -2), icon_box, alignment));
+    draw_icon(
+        context.canvas, icon,
+        aligned_in(rect.offset_by_copy(-2, -2), icon_size(icon), alignment));
     return;
   }
 
-  // move text over to fit icon
-  const float text_offset =
-      icon != 0 ? icon_box.w + default_label_spacing(context.text) : 0;
-
-  // truncate the label if necessary and get the width and height
   const LabelFont font(context);
-  const std::string shown = font.truncate(label, rect.width() - text_offset);
-  const float text_width = font.string_width(shown);
-  const text::FontHeight font_height = font.height();
-  const float text_height =
-      std::ceil(font_height.ascent) + std::ceil(font_height.descent);
-  const float height = std::max(icon_box.h, text_height);
-
-  // handle alignment
-  const gfx::Point start = aligned_on(
-      rect, {text_offset + std::ceil(text_width), height}, alignment);
-
+  const LabelLayout layout = lay_out_label(font, label, icon, rect, alignment,
+                                           default_label_spacing(context.text),
+                                           text::TruncationMode::middle);
   if (icon != 0) {
-    draw_icon(canvas, icon,
-              {start.x, start.y + std::ceil((height - icon_box.h) / 2)});
+    draw_icon(context.canvas, icon, layout.icon);
   }
-
-  const gfx::Point where{start.x + text_offset,
-                         start.y + std::ceil(font_height.ascent) +
-                             std::ceil((height - text_height) / 2)};
 
   if (flags.has(ControlState::focused)) {
     // draw underline under label
-    const float y = where.y + std::ceil(font_height.descent);
-    stroke_line(canvas, {where.x, y}, {where.x + text_width, y},
+    const float y = layout.text.y + std::ceil(font.height().descent);
+    stroke_line(context.canvas, {layout.text.x, y},
+                {layout.text.x + layout.width, y},
                 role_color(context, ColorRole::keyboard_navigation));
   }
 
-  draw_label(context, shown, base, flags, where, text_color);
+  draw_label(context, layout.shown, base, flags, layout.text, text_color);
 }
 
 Insets BeControlLook::frame_insets(const text::TextSystem& /* text*/,
                                    FrameType frame_type,
                                    ControlStateFlags flags) const {
   // All frames have the same inset on each side.
-  float inset = 0;
-  switch (frame_type) {
-    case FrameType::button:
-      inset = flags.has(ControlState::default_button) ? 5.0F : 2.0F;
-      break;
-
-    case FrameType::group:
-    case FrameType::menu_field:
-      inset = 3;
-      break;
-
-    case FrameType::scroll_view:
-    case FrameType::text_control:
-      inset = 2;
-      break;
-  }
+  const float inset = frame_inset_for(frame_type, flags);
   return {.left = inset, .top = inset, .right = inset, .bottom = inset};
 }
 
 Insets BeControlLook::background_insets(const text::TextSystem& /* text*/,
                                         BackgroundType background_type,
                                         ControlStateFlags /* flags*/) const {
-  switch (background_type) {
-    case BackgroundType::button:
-    case BackgroundType::menu:
-    case BackgroundType::menu_bar:
-    case BackgroundType::menu_field:
-    case BackgroundType::menu_item:
-      return {.left = 1, .top = 1, .right = 1, .bottom = 1};
-    case BackgroundType::button_with_pop_up:
-      return {.left = 1,
-              .top = 1,
-              .right = 1 + pop_up_indicator_width,
-              .bottom = 1};
-    case BackgroundType::horizontal_scroll_bar:
-      return {.left = 2, .top = 0, .right = 1, .bottom = 0};
-    case BackgroundType::vertical_scroll_bar:
-      return {.left = 0, .top = 2, .right = 0, .bottom = 1};
-  }
-  return {};
+  return background_insets_for(background_type, pop_up_indicator_width);
 }
 
 }  // namespace ngui::look::details

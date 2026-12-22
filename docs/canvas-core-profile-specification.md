@@ -30,7 +30,7 @@ The keywords **MUST**, **MUST NOT**, **SHOULD** and **MAY** are to be read as de
 14. Blend2D backend
 15. Dump backend
 16. Extended profile
-17. Compatibility layer for Haiku code (internal)
+17. Converting Haiku's drawing code
 18. ControlLook interface and replaceable looks
 19. Export and screenshots
 20. Test kit for applications
@@ -62,7 +62,7 @@ The phases and conformance levels are described in sections 21.4 and 23.3.
 **Principle K1: No compatibility with BeAPI or Haiku.** Neither source nor binary compatibility is a goal. The public API is a modern C++ API in **C++23** (without modules) under the **MIT license**: half-open rectangles, the namespace `ngui` (finally without the `B` prefix, see K4), type-safe enumerations, `std::expected` instead of `status_t`, clear ownership through smart pointers, no archiving, no `_Reserved` slots or `Perform` hooks. Across window boundaries, work is done with messages only.
 
 - **Conceptual closeness:** The split into classes, hooks (`attached_to_window`, `draw`, `mouse_down`, `frame_resized` …), well-chosen method names (`frame()`, `bounds()`, `invalidate()`) and algorithms follow Haiku. This lets Haiku code be carried over method by method without any promise of compatibility.
-- **Compatibility only internally and selectively:** where it supports the 1:1 ports of Haiku's drawing code, namely through the internal compatibility layer (section 17).
+- **Compatibility only internally and selectively:** where it supports the 1:1 ports of Haiku's drawing code, which are converted to the canvas (section 17).
 - **Provenance:** Haiku code taken over verbatim (e.g. layout engine, region, ControlLooks) keeps its MIT copyright notices.
 - **Stability:** From version 1.0 on, semantic versioning applies to the source API. A stable ABI is not promised (cf. 18.6).
 - **K4: Port phase.** Until the first public release, Haiku's coding guidelines apply to names and formatting, including the `B` prefix for ported classes. The code already lives in the namespace `ngui` (e.g. `ngui::BWindow`). Rules on semantics and API shape (half-open rectangles, `std::expected`, ownership rules, messages instead of locking from outside, `enum class`) apply from the start. Before the release, names and conventions are switched over mechanically to the target form: those of the template cmake-canonical ([ADR-134](adr/134-names-of-the-template.md), [`CONVENTION.md`](../CONVENTION.md)).
@@ -96,7 +96,7 @@ The phases and conformance levels are described in sections 21.4 and 23.3.
 ```
  ┌──────────────────────────────────────────────────────────────────┐
  │ View / ControlLook                                               │
- │   (optionally through the compatibility layer, section 17)       │
+ │                                                                  │
  └───────────────┬──────────────────────────────────────────────────┘
                  │ Canvas API (section 6)
  ┌───────────────▼──────────────┐     ┌──────────────────────────────┐
@@ -130,7 +130,7 @@ The phases and conformance levels are described in sections 21.4 and 23.3.
 - Coordinates are `float` in logical pixels. The origin is at the top left; the y axis points down.
 - Rectangles are **half-open**: `Rect{x0, y0, x1, y1}` covers `[x0, x1) × [y0, y1)`. A rectangle with `x1 <= x0` or `y1 <= y0` is empty, and operations on it have no effect.
 - The center of pixel `(i, j)` is at `(i + 0.5, j + 0.5)`.
-- **Deviation from Haiku:** `BRect` is inclusive (`BRect(0,0,9,9)` denotes 10 × 10 pixels). The conversion takes place exclusively in the compatibility layer (section 17). The canvas itself knows no inclusive rectangles.
+- **Deviation from Haiku:** `BRect` is inclusive (`BRect(0,0,9,9)` denotes 10 × 10 pixels). Code ported from Haiku is converted (section 17). The canvas itself knows no inclusive rectangles.
 
 ### 4.2 Pixel density
 
@@ -514,48 +514,42 @@ Reported are the core profile plus `bezier_paths` and `concave_polygons` (Blend2
 | `CopyBits` | ColumnListView (scrolling) | dropped; the view is redrawn |
 | `DrawPicture` | 4 places in the kit | dropped; the DisplayList takes over this role |
 
-## 17. Compatibility layer for Haiku code (internal)
+## 17. Converting Haiku's drawing code
 
-The layer provides a BView-like drawing API with state on top of the canvas. It serves to port the existing ControlLooks mechanically and pixel-faithfully.
-
-- **K2: Internal only.** The layer is **not part of the public API**. Its headers lie in an internal directory and are not installed. Applications and new looks use exclusively the canvas (section 6) or `DrawContext` (18.3).
-- **K3: Temporary.** The layer stays as long as Haiku code exists as a 1:1 port, currently all three looks, their window frames (decorators, 24.9) and the carried-over drawing code of some controls (e.g. `GroupBox`, `Menu`, `ScrollBar`, `Slider`, `TabView`, `ToolTip`). Once this code is rewritten against the canvas, the layer is dropped; since 2026-12-22 that is decided for all of it (ADR-153).
-- **Names (ADR-135):** the layer follows the project's conventions. Its classes have no `B` (`compat::Rect` for `BRect`, `compat::CompatView` for `BView`); Haiku's constants (`B_FOCUSED`, `B_LEFT_BORDER`, `B_OP_*` …) are the types from L5 (18.3) or scoped enums of the layer (`compat::DrawingMode`). The tables below name Haiku's calls, which the layer offers under the project's names (`FillRect()` as `fill_rect()`).
+Haiku's drawing code uses other rules than the canvas: rectangles include their last pixel, lines name pixels and not edges, colors have 8 bits per component, and a view remembers pen and color. Code ported from Haiku is **converted** to the canvas, by hand and once. Until 2026-12-22 an internal compatibility layer (`ngui::compat`) offered Haiku's calls instead; it is dissolved (ADR-153), and with it its rules K2 (internal only) and K3 (temporary).
 
 ### 17.1 Conversions
 
-```cpp
-inline Rect  FromBRect(BRect r)   { return {r.left, r.top, r.right + 1, r.bottom + 1}; }
-inline Point PixelCenter(BPoint p){ return {p.x + 0.5f, p.y + 0.5f}; }
-```
+| Haiku | Canvas |
+|---|---|
+| `BRect(l, t, r, b)` | `Rect{l, t, r + 1, b + 1}`; `Width()` is `width() - 1` |
+| the pixel `BPoint(x, y)` | its middle `Point{x + 0.5, y + 0.5}` |
+| `rgb_color` | `Color`. Tints are computed on 8 bits, rounded after every step (`look::tint_color()`). |
+| an offset from 0 to 255 in a gradient | `gfx::haiku_gradient_offset()` |
 
 ### 17.2 Mapping of the BView calls
 
+The looks draw lines, rectangles and gradients by their pixels with `look/private/pixel_drawing.hpp`.
+
 | Haiku | Canvas |
 |---|---|
-| `PushState()`/`PopState()` | `save()`/`restore()`, plus saving the layer's state (high/low color, pen size, line mode) |
-| `SetHighColor`/`SetLowColor` | state of the layer, carried into every `Paint` |
-| `ClipToRect(r)` | `clip_rect(FromBRect(r))` |
-| `ClipToInverseRect(r)` | `clip_out_rect(FromBRect(r))` |
-| `ConstrainClippingRegion(&region)` | `clip_rect` per rectangle of the region. For this, the layer has a helper path that sets the clip region directly. |
-| `FillRect(r[, gradient])` | `fill_rect(FromBRect(r), paint)` |
+| `PushState()`/`PopState()` | `save()`/`restore()` |
+| `SetHighColor`, `SetLowColor`, `SetLineMode(cap, join)` | in every `Paint` |
+| `ClipToRect`, `ClipToInverseRect` | `clip_rect`, `clip_out_rect` |
+| `FillRect(r[, gradient])` | `fill_rect`. A vertical gradient of a rectangle runs from half a pixel above the first row to half a pixel below the last, so that every row has Haiku's color. |
 | `FillRegion(&region)` | `fill_rect` per rectangle of the region |
-| `StrokeRect(r)` | `stroke_rect(FromBRect(r), {stroke_width = penSize})` |
-| `FillEllipse(r[, gradient])` | `fill_ellipse(FromBRect(r), paint)` |
-| `StrokeEllipse(r)` | `stroke_arc(FromBRect(r), 0, 360, paint)` |
-| `StrokeArc(r, start, span)` | `stroke_arc(FromBRect(r), −start, −span, paint)`. In Haiku, positive angles point counterclockwise. |
-| `StrokeRoundRect(r, rx, ry)` | `stroke_rrect({FromBRect(r), {rx, rx, rx, rx}}, paint)` (in the code, `rx == ry`) |
-| `FillTriangle`/`StrokeTriangle` | `fill_convex_polygon`/`stroke_polyline(closed = true)` with `PixelCenter` |
-| `StrokeLine(a, b)` | `draw_lines({{PixelCenter(a), PixelCenter(b), high}}, penSize, Cap::square)` |
-| `BeginLineArray`/`AddLine(a, b, c)`/`EndLineArray` | collected and emitted as one `draw_lines(…, 1, Cap::square)` |
-| `StrokeShape`/`FillShape` (lines only) | `stroke_polyline`/`fill_convex_polygon`. Shapes with curves lead to an error. |
-| `MovePenTo(p)` before shape operations | `save(); translate(p); … restore()` |
-| `SetLineMode(cap, join)` | state of the layer, carried into the `Paint` |
-| `SetDrawingMode(B_OP_COPY/OVER/ALPHA)` | ignored (everything SrcOver) |
-| `SetDrawingMode(B_OP_INVERT)` | not supported (section 16), warning in debug builds |
+| `StrokeRect(r)` | `stroke_rect` |
+| `FillEllipse`, `StrokeEllipse` | `fill_ellipse`, `stroke_arc` over 360 degrees |
+| `StrokeArc(r, start, span)` | `stroke_arc(…, −start, −span, …)`. In Haiku, positive angles point counterclockwise. |
+| `StrokeRoundRect(r, rx, ry)` | `stroke_rrect` (in the code, `rx == ry`) |
+| `FillTriangle`, `StrokeTriangle` | `fill_convex_polygon`, `stroke_polyline(closed = true)` through the middle of the pixels |
+| `StrokeLine(a, b)` | `draw_lines` through the middle of the pixels, `Cap::square` |
+| `BeginLineArray`/`AddLine(a, b, c)`/`EndLineArray` | one `draw_lines` |
+| `StrokeShape`/`FillShape` (lines only) | `stroke_polyline`/`fill_convex_polygon` |
+| `SetDrawingMode(B_OP_COPY/OVER/ALPHA)` | dropped (everything SrcOver) |
+| `SetDrawingMode(B_OP_INVERT)` | not supported (section 16) |
 | `DrawBitmap(bmp, where)` | `draw_image(handle, bmpBounds, {where, size})` |
 | `DrawString(s, where)` | the text subsystem shapes `s` into a GlyphRun, then `draw_glyph_run(run, where)` |
-| `B_SOLID_LOW` | `Paint.color = low_color` |
 
 ## 18. ControlLook interface and replaceable looks
 
@@ -661,9 +655,9 @@ public:
 
 - **L4: Immutability and thread safety.** All methods are `const`. A look object MUST NOT have mutable state after its construction, because several window threads draw with it at the same time. Caches are allowed only if they are synchronized internally and have no side effects on the result.
   *Consequence for the ports:* `HaikuControlLook` and `BeControlLook` have mutable members (`fCachedOutline`, `fCachedWorkspace`, `fBackgroundInfo`). They serve only to render labels on the Tracker desktop. These caches are dropped in the port, because there is no Haiku desktop. Since 2026-11-29 the ports draw the glow itself again when the caller sets `ControlState::label_halo` (24.8).
-- **L5: Shared vocabulary modeled on Haiku.** What is adopted is the **meaning** of Haiku's status flags (focused, clicked, activated, hover, disabled, default button, ignore outline, partially activated, flat, invalid, is control, blend frame), border masks, frame and background types, arrow directions and knob types. **Names and values are free** (principle K1). Type-safe enumerations with bit sets are planned, e.g. `enum class ControlState : uint32_t { Focused = 1u << 0, Clicked = 1u << 1, … }` as `ControlStateFlags` and `enum class Border : uint8_t { Left, Right, Top, Bottom }` as `BorderFlags`. This vocabulary is shared by all looks. The internal compatibility layer maps Haiku's constants onto it (section 17).
+- **L5: Shared vocabulary modeled on Haiku.** What is adopted is the **meaning** of Haiku's status flags (focused, clicked, activated, hover, disabled, default button, ignore outline, partially activated, flat, invalid, is control, blend frame), border masks, frame and background types, arrow directions and knob types. **Names and values are free** (principle K1). Type-safe enumerations with bit sets are planned, e.g. `enum class ControlState : uint32_t { Focused = 1u << 0, Clicked = 1u << 1, … }` as `ControlStateFlags` and `enum class Border : uint8_t { Left, Right, Top, Bottom }` as `BorderFlags`. This vocabulary is shared by all looks.
 - **L6: Rectangle by reference.** As in Haiku, `draw_…_frame()` methods shrink the passed rectangle by the border they used, so that the following `draw_…_background()` call draws in the remainder. Rectangles are half-open according to 4.1.
-- **L7: Two ways of implementing, one outside view.** 1:1 ports create an adapter of the compatibility layer in each method (`CompatView v(ctx.canvas, ctx.palette, ctx.text)`) and convert at the interface with `FromBRect` (section 17). New looks draw directly on `ctx.canvas`. The difference is not visible to the controls.
+- **L7: One way of implementing.** Every look, ported or new, implements `ControlLook` directly and draws on `ctx.canvas`. Until 2026-12-22 the 1:1 ports drew through an adapter of the compatibility layer (section 17).
 - **L8: New methods** are only added at the end of the class and receive a default implementation in the base class, e.g. as a fallback to a related method. The interface version (18.6) is incremented in the process. Removing a method increments it too, so that a plugin built with the method is refused (L12).
 
 ### 18.4 Registry and selection
@@ -1211,7 +1205,7 @@ Further findings:
 | M18 | **Blend2D backend** | player, clip fan-out, path construction for rounded rectangles and rings, gradients, glyph runs | — | 700 – 1,100 |
 | M10 | **Dump backend** | text output | — | 300 – 500 |
 | M11 | **Backend infrastructure** | `Backend`, `Caps`, `Surface`, CPU presenter, registry for handles, backend selection, pixel density | — | 400 – 700 |
-| M12 | **Compatibility layer (internal)** | BView-like API with state according to section 17, line arrays, conversions | — | 800 – 1,200 |
+| M12 | **Compatibility layer (internal)** | gone since 2026-12-22 (ADR-153, section 17) | — | — |
 | M13-Be | **BeControlLook, 1:1 port** | transfer BeControlLook onto M12, substitute for invert | original 3,142 | 2,900 – 3,200 |
 | M13-Haiku | **HaikuControlLook, 1:1 port** | transfer HaikuControlLook onto M12 | original 3,950 | 3,600 – 4,000 |
 | M13-Haiku-V | **HaikuControlLook, simplified** | rewrite with `fill_rrect`/`fill_ring`/`draw_lines`, without corner emulation, replaces M13-Haiku | original 3,950, of which ≈ 545 corner helpers | 1,800 – 2,500 |
@@ -1263,7 +1257,7 @@ Not part of this specification, but for context:
 
 Switching at runtime (M17b) is in phase 3, because only from there on is there a second look. The interface (M16) and rule L4 (immutable look objects) apply **from phase 1 on**, however. Otherwise the BeOS port would have to be touched again later.
 
-The compatibility layer M12 is kept as long as the BeOS look exists as a 1:1 port (K3). It is not dropped after phase 4a either. Since 2026-12-22 it is decided that it goes completely (ADR-153).
+The compatibility layer M12 was kept as long as the looks were 1:1 ports. Since 2026-12-22 it is gone (ADR-153).
 
 Roughly speaking, the replaceable canvas layer without ControlLook, text and backends (M1–M5, M10–M12) comprises about **5,550 – 8,300 lines**, with the Skia backend (M9) about 6,450 – 9,800. Around 1,800 – 2,400 of these (M2) are a largely mechanical port from Haiku.
 

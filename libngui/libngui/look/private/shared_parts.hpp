@@ -46,12 +46,32 @@ void draw_slider_bar_in_two(const ControlLook& look, DrawContext& context,
                             float slider_scale, ControlStateFlags flags,
                             layout::Orientation orientation);
 
+// The colors of a splitter's dots.
+struct SplitterDots {
+  gfx::Color background;
+  gfx::Color shadow;
+  gfx::Color light;
+};
+// The dots of the looks Be and Haiku on \a background.
+[[nodiscard]] SplitterDots sunken_dots(const gfx::Color& background);
+// The background of a splitter: \a base, darker while clicked or activated.
+[[nodiscard]] gfx::Color splitter_background(const gfx::Color& base,
+                                             ControlStateFlags flags);
 // A splitter: its frame (draw_raised_border() of \a look), the background and
-// a line of dots in the middle, darker while clicked or activated.
+// a line of dots in the middle.
 void draw_dotted_splitter(const ControlLook& look, DrawContext& context,
-                          gfx::Rect& rect, const gfx::Color& base,
+                          gfx::Rect& rect, const gfx::Color& background,
+                          const SplitterDots& dots,
                           layout::Orientation orientation,
                           ControlStateFlags flags, BorderFlags borders);
+
+// How far the frame of a control reaches in, on every side.
+[[nodiscard]] float frame_inset_for(FrameType frame_type,
+                                    ControlStateFlags flags);
+// How far the bevel of a background reaches in; the indicator of a button with
+// a pop-up menu takes \a indicator_width.
+[[nodiscard]] Insets background_insets_for(BackgroundType background_type,
+                                           float indicator_width);
 
 // The width of a scroll bar (Haiku's BControlLook::GetScrollBarWidth()):
 // ComposeSpacing(B_USE_CORNER_SPACING), at least 14.
@@ -78,8 +98,10 @@ class LabelFont {
 
   [[nodiscard]] text::FontHeight height() const;
   [[nodiscard]] float string_width(std::string_view label) const;
-  // \a label shortened in its middle to \a width.
-  [[nodiscard]] std::string truncate(std::string_view label, float width) const;
+  [[nodiscard]] float size() const;
+  // \a label shortened to \a width.
+  [[nodiscard]] std::string truncate(std::string_view label, float width,
+                                     text::TruncationMode mode) const;
   [[nodiscard]] float false_bold_width() const;
   void draw(gfx::Canvas& canvas, std::string_view label, gfx::Point where,
             const gfx::Color& color, float false_bold_width) const;
@@ -88,5 +110,28 @@ class LabelFont {
   const text::TextSystem* text_;
   const text::Font* font_;
 };
+
+// Draws the halo of \a label (ControlState::label_halo): on a dark \a base an
+// outline and a shadow, otherwise a glow. Returns the label's color.
+gfx::Color draw_label_halo(DrawContext& context, const LabelFont& font,
+                           std::string_view label, gfx::Point where,
+                           const gfx::Color& base);
+
+// The color of a label: \a text_color, or that of its role.
+[[nodiscard]] gfx::Color label_color(const DrawContext& context,
+                                     ControlStateFlags flags,
+                                     const gfx::Color* text_color);
+
+// Where a label and the icon before it go.
+struct LabelLayout {
+  std::string shown;  // shortened to the width that is left
+  float width;        // of the shown text
+  gfx::Point text;    // where its baseline begins
+  gfx::Point icon;    // the icon's left top corner
+};
+[[nodiscard]] LabelLayout lay_out_label(
+    const LabelFont& font, std::string_view label, gfx::ImageHandle icon,
+    const gfx::Rect& rect, const layout::Alignment& alignment, float spacing,
+    text::TruncationMode mode);
 
 }  // namespace ngui::look::details

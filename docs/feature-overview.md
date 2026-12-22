@@ -709,7 +709,7 @@ In NewGUI, a button does not decide what it looks like. It instructs a **look** 
 | **`haiku`** | Haiku's current standard: soft gradients, rounded corners | Noto Sans |
 | **`flat`** | Haiku's flat variant: no gradients, plain | Noto Sans |
 
-All three are **ported line by line from Haiku**. To make this possible, NewGUI contains an internal **compatibility layer**: it gives the ported code its familiar Haiku environment, with Haiku's rectangles, color types and drawing commands, and translates everything into the drawing commands of the canvas. The layer is invisible to applications. The benefit: the code of the looks stays so close to the original that improvements from Haiku are easy to take over. Where NewGUI deliberately deviates, the spot in the code is marked and documented.
+All three are **ported from Haiku**. They were first carried over line by line, on an internal layer with Haiku's rectangles, color types and drawing commands; since then they are converted to the canvas and draw like every other look, with the same result. Where NewGUI deliberately deviates, the spot in the code is marked and documented.
 
 ### 11.3 Switching looks
 
@@ -1438,7 +1438,7 @@ NewGUI reproduces Haiku's API so completely that Haiku programs can be ported wi
 - **Messages, loopers, layout, controls and `LIBNGUI_TRANSLATE()`** are the foundation of the library.
 - **Scripting with `ngui-hey`** is useful for automation and tests, quite independently of Haiku (chapter 20).
 - **Haiku's icons, the MIME database, the file icons as in Tracker, the window frames of the looks and the halo** are not porting aids, but Haiku's appearance. They are optional, but intended.
-- **The internal compatibility layer** (`src/compat`, around 2,800 lines) together with the 1:1 ports of the looks (around 12,500 lines) and the window frames (around 1,000 lines) is invisible to applications. It keeps the looks, the window frames and the ported drawing code of some controls (for example `GroupBox`, `Menu`, `Slider`, `TabView`) close to Haiku's original (section 11.2). It would only be dispensable if this code were rewritten; then improvements from Haiku could no longer be taken over easily.
+- **Improvements from Haiku** to the looks, the window frames and the controls are taken over by hand: the ported code is converted to NewGUI's canvas and names, so a diff against Haiku's original does not line up.
 
 **A Haiku convention that affects all users.** As on Haiku, the command key on PC keyboards is by default on **Alt**. Copy is therefore Alt+C, not Ctrl+C as usual on Windows and Linux. This is not dispensable code, but a habit from Haiku that can surprise users of other systems. That is why it can be switched: `Application::set_command_key(CommandKey::control)` or `NGUI_COMMAND_KEY=ctrl` swaps Alt and Ctrl, just as Haiku's keyboard preferences offer it for Windows and Linux habits (section 4.3).
 

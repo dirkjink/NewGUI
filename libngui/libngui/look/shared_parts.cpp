@@ -30,6 +30,7 @@
 #include <limits>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ngui::look::details {
 
@@ -147,20 +148,27 @@ void draw_slider_bar_in_two(const ControlLook& look, DrawContext& context,
                        orientation);
 }
 
+gfx::Color splitter_background(const gfx::Color& base,
+                               ControlStateFlags flags) {
+  return flags.has_any(ControlState::clicked | ControlState::activated)
+             ? tint_color(base, darken1_tint)
+             : to_8_bits(base);
+}
+
+SplitterDots sunken_dots(const gfx::Color& background) {
+  return {.background = background,
+          .shadow = tint_color(background, 1.21F),
+          .light = tint_color(background, 0.6F)};
+}
+
 void draw_dotted_splitter(const ControlLook& look, DrawContext& context,
-                          gfx::Rect& rect, const gfx::Color& base,
+                          gfx::Rect& rect, const gfx::Color& background,
+                          const SplitterDots& dots,
                           layout::Orientation orientation,
                           ControlStateFlags flags, BorderFlags borders) {
   if (!has_pixels(rect)) {
     return;
   }
-
-  const bool is_pressed =
-      flags.has_any(ControlState::clicked | ControlState::activated);
-  const gfx::Color background =
-      is_pressed ? tint_color(base, darken1_tint) : to_8_bits(base);
-  const gfx::Color light = tint_color(background, 0.6F);
-  const gfx::Color shadow = tint_color(background, 1.21F);
 
   // frame
   if (!borders.is_empty() && rect.width() > 4 && rect.height() > 4) {
@@ -170,17 +178,17 @@ void draw_dotted_splitter(const ControlLook& look, DrawContext& context,
   // the background beside the dots, which take two pixels in the middle
   const bool is_horizontal = orientation == layout::Orientation::horizontal;
   const gfx::Rect whole = rect;
-  gfx::Rect dots = rect;
+  gfx::Rect middle = rect;
   if (is_horizontal && whole.width() > 3) {
-    dots.x0 = std::floor(((whole.x0 + (whole.x1 - 1)) / 2) - 0.5F);
-    dots.x1 = dots.x0 + 2;
-    fill_around(context.canvas, whole, dots, background);
+    middle.x0 = std::floor(((whole.x0 + (whole.x1 - 1)) / 2) - 0.5F);
+    middle.x1 = middle.x0 + 2;
+    fill_around(context.canvas, whole, middle, background);
   } else if (!is_horizontal && whole.height() > 3) {
-    dots.y0 = std::floor(((whole.y0 + (whole.y1 - 1)) / 2) - 0.5F);
-    dots.y1 = dots.y0 + 2;
-    fill_around(context.canvas, whole, dots, background);
+    middle.y0 = std::floor(((whole.y0 + (whole.y1 - 1)) / 2) - 0.5F);
+    middle.y1 = middle.y0 + 2;
+    fill_around(context.canvas, whole, middle, background);
   }
-  rect = dots;
+  rect = middle;
 
   // dots, three rows (columns) each: empty, shadow, light
   const float last = (is_horizontal ? rect.y1 : rect.x1) - 1;
@@ -194,11 +202,46 @@ void draw_dotted_splitter(const ControlLook& look, DrawContext& context,
         is_horizontal ? gfx::Point{rect.x0, at} : gfx::Point{at, rect.y0};
     const gfx::Point second = is_horizontal ? gfx::Point{rect.x0 + 1, at}
                                             : gfx::Point{at, rect.y0 + 1};
-    stroke_line(context.canvas, first, first, row == 1 ? shadow : background);
-    stroke_line(context.canvas, second, second, row == 2 ? light : background);
+    stroke_line(context.canvas, first, first,
+                row == 1 ? dots.shadow : dots.background);
+    stroke_line(context.canvas, second, second,
+                row == 2 ? dots.light : dots.background);
     row = (row + 1) % 3;
     drawn = at;
   }
+}
+
+float frame_inset_for(FrameType frame_type, ControlStateFlags flags) {
+  switch (frame_type) {
+    case FrameType::button:
+      return flags.has(ControlState::default_button) ? 5.0F : 2.0F;
+    case FrameType::group:
+    case FrameType::menu_field:
+      return 3;
+    case FrameType::scroll_view:
+    case FrameType::text_control:
+      return 2;
+  }
+  return 0;
+}
+
+Insets background_insets_for(BackgroundType background_type,
+                             float indicator_width) {
+  switch (background_type) {
+    case BackgroundType::button:
+    case BackgroundType::menu:
+    case BackgroundType::menu_bar:
+    case BackgroundType::menu_field:
+    case BackgroundType::menu_item:
+      return {.left = 1, .top = 1, .right = 1, .bottom = 1};
+    case BackgroundType::button_with_pop_up:
+      return {.left = 1, .top = 1, .right = 1 + indicator_width, .bottom = 1};
+    case BackgroundType::horizontal_scroll_bar:
+      return {.left = 2, .top = 0, .right = 1, .bottom = 0};
+    case BackgroundType::vertical_scroll_bar:
+      return {.left = 0, .top = 2, .right = 0, .bottom = 1};
+  }
+  return {};
 }
 
 float scroll_bar_width_for(float item_spacing) {
@@ -255,8 +298,13 @@ float LabelFont::string_width(std::string_view label) const {
                           : text_->string_width(label, text::FontRole::plain);
 }
 
-std::string LabelFont::truncate(std::string_view label, float width) const {
-  constexpr auto mode = text::TruncationMode::middle;
+float LabelFont::size() const {
+  return font_ != nullptr ? font_->spec().size
+                          : text_->font_size(text::FontRole::plain);
+}
+
+std::string LabelFont::truncate(std::string_view label, float width,
+                                text::TruncationMode mode) const {
   std::string shown =
       font_ != nullptr
           ? text_->truncate(label, width, mode, font_->spec())
@@ -280,6 +328,66 @@ void LabelFont::draw(gfx::Canvas& canvas, std::string_view label,
                                 : text_->shape(label, text::FontRole::plain);
   shaped.false_bold_width = false_bold_width;
   shaped.draw(canvas, where, gfx::Paint{.color = color});
+}
+
+gfx::Color draw_label_halo(DrawContext& context, const LabelFont& font,
+                           std::string_view label, gfx::Point where,
+                           const gfx::Color& base) {
+  const auto draw = [&](gfx::Point at, gfx::Color color, int alpha,
+                        float false_bold_width) {
+    color.a = static_cast<float>(alpha) / 255.0F;
+    font.draw(context.canvas, label, at, color, false_bold_width);
+  };
+  const gfx::Color black = gfx::Color::from_rgba8(0, 0, 0);
+  const gfx::Color white = gfx::Color::from_rgba8(255, 255, 255);
+
+  // enforce proper use of desktop label colors
+  if (perceived_brightness(base) <=
+      perceived_brightness(context.palette.get(ColorRole::desktop))) {
+    draw(where, black, 30, 1);
+    draw({where.x + 1, where.y + 1}, black, 200, 0);
+    return white;
+  }
+  draw(where, white, 30, 2);
+  draw(where, white, 65, 1);
+  return black;
+}
+
+gfx::Color label_color(const DrawContext& context, ControlStateFlags flags,
+                       const gfx::Color* text_color) {
+  if (text_color != nullptr) {
+    return to_8_bits(*text_color);
+  }
+  return role_color(context, flags.has(ControlState::is_control)
+                                 ? ColorRole::control_text
+                                 : ColorRole::panel_text);
+}
+
+LabelLayout lay_out_label(const LabelFont& font, std::string_view label,
+                          gfx::ImageHandle icon, const gfx::Rect& rect,
+                          const layout::Alignment& alignment, float spacing,
+                          text::TruncationMode mode) {
+  // move text over to fit icon
+  const gfx::Size icon_box = icon != 0 ? icon_size(icon) : gfx::Size{0, 0};
+  const float text_offset = icon != 0 ? icon_box.w + spacing : 0;
+
+  // truncate the label if necessary and get the width and height
+  std::string shown = font.truncate(label, rect.width() - text_offset, mode);
+  const float text_width = font.string_width(shown);
+  const text::FontHeight font_height = font.height();
+  const float text_height =
+      std::ceil(font_height.ascent) + std::ceil(font_height.descent);
+  const float height = std::max(icon_box.h, text_height);
+
+  // handle alignment
+  const gfx::Point start = aligned_on(
+      rect, {text_offset + std::ceil(text_width), height}, alignment);
+  return {.shown = std::move(shown),
+          .width = text_width,
+          .text = {start.x + text_offset,
+                   start.y + std::ceil(font_height.ascent) +
+                       std::ceil((height - text_height) / 2)},
+          .icon = {start.x, start.y + std::ceil((height - icon_box.h) / 2)}};
 }
 
 }  // namespace ngui::look::details

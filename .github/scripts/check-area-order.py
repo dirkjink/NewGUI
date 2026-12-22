@@ -9,8 +9,6 @@
 2. An include against that order is an exception: EXCEPTIONS names the file
    and the header under the reason why it stays or how it goes. An exception
    no file needs any more is an error, so the list only shrinks.
-3. Only the files in COMPAT_USERS include the compatibility layer, which is
-   being dissolved (ADR-153). A file that no longer does is taken off.
 
 Unit tests (*.test.*, *.fuzz.*) are not checked. Reads the tracked sources
 only (git ls-files), no build needed. The Build workflow runs it on every
@@ -43,7 +41,7 @@ AREAS = (
     ("locale", ("locale/",)),
     ("text", ("text/",)),
     ("svg", ("svg/",)),
-    ("look", ("look/", "compat/")),
+    ("look", ("look/",)),
     ("accessibility", ("accessibility/",)),
     ("platform", ("platform/", "drag_data")),
     ("toolkit", ("application", "application_*", "clipboard", "current_event", "cursor",
@@ -131,33 +129,12 @@ EXCEPTIONS = (
     ("platform/sdl3/sdl_platform.cpp", ("application.hpp",)),
     ("platform/sdl3/sdl_platform_services.cpp", ("application.hpp",)),
     # Goes: the constant size_unlimited of the layout.
-    ("compat/private/size.hpp", ("layout/layout_utils.hpp",)),
     ("platform/sdl3/sdl_window.cpp", ("layout/layout_utils.hpp",)),
     # Goes: reads a color from the environment; whoever uses the color can parse
     # it.
     ("environment.cpp", ("gfx/color.hpp",)),
     ("private/environment.hpp", ("gfx/color.hpp",)),
 )
-
-COMPAT_USERS = frozenset((
-    "look/flat/flat_control_look.cpp",
-    "look/flat/flat_control_look_button.cpp",
-    "look/flat/flat_control_look_menu.cpp",
-    "look/flat/flat_control_look_scroll_bar.cpp",
-    "look/flat/flat_control_look_slider.cpp",
-    "look/flat/flat_control_look_tab.cpp",
-    "look/flat/private/flat_control_look.hpp",
-    "look/haiku/haiku_control_look.cpp",
-    "look/haiku/haiku_control_look_button.cpp",
-    "look/haiku/haiku_control_look_menu.cpp",
-    "look/haiku/haiku_control_look_scroll_bar.cpp",
-    "look/haiku/haiku_control_look_shapes.cpp",
-    "look/haiku/haiku_control_look_slider.cpp",
-    "look/haiku/haiku_control_look_tab.cpp",
-    "look/haiku/private/haiku_control_look.hpp",
-    "look/private/ported_look.hpp",
-))
-
 
 def tracked_files():
     out = subprocess.run(["git", "ls-files", "-z", ROOT], check=True,
@@ -186,7 +163,6 @@ def main():
     errors = []
     allowed = {(file, header) for file, headers in EXCEPTIONS for header in headers}
     needed = set()
-    compat_users = set()
     for path in tracked_files():
         if not path.endswith(SOURCE_SUFFIXES) or re.search(r"\.(?:test|fuzz)\.\w+$", path):
             continue
@@ -199,11 +175,6 @@ def main():
         for match in INCLUDE.finditer(text):
             header = match.group(1)
             where = f"{ROOT}{path}:{text.count(chr(10), 0, match.start(1)) + 1}"
-            if header.startswith("compat/") and not path.startswith("compat/"):
-                compat_users.add(path)
-                if path not in COMPAT_USERS:
-                    errors.append(f"{where}: new use of the compatibility layer, which is "
-                                  "being dissolved (ADR-153)")
             other = area_of(header)
             if other is None:
                 errors.append(f"{where}: no area for {header}; add it to AREAS")
@@ -214,16 +185,13 @@ def main():
                                   f"{AREAS[other][0]}, which comes after it")
     errors += [f"{ROOT}{file}:1: does not include {header} any more; take the exception off "
                "the list" for file, header in sorted(allowed - needed)]
-    errors += [f"{ROOT}{file}:1: does not use the compatibility layer any more; take it off "
-               "COMPAT_USERS" for file in sorted(COMPAT_USERS - compat_users)]
     for error in errors:
         print(f"::error::{error}" if "GITHUB_ACTIONS" in os.environ else error)
     if errors:
         print(f"{len(errors)} violation(s) of the order of the areas; see ADR-152.",
               file=sys.stderr)
         return 1
-    print(f"The areas keep their order, with {len(needed)} exceptions; "
-          f"{len(compat_users)} files use the compatibility layer.")
+    print(f"The areas keep their order, with {len(needed)} exceptions.")
     return 0
 
 
