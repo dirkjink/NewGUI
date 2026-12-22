@@ -7,9 +7,9 @@
 #include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
 
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
+#include <libngui/platform/private/application_link.hpp>
 
 #include <cctype>
 #include <cstddef>
@@ -52,7 +52,7 @@ using ngui::platform::extension::SystemMenuItem;
 
 - (void)about:(id)sender {
   (void)sender;
-  (void)ngui::app_messenger().send_message(ngui::msg_about_requested);
+  (void)ngui::platform::details::application_messenger().send_message(ngui::msg_about_requested);
 }
 
 - (void)menuWillOpen:(NSMenu*)menu {

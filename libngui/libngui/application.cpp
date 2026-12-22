@@ -12,14 +12,18 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/private/hex_color.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/appearance_listener.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
+#include <libngui/platform/private/application_link.hpp>
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/cursor_state.hpp>
 #include <libngui/private/environment.hpp>
@@ -97,10 +101,6 @@ std::mutex& application_lock() {
 }
 bool& exists() {
   static bool value = false;
-  return value;
-}
-Messenger& application_messenger() {
-  static Messenger value;
   return value;
 }
 std::string& application_signature() {
@@ -181,18 +181,6 @@ gfx::Color& custom_accent() {
   static gfx::Color value{};
   return value;
 }
-std::atomic<gfx::extension::Blending>& blending_setting() {
-  static std::atomic<gfx::extension::Blending> value =
-      gfx::extension::Blending::encoded;
-  return value;
-}
-// which key of a PC keyboard is Command (from any thread: the platform's
-// events, the menus' symbols)
-std::atomic<CommandKey>& command_key_setting() {
-  static std::atomic<CommandKey> value = CommandKey::alt;
-  return value;
-}
-
 // How long the end of run() waits for the loopers and for the platform's
 // callers before it says so (details::set_ending_patience()).
 std::atomic<std::chrono::microseconds>& ending_patience() {
@@ -302,7 +290,7 @@ void accent_color_from_environment() {
     } else if (details::equals_ignoring_case(*accent, "look")) {
       accent_color_setting() = AccentColor::look;
     } else if (const std::optional<gfx::Color> color =
-                   details::parse_hex_color(*accent)) {
+                   gfx::details::parse_hex_color(*accent)) {
       const std::scoped_lock lock(custom_accent_lock());
       custom_accent() = *color;
       accent_color_setting() = AccentColor::custom;
@@ -320,8 +308,9 @@ void blending_from_environment() {
                                                             "encoded"};
   if (const std::optional<std::size_t> blending =
           details::environment_choice("NGUI_BLENDING", names)) {
-    blending_setting() = *blending == 0 ? gfx::extension::Blending::linear
-                                        : gfx::extension::Blending::encoded;
+    (void)platform::details::exchange_blending(
+        *blending == 0 ? gfx::extension::Blending::linear
+                       : gfx::extension::Blending::encoded);
   }
 }
 
@@ -331,9 +320,27 @@ void command_key_from_environment() {
   static constexpr std::array<std::string_view, 2> names = {"ctrl", "alt"};
   if (const std::optional<std::size_t> key =
           details::environment_choice("NGUI_COMMAND_KEY", names)) {
-    command_key_setting() = *key == 0 ? CommandKey::control : CommandKey::alt;
+    (void)platform::details::exchange_command_key(
+        *key == 0 ? CommandKey::control : CommandKey::alt);
   }
 }
+
+// A new look or new colors: the application's colors follow the look's (18.10),
+// and the windows lay out and draw anew (18.5, L11).
+constexpr look::details::AppearanceListener appearance_listener = {
+    .look_changed =
+        [] {
+          details::apply_color_scheme();
+          details::post_to_windows(msg_look_changed);
+        },
+    .colors_changed = [] { details::post_to_windows(msg_colors_updated); }};
+
+// Registered with the program's statics, not by the constructor: windows and
+// the colors follow the look without an application, too.
+[[maybe_unused]] const bool listens_to_appearance = [] {
+  look::details::set_appearance_listener(&appearance_listener);
+  return true;
+}();
 
 }  // namespace
 
@@ -369,7 +376,7 @@ Application::Application(std::string_view signature, int argc, char** argv)
     const std::scoped_lock lock(application_lock());
     if (!exists()) {
       exists() = true;
-      application_messenger() = Messenger(this);
+      platform::details::set_application_messenger(Messenger(this));
       // active until told otherwise (floating windows show)
       app_active() = true;
       application_signature() = signature_;
@@ -416,7 +423,7 @@ Application::~Application() {
   const std::scoped_lock lock(application_lock());
   if (registered_) {
     exists() = false;
-    application_messenger() = Messenger();
+    platform::details::set_application_messenger(Messenger());
     application_signature().clear();
   }
 }
@@ -750,10 +757,7 @@ const std::string& Application::signature() const { return signature_; }
 
 bool details::app_is_active() { return app_active(); }
 
-Messenger app_messenger() {
-  const std::scoped_lock lock(application_lock());
-  return application_messenger();
-}
+Messenger app_messenger() { return platform::details::application_messenger(); }
 
 void Application::set_color_scheme(ColorScheme scheme) {
   // NewGUI: only a change recomputes the colors (ADR-140)
@@ -795,24 +799,28 @@ gfx::Color Application::custom_accent_color() {
 }
 
 void Application::set_blending(gfx::extension::Blending blending) {
-  if (blending_setting().exchange(blending) == blending) {
+  if (platform::details::exchange_blending(blending) == blending) {
     return;
   }
   details::post_to_windows(msg_blending_changed);
 }
 
-gfx::extension::Blending Application::blending() { return blending_setting(); }
+gfx::extension::Blending Application::blending() {
+  return platform::details::blending();
+}
 
 void Application::set_command_key(CommandKey key) {
   // NewGUI: the windows hear a change, as the menus show the key's symbol
   // (ADR-140; it told nobody)
-  if (command_key_setting().exchange(key) == key) {
+  if (platform::details::exchange_command_key(key) == key) {
     return;
   }
   details::post_to_windows(msg_command_key_changed);
 }
 
-CommandKey Application::command_key() { return command_key_setting(); }
+CommandKey Application::command_key() {
+  return platform::details::command_key();
+}
 
 void details::apply_color_scheme() {
   // Haiku's light or dark ui colors, by the application's choice or the

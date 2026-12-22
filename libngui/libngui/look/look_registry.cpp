@@ -6,15 +6,14 @@
 
 #include <libngui/look/look_registry.hpp>
 
-#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/flat_look.hpp>
 #include <libngui/look/haiku_look.hpp>
-#include <libngui/private/application_private.hpp>
-#include <libngui/private/window_list.hpp>
+#include <libngui/look/private/appearance_listener.hpp>
+#include <libngui/text/private/role_fonts.hpp>
 
 #include <algorithm>
 #include <expected>
@@ -25,6 +24,14 @@
 #include <vector>
 
 namespace ngui::look {
+
+namespace {
+
+text::details::RoleFont to_role_font(const LookFont& font) {
+  return {.family = std::string(font.family), .style = std::string(font.style)};
+}
+
+}  // namespace
 
 bool is_compatible(const LookInfo& info, const gfx::extension::Caps& caps) {
   if (!caps.core) {
@@ -51,8 +58,8 @@ LookRegistry& LookRegistry::get_default() {
     (void)registry.add("haiku", create_haiku_look);
     (void)registry.add("flat", create_flat_look);
     const bool selected = registry.set_current(fallback_id).has_value();
-    // from now on, changes reach the windows
-    registry.tells_windows_ = true;
+    // from now on, changes reach the text system and the windows
+    registry.is_default_ = true;
     return selected;
   }();
   (void)initialized;
@@ -167,12 +174,18 @@ std::expected<void, Error> LookRegistry::set_current(std::string_view id) {
     const std::scoped_lock lock(current_lock_);
     previous = std::exchange(current_, std::move(*look));
     changed = previous != current_;
+    // under the lock, so that the fonts are those of the look set last
+    if (is_default_ && changed) {
+      const LookFonts fonts = current_->info().fonts;
+      text::details::set_role_fonts({.plain = to_role_font(fonts.plain),
+                                     .bold = to_role_font(fonts.bold),
+                                     .fixed = to_role_font(fonts.fixed)});
+    }
   }
   // 18.5, step 3: the windows lay out and draw anew (L11); the
   // application's colors follow the look's (18.10)
-  if (tells_windows_ && changed) {
-    ngui::details::apply_color_scheme();
-    ngui::details::post_to_windows(msg_look_changed);
+  if (is_default_ && changed) {
+    details::tell_look_changed();
   }
   return {};
 }

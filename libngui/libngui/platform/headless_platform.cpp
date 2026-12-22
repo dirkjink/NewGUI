@@ -8,7 +8,6 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -18,6 +17,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/application_link.hpp>
 #include <libngui/private/platform_event.hpp>
 
 #include <algorithm>
@@ -99,7 +99,7 @@ namespace {
 void send_app_activated(bool active) {
   Message message(msg_app_activated);
   (void)message.add_bool("active", active);
-  (void)app_messenger().send_message(message);
+  (void)details::application_messenger().send_message(message);
 }
 
 }  // namespace
@@ -596,7 +596,8 @@ void HeadlessPlatform::set_accent_color(std::optional<gfx::Color> accent) {
     }
     shared_->accent_color = accent;
   }
-  (void)app_messenger().send_message(extension::system_colors_changed);
+  (void)details::application_messenger().send_message(
+      extension::system_colors_changed);
 }
 
 void HeadlessPlatform::set_color_scheme(extension::SystemColorScheme scheme) {
@@ -607,7 +608,8 @@ void HeadlessPlatform::set_color_scheme(extension::SystemColorScheme scheme) {
     }
     shared_->color_scheme = scheme;
   }
-  (void)app_messenger().send_message(extension::system_colors_changed);
+  (void)details::application_messenger().send_message(
+      extension::system_colors_changed);
 }
 
 std::expected<void, Error> HeadlessPlatform::show_notification(

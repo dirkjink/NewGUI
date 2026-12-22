@@ -36,7 +36,7 @@
 #include <libngui/look/private/pixel_drawing.hpp>
 #include <libngui/look/window_decorator.hpp>
 #include <libngui/text/text_system.hpp>
-#include <libngui/window.hpp>
+#include <libngui/window_defs.hpp>
 
 #include <algorithm>
 #include <cmath>

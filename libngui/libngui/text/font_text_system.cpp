@@ -11,13 +11,12 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/private/embedded_fonts.hpp>
 #include <libngui/text/private/font_text_system_font.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
+#include <libngui/text/private/role_fonts.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <hb-ot.h>
@@ -643,23 +642,19 @@ FontSpec FontTextSystem::role_font(FontRole role) const {
   }
   // the current look's font of the role, if the text system bundles it
   // (LookInfo::fonts)
-  if (const std::shared_ptr<const look::ControlLook> look =
-          look::LookRegistry::get_default().current()) {
-    const look::LookFonts& fonts = look->info().fonts;
-    const look::LookFont* wanted_font = &fonts.plain;
-    if (role == FontRole::bold) {
-      wanted_font = &fonts.bold;
-    } else if (role == FontRole::fixed) {
-      wanted_font = &fonts.fixed;
-    }
-    const look::LookFont& wanted = *wanted_font;
-    if (!wanted.family.empty()) {
-      static const std::vector<FontFamilyStyle> styles = bundled_styles();
-      for (const FontFamilyStyle& style : styles) {
-        if (style.family == wanted.family && style.style == wanted.style) {
-          font = style.font;
-          break;
-        }
+  const std::shared_ptr<const details::RoleFonts> fonts = details::role_fonts();
+  const details::RoleFont* wanted = &fonts->plain;
+  if (role == FontRole::bold) {
+    wanted = &fonts->bold;
+  } else if (role == FontRole::fixed) {
+    wanted = &fonts->fixed;
+  }
+  if (!wanted->family.empty()) {
+    static const std::vector<FontFamilyStyle> styles = bundled_styles();
+    for (const FontFamilyStyle& style : styles) {
+      if (style.family == wanted->family && style.style == wanted->style) {
+        font = style.font;
+        break;
       }
     }
   }

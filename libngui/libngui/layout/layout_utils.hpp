@@ -31,13 +31,6 @@ class TextSystem;
 
 namespace ngui::layout {
 
-/// A size that is not set, as Haiku's B_SIZE_UNSET.
-inline constexpr float size_unset = -2;
-
-/// A size without limit, as Haiku's B_SIZE_UNLIMITED: 2^30 pixels. Sums that
-/// reach it stay at it.
-inline constexpr float size_unlimited = static_cast<float>(1024 * 1024 * 1024);
-
 /// A size whose width and height are both unset, as Haiku's BSize().
 inline constexpr gfx::Size unset_size = {size_unset, size_unset};
 

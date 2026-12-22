@@ -10,11 +10,11 @@
 // notifications. The other parts are in sdl_platform.cpp and the other
 // sdl_*.cpp files.
 
-#include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/application_link.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>  // IWYU pragma: keep, the members of details::PlatformState
 #include <libngui/platform/sdl3/private/sdl_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
@@ -215,7 +215,8 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
     // a change makes the application take its colors anew
     std::unique_ptr<details::SystemAccent> made =
         details::create_system_accent([] {
-          (void)app_messenger().send_message(extension::system_colors_changed);
+          (void)details::application_messenger().send_message(
+              extension::system_colors_changed);
         });
     {
       const std::scoped_lock lock(data_->accent_lock);

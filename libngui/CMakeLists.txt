@@ -201,6 +201,7 @@ target_sources(libngui
         libngui/clock.cpp
         libngui/widgets/color_control.cpp
         libngui/gfx/color_conversion.cpp
+        libngui/gfx/hex_color.cpp
         libngui/widgets/color_well.cpp
         libngui/widgets/column_list_view.cpp
         libngui/widgets/column_list_view_accessibility.cpp
@@ -237,6 +238,7 @@ target_sources(libngui
         libngui/locker.cpp
         libngui/look/look_plugins.cpp
         libngui/look/look_registry.cpp
+        libngui/look/appearance_listener.cpp
         libngui/looper.cpp
         libngui/looper_port.cpp
         libngui/widgets/menu.cpp
@@ -290,6 +292,7 @@ target_sources(libngui
         libngui/text/text_layout.cpp
         libngui/widgets/text_style_buffer.cpp
         libngui/text/text_system.cpp
+        libngui/text/role_fonts.cpp
         libngui/widgets/text_view.cpp
         libngui/widgets/text_view_accessibility.cpp
         libngui/widgets/text_view_editing.cpp
@@ -382,6 +385,7 @@ target_sources(libngui
         libngui/platform/cpu_presenter.cpp
         libngui/platform/extension/platform.cpp
         libngui/platform/headless_platform.cpp
+        libngui/platform/application_link.cpp
         libngui/platform/platform_registry.cpp
         libngui/remote/recorder.cpp
         libngui/remote/recording.cpp
@@ -499,6 +503,7 @@ target_sources(libngui
         libngui/text/unicode_block.hpp
         libngui/view.hpp
         libngui/window.hpp
+        libngui/window_defs.hpp
         libngui/look/window_decorator.hpp
         libngui/remote/details/hey.hpp
         libngui/gfx/extension/backend.hpp
@@ -543,6 +548,7 @@ target_sources(libngui
     FILES
         libngui/widgets/private/abstract_spinner_parts.hpp
         libngui/private/application_private.hpp
+        libngui/look/private/appearance_listener.hpp
         libngui/look/private/brightness.hpp
         libngui/private/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
@@ -583,6 +589,7 @@ target_sources(libngui
         libngui/widgets/private/text_undo_buffer.hpp
         libngui/widgets/private/text_view_internal.hpp
         libngui/widgets/private/tool_tip_popup.hpp
+        libngui/text/private/role_fonts.hpp
         libngui/text/private/truncate_string.hpp
         libngui/private/utf8_path.hpp
         libngui/private/utf8_text.hpp
@@ -599,12 +606,14 @@ target_sources(libngui
         libngui/private/window_popups.hpp
         libngui/private/window_shortcuts.hpp
         libngui/look/private/decorator.hpp
+        libngui/platform/private/application_link.hpp
         libngui/look/private/pixel_drawing.hpp
         libngui/look/private/shared_parts.hpp
         libngui/gfx/private/display_list_builder.hpp
         libngui/gfx/private/dump_number.hpp
         libngui/gfx/private/png_writer.hpp
         libngui/gfx/private/axis_line.hpp
+        libngui/gfx/private/hex_color.hpp
         libngui/gfx/private/pixel_line.hpp
         libngui/gfx/private/region_support.hpp
         libngui/layout/private/collapsing_layouter.hpp

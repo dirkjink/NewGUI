@@ -6,11 +6,10 @@
 
 #include <libngui/look/palette.hpp>
 
-#include <libngui/app_defs.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/look/private/appearance_listener.hpp>
 #include <libngui/look/private/brightness.hpp>
 #include <libngui/look/private/hsl.hpp>
-#include <libngui/private/window_list.hpp>
 
 #include <algorithm>
 #include <array>
@@ -167,7 +166,7 @@ void Palette::set_current(const Palette& palette) {
     current_palette() = palette;
   }
   // every window draws anew in the new colors (B_COLORS_UPDATED)
-  ngui::details::post_to_windows(msg_colors_updated);
+  details::tell_colors_changed();
 }
 
 bool Palette::is_dark() const {

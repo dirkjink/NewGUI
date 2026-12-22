@@ -218,16 +218,23 @@ Of about 2,150 includes between the areas, 123 ran against the order on 2026-12-
 the compatibility layer, which goes ([section 6](#6-the-compatibility-layer)). Since then the includes left over from
 splitting `window.cpp` are gone, and files that stood in the wrong area are assigned to the right one: `Locker` and
 `app_defs.hpp` to messaging, the file types to `gfx`, `current_event.hpp` to the toolkit, the exporters behind `text`.
-55 includes are left:
+Then the small groups were turned round:
+
+- The parser of a color stands with the colors (`gfx/private/hex_color.hpp`), and `size_unlimited` and `CommandKey` in
+  `interface_defs.hpp`.
+- `WindowLook`, `WindowFeel`, `WindowType` and `WindowFlag` have a header of their own, `window_defs.hpp`, which
+  `window.hpp` includes.
+- The look tells the text system the fonts of the roles (`text/private/role_fonts.hpp`), and a listener that the look or
+  the colors changed (`look/private/appearance_listener.hpp`). The application registers it and tells the windows.
+- The application puts its messenger, the Command key and the way of blending where the platforms read them
+  (`platform/private/application_link.hpp`).
+
+38 includes are left:
 
 | From | To | Includes | Why it is there | Intended answer |
 |---|---|---|---|---|
-| foundation | `gfx` | 2 | parses a color from the environment | turn round: parse the color where it is used |
-| `text` | `look` | 2 | the text system asks the current look for its fonts | turn round: the look tells the text system |
-| `look` | toolkit | 8 | a changed look or palette is posted to all windows; decorators read the window's look and flags | turn round with a listener; move the enumerations out of `window.hpp` |
-| `look` | `widgets` | 1 | `ControlLook::flags()` reads a `Control` | turn round: the control gives its state |
-| `platform` | toolkit | 7 | events go to the application through `app_messenger()`; settings are read from `Application` | turn round: the platform gets the messenger and the settings when it starts |
-| toolkit | `widgets` | 30 | see below | mixed |
+| `look` | toolkit, `widgets` | 3 | `ControlLook::flags()` reads a `Control` | turn round: the control gives its state. Looks override this function, so their source changes, too |
+| toolkit | `widgets` | 31 | see below | mixed |
 | toolkit | `remote` | 4 | `application.cpp` | justified: the functions and environment variables of `Application` start both features |
 
 `.github/scripts/check-area-order.py` holds the current list, file by file, with these reasons.

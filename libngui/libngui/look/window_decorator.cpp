@@ -10,7 +10,7 @@
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/text/text_system.hpp>
-#include <libngui/window.hpp>
+#include <libngui/window_defs.hpp>
 
 #include <algorithm>
 #include <string_view>

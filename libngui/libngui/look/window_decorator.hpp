@@ -19,7 +19,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/text/text_system.hpp>
-#include <libngui/window.hpp>
+#include <libngui/window_defs.hpp>
 
 #include <cstdint>
 #include <string>
