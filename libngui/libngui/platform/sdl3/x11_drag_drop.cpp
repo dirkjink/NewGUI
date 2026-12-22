@@ -34,15 +34,19 @@ namespace ngui::platform::details {
 
 namespace {
 
-// A property change for a transfer in pieces (INCR): a piece for a drop
-// being taken, or the deletion of the last piece sent to a target; whether
-// it was one.
+// A property change of a transfer: data for a drop, being taken or given up,
+// or the deletion of the last piece sent to a target; whether it was one.
 bool property_of(const Xlib& x, const XPropertyEvent& property) {
   const auto found = drop_targets().find(property.window);
-  if (found != drop_targets().end() && found->second.incremental &&
-      property.atom == found->second.atoms.property &&
-      property.state == PropertyNewValue) {
-    piece_of(x, property, found->second);
+  if (found != drop_targets().end() && property.state == PropertyNewValue &&
+      found->second.asked_with(property.atom)) {
+    Target& target = found->second;
+    if (!target.waits_for(property.atom)) {
+      drop_late_data(x, target, property.window, property.atom);
+    } else if (target.incremental) {
+      piece_of(x, property, target);
+    }
+    // else the data asked for: its SelectionNotify follows
     return true;
   }
   std::optional<Drag>& running = running_drag();
@@ -136,6 +140,39 @@ void watch_peers() {
       nullptr);
 }
 
+namespace {
+
+// The source's answer to a request for the data of a drop; whether it was one.
+bool answer_of(const Xlib& x, const XSelectionEvent& answer) {
+  const auto found = drop_targets().find(answer.requestor);
+  if (found == drop_targets().end()) {
+    return false;
+  }
+  Target& target = found->second;
+  // SDL's requests are for other selections (the clipboard)
+  if (answer.selection != target.atoms.selection ||
+      (answer.property != None && !target.asked_with(answer.property))) {
+    return false;
+  }
+  if (answer.property != None && !target.waits_for(answer.property)) {
+    drop_late_data(x, target, answer.requestor, answer.property);
+    return true;
+  }
+  // A refusal names no property: one for an earlier drop is known by its type
+  // or by the time, which is that of the request (ICCCM 2.2).
+  const bool late = target.pending.empty() ||
+                    answer.target != target.pending.front().first ||
+                    (answer.property == None && answer.time != CurrentTime &&
+                     target.time != CurrentTime && answer.time != target.time);
+  // a second answer while the pieces of the first come is none
+  if (!late && !target.incremental) {
+    selection_of(x, answer, target);
+  }
+  return true;
+}
+
+}  // namespace
+
 // SDL's X11 event hook: the XDND messages of the windows that take drops,
 // the data they asked for, and the drag out of the application; everything
 // else goes on to SDL.
@@ -176,22 +213,7 @@ bool SDLCALL hook(void* /* userdata*/, XEvent* event) noexcept {
     return false;
   }
   if (event->type == SelectionNotify) {
-    // only the answers to the requests of a drop being taken
-    const auto found = drop_targets().find(event->xselection.requestor);
-    if (found == drop_targets().end() || found->second.pending.empty()) {
-      return true;
-    }
-    if (event->xselection.property != None &&
-        event->xselection.property != found->second.atoms.property) {
-      return true;
-    }
-    // a late answer of a drop that was given up is not the data asked for now
-    if (event->xselection.selection != found->second.atoms.selection ||
-        event->xselection.target != found->second.pending.front().first) {
-      return false;
-    }
-    selection_of(*x, event->xselection, found->second);
-    return false;
+    return !answer_of(*x, event->xselection);
   }
   return true;
 }

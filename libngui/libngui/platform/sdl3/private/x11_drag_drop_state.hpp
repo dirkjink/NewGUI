@@ -14,6 +14,7 @@
 
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/xdnd_data.hpp>
 #include <libngui/private/function_symbol.hpp>
 #include <libngui/private/library_symbols.hpp>
 
@@ -22,7 +23,6 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <deque>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -64,14 +64,10 @@ inline std::span<const long, 5> client_longs(
   return message.data.l;
 }
 
-// The data of a property of format 32, which Xlib gives as an array of
-// long, as values of \a T, which has the size of long (Atom, Window).
-template <typename T>
-const T* property_values(const unsigned char* data) {
-  static_assert(sizeof(T) == sizeof(long));
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  return reinterpret_cast<const T*>(data);
-}
+// The most data of one type a drop takes, in one piece or in pieces; a
+// type with more is left out of the drop (another program must not make
+// the application allocate what it likes).
+inline constexpr std::size_t max_drop_data = std::size_t{64} * 1024 * 1024;
 
 // The functions of Xlib XDND needs, from the library SDL loaded too
 // (libX11.so.6).
@@ -227,7 +223,6 @@ struct Atoms {
   Atom type_list;
   Atom action_copy;
   Atom utf8_string;
-  Atom property;  // where the source puts the data for NewGUI
   Atom incr;
   Atom aware;
   Atom targets;
@@ -243,7 +238,6 @@ struct Atoms {
         type_list(x.intern_atom(display, "XdndTypeList", False)),
         action_copy(x.intern_atom(display, "XdndActionCopy", False)),
         utf8_string(x.intern_atom(display, "UTF8_STRING", False)),
-        property(x.intern_atom(display, "NGUI_XDND", False)),
         incr(x.intern_atom(display, "INCR", False)),
         aware(x.intern_atom(display, "XdndAware", False)),
         targets(x.intern_atom(display, "TARGETS", False)) {}
@@ -269,18 +263,35 @@ struct Target {
   gfx::Point where{};
   // while the data comes: the types still to ask for, with their MIME
   // types, and what came
-  std::deque<std::pair<Atom, std::string>> pending;
+  WantedTypes pending;
   std::vector<extension::DragItem> items;
   Time time = CurrentTime;
   // SDL_GetTicks() when the source last sent something of the data
   // (give_up_silent_peers())
   Uint64 heard = 0;
   // the data of the type asked for coming in pieces (INCR), and the
-  // pieces so far; refused: more than max_drop_data came, the rest is
-  // taken and dropped until the source ends the transfer
+  // pieces so far
   bool incremental = false;
-  bool refused = false;
-  std::vector<std::byte> incoming;
+  IncomingPieces incoming{max_drop_data};
+  // Where the source puts the data: each request names the next of these
+  // properties, so that what a source sends for an earlier request, after its
+  // drop was given up, is not taken for the data asked for now. They are
+  // made as they are needed and used in turn: an answer would have to be
+  // max_properties requests late to be mistaken.
+  static constexpr std::size_t max_properties = 64;
+  std::vector<Atom> properties;
+  std::size_t next_property = 0;
+  Atom property = None;  // of the last request
+
+  // Whether \a atom is a property a source was asked to put data into.
+  [[nodiscard]] bool asked_with(Atom atom) const {
+    return std::ranges::find(properties, atom) != properties.end();
+  }
+
+  // Whether \a atom is the property of the data being waited for.
+  [[nodiscard]] bool waits_for(Atom atom) const {
+    return !pending.empty() && atom == property;
+  }
 };
 
 inline std::map<::Window, Target>& drop_targets() {
@@ -340,6 +351,10 @@ void client_message_of(const Xlib& x, const XClientMessageEvent& message,
 void selection_of(const Xlib& x, const XSelectionEvent& selection,
                   Target& target);
 void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target);
+// Deletes data for a request that nobody waits for any more. A source that
+// sends in pieces gets on by that, to the end of its transfer.
+void drop_late_data(const Xlib& x, const Target& target, ::Window ours,
+                    Atom property);
 
 // x11_drag_source.cpp
 void show_cursor(const Xlib& x, Drag& drag, bool again = false);

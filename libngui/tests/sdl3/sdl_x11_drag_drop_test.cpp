@@ -198,6 +198,21 @@ class Source {
 
   [[nodiscard]] Display* connection() const { return display_; }
 
+  // Waits until the target asked for data, and leaves the request to the next
+  // wait_for(); false after 5 s.
+  bool wait_for_request() {
+    const auto deadline = std::chrono::steady_clock::now() + 5s;
+    while (std::chrono::steady_clock::now() < deadline) {
+      XEvent event;
+      if (XCheckTypedEvent(display_, SelectionRequest, &event) != 0) {
+        (void)XPutBackEvent(display_, &event);
+        return true;
+      }
+      std::this_thread::sleep_for(5ms);
+    }
+    return false;
+  }
+
   // The data of \a type in one piece, whatever its size.
   void give_whole(const std::string& type) { whole_.push_back(type); }
 
@@ -950,6 +965,102 @@ TEST(SdlX11DragDropTest, ADropWhoseSourceStopsKeepsNoLaterDrop) {
   const std::scoped_lock guard(lock);
   EXPECT_EQ(dropped.what, msg_simple_data);
   EXPECT_EQ(dropped.get_string("paths", ""), "/tmp/b.txt");
+}
+
+TEST(SdlX11DragDropTest, ALateAnswerIsNoDataOfTheNextDrop) {
+  // What is tested: An application on the SDL platform with SDL's X11
+  // driver and a window "Drops" with a view; the test, as another program,
+  // drops image/png on it and does not answer the request for the data.
+  // Then, as a second program, it drops image/png with other data. Before
+  // the second program answers, the first one does, in turn with a few
+  // bytes, with 1 MiB in pieces of 64 KiB (INCR) and with a refusal.
+  // Success criteria: Each time the view gets the second program's data,
+  // and the first program's transfer in pieces comes to its end. Skipped
+  // without an X server.
+  // Why it matters: The late answer was taken for the data asked for now,
+  // so the view got another drop's bytes, or nothing after a refusal
+  // (finding 6 of the defect analysis of 2026-12-21, 19-00-10).
+  //
+  // Given
+  Display* probe = open_display();
+  if (probe == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  // before the application, whose window writes them until it ended
+  std::mutex lock;
+  Message dropped;
+  std::atomic<bool> done = false;
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  RunningApp app;
+  if (app.platform() == nullptr) {
+    XCloseDisplay(probe);
+    GTEST_SKIP() << "no X11 video";
+  }
+  auto owned = std::make_unique<DropWindow>(lock, dropped, done);
+  owned->show();
+  (void)Looper::run(std::move(owned));
+  const ::Window target = window_of(app, "Drops");
+  ASSERT_NE(target, 0U);
+  int root_x = 0;
+  int root_y = 0;
+  ::Window child = 0;
+  (void)XTranslateCoordinates(probe, target, DefaultRootWindow(probe), 50, 40,
+                              &root_x, &root_y, &child);
+  XCloseDisplay(probe);
+  const long where = (static_cast<long>(root_x) << 16) | root_y;
+  const auto drop = [&](Source& source, long time) {
+    const auto nothing = [](const std::string&) { return std::string(); };
+    source.enter(target, {source.intern("image/png")});
+    source.send(target, "XdndPosition", 0, where, CurrentTime,
+                static_cast<long>(source.intern("XdndActionCopy")));
+    XClientMessageEvent status{};
+    const bool answered = source.wait_for("XdndStatus", nothing, &status);
+    source.send(target, "XdndDrop", 0, time, 0, 0);
+    return answered;
+  };
+
+  for (const std::string& late :
+       {std::string("late"), big_png(), std::string()}) {
+    SCOPED_TRACE(late.size());
+    done = false;
+    Source slow(open_display());
+    Source source(open_display());
+
+    // When
+    const bool first_answered = drop(slow, 1000);
+    // the request reaches the first program before the second one drops
+    const bool asked = slow.wait_for_request();
+    const bool second_answered = drop(source, 2000);
+    const bool asked_again = source.wait_for_request();
+    XClientMessageEvent finished{};
+    const bool first_ended = slow.wait_for(
+        "XdndFinished", [&](const std::string&) { return late; }, &finished,
+        1s);
+    const bool transferring = slow.transferring();
+    const bool ended = source.wait_for(
+        "XdndFinished", [](const std::string&) { return std::string("new"); },
+        &finished);
+    const auto wait_end = std::chrono::steady_clock::now() + 5s;
+    while (!done && std::chrono::steady_clock::now() < wait_end) {
+      std::this_thread::sleep_for(10ms);
+    }
+
+    // Then
+    ASSERT_TRUE(first_answered);
+    ASSERT_TRUE(asked);
+    ASSERT_TRUE(second_answered);
+    ASSERT_TRUE(asked_again);
+    EXPECT_FALSE(first_ended);
+    EXPECT_FALSE(transferring);
+    EXPECT_TRUE(ended);
+    ASSERT_TRUE(done);
+    const std::scoped_lock guard(lock);
+    const auto data = dropped.find_data("image/png", TypeCode::mime);
+    ASSERT_TRUE(data.has_value());
+    EXPECT_EQ(std::string_view(ngui::test::byte_pointer<char>(data->data()),
+                               data->size()),
+              "new");
+  }
 }
 
 TEST(SdlX11DragDropTest, ADragThatLeavesDropsNothingAndTheNextOneDrops) {

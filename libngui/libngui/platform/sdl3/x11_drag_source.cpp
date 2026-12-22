@@ -11,6 +11,7 @@
 
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
+#include <libngui/platform/sdl3/private/xdnd_data.hpp>
 #include <libngui/private/byte_view.hpp>
 
 #include <algorithm>
@@ -143,8 +144,12 @@ long aware_of(const Xlib& x, const Drag& drag, ::Window window) {
   if (x.get_window_property(drag.display, window, drag.atoms.aware, 0, 1, False,
                             XA_ATOM, &type, &format, &count, &after,
                             &data) == Success &&
-      data != nullptr && type == XA_ATOM && format == 32 && count == 1) {
-    version = static_cast<long>(*property_values<Atom>(data));
+      type == XA_ATOM) {
+    const std::span<const unsigned long> versions = longs_of(
+        {.type = type, .format = format, .count = count, .data = data});
+    if (versions.size() == 1) {
+      version = static_cast<long>(versions.front());
+    }
   }
   if (data != nullptr) {
     x.free(data);
