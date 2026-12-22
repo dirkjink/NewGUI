@@ -141,6 +141,8 @@ Score = weight as a safety proof and likelihood of a test defect (1-5). Depth ac
 
 **Second addendum (2026-12-22, PR #482).** The maintainer decided the open questions; each carries the decision and what was done. The questions 35 to 41 are all settled. The findings 11 and 32 stay as the first addendum says.
 
+**Third addendum (2026-12-22, PR #483).** Finding 11 is fixed by a fuzz target. Only finding 32 is open, in part.
+
 ### 🔴 Critical
 
 None.
@@ -241,7 +243,8 @@ None. No runtime defect was established, so no test conceals an established one.
     - Impact: concealed defect (restored lists shown unsorted).
   - Fix strategy: give each test a starting order that differs from the expected loaded order.
 
-- [ ] 11. [./libngui/tests/CMakeLists.txt:110] {Medium} {Confidence: high} {Coverage gap} {robustness}
+- [x] 11. [./libngui/tests/CMakeLists.txt:110] {Medium} {Confidence: high} {Coverage gap} {robustness}
+  - **Fixed:** PR #483: the parsing of the properties moved to `private/xdnd_data.hpp`, without Xlib and SDL, with the fuzz target `libngui.platform.sdl3.xdnd_data.fuzz`, whose corpus the `asan` build replays. The calls to Xlib themselves still run without sanitizers.
   - The X11 drop target parses data of other programs (type lists, `XdndAware`, selections up to 64 MiB). Its tests run only without sanitizers, and no fuzz target covers it.
     - Risk path: `./libngui/libngui/platform/sdl3/x11_drag_drop.cpp` (receiving side), guarded by `ATypeListOfBytesOffersNothing`, whose rationale is that a list of bytes must not be read "far past its end".
     - Search scope: the presets in `./CMakePresets.json`, the `asan` job, the X11 step of `./.github/workflows/build.yml:664`, and all 38 `*.fuzz.cpp` under `./libngui/` (none for SDL3, X11 or drag and drop). The SDL groups "are not part of the sanitizer builds" (`./libngui/tests/CMakeLists.txt:110-113`).

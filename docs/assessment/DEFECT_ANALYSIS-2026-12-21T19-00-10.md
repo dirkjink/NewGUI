@@ -171,6 +171,8 @@ Interfaces traced beyond the scope. Their scores refer to the parts read only:
 
 **Second addendum (2026-12-22, PR #482).** The maintainer decided the open questions; each carries the decision and what was done. The questions 21 to 40 are all settled: 21 to 35, 37 and 39 by a change or a documented rule, 36, 38 and 40 without one. Finding 6 is still fixed in part and 15 is not fixed.
 
+**Third addendum (2026-12-22, PR #483).** Finding 6 is fixed. Only finding 15 is open.
+
 ### 🔴 Critical
 
 None. No finding is reachable on a normal-operation path.
@@ -237,7 +239,8 @@ None. No finding is reachable on a normal-operation path.
 
 ### 🟡 Medium
 
-- [ ] 6. [./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:121] {Medium} {Confidence: medium} {Runtime defect} {correctness}
+- [x] 6. [./libngui/libngui/platform/sdl3/x11_drag_drop.cpp:121] {Medium} {Confidence: medium} {Runtime defect} {correctness}
+  - **Fixed:** PR #483: the rest. Each request names a property of its own, so late data, whole or in pieces, is deleted and not taken for the data asked for now; a late refusal is known by its type and time. Test `SdlX11DragDropTest.ALateAnswerIsNoDataOfTheNextDrop`.
   - **Partly fixed:** PR #478: an answer of another type than the one asked for is no longer taken as the data. Open: a late answer of the same type and stray INCR pieces are not told apart.
   - **Symptom → cause:** a late SelectionNotify from an abandoned drop is stored as data of the next drop, under the next drop's first requested MIME type. The hook accepts any SelectionNotify for a registered window with pending requests whose property is None or NewGUI's property (`:121-131`). It does not check `xselection.selection`, `xselection.target` against `pending.front().first`, or the time. `selection_of` then stores the bytes under `target.pending.front().second` (`./libngui/libngui/platform/sdl3/x11_drop_target.cpp:329-334`). INCR pieces have the same gap (`x11_drag_drop.cpp:41-46`).
     - Violated contract/invariant: drop data is paired with its offered MIME type (`./libngui/libngui/platform/sdl3/private/x11_drag_drop.hpp:11-18`). Successive drops are kept apart, as the `on_enter` comment says (`x11_drop_target.cpp:166-172`).
