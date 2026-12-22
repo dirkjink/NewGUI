@@ -61,6 +61,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -182,6 +183,9 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
   done_ = nullptr;
   click_end_.reset();
   begin(window, sticky, special_rect, screen, buttons);
+  if (alive.expired() || !tracking_) {
+    return;
+  }
 
   if (menu_index != -1) {
     // NewGUI: an item in the overflow menu opens that, with its
@@ -200,6 +204,9 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
 
   if (mouse_known_) {
     evaluate(false);
+    if (alive.expired()) {
+      return;
+    }
   }
   check_tracking_hook();
 }
@@ -224,10 +231,14 @@ bool MenuTracker::start_pop_up(Window* window, bool sticky,
   // Determine when mouse-down-up will be taken as a 'press',
   // rather than a 'click'
   click_end_ = Clock::get_default().now() + click_speed;
+  const std::weak_ptr<bool> alive = alive_;
   begin(window, sticky, click_to_open, screen, buttons);
 
   if (mouse_known_) {
     evaluate(false);
+    if (alive.expired()) {
+      return true;
+    }
   }
   check_tracking_hook();
   return true;
@@ -293,7 +304,20 @@ void MenuTracker::check_tracking_hook() {
     hook_ticker_.reset();
     return;
   }
-  if (menu->tracking_hook_(menu)) {
+  // The hook may close the menus, destroy the bar or the pop-up menu, and
+  // this tracker with it, or set another hook: a copy runs, and nothing of
+  // this is touched before that is known.
+  const widgets::Menu::TrackingHook hook = menu->tracking_hook_;
+  const std::weak_ptr<bool> alive = alive_;
+  const bool wants_to_quit = hook(menu);
+  if (alive.expired()) {
+    return;
+  }
+  if (!tracking_) {
+    hook_ticker_.reset();
+    return;
+  }
+  if (wants_to_quit) {
     stop(nullptr);
     return;
   }
@@ -379,15 +403,20 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
     (void)chosen->invoke();
   }
 
+  const bool ended = window != nullptr && bar_ != nullptr;
+  // The focus goes back through make_focus(), a hook that may destroy the bar
+  // and with it this tracker (ADR-150); the menus have ended all the same.
+  const std::weak_ptr<bool> alive = alive_;
   restore_focus();
-  sticky_ = false;
-  invalidate_field();
+  if (!alive.expired()) {
+    sticky_ = false;
+    invalidate_field();
+  }
 
   // NewGUI: the hooks come last: a pop-up menu's done and the window's
   // menus_ended() may destroy the menu and with it this tracker (Haiku's
   // tracking thread outlived them). Nothing after them touches this; who
   // calls stop() checks alive_ before going on.
-  const bool ended = window != nullptr && bar_ != nullptr;
   if (done) {
     done(chosen);
   }
@@ -641,8 +670,8 @@ void MenuTracker::update_state_close(widgets::Menu* level,
       click_end_.reset();
       set_sticky(true);
     } else if (extra_rect_.has_value() && extra_rect_->contains(where_)) {
-      set_sticky(true);
       extra_rect_.reset();
+      set_sticky(true);
     } else {
       if (item != level->selected_) {
         level->select_item(item, false);
@@ -712,11 +741,14 @@ void MenuTracker::steal_focus() {
 
 void MenuTracker::restore_focus() {
   if (bar_ != nullptr && bar_->window() != nullptr && focus_stolen_) {
-    if (prev_focus_ != nullptr) {
-      prev_focus_->make_focus();
+    focus_stolen_ = false;
+    // the last use of this tracker: the hook may destroy it
+    if (View* view = std::exchange(prev_focus_, nullptr); view != nullptr) {
+      view->make_focus();
     } else if (bar_->is_focus()) {
       bar_->make_focus(false);
     }
+    return;
   }
   prev_focus_ = nullptr;
   focus_stolen_ = false;
@@ -735,10 +767,17 @@ void MenuTracker::key_down(widgets::Menu* menu, char key,
     case keys::home:
     case keys::end:
     case keys::page_up:
-    case keys::page_down:
-      set_sticky(true);
+    case keys::page_down: {
       key_navigation_ = true;
+      // the focus moves to the bar: a hook that may end the menus
+      const std::weak_ptr<bool> alive = alive_;
+      const ngui::details::ViewWatch watch(menu);
+      set_sticky(true);
+      if (alive.expired() || !tracking_ || watch.destroyed()) {
+        return;
+      }
       break;
+    }
     default:
       break;
   }

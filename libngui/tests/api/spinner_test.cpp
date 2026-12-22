@@ -49,6 +49,7 @@ using namespace std::chrono_literals;
 
 constexpr std::uint32_t msg_stepped = four_char_code("STPD");
 constexpr std::uint32_t msg_ask = four_char_code("ASK ");
+constexpr std::uint32_t msg_enable = four_char_code("ENBL");
 
 // A window with the spinner "count" ("Count:", 0 to 5) at (10, 10), 200 ×
 // 24, focused, sending msg_stepped to the window, which keeps the values it
@@ -74,6 +75,11 @@ class SpinnerWindow : public Window {
       if (message->what == four_char_code("STYL")) {
         spinner_->set_button_style(static_cast<widgets::SpinnerButtonStyle>(
             message->get_int32("style", 0)));
+        return;
+      }
+      if (message->what == msg_enable) {
+        spinner_->set_enabled(message->get_bool("enabled", true));
+        spinner_->text_view()->make_focus(true);
         return;
       }
       Window::message_received(message);
@@ -107,20 +113,31 @@ class RunningSpinner {
   RunningSpinner() {
     text::TextSystem::set_default(&text_);
     window_ = *Looper::run(std::make_unique<SpinnerWindow>());
-    Message activated(msg_window_activated);
-    (void)activated.add_bool("active", true);
-    EXPECT_TRUE(window_.send_message(activated).has_value());
+    activate(true);
   }
 
   ~RunningSpinner() {
     (void)window_.send_message(msg_quit_requested);
-    (void)window_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
     text::TextSystem::set_default(nullptr);
   }
   RunningSpinner(const RunningSpinner&) = delete;
   RunningSpinner& operator=(const RunningSpinner&) = delete;
   RunningSpinner(RunningSpinner&&) = delete;
   RunningSpinner& operator=(RunningSpinner&&) = delete;
+
+  void activate(bool active) const {
+    Message activated(msg_window_activated);
+    (void)activated.add_bool("active", active);
+    EXPECT_TRUE(window_.send_message(activated).has_value());
+  }
+
+  // Enables or disables the spinner; its field gets the focus.
+  void enable(bool enabled) const {
+    Message message(msg_enable);
+    (void)message.add_bool("enabled", enabled);
+    EXPECT_TRUE(window_.send_message(message).has_value());
+  }
 
   void key(std::string_view bytes, ModifierFlags modifiers = {}) {
     Message message(msg_key_down);
@@ -544,6 +561,56 @@ TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {
     EXPECT_EQ(down.value, 0);
     EXPECT_FALSE(down.down);
     EXPECT_TRUE(down.up);
+  }
+  Clock::set_default(nullptr);
+}
+
+TEST(SpinnerTest, AnInactiveWindowEndsThePressAndADisabledSpinnerTakesNoKeys) {
+  // What is tested: With a ManualClock, the spinner (0 to 5): the up button
+  // pressed, the window made inactive, the clock on by 600 ms, the window
+  // active again and the clock on by 600 ms; then the spinner disabled and the
+  // up and down arrow keys sent to its field, enabled and one more up arrow.
+  // Success criteria: The value stays 1 from the press on until the last key,
+  // which makes it 2.
+  // Why it matters: The release of the button goes to the other window: the
+  // spinner counted on without end. And a disabled spinner still stepped by
+  // the keys while its field had the focus.
+  //
+  // Given
+  ManualClock clock;
+  Clock::set_default(&clock);
+  {
+    RunningSpinner spinner;
+    const auto pass = [&] {
+      for (int i = 0; i < 3; i++) {
+        clock.advance(200ms);
+        (void)spinner.ask();
+      }
+      return spinner.ask();
+    };
+
+    // When
+    spinner.mouse(msg_mouse_down, increment_point, 1);
+    const SpinState pressed = spinner.ask();
+    spinner.activate(false);
+    const SpinState inactive = pass();
+    spinner.activate(true);
+    const SpinState active = pass();
+    spinner.mouse(msg_mouse_up, increment_point, 0);
+    spinner.enable(false);
+    spinner.key(std::string(1, keys::up_arrow));
+    spinner.key(std::string(1, keys::down_arrow));
+    const SpinState disabled = spinner.ask();
+    spinner.enable(true);
+    spinner.key(std::string(1, keys::up_arrow));
+    const SpinState enabled = spinner.ask();
+
+    // Then
+    EXPECT_EQ(pressed.value, 1);
+    EXPECT_EQ(inactive.value, 1);
+    EXPECT_EQ(active.value, 1);
+    EXPECT_EQ(disabled.value, 1);
+    EXPECT_EQ(enabled.value, 2);
   }
   Clock::set_default(nullptr);
 }

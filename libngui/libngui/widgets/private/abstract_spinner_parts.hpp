@@ -58,6 +58,7 @@ class AbstractSpinner::Button : public View {
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* message) override;
   void mouse_up(gfx::Point where) override;
+  void window_activated(bool active) override;
   void message_received(Message* message) override;
   [[nodiscard]] bool is_enabled() const;
   void set_enabled(bool enable);

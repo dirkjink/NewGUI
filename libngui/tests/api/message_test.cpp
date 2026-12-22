@@ -292,6 +292,51 @@ TEST(MessageTest, EveryTypeHasTheWholeFamily) {
 #undef LIBNGUI_CHECK_GET
 #undef LIBNGUI_CHECK_FAMILY
 
+TEST(MessageTest, AnAlignmentOutsideItsEnumeratorsIsRefused) {
+  // What is tested: add_alignment(), replace_alignment() and set_alignment()
+  // with a horizontal alignment of 9 and with a vertical one of -1, on a
+  // message with the field "align" and for a new field.
+  // Success criteria: With assertions they end the program; without, they are
+  // invalid_argument, "align" keeps its item and no new field appears.
+  // Why it matters: flatten() wrote such a value and unflatten() refused the
+  // whole message: the mistake showed far from where it was made (ADR-138).
+  //
+  // Given
+  Message message(test_what);
+  const layout::Alignment valid = {
+      .horizontal = layout::HorizontalAlignment::right,
+      .vertical = layout::VerticalAlignment::bottom};
+  ASSERT_TRUE(message.add_alignment("align", valid).has_value());
+  // NOLINTBEGIN(clang-analyzer-optin.core.EnumCastOutOfRange): what is tested
+  const layout::Alignment wide = {
+      .horizontal = static_cast<layout::HorizontalAlignment>(9),
+      .vertical = layout::VerticalAlignment::top};
+  const layout::Alignment low = {
+      .horizontal = layout::HorizontalAlignment::left,
+      .vertical = static_cast<layout::VerticalAlignment>(-1)};
+  // NOLINTEND(clang-analyzer-optin.core.EnumCastOutOfRange)
+
+  // When / Then
+#ifdef NDEBUG
+  for (const layout::Alignment& wrong : {wide, low}) {
+    EXPECT_EQ(code_of(message.add_alignment("align", wrong)),
+              ErrorCode::invalid_argument);
+    EXPECT_EQ(code_of(message.add_alignment("new", wrong)),
+              ErrorCode::invalid_argument);
+    EXPECT_EQ(code_of(message.replace_alignment("align", wrong)),
+              ErrorCode::invalid_argument);
+    EXPECT_EQ(code_of(message.set_alignment("align", wrong)),
+              ErrorCode::invalid_argument);
+  }
+#else
+  EXPECT_DEATH((void)message.add_alignment("align", wide), "enumerators");
+  EXPECT_DEATH((void)message.set_alignment("align", low), "enumerators");
+#endif
+  EXPECT_EQ(message.get_alignment("align", {}), valid);
+  EXPECT_FALSE(message.has_alignment("align", 1));
+  EXPECT_FALSE(message.has_alignment("new"));
+}
+
 TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
   // What is tested: set_int32() on a message without the field, then twice
   // on it after a second item was added; set_string(), set_point(),

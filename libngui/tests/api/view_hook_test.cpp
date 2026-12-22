@@ -708,6 +708,55 @@ TEST(ViewHookTest, AViewMadeWhereADestroyedOneWasIsNotTakenForIt) {
   EXPECT_EQ(replacer->frame(), (gfx::Rect{0, 0, 110, 110}));
 }
 
+// A view whose first frame_resized() takes its sibling "moved" out and adds it
+// again, as the last child.
+class AddsAgain : public View {
+ public:
+  explicit AddsAgain(gfx::Rect frame)
+      : View(frame, "adder", follow_all, ViewFlag::frame_events) {}
+
+  void frame_resized(float /* width*/, float /* height*/) override {
+    if (View* found = parent()->find_view("moved"); found != nullptr && !done) {
+      done = true;
+      (void)parent()->add_child(found->remove_self());
+    }
+  }
+
+  bool done = false;
+};
+
+TEST(ViewHookTest, AViewTakenOutAndAddedAgainIsStillVisited) {
+  // What is tested: A parent of 100 × 100 without a layout with the children
+  // "adder", "moved" and "last", all following every side; the parent grown by
+  // 10 × 10, and the adder's frame_resized() takes "moved" out and adds it
+  // again.
+  // Success criteria: "moved" is the last child and grew once, to 110 × 110,
+  // as the others did.
+  // Why it matters: ADR-150: a view that is in the tree when its turn comes is
+  // visited, also if a hook reordered the children meanwhile; it would keep
+  // its old size otherwise.
+  //
+  // Given
+  View parent({0, 0, 100, 100}, "parent");
+  const gfx::Rect frame{0, 0, 100, 100};
+  auto* adder = dynamic_cast<AddsAgain*>(
+      parent.add_child(std::make_unique<AddsAgain>(frame)));
+  View* moved =
+      parent.add_child(std::make_unique<View>(frame, "moved", follow_all));
+  View* last =
+      parent.add_child(std::make_unique<View>(frame, "last", follow_all));
+
+  // When
+  parent.resize_by(10, 10);
+
+  // Then
+  const gfx::Rect grown{0, 0, 110, 110};
+  EXPECT_TRUE(adder->done);
+  EXPECT_EQ(parent.child_at(2), moved);
+  EXPECT_EQ(moved->frame(), grown);
+  EXPECT_EQ(last->frame(), grown);
+}
+
 // A RecycledView that counts the window_activated() it hears.
 class CountsActivations : public RecycledView {
  public:

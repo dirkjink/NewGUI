@@ -230,8 +230,8 @@ class LIBNGUI_EXPORT Column {
 
   /// Hook: draws the title in \a rect; draws nothing. Called while the list
   /// walks its columns, as draw_field() while it walks its rows: neither may
-  /// add, remove or move columns or rows of the list (a change is posted as a
-  /// message instead).
+  /// add, remove or move columns or rows of the list, nor expand or collapse a
+  /// row (a change is posted as a message instead).
   /// \param owner The view of the titles.
   /// \param context The canvas, look and font to draw with.
   /// \param rect The title's place, in \a owner's coordinates.
@@ -728,7 +728,9 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param row A row of the list; another row or nullptr is ignored.
   void update_row(Row* row);
   /// Swaps subrow \a index1 of \a parent1 with subrow \a index2 of \a parent2;
-  /// false if one contains the other.
+  /// false if one contains the other. While the list sorts, the new order lasts
+  /// only until it sorts again, and until then add_row() may place a new row
+  /// elsewhere than the sorting would: it expects sorted rows.
   /// \param index1 The index of the first row among the subrows of \a parent1.
   /// \param index2 The index of the second row among the subrows of \a parent2.
   /// \param parent1 A row of the list; nullptr for the top level.
@@ -812,7 +814,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// (ControlLook::draw_list_latch() with ListKind::columns, 18.17), by
   /// default an arrow pointing right (closed) or down (open). Called while
   /// the list walks its rows, as draw_row_background(): neither may add,
-  /// remove or move rows or columns of the list.
+  /// remove or move rows or columns of the list, nor expand or collapse a row.
   /// \param view The view of the rows.
   /// \param context The canvas, look and font to draw with.
   /// \param frame The latch's place, in the coordinates of the rows.

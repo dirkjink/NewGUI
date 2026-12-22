@@ -233,13 +233,15 @@ class LIBNGUI_EXPORT Message {
   /// \param reply The reply; a copy is sent.
   /// \return Nothing on success; ErrorCode::not_found if there is nobody to
   /// answer or the sender stopped waiting, ErrorCode::invalid_argument if it
-  /// was answered already, or the error of sending the reply.
+  /// was answered already, or the error of sending the reply. A reply that
+  /// failed does not count as an answer: it may be sent again.
   [[nodiscard]] std::expected<void, Error> send_reply(const Message& reply);
   /// As above, with an empty reply of \a command.
   /// \param command The reply's `what`.
   /// \return Nothing on success; ErrorCode::not_found if there is nobody to
   /// answer or the sender stopped waiting, ErrorCode::invalid_argument if it
-  /// was answered already, or the error of sending the reply.
+  /// was answered already, or the error of sending the reply. A reply that
+  /// failed does not count as an answer: it may be sent again.
   [[nodiscard]] std::expected<void, Error> send_reply(std::uint32_t command);
 
   // Specifiers (scripting, specification 20.7)
@@ -1349,7 +1351,8 @@ class LIBNGUI_EXPORT Message {
 
   /// Appends an alignment to field \a name.
   /// \param name The field's name; not empty.
-  /// \param value The alignment to append.
+  /// \param value The alignment to append; one outside its enumerators is a
+  /// programming error (ADR-138): asserted, else ErrorCode::invalid_argument.
   /// \return Nothing on success; ErrorCode::invalid_argument if \a name is
   /// empty, ErrorCode::bad_type if the field holds another type.
   [[nodiscard]] std::expected<void, Error> add_alignment(
@@ -1370,7 +1373,7 @@ class LIBNGUI_EXPORT Message {
       std::string_view name, const layout::Alignment& default_value) const;
   /// Replaces item 0 of field \a name.
   /// \param name The field's name.
-  /// \param value The new alignment.
+  /// \param value The new alignment; as for add_alignment().
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type.
   [[nodiscard]] std::expected<void, Error> replace_alignment(
@@ -1378,7 +1381,7 @@ class LIBNGUI_EXPORT Message {
   /// Replaces item \a index of field \a name.
   /// \param name The field's name.
   /// \param index The item's index, from 0.
-  /// \param value The new alignment.
+  /// \param value The new alignment; as for add_alignment().
   /// \return Nothing on success; ErrorCode::not_found if there is no field
   /// \a name, ErrorCode::bad_type if it holds another type,
   /// ErrorCode::out_of_range if it has no item \a index.
@@ -1394,7 +1397,7 @@ class LIBNGUI_EXPORT Message {
                                    std::int32_t index = 0) const;
   /// Replaces item 0 of field \a name, or adds it if there is no such field.
   /// \param name The field's name; not empty if the field is added.
-  /// \param value The new alignment.
+  /// \param value The new alignment; as for add_alignment().
   /// \return Nothing on success; ErrorCode::invalid_argument if the field is
   /// added and \a name is empty, ErrorCode::bad_type if field \a name
   /// holds another type.

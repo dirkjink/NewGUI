@@ -356,6 +356,16 @@ bool MenuBar::restore_overflow_for_change() {
   if (!close_lent_submenus()) {
     return false;
   }
+  // menus_ended() or a pop-up menu's done function opened the menus again:
+  // closed once more, with menus_ended() as a message after this one, so
+  // that it cannot open them before the items have left
+  if (tracker_->is_tracking()) {
+    const std::weak_ptr<bool> alive = tracker_->alive();
+    tracker_->stop(nullptr, true);
+    if (alive.expired()) {
+      return false;
+    }
+  }
   restore_overflow();
   return true;
 }

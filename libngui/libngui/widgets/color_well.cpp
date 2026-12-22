@@ -20,6 +20,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/color_control.hpp>
@@ -203,7 +204,13 @@ void ColorWell::open_picker() {
   // every press of the window and its popups, to close it outside
   set_event_mask(EventMask::pointer);
   if (!is_focus()) {
+    // the hook of the view that had the focus may destroy this one or take
+    // it out (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     make_focus(true);
+    if (watch.left_window()) {
+      return;
+    }
   }
   invalidate();
 }
@@ -254,7 +261,10 @@ void ColorWell::key_down(std::string_view bytes) {
     if (picker_ != nullptr) {
       close_picker();
     } else {
+      invalidate();
+      // last: the focus it takes may destroy the well (ADR-150)
       open_picker();
+      return;
     }
     invalidate();
     return;
@@ -293,8 +303,9 @@ void ColorWell::mouse_down(gfx::Point where) {
   pressed_ = true;
   set_tracking(true);
   set_mouse_event_mask(EventMask::pointer);
-  open_picker();
   invalidate();
+  // last: the focus it takes may destroy the well (ADR-150)
+  open_picker();
 }
 
 void ColorWell::mouse_up(gfx::Point /* where*/) {
@@ -408,7 +419,10 @@ std::expected<void, Error> ColorWell::perform_accessible_action(
     if (picker_ != nullptr) {
       close_picker();
     } else {
+      invalidate();
+      // last: the focus it takes may destroy the well (ADR-150)
       open_picker();
+      return {};
     }
     invalidate();
     return {};

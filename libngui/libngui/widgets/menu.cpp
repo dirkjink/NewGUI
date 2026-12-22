@@ -305,14 +305,20 @@ std::unique_ptr<MenuItem> Menu::replace_item(std::int32_t index,
   }
   // remove_item_at() closes a menu bar's menus first, which may change or
   // destroy the bar: then nothing is touched any more
-  std::unique_ptr<MenuItem> old = remove_item_at(index);
+  const ngui::details::ViewWatch watch(this);
+  std::int32_t removed_from = index;
+  std::unique_ptr<MenuItem> old = remove_item_at(index, &removed_from);
   if (old == nullptr) {
     return nullptr;
+  }
+  // the layout hooks of the removal may have destroyed the menu (ADR-150)
+  if (watch.destroyed()) {
+    return old;
   }
   if (layout_ == MenuLayout::in_matrix) {
     item->bounds_ = old->bounds_;
   }
-  const std::int32_t at = std::min(index, count_items());
+  const std::int32_t at = std::min(removed_from, count_items());
   // cannot fail: the index is within the items
   (void)insert_item(std::move(item), at);
   if (layout_ != MenuLayout::in_matrix) {
@@ -721,7 +727,8 @@ bool Menu::insert_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
   return true;
 }
 
-std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index) {
+std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index,
+                                               std::int32_t* removed_from) {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
@@ -745,6 +752,10 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index) {
       return nullptr;
     }
     index = static_cast<std::int32_t>(found - items_.begin());
+  }
+
+  if (removed_from != nullptr) {
+    *removed_from = index;
   }
 
   // NewGUI: deselected first, so that its open submenus close and go

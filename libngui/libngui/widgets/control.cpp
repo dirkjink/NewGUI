@@ -27,6 +27,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/control_icon.hpp>
@@ -83,7 +84,13 @@ void Control::make_focus(bool focus) {
     return;
   }
 
+  // the hook of the view that had the focus may destroy this one or take it
+  // out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   View::make_focus(focus);
+  if (watch.left_window()) {
+    return;
+  }
 
   if (window() != nullptr) {
     focus_changing_ = true;

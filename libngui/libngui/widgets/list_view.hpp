@@ -471,7 +471,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Draws \a item in its text color (ControlLook::list_item_text_color(),
   /// 18.17; dimmed when disabled). Called while the list walks its items, as
   /// ListItem::draw_item() and ListItem::update(): it must not add, remove or
-  /// move items (a change is posted as a message instead).
+  /// move items, nor expand or collapse one (a change is posted as a message
+  /// instead).
   /// \param item The item to draw, owned by the list.
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only.

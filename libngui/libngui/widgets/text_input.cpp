@@ -23,6 +23,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -88,7 +89,13 @@ void TextInput::make_focus(bool state) {
     return;
   }
 
+  // the hook of the view that had the focus, or the control's invoke(), may
+  // destroy this one or take it out (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   widgets::TextView::make_focus(state);
+  if (watch.left_window()) {
+    return;
+  }
 
   if (state) {
     set_initial_text();
@@ -100,6 +107,9 @@ void TextInput::make_focus(bool state) {
     if (control != nullptr &&
         (!previous_text_.has_value() || text() != *previous_text_)) {
       (void)control->invoke();
+      if (watch.destroyed()) {
+        return;
+      }
     }
 
     previous_text_.reset();

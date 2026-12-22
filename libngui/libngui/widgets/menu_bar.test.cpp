@@ -13,6 +13,7 @@
 #include "support/menu_items.hpp"
 #include "support/one_slot.hpp"
 #include "support/pixel_backend.hpp"
+#include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/gfx/point.hpp>
@@ -220,7 +221,7 @@ class RunningMenus {
 
   ~RunningMenus() {
     (void)window_.send_message(msg_quit_requested);
-    (void)window_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
   }
   RunningMenus(const RunningMenus&) = delete;
   RunningMenus& operator=(const RunningMenus&) = delete;
@@ -774,17 +775,22 @@ static_assert(sizeof(SlotMenuItem) <= test::OneSlot<SlotMenuItem>::slot_size);
 
 constexpr std::uint32_t remove_view = four_char_code("RMVV");
 constexpr std::uint32_t rebuild_bar_when_ended = four_char_code("RBBE");
+constexpr std::uint32_t reopen_when_ended = four_char_code("ROPE");
+constexpr std::uint32_t move_view_when_ended = four_char_code("MVVE");
+constexpr std::uint32_t replace_view = four_char_code("RPLV");
 
 // A running window whose bar (its width) has "File" (New: 1), "Edit"
 // (Cut: 2), "View" (Zoom: 3) and "Help" (4, no submenu). msg_resize makes
 // the window "width" wide; remove_view takes the third item ("View") out
 // of the bar. After drop_bar_when_ended, menus_ended() removes and destroys
 // the bar; after rebuild_bar_when_ended, it replaces the bar's items with
-// "Other". It answers msg_ask with whether it has the bar, the bar's items,
-// the items in the overflow menu, the frames of "Edit" and "»", the open
-// popups, the selected items from the bar down, what it got, whether each
-// submenu's superitem is its item, how "View" came out (and the label of
-// what was removed) and the bar's minimum width.
+// "Other"; after reopen_when_ended, it opens "File" again; after
+// move_view_when_ended, it moves the third item to the front. replace_view
+// replaces the third item by "New". It answers msg_ask with whether it has the
+// bar, the bar's items, the items in the overflow menu, the frames of "Edit"
+// and "»", the open popups, the selected items from the bar down, what it got,
+// whether each submenu's superitem is its item, how "View" came out (and the
+// label of what was removed) and the bar's minimum width.
 class OverflowWindow : public Window {
  public:
   explicit OverflowWindow(bool same_address = false)
@@ -822,8 +828,16 @@ class OverflowWindow : public Window {
       remove_view_item();
       return;
     }
+    if (message->what == replace_view) {
+      const std::unique_ptr<widgets::MenuItem> old =
+          bar_->replace_item(2, item("New", 3));
+      removed_ = old != nullptr ? old->label() : "-";
+      return;
+    }
     if (message->what == drop_bar_when_ended ||
-        message->what == rebuild_bar_when_ended) {
+        message->what == rebuild_bar_when_ended ||
+        message->what == reopen_when_ended ||
+        message->what == move_view_when_ended) {
       when_ended_ = message->what;
       return;
     }
@@ -835,10 +849,17 @@ class OverflowWindow : public Window {
   }
 
   void menus_ended() override {
-    if (when_ended_ == drop_bar_when_ended && bar_ != nullptr) {
+    const std::uint32_t when_ended = std::exchange(when_ended_, 0);
+    if (when_ended == reopen_when_ended) {
+      reopened_ = bar_->perform_accessible_item_action(
+                          0, accessibility::AccessibleAction::click, Message())
+                      .has_value();
+    } else if (when_ended == move_view_when_ended) {
+      (void)bar_->add_item(bar_->remove_item(2), 0);
+    } else if (when_ended == drop_bar_when_ended && bar_ != nullptr) {
       (void)remove_child(bar_);
       bar_ = nullptr;
-    } else if (when_ended_ == rebuild_bar_when_ended && bar_ != nullptr) {
+    } else if (when_ended == rebuild_bar_when_ended && bar_ != nullptr) {
       (void)bar_->remove_items(0, bar_->count_items());
       if (same_address_) {
         auto other = std::make_unique<SlotMenuItem>(
@@ -850,7 +871,6 @@ class OverflowWindow : public Window {
         (void)bar_->add_item(item("Other", 5));
       }
     }
-    when_ended_ = 0;
   }
 
  private:
@@ -940,6 +960,7 @@ class OverflowWindow : public Window {
     }
     (void)reply.add_bool("own", owns_submenus());
     (void)reply.add_bool("removedWhole", removed_whole_);
+    (void)reply.add_bool("reopened", reopened_);
     (void)reply.add_float("minWidth", bar_->min_size().w);
     (void)reply.add_float("preferredWidth", bar_->preferred_size().w);
     (void)message->send_reply(reply);
@@ -948,6 +969,7 @@ class OverflowWindow : public Window {
   widgets::MenuBar* bar_ = nullptr;
   std::vector<std::int32_t> chosen_;
   bool removed_whole_ = false;
+  bool reopened_ = false;
   std::string removed_;
   std::uint32_t when_ended_ = 0;
   bool same_address_ = false;
@@ -969,6 +991,7 @@ struct OverflowState {
   std::vector<std::int32_t> chosen;
   bool own = false;
   bool removed_whole = false;
+  bool reopened = false;
   float min_width = 0;
   float preferred_width = 0;
 };
@@ -1002,6 +1025,7 @@ OverflowState ask_overflow(const Messenger& window) {
   }
   state.own = reply.get_bool("own", false);
   state.removed_whole = reply.get_bool("removedWhole", false);
+  state.reopened = reply.get_bool("reopened", false);
   state.min_width = reply.get_float("minWidth", 0);
   state.preferred_width = reply.get_float("preferredWidth", 0);
   return state;
@@ -1076,7 +1100,7 @@ TEST(MenuBarTest, ItemsThatDoNotFitGoIntoTheOverflowMenu) {
   EXPECT_TRUE(window.send_message(Message(remove_view)).has_value());
   const OverflowState removed = ask();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(narrow.hidden, (std::vector<std::string>{"View", "Help"}));
@@ -1139,7 +1163,7 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
       open_and_remove(rebuilding, rebuild_bar_when_ended);
   for (const Messenger& window : {dropping, rebuilding}) {
     (void)window.send_message(msg_quit_requested);
-    (void)window.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   }
 
   // Then
@@ -1150,6 +1174,58 @@ TEST(MenuBarTest, MenusEndedMayChangeTheBarWhileAnItemLeaves) {
   EXPECT_EQ(rebuilt.popups, 0);
   EXPECT_EQ(rebuilt.items, std::vector<std::string>{"Other"});
   EXPECT_EQ(rebuilt.removed, "-");
+}
+
+TEST(MenuBarTest, MenusEndedMayReopenTheMenusOrMoveTheItemThatLeaves) {
+  // What is tested: Two running windows 150 wide whose bars have "File",
+  // "Edit", "View" and "Help" ("View" and "Help" in the overflow menu), "File"
+  // clicked open. In the first, "View" is removed from the bar and
+  // menus_ended() opens "File" again; in the second, "View" is replaced by
+  // "New" and menus_ended() moves "View" to the front.
+  // Success criteria: The first opened the menu again, but it is closed; the
+  // bar has "File", "Edit" and "Help", "View" came out with its submenu, and
+  // each submenu belongs to its item. In the second "New" is where "View" was
+  // moved to, in front.
+  // Why it matters: The submenus lent to the overflow menu go back before an
+  // item leaves; menus opened again in between showed them there. And the
+  // replacement took the index the item had before the hook, which is another
+  // item's by then.
+  //
+  // Given
+  const auto open_and_change = [](std::uint32_t when_ended,
+                                  std::uint32_t change) {
+    const Messenger window = *Looper::run(std::make_unique<OverflowWindow>());
+    EXPECT_TRUE(window.send_message(Message(when_ended)).has_value());
+    for (const auto& [what, buttons] :
+         {std::pair{msg_mouse_down, 1}, std::pair{msg_mouse_up, 0}}) {
+      Message message(what);
+      (void)message.add_point("where", {10, 8});
+      (void)message.add_int32("buttons", buttons);
+      EXPECT_TRUE(window.send_message(message).has_value());
+    }
+    EXPECT_EQ(ask_overflow(window).popups, 1);
+    EXPECT_TRUE(window.send_message(Message(change)).has_value());
+    OverflowState state = ask_overflow(window);
+    (void)window.send_message(msg_quit_requested);
+    EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
+    return state;
+  };
+
+  // When
+  const OverflowState reopened =
+      open_and_change(reopen_when_ended, remove_view);
+  const OverflowState moved =
+      open_and_change(move_view_when_ended, replace_view);
+
+  // Then
+  EXPECT_TRUE(reopened.reopened);
+  EXPECT_EQ(reopened.popups, 0);
+  EXPECT_EQ(reopened.items, (std::vector<std::string>{"File", "Edit", "Help"}));
+  EXPECT_TRUE(reopened.removed_whole);
+  EXPECT_TRUE(reopened.own);
+  EXPECT_EQ(moved.removed, "View");
+  EXPECT_EQ(moved.items,
+            (std::vector<std::string>{"New", "File", "Edit", "Help"}));
 }
 
 TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
@@ -1182,7 +1258,7 @@ TEST(MenuBarTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
   EXPECT_TRUE(window.send_message(Message(remove_view)).has_value());
   const OverflowState rebuilt = ask_overflow(window);
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(open.popups, 1);

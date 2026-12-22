@@ -545,6 +545,37 @@ TEST(ScrollBarTest, AssistiveTechnologyStepsTheValue) {
   EXPECT_EQ(bar.value(), 40);
 }
 
+TEST(ScrollBarTest, TheWheelScrollsInAnInactiveWindowToo) {
+  // What is tested: A bar whose window became inactive: a press below the
+  // thumb, then a wheel message with one step down.
+  // Success criteria: The press does nothing, the wheel scrolls.
+  // Why it matters: A desktop sends the wheel to the window under the mouse,
+  // active or not, so that a user can scroll one window while typing in
+  // another; a press in an inactive window only activates it.
+  //
+  // Given
+  Window window({0, 0, 200, 200}, "inactive");
+  auto* bar = dynamic_cast<widgets::ScrollBar*>(
+      window.add_child(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
+          layout::Orientation::vertical)));
+  bar->set_steps(1.0F, 10.0F);
+  bar->set_proportion(0.25F);
+  bar->window_activated(false);
+  Message wheel(msg_mouse_wheel_changed);
+  (void)wheel.add_float("be:wheel_delta_y", 1.0F);
+
+  // When
+  bar->mouse_down({7, 150});
+  bar->mouse_up({7, 150});
+  const float pressed = bar->value();
+  bar->message_received(&wheel);
+
+  // Then
+  EXPECT_EQ(pressed, 0);
+  EXPECT_GT(bar->value(), 0);
+}
+
 TEST(ScrollBarTest, ABarFromAnInactiveWindowWorksInAnActiveOne) {
   // What is tested: A bar told that its window became inactive, taken out of
   // it and added to an active window; the area below its thumb pressed.

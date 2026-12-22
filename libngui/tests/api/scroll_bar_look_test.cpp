@@ -393,14 +393,14 @@ TEST(ScrollBarLookTest, ItsSizeLeavesRoomForArrowsAndThumb) {
   EXPECT_EQ(only_width, 6);
   EXPECT_EQ(only_height, 6);
   EXPECT_EQ(horizontal_width, 59);
-  EXPECT_EQ(vertical_min, (gfx::Size{15, 59}));
+  EXPECT_EQ(vertical_min, (gfx::Size{6, 59}));
   EXPECT_EQ(vertical_max.w, 6);
   EXPECT_EQ(vertical_max.h, layout::size_unlimited);
   EXPECT_EQ(horizontal_preferred, (gfx::Size{59, 6}));
   EXPECT_EQ(horizontal_max.w, layout::size_unlimited);
   EXPECT_EQ(horizontal_max.h, 6);
-  EXPECT_EQ(short_vertical_min, (gfx::Size{15, 31}));
-  EXPECT_EQ(short_horizontal_min, (gfx::Size{31, 15}));
+  EXPECT_EQ(short_vertical_min, (gfx::Size{6, 31}));
+  EXPECT_EQ(short_horizontal_min, (gfx::Size{31, 6}));
 }
 
 // An application with the window "Bars": a vertical scroll bar "v" of
@@ -445,7 +445,7 @@ class RunningBars {
 
   ~RunningBars() {
     (void)window_messenger_.send_message(msg_quit_requested);
-    (void)window_messenger_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window_messenger_.wait_for_looper_quit(5s).has_value());
     (void)widgets::set_scroll_bar_info(saved_);
     text::TextSystem::set_default(nullptr);
   }

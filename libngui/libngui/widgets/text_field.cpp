@@ -332,9 +332,12 @@ void TextField::attached_to_window() {
 
 void TextField::make_focus(bool state) {
   if (state != text_->is_focus()) {
+    // the hook of the view that had the focus may destroy this one or take
+    // it out (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     text_->make_focus(state);
 
-    if (state) {
+    if (state && !watch.left_window()) {
       text_->select_all();
     }
   }

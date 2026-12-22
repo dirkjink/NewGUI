@@ -326,6 +326,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// which). Nothing happens while undo_state() is UndoState::unavailable.
   /// Both put back what was there, where it was: also a text longer than
   /// max_bytes() (set_text()), and in a view that cannot be selected.
+  /// The selection afterwards is Haiku's: undoing a paste or a drop selects
+  /// the text that was selected before; undoing a cut, a deletion or typing
+  /// leaves the caret at the start of what came back, nothing selected.
   /// \param clipboard The clipboard that redoing a cut puts the cut text on
   /// again; no other step reads or writes it (undoing a cut or a paste and
   /// redoing a paste leave it alone). May be nullptr unless the call redoes a

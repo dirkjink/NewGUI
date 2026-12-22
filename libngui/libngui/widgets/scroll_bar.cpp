@@ -53,6 +53,7 @@
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/range.hpp>
@@ -534,7 +535,13 @@ void ScrollBar::mouse_down(gfx::Point point) {
   }
 
   if (scroll_value != 0.0F) {
+    // value_changed() may have taken the bar out or destroyed it
+    // (ADR-150): then the press is over
+    const ngui::details::ViewWatch watch(this);
     set_value(value_ + scroll_value);
+    if (watch.left_window()) {
+      return;
+    }
     invalidate();
 
     // launch the repeat thread
@@ -687,6 +694,8 @@ void ScrollBar::set_value(float value) {
 float ScrollBar::value() const { return value_; }
 
 void ScrollBar::value_changed(float new_value) {
+  // the target's hooks may destroy the bar
+  const ngui::details::ViewWatch watch(this);
   if (target_ != nullptr) {
     // cache target bounds
     const gfx::Rect target_bounds = target_->bounds();
@@ -701,6 +710,9 @@ void ScrollBar::value_changed(float new_value) {
         target_bounds.x0 != new_value) {
       target_->scroll_by(new_value - target_bounds.x0, 0.0);
     }
+  }
+  if (watch.destroyed()) {
+    return;
   }
 
   set_value(new_value);
@@ -1230,18 +1242,15 @@ void ScrollBar::repeat() {
   }
 
   if (private_data_->do_repeat) {
-    const float value = this->value() + private_data_->thumb_inc;
-    if (private_data_->button_down == noarrow) {
-      // in this case we want to stop when we're under the mouse
-      if (private_data_->thumb_inc > 0.0F &&
-          value <= private_data_->stop_value) {
-        set_value(value);
-      }
-      if (private_data_->thumb_inc < 0.0F &&
-          value >= private_data_->stop_value) {
-        set_value(value);
-      }
-    } else {
+    const float step = private_data_->thumb_inc;
+    const float value = this->value() + step;
+    // over the empty area we want to stop when we're under the mouse
+    const bool reached =
+        private_data_->button_down == noarrow &&
+        !((step > 0.0F && value <= private_data_->stop_value) ||
+          (step < 0.0F && value >= private_data_->stop_value));
+    // last: value_changed() may destroy the bar
+    if (!reached) {
       set_value(value);
     }
   }
@@ -1252,13 +1261,18 @@ gfx::Size ScrollBar::minimum_size() const {
   gfx::Size min_size{};
   const auto min_knob_size =
       static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
+  // NewGUI: across, the look's width (Haiku: a fixed one), so that the minimum
+  // is never above the maximum, which is the look's too
+  const float breadth =
+      look().scroll_bar_width(text::TextSystem::get_default(), orientation_) +
+      1;
   // NewGUI: without arrows (18.13) the thumb's room alone
   const float arrows = this->arrows() ? 1.0F : 0.0F;
   if (orientation_ == layout::Orientation::horizontal) {
     min_size.w = arrows * 2 * v_scroll_bar_width + 2 * min_knob_size + 1;
-    min_size.h = h_scroll_bar_height + 1;
+    min_size.h = breadth;
   } else {
-    min_size.w = v_scroll_bar_width + 1;
+    min_size.w = breadth;
     min_size.h = arrows * 2 * h_scroll_bar_height + 2 * min_knob_size + 1;
   }
 

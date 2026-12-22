@@ -16,6 +16,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
@@ -534,7 +535,13 @@ void details::ColumnRowView::draw_fields(
 void details::ColumnRowView::mouse_down(gfx::Point where) {
   const ModifierFlags modifiers = ngui::details::current_modifiers(*master_);
   if (!master_->is_focus()) {
+    // the hook of the view that had the focus may destroy the list, and this
+    // view with it, or take it out (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     master_->make_focus(true);
+    if (watch.left_window()) {
+      return;
+    }
   }
 
   const ColumnListView::VisibleRow* shown = master_->visible_row_at(where.y);
