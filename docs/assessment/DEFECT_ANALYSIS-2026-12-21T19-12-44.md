@@ -147,6 +147,8 @@ Offene Fragen, nicht mitgezählt: 5. Systemische Muster: 5.
 
 **Addendum on the fix status (2026-12-22, PR #478, branch `fix/defect-analysis-2026-12-21`).** Every finding was checked against the code at `e1c9272f`. A ticked entry is fixed in the pull request; an entry without a tick is open. Fixed: 1 to 15 and the open questions 16 and 19; the coverage gap 8 is closed by `./libngui/tests/api/view_indirect_hook_test.cpp`, which has a test for each of the findings 1 to 7. The open questions 17, 18 and 20 are not fixed.
 
+**Second addendum (2026-12-22, branch `fix/open-questions-2026-12-21`).** The maintainer decided the open questions; each carries the decision and what was done. The questions 17, 18 and 20 are settled, so every entry of this report is.
+
 ### 🔴 Critical
 
 Keine Befunde dieser Stufe. Die Befunde 1 bis 4 sind undefiniertes Verhalten, setzen aber einen Hook voraus, der Views auf einem seltenen Pfad zerstört. Sie wurden deshalb als High eingestuft.
@@ -298,14 +300,16 @@ Keine Befunde dieser Stufe. Die Befunde 1 bis 4 sind undefiniertes Verhalten, se
     - Potential impact if confirmed: NaN erreicht `present()` (`./libngui/libngui/private/window_internal.hpp:155-158`), wo `std::clamp(NaN, …)` NaN liefert und `static_cast<std::int32_t>` undefiniert ist. Die Backends lehnen nicht positive Maßstäbe ab, sodass das Fenster nie gezeichnet wird.
   - Fix strategy: Eine Regel festlegen und an allen vier Stellen gleich anwenden.
 
-- [ ] 17. [./libngui/libngui/window_frame.cpp:279] {Potential: Low} {Confidence: low} {Open question} {correctness} **Beim Austausch des Decorators geht dessen Zustand verloren**
+- [x] 17. [./libngui/libngui/window_frame.cpp:279] {Potential: Low} {Confidence: low} {Open question} {correctness} **Beim Austausch des Decorators geht dessen Zustand verloren**
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** the tab keeps its place when the look changes, as far as the new frame has room; a pressed button does not go along. Test `WindowFramesTest.TheTabStaysWhereItIsWhenTheLookChanges`.
   - `look_changed()` ersetzt den Decorator, ohne Tab-Position, gedrückten Knopf und Hover-Zustand zu übernehmen. Ein verschobener oder über `set_decorator_settings("tab location")` gesetzter Tab springt zurück, und ein beim Look-Wechsel gehaltener Rahmenknopf wirkt beim Loslassen nicht mehr (`:730-731`). Vor und nach `f75357a1` gleich.
     - Missing premise: Ob die Tab-Position, die `./libngui/libngui/look/window_frames.test.cpp:966-967` „a saved decorator setting“ nennt, einen Look-Wechsel überdauern muss.
     - Missing evidence: Haikus Verhalten in `Window::ReloadDecor()` oder eine Entscheidung des Maintainers.
     - Potential impact if confirmed: Die Tab-Position des Benutzers geht still verloren.
   - Fix strategy: Nach der Entscheidung die Einstellungen des alten Decorators in den neuen übertragen oder das Verhalten dokumentieren.
 
-- [ ] 18. [./libngui/libngui/window.cpp:105] {Potential: Low} {Confidence: low} {Open question} {error handling} **Der Konstruktor meldet das Fenster an, bevor Allokationen werfen können**
+- [x] 18. [./libngui/libngui/window.cpp:105] {Potential: Low} {Confidence: low} {Open question} {error handling} **Der Konstruktor meldet das Fenster an, bevor Allokationen werfen können**
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** allocation failure ends the program (ADR-151). No code change.
   - Das Fenster steht ab `:105-108` in der Registratur und setzt dort später `platform_window`. Wirft danach ein `std::make_unique` (`:112`, `:160-170`) oder `frame_changed()` (`:151`), läuft `~Window` nicht, und der Eintrag zeigt auf zerstörten Speicher. `send_behind()` eines anderen Fensters (`./libngui/libngui/window_registry.cpp:86-104`) würde ihn dereferenzieren.
     - Missing premise: Ob ein Allokationsfehler in Konstruktoren der Bibliothek zum Fehlervertrag gehört (`./CONVENTIONS.md` „No exception crosses the API“, ADR-138).
     - Missing evidence: ein Entscheidungsdokument.
@@ -319,7 +323,8 @@ Keine Befunde dieser Stufe. Die Befunde 1 bis 4 sind undefiniertes Verhalten, se
     - Potential impact if confirmed: undefined behavior bei einem direkten Aufruf. Der Ausdruck stammt aus Haikus Original.
   - Fix strategy: Den Bereich festlegen und am Eingang prüfen.
 
-- [ ] 20. [./libngui/libngui/private/view_private.hpp:161] {Potential: Low} {Confidence: low} {Open question} {correctness} **Wiederhinzugefügte Views in den Token-Durchläufen**
+- [x] 20. [./libngui/libngui/private/view_private.hpp:161] {Potential: Low} {Confidence: low} {Open question} {correctness} **Wiederhinzugefügte Views in den Token-Durchläufen**
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** a view that was taken out and added again before its turn is visited; ADR-150 says so. Test `ViewHookTest.AViewTakenOutAndAddedAgainIsStillVisited`.
   - Eine View, die ein Hook vor ihrem Zug entfernt und wieder einhängt, behält ihr Token und wird besucht (`./libngui/libngui/private/view_private.hpp:161-177`, `./libngui/libngui/window.cpp:446-481`). Das war vor `9cde5d4a` ebenso.
     - Missing premise: Ob ADR-150 („a removed one gets no further hook of that walk … a view added during the walk is not visited“) für eine View gilt, die entfernt und wieder hinzugefügt wurde.
     - Missing evidence: eine Festlegung des Maintainers und ein Test.

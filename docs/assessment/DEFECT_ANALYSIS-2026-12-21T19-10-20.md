@@ -155,6 +155,8 @@ Zur Einordnung: Der parallel entstandene Bericht `./docs/assessment/DEFECT_ANALY
 
 **Addendum on the fix status (2026-12-22, PR #478, branch `fix/defect-analysis-2026-12-21`).** Every finding was checked against the code at `e1c9272f`. A ticked entry is fixed in the pull request; an entry without a tick is open. Fixed: 1 to 15 and the open question 22. The open questions 16 to 21 are not fixed: the wanted behavior has to be decided first.
 
+**Second addendum (2026-12-22, branch `fix/open-questions-2026-12-21`).** The maintainer decided the open questions; each carries the decision and what was done. The questions 16 to 21 are all settled.
+
 ### 🔴 Critical
 
 Keine.
@@ -303,37 +305,43 @@ Keine.
 
 ### ❔ Open questions
 
-- [ ] 16. [./libngui/libngui/widgets/column_list_view_views.cpp:428] {potential High} {Confidence: medium} {Open question} {lifetime & memory}
+- [x] 16. [./libngui/libngui/widgets/column_list_view_views.cpp:428] {potential High} {Confidence: medium} {Open question} {lifetime & memory}
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** the drawing hooks may not expand or collapse rows or items either; documented at `ColumnListView`, `ListView` and `ListItem`, and in ADR-150.
   - Dürfen Zeichen-Hooks Zeilen ein- oder ausklappen? `ColumnRowView::draw` hält eine Referenz `rows` und den Iterator `shown` in `visible_rows_` (`:406-468`). `expand_or_collapse()` aus `draw_field`/`draw_row_background`/`draw_latch` endet in `rows_changed()` → `visible_rows()` und baut den Vektor neu auf (`./libngui/libngui/widgets/column_list_view_layout.cpp:301`, `:336`). Danach nutzen `++shown` und `shown->top` freigegebenen Speicher. Analog nimmt `ListView::draw` die Anzahl einmal (`./libngui/libngui/widgets/list_view.cpp:115-138`), sodass ein `collapse()` im `draw_item` zu `item_at(i) == nullptr` führt.
     - Missing premise: Die Verträge (`./libngui/libngui/widgets/column_list_view.hpp:231-234`, `:811-815`, `./libngui/libngui/widgets/list_view.hpp:471-474`) verbieten „add, remove or move rows“, nennen Ein- und Ausklappen aber nicht.
     - Missing evidence: eine Festlegung im Vertrag oder eine Entscheidung, ob Ein- und Ausklappen als Entfernen gilt.
     - Potential impact if confirmed: Use-after-free beim Zeichnen.
 
-- [ ] 17. [./libngui/libngui/widgets/column_list_view_tree.cpp:454] {potential Low} {Confidence: low} {Open question} {correctness}
+- [x] 17. [./libngui/libngui/widgets/column_list_view_tree.cpp:454] {potential Low} {Confidence: low} {Open question} {correctness}
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** the order lasts only until the list sorts again; documented at `swap_rows()`.
   - `insert_index` nutzt `upper_bound` und setzt damit voraus, dass die Geschwister nach `row_less` geordnet sind. Das gilt nicht nach `swap_rows` bei aktiver Sortierung, nach `Row::set_field` ohne `update_row` und bei einer Nutzer-`compare_fields` ohne strikte schwache Ordnung.
     - Missing premise: ob die Reihenfolge nach `swap_rows` unter Sortierung bestehen bleiben soll.
     - Missing evidence: Vertrag für `swap_rows` unter Sortierung.
     - Potential impact if confirmed: Zeilen an falscher Stelle. In libstdc++ kein Zugriff außerhalb der Grenzen.
 
-- [ ] 18. [./libngui/libngui/widgets/menu_tracker.cpp:291] {potential High} {Confidence: medium} {Open question} {lifetime & memory}
+- [x] 18. [./libngui/libngui/widgets/menu_tracker.cpp:291] {potential High} {Confidence: medium} {Open question} {lifetime & memory}
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** a tracking hook may close the menus, set another hook, and destroy the bar or the pop-up menu; the tracker calls a copy of the hook and checks that it still lives. The same holds for the focus the bar takes and gives back. Test `WidgetHookTest.AMenuBarMayEndWhileItsMenusTakeTheFocusOrAreTracked`.
   - Nach `menu->tracking_hook_(menu)` (`:291-297`) arbeitet der Tracker ohne Lebenszeichenprüfung weiter (`stop`, `hook_ticker_`, `window_`). Zerstört der Hook Menü oder Leiste, folgt ein Use-after-free, und die gerade laufende `std::function` wird mitzerstört.
     - Missing premise: `./libngui/libngui/widgets/menu.hpp:327-335` erlaubt oder verbietet das Zerstören nicht, anders als bei `done`/`menus_ended`, wo „may destroy“ dokumentiert ist.
     - Missing evidence: Festlegung des Vertrags.
     - Potential impact if confirmed: Use-after-free.
 
-- [ ] 19. [./libngui/libngui/widgets/menu_bar.cpp:298] {potential High} {Confidence: low} {Open question} {lifetime & memory}
+- [x] 19. [./libngui/libngui/widgets/menu_bar.cpp:298] {potential High} {Confidence: low} {Open question} {lifetime & memory}
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** menus that `menus_ended()` opens again while an item leaves the bar are closed once more; documented at `MenuBar` and `Window::menus_ended()`. Test `MenuBarTest.MenusEndedMayReopenTheMenusOrMoveTheItemThatLeaves`.
   - `restore_overflow_for_change` stoppt den Tracker. Ruft das ausgelöste `menus_ended()` über `perform_accessible_item_action(i, click)` neues Tracking auf, läuft `restore_overflow` (`:303`) bei offenen Menüs, also der Weg aus Nr. 2 auf einem zweiten Pfad.
     - Missing premise: ob ein `menus_ended()`, das Menüs wieder öffnet, eine unterstützte Nutzung ist.
     - Missing evidence: Vertrag von `menus_ended`.
     - Potential impact if confirmed: Use-after-free.
 
-- [ ] 20. [./libngui/libngui/widgets/menu.cpp:320] {potential Low} {Confidence: low} {Open question} {correctness}
+- [x] 20. [./libngui/libngui/widgets/menu.cpp:320] {potential Low} {Confidence: low} {Open question} {correctness}
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** the new item goes where the old one was when it left. Same test as 19.
   - `replace_item` fügt das neue Item am alten `index` des Aufrufers ein, auch wenn `menus_ended()` die Items verschoben hat und `remove_item_at` das alte per Serial an anderer Stelle fand.
     - Missing premise: Sollposition (Index des Aufrufers oder tatsächliche Stelle) ist nicht dokumentiert. Das ist eine fachliche Frage.
     - Missing evidence: Festlegung im Vertrag von `replace_item`.
     - Potential impact if confirmed: Item an falscher Stelle.
 
-- [ ] 21. [./libngui/libngui/widgets/text_view_mouse.cpp:80] {potential High} {Confidence: low} {Open question} {lifetime & memory}
+- [x] 21. [./libngui/libngui/widgets/text_view_mouse.cpp:80] {potential High} {Confidence: low} {Open question} {lifetime & memory}
+  - **Decided (2026-12-22, `fix/open-questions-2026-12-21`):** `make_focus(false)` of the view that loses the focus may destroy views, the one that is to get the focus included; the widgets watch themselves across it. Documented at `View::make_focus()` and in ADR-150. Test `WidgetHookTest.AViewMayEndWhileItGetsTheFocus`.
   - `TextView::make_focus` (`./libngui/libngui/widgets/text_view.cpp:256`) und `mouse_down` (`./libngui/libngui/widgets/text_view_mouse.cpp:80-89`) arbeiten nach `make_focus()` weiter. Der Fokuswechsel ruft `make_focus(false)` der vorigen Fokus-View, die laut `./libngui/libngui/view.cpp:410-416` „this view out of the window“ nehmen darf.
     - Missing premise: `./libngui/libngui/view.hpp:728-731` sagt nicht, ob dieser Hook andere Views zerstören darf.
     - Missing evidence: Vertragstext oder ein Test im Stil von `view_hook_test` für `make_focus`.
