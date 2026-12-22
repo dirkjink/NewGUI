@@ -39,6 +39,8 @@ extern "C" const char*        ngui_look_plugin_build_key();
   POSIX uses `dlopen(RTLD_NOW | RTLD_LOCAL)`; Windows uses `LoadLibraryExW` with an absolute path, so dependencies
   are searched only in the plugin's directory and the system directories, not in the current directory or `PATH`.
 - **Lifetime:** the look's deleter holds the library, which is unloaded only after the last look object dies.
+  At program exit the plugin's static objects are destroyed before the registry destroys the look, so a look's
+  destructor must not use them.
 - **Errors:** `NotFound`, `InvalidArgument` (no plugin, id taken), `NotSupported` (other build or version).
 
 ## Consequences
