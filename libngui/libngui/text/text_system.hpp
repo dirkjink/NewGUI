@@ -333,6 +333,12 @@ class LIBNGUI_EXPORT TextSystem {
   /// \return The style; std::nullopt if it has no font for it.
   [[nodiscard]] virtual std::optional<FontFamilyStyle> style(
       std::string_view family, std::string_view style) const;
+  /// The family and style of \a font; by default from styles(). For
+  /// Font::of_role(), which every view asks for its font.
+  /// \param font The font's id.
+  /// \return Its entry in styles(); std::nullopt if it has none.
+  [[nodiscard]] virtual std::optional<FontFamilyStyle> style_of(
+      gfx::FontId font) const;
   /// The font of \a role at its size. By default font 1, 2 or 3 at font_size().
   /// \param role The font's role.
   /// \return The font file of \a role at font_size(), with string spacing and

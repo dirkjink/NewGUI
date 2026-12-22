@@ -80,10 +80,8 @@ Font Font::fixed() { return of_role(FontRole::fixed); }
 Font Font::of_role(FontRole role) {
   const TextSystem& text = TextSystem::get_default();
   const FontSpec spec = text.role_font(role);
-  for (const FontFamilyStyle& entry : text.styles()) {
-    if (entry.font == spec.font) {
-      return {entry.family, entry.style, spec.size};
-    }
+  if (std::optional<FontFamilyStyle> entry = text.style_of(spec.font)) {
+    return {std::move(entry->family), std::move(entry->style), spec.size};
   }
   return {{}, {}, spec.size};
 }

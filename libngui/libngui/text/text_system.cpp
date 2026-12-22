@@ -390,6 +390,15 @@ std::optional<FontFamilyStyle> TextSystem::style(std::string_view family,
   return std::nullopt;
 }
 
+std::optional<FontFamilyStyle> TextSystem::style_of(gfx::FontId font) const {
+  for (FontFamilyStyle& entry : styles()) {
+    if (entry.font == font) {
+      return std::move(entry);
+    }
+  }
+  return std::nullopt;
+}
+
 FontRole TextSystem::role_of(gfx::FontId font) {
   switch (font) {
     case 2:

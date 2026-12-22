@@ -618,6 +618,22 @@ std::optional<FontFamilyStyle> FontTextSystem::style(
   return this->style(family, style);
 }
 
+std::optional<FontFamilyStyle> FontTextSystem::style_of(
+    gfx::FontId font) const {
+  {
+    const std::scoped_lock lock(lock_);
+    const auto found = std::ranges::find(styles_, font, &FontFamilyStyle::font);
+    if (found != styles_.end()) {
+      return *found;
+    }
+    if (listed_) {
+      return std::nullopt;
+    }
+  }
+  (void)styles();
+  return style_of(font);
+}
+
 FontSpec FontTextSystem::role_font(FontRole role) const {
   gfx::FontId font = 1;
   if (role == FontRole::bold) {
