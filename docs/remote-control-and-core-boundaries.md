@@ -1,6 +1,7 @@
 # Concept: taking remote control out of the core
 
-**Status:** Sections 5 and 6 decided on 2026-12-22 (ADR-152, ADR-153); sections 2 to 4 not decided  
+**Status:** Sections 5 and 6 decided on 2026-12-22 (ADR-152, ADR-153); option B of section 4 done; whether option C
+follows is not decided  
 **Date:** 2026-12-22  
 **Scope:** where remote control and Record & Replay live, and two questions tied to it: the compatibility layer and the
 direction of the dependencies inside the core  
@@ -19,7 +20,7 @@ the cause, what a separation has to preserve, and which ways there are. It recom
 hook first, and deciding separately whether remote control becomes a library of its own. It also plans two things that
 are decided: a fixed order of the areas and the end of the compatibility layer.
 
-Statements about the code refer to commit `dde8818e`. Sizes are measured as described in
+Statements about the code refer to commit `dde8818e`, before option B was done. Sizes are measured as described in
 [Measurements](#measurements).
 
 ## Contents
@@ -197,6 +198,9 @@ tested. It also needs option B, or the core is full of `#if`.
 | Public API changes | no | no | yes | behavior differs |
 | Effort | none | small | medium | medium |
 
+**Option B is done** (2026-12-22): `PlatformEventObserver` in `private/platform_event.hpp`. A program that runs one
+`Looper` has 332 KiB, `ngui-replay` 544 KiB, `ngui-hey` 620 KiB.
+
 **Recommendation: option B now.** It removes the actual defect in the structure at little risk, and options C and D
 need it anyway. Option C is worth it only if there is a program that must not contain the socket, or for which 173 KiB
 matter. No such program is known today.
@@ -214,18 +218,17 @@ Of about 2,150 includes between the areas, 123 ran against the order on 2026-12-
 the compatibility layer, which goes ([section 6](#6-the-compatibility-layer)). Since then the includes left over from
 splitting `window.cpp` are gone, and files that stood in the wrong area are assigned to the right one: `Locker` and
 `app_defs.hpp` to messaging, the file types to `gfx`, `current_event.hpp` to the toolkit, the exporters behind `text`.
-57 includes are left:
+55 includes are left:
 
 | From | To | Includes | Why it is there | Intended answer |
 |---|---|---|---|---|
 | foundation | `gfx` | 2 | parses a color from the environment | turn round: parse the color where it is used |
-| messaging | `remote` | 1 | the message loop calls the recorder | turn round with the hook of [section 4](#4-options) |
 | `text` | `look` | 2 | the text system asks the current look for its fonts | turn round: the look tells the text system |
 | `look` | toolkit | 8 | a changed look or palette is posted to all windows; decorators read the window's look and flags | turn round with a listener; move the enumerations out of `window.hpp` |
 | `look` | `widgets` | 1 | `ControlLook::flags()` reads a `Control` | turn round: the control gives its state |
 | `platform` | toolkit | 7 | events go to the application through `app_messenger()`; settings are read from `Application` | turn round: the platform gets the messenger and the settings when it starts |
 | toolkit | `widgets` | 30 | see below | mixed |
-| toolkit | `remote` | 5 | 4 in `application.cpp`, 1 in `window.cpp` | justified for `Application`, whose functions and environment variables start both features; hook for the window |
+| toolkit | `remote` | 4 | `application.cpp` | justified: the functions and environment variables of `Application` start both features |
 
 `.github/scripts/check-area-order.py` holds the current list, file by file, with these reasons.
 
@@ -289,7 +292,7 @@ Each step is one or more pull requests, is useful by itself, and can be reverted
 
 1. **Includes that are left over**, without any change in behavior. Done.
 2. **The hook** for the recorder (option B). Proof: the recorder's tests pass unchanged, and a new test links a program
-   with only a `Message` and checks that it contains no `Window`.
+   with only a `Message` and checks that it contains no `Window`. Done.
 3. **The script** with the order and the exceptions that are left, in the Build workflow. From then on nothing gets
    worse unnoticed. Done, before step 2.
 4. **The compatibility layer**, steps 1 to 3 of section 6.
@@ -299,8 +302,8 @@ Each step is one or more pull requests, is useful by itself, and can be reverted
 
 ## 8. Open decisions
 
-1. **Remote control and recording:** option A, B, C or D? Recommended: B now, C only when needed. ADR-152 requires at
-   least B, since a call from the message loop to the recorder cannot be justified.
+1. **Remote control and recording:** option B is done. Does option C, a library of its own, follow? Recommended: only
+   when a program needs it.
 2. **`NGUI_RECORD` in every program:** is it a promise of the library? If so, option C is ruled out for the recorder,
    and could apply to remote control only.
 

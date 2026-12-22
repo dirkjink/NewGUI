@@ -57,6 +57,14 @@ their key code.)
 advancing the `ManualClock` to the event's time and waiting for idle after each event. If the application runs
 differently than recorded, it returns `NotFound` naming the event; without a `ManualClock`, `InvalidArgument`.
 
+### The recorder behind an interface (2026-12-22)
+
+The message loop does not know the recorder: `Looper` and `Window` tell a `PlatformEventObserver`
+(`private/platform_event.hpp`), which the recorder installs while it runs. Before, the loop called the recorder, which
+knows `Window`, so every program that used a `Message` linked the whole toolkit (ADR-152). The place in the dispatch,
+the masking on the window's thread and the cost without a recording, one atomic read, are as before. The test
+`MessagingOnly.LinksNoToolkit` looks at the symbols of a program that uses messages only.
+
 ## Consequences
 
 **Positive:**

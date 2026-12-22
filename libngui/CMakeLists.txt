@@ -261,6 +261,7 @@ target_sources(libngui
         libngui/widgets/option_pop_up.cpp
         libngui/widgets/outline_list_view.cpp
         libngui/look/palette.cpp
+        libngui/platform_event.cpp
         libngui/gfx/picture.cpp
         libngui/widgets/picture_button.cpp
         libngui/gfx/polygon.cpp

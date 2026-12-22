@@ -138,6 +138,35 @@ endfunction()
 # The public headers against the window system's macros (ADR-129).
 add_subdirectory(platform_macros)
 
+# Messaging without the toolkit (ADR-152): a static libngui gives a program that
+# uses only messages and loopers nothing of the toolkit. A shared one contains
+# all of it in any case, and the names are those of the Itanium ABI.
+add_executable(ngui_messaging_only messaging_only/messaging_only.cpp)
+target_link_libraries(ngui_messaging_only PRIVATE ngui::ngui)
+# What is tested: a program that uses messages and a looper only, linked with
+# the library as any program is.
+# Success criteria: it ends with exit code 0, which it gives only if its looper
+# answers the message sent to it.
+# Why it matters: the test MessagingOnly.LinksNoToolkit looks at what this
+# program links; a program that does not work would prove nothing.
+add_test(NAME MessagingOnly.Runs COMMAND ngui_messaging_only)
+get_target_property(libraryType ngui::ngui TYPE)
+if(libraryType STREQUAL "STATIC_LIBRARY" AND NOT MSVC AND CMAKE_NM)
+    # What is tested: the symbols of the same program, linked with the static
+    # library, as nm lists them.
+    # Success criteria: ngui::Looper is among them, and nothing of the toolkit
+    # (check_symbols.cmake names what counts as toolkit).
+    # Why it matters: one include or call from messaging into the toolkit would
+    # bring all of it into every program that only exchanges messages, such as
+    # ngui-hey (ADR-152).
+    add_test(NAME MessagingOnly.LinksNoToolkit
+        COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}"
+            "-DPROGRAM=$<TARGET_FILE:ngui_messaging_only>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/messaging_only/check_symbols.cmake")
+    set_tests_properties(MessagingOnly.LinksNoToolkit PROPERTIES TIMEOUT 60)
+endif()
+set_tests_properties(MessagingOnly.Runs PROPERTIES TIMEOUT 60)
+
 # --- The core library ---------------------------------------------------------
 # The tests of the vector icon renderer (vcpkg feature svg) need it.
 file(GLOB apiSources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS api/*.cpp)
