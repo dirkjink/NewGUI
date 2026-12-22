@@ -3,6 +3,7 @@
 **Status:** Accepted  
 **Date:** 2026-12-21  
 **Deciders:** Maintainer  
+**Amended:** 2026-12-22 (hooks of the widgets, views added again)  
 **Related:** ADR-138 (the failure contract, which covers bad arguments, not hooks), ADR-149 (the file-size limit
 whose refactoring this decision comes from), ADR-093 (the benchmarks)
 
@@ -61,6 +62,17 @@ We adopt option 3.
 - **Event hooks** (mouse, keyboard, `message_received()` for one target, drag and drop) may do the same. What the
   dispatch needs of the message is read before the first hook (`DispatchedMessage`); after the hook the dispatch
   asks a `ViewWatch` before it touches the target again.
+- **A view removed and added again** within a walk, before its turn, keeps its token and is visited: it is in the
+  tree, and it had no hook of that walk yet. (Amended 2026-12-22.)
+- **Hooks of the widgets** follow the event hooks: `ScrollBar::value_changed()`, `AbstractSpinner::value_changed()`,
+  the tracking hook of a menu, `menus_ended()` and `make_focus(false)` of the view that loses the focus may remove
+  and destroy views, the widget that calls them included. The widget touches nothing of itself after the hook
+  without a `ViewWatch` (the menu tracker: its own sign of life). Two limits: `ScrollBar::value_changed()` does not
+  destroy the bar's target, whose own scrolling may have called it; and menus that `menus_ended()` opens again while
+  items leave the bar are closed once more. (Amended 2026-12-22.)
+- **Drawing hooks of the lists** (`draw_item()`, `draw_field()`, `draw_row_background()`, `draw_latch()` and
+  `ListItem::update()`) run while the list walks its rows and may not change them: not add, remove or move, and not
+  expand or collapse. They post a message instead. (Amended 2026-12-22.)
 - **Destruction is immediate.** A view the application removes is the application's; the library does not
   defer it. `dispose_later()` stays an internal means for the library's own views that end inside their own hook
   (`PopUpMenu`, `ToolTip`).

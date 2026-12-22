@@ -146,6 +146,9 @@ translates their numbers, as ADRs and older documents still cite them.
 - GoogleTest; no sleeping, no wall-clock time, no network
   ([TEST-5](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-5),
   [TEST-6](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-6)).
+  Local sockets between a test and the code it tests (`AF_UNIX`, the remote
+  control's) are not a network in this sense: nothing leaves the machine and no
+  other machine is needed.
 - Every test opens with a rationale block
   ([TEST-7](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-7)):
 
@@ -268,7 +271,10 @@ later. They apply to all code, ported code included.
    only when drawing, with `FromBRect` and `PixelCenter` (17.1). These types
    never appear in public headers, and their headers are not installed.
 2. **Errors** are `std::expected<T, ngui::Error>`, not `status_t`. No
-   exception crosses the API.
+   exception crosses the API, in either direction: a hook or a callback of
+   the application does not throw, and a callback that a C library calls is
+   `noexcept` (ADR-151). Running out of memory is not an error to handle:
+   code need not stay consistent after a `std::bad_alloc` (ADR-151).
 3. **Ownership is explicit:** `std::unique_ptr` for exclusive ownership,
    `std::shared_ptr` only for truly shared ownership (look objects,
    specification L4/L10). A function that transfers ownership shows it in its
