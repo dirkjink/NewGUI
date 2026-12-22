@@ -5,38 +5,19 @@
  * SPDX-License-Identifier: MIT
  *
  * Ported from Haiku: src/kits/interface/layouter/LayoutOptimizer.h (commit
- * b1d497bb69).
+ * b1d497bb69); the subproblems are solved in another way, see the source file.
  */
 #pragma once
 
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace ngui::layout::details {
 
 constexpr double equals_epsilon = 0.000001;
-
-// A matrix as Haiku's double**: row pointers into one block of values.
-class Matrix {
- public:
-  explicit Matrix(int m = 0, int n = 0);
-  Matrix(const Matrix&) = delete;
-  // Moving keeps the rows valid: the vector's block moves with it.
-  Matrix(Matrix&&) = default;
-  Matrix& operator=(const Matrix&) = delete;
-  Matrix& operator=(Matrix&&) = default;
-  ~Matrix() = default;
-
-  // The ported solver passes the matrix where Haiku passes its double**.
-  // NOLINTNEXTLINE(google-explicit-constructor)
-  operator double**();
-
- private:
-  std::vector<double> values_;
-  std::vector<double*> rows_;
-};
 
 class LayoutOptimizer {
  public:
@@ -59,29 +40,27 @@ class LayoutOptimizer {
  private:
   struct Constraint;
 
+  // The variables that the active constraints hold together (LayoutOptimizer's
+  // comment in the source file).
+  struct Groups;
+
   // Outcome of one active-set iteration.
   enum class ActiveSetStep { proceed, failed, solved };
 
-  bool solve_active_set(const double* desired, double* values);
-  void fill_active_matrix(const std::vector<Constraint*>& active_constraints,
-                          int am, int an);
-  ActiveSetStep drop_negative_multiplier(
+  [[nodiscard]] bool solve_active_set(std::span<const double> desired,
+                                      std::span<double> values);
+  [[nodiscard]] Groups group_variables(
+      std::span<Constraint* const> active_constraints) const;
+  [[nodiscard]] static ActiveSetStep drop_negative_multiplier(
       std::vector<Constraint*>& active_constraints,
-      const std::vector<bool>& independent_rows, const std::vector<double>& gxd,
-      int am, const double* x, double* values);
-  void step_towards_optimum(std::vector<Constraint*>& active_constraints,
-                            const double* p, double* x) const;
-  bool solve_sub_problem(const double* d, int am, double* p);
-  void set_result(const double* x, double* values) const;
+      const std::vector<bool>& independent, std::span<const double> gradient);
+  // Whether x moved the whole way.
+  [[nodiscard]] bool step_towards_optimum(
+      std::vector<Constraint*>& active_constraints, std::span<const double> p,
+      std::span<double> x) const;
 
   std::int32_t variable_count_;
   std::vector<std::unique_ptr<Constraint>> constraints_;
-  Matrix temp1_;
-  Matrix temp2_;
-  Matrix ztrans_;
-  Matrix q_;
-  Matrix active_matrix_;
-  Matrix active_matrix_temp_;
 };
 
 inline bool fuzzy_equals(double a, double b) {
