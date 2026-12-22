@@ -149,8 +149,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// Removes \a count items (with their subitems) at \a full_list_index; false
   /// if \a full_list_index is out of range or \a count negative. Each item
   /// leaves as with remove_item(): only the removed items are deselected, each
-  /// with its own notification (ListView::remove_items() deselects all items
-  /// first).
+  /// with its own notification (ListView::remove_items() deselects all
+  /// items).
   /// \param full_list_index The first item's index in the full list, from 0.
   /// \param count How many items to remove, each with its subitems; fewer if
   /// the list ends before.
@@ -195,9 +195,8 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// selected.
   [[nodiscard]] std::int32_t full_list_current_selection(
       std::int32_t index = 0) const;
-  /// Destroys all items. The selection is notified while the outline is
-  /// still whole; should selection_changed() select again, it is called once
-  /// more when the outline is empty.
+  /// Destroys all items. The selection is notified when the outline is
+  /// empty.
   void make_empty() override;
   /// Whether it has no items.
   /// \return true if the outline has no items, visible or hidden; false

@@ -10,7 +10,6 @@
 
 #include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
-#include "support/one_slot.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -27,7 +26,6 @@
 
 #include <gtest/gtest.h>
 
-#include <bit>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -86,9 +84,9 @@ TEST(ListViewSelectionTest, TheSelectionHookMayChangeTheList) {
   // from 1 in a b c (a selected) when the hook empties the list;
   // swap_items() of the selected a with c in a b c when the hook empties
   // the list; do_for_each() whose function removes the last item.
-  // Success criteria: remove_item() still takes out c, not the item now
-  // at its old index; remove_items() reports the selection where e now
-  // is (2) and takes out nothing more once the list is empty; swap_items()
+  // Success criteria: remove_item() takes out c, and the hook a;
+  // remove_items() leaves c d e with e selected (the hook selects the last
+  // item, index 2), and an empty list; swap_items()
   // succeeds and leaves the empty list; do_for_each() visits the items
   // still in the list, a b c.
   // Why it matters: The hook and the function are application code and
@@ -104,7 +102,7 @@ TEST(ListViewSelectionTest, TheSelectionHookMayChangeTheList) {
   ChangingList selecting("abcde");
   selecting.select(0);
   selecting.pending_change = [](widgets::ListView& list) {
-    list.select(4, true);
+    list.select(list.count_items() - 1, true);
   };
   ChangingList emptying("abc");
   emptying.select(0);
@@ -232,57 +230,6 @@ TEST(ListViewSelectionTest, EveryChangeOfTheSelectionNotifiesOnceLast) {
   EXPECT_TRUE(selection(list).empty());
 }
 
-// A string item in the one slot of OneSlot: a new one takes the address of
-// the one destroyed last.
-class SlotStringItem : public widgets::StringItem {
- public:
-  using widgets::StringItem::StringItem;
-
-  static void* operator new(std::size_t size) {
-    return test::OneSlot<SlotStringItem>::allocate(size);
-  }
-
-  static void operator delete(void* item) {
-    test::OneSlot<SlotStringItem>::free(item);
-  }
-};
-
-static_assert(sizeof(SlotStringItem) <=
-              test::OneSlot<SlotStringItem>::slot_size);
-
-TEST(ListViewSelectionTest, AnItemThatLeftIsNotMistakenForANewOneAtItsAddress) {
-  // What is tested: remove_item() of the selected c in a b c d when
-  // selection_changed() removes c itself and adds x at the front, which
-  // gets the address c had (SlotStringItem, as MSVC's allocator may do).
-  // Success criteria: x had the address of c (the case is really made);
-  // remove_item() gives nothing back, and the list is x a b d.
-  // Why it matters: remove_item() looked c up again by its pointer after
-  // the hook and found x there: it removed the wrong item (and compared
-  // a pointer to a destroyed object).
-  //
-  // Given
-  ChangingList list("abd");
-  auto c = std::make_unique<SlotStringItem>("c");
-  const auto c_address = std::bit_cast<std::uintptr_t>(c.get());
-  (void)list.add_item(std::move(c), 2);
-  list.select(2);
-  bool same_address = false;
-  list.pending_change = [&](widgets::ListView& changed) {
-    (void)changed.remove_item(2);
-    auto x = std::make_unique<SlotStringItem>("x");
-    same_address = std::bit_cast<std::uintptr_t>(x.get()) == c_address;
-    (void)changed.add_item(std::move(x), 0);
-  };
-
-  // When
-  const std::unique_ptr<widgets::ListItem> removed = list.remove_item(2);
-
-  // Then
-  EXPECT_TRUE(same_address);
-  EXPECT_EQ(removed, nullptr);
-  EXPECT_EQ(list.labels(), "xabd");
-}
-
 // A multiple selection list of the items a, b, c ... whose
 // selection_changed() keeps an item selected: with nothing selected, it
 // selects the first item. It counts its calls.
@@ -306,19 +253,18 @@ class KeepingList : public widgets::ListView {
   int calls = 0;
 };
 
-TEST(ListViewSelectionTest, TheSelectionHookMaySelectTheItemBeingRemoved) {
+TEST(ListViewSelectionTest,
+     TheSelectionHookMaySelectAnotherItemForTheRemovedOne) {
   // What is tested: Lists whose selection_changed() selects the first item
   // while nothing is selected: remove_item() of the selected a in a and in
   // a b.
   // Success criteria: Both give a back, deselected. The list of a is
   // empty: current_selection() is -1 for the first and the second
-  // selected item. In a b, the hook runs once more after a is out and
-  // selects b: current_selection() is 0 and b is selected.
-  // Why it matters: The hook may change the list; one that keeps a
-  // selection selects the item again that is being removed. The removed
-  // item's index then stayed the first selected one, past the end of the
-  // list (CurrentSelection(1) and Enter read a null item) or on an item
-  // that is not selected.
+  // selected item. In a b, the hook selects b, which is the first item by
+  // then: current_selection() is 0 and b is selected.
+  // Why it matters: A list that keeps a selection is the usual reason to
+  // change the selection in the hook; it must find the item that takes the
+  // place of the removed one.
   //
   // Given
   KeepingList single("a");
@@ -370,17 +316,16 @@ class ReselectingList : public widgets::ListView {
   std::vector<std::pair<std::int32_t, std::int32_t>> seen;
 };
 
-TEST(ListViewSelectionTest, ItemsTheHookSelectsWhileTheyLeaveAreNotifiedLast) {
+TEST(ListViewSelectionTest, TheHookSeesTheListWithoutTheItemsThatLeft) {
   // What is tested: Lists a b c with a selected whose selection_changed()
   //   selects the first item while nothing is selected: make_empty() of
   //   one, remove_items() of a and b of the other.
-  // Success criteria: The hook sees the deselection (3 items, nothing
-  //   selected) and its own selection of a. It is then called once more
-  //   when a has left: with the empty list, or with c alone and nothing
-  //   selected, where it selects c.
-  // Why it matters: A change of the selection is always notified, last
-  //   (ADR-140). The item the hook had selected left without a word, so
-  //   the hook's last knowledge was a selection that no longer existed.
+  // Success criteria: The hook is called once with the empty list; for the
+  //   other with c alone and nothing selected, where it selects c, which it
+  //   hears of too.
+  // Why it matters: A change of the selection is notified last, when the
+  //   list is as the call leaves it (ADR-140). Called before, the hook read
+  //   items that were about to go, and one it selected left again.
   //
   // Given
   using Seen = std::vector<std::pair<std::int32_t, std::int32_t>>;
@@ -396,27 +341,24 @@ TEST(ListViewSelectionTest, ItemsTheHookSelectsWhileTheyLeaveAreNotifiedLast) {
   const bool removed = shortened.remove_items(0, 2);
 
   // Then
-  EXPECT_EQ(emptied.seen, (Seen{{3, -1}, {3, 0}, {0, -1}}));
+  EXPECT_EQ(emptied.seen, (Seen{{0, -1}}));
   EXPECT_EQ(emptied.count_items(), 0);
   EXPECT_TRUE(removed);
-  EXPECT_EQ(shortened.seen, (Seen{{3, -1}, {3, 0}, {1, -1}, {1, 0}}));
+  EXPECT_EQ(shortened.seen, (Seen{{1, -1}, {1, 0}}));
   EXPECT_EQ(text_at(shortened, 0), "c");
   EXPECT_EQ(selection(shortened), std::vector<std::int32_t>{0});
 }
 
-TEST(ListViewSelectionTest, SortingFollowsAnItemTheHookSelects) {
+TEST(ListViewSelectionTest, AHookThatSelectsAfterASortSeesTheSortedList) {
   // What is tested: A single selection list c b a with c selected, whose
-  //   selection_changed() selects the first item again when sort_items()
-  //   has deselected it; sorted by text; then b selected.
-  // Success criteria: After the sort the selected c is the last item and
-  //   current_selection() names it (2). Selecting b then leaves b alone
+  //   selection_changed() selects the first item; sorted by text; then b
   //   selected.
-  // Why it matters: sort_items() notified the deselection and sorted
-  //   without looking at the selection again. The range still named index
-  //   0, where a had come to lie: current_selection() and the invocation
-  //   message named an item that was not selected, and the next select()
-  //   found nothing to deselect, leaving two selected items in a single
-  //   selection list.
+  // Success criteria: The hook runs after the sort: the first item is a, and
+  //   current_selection() names it (0). Selecting b then leaves b alone
+  //   selected.
+  // Why it matters: The hook hears of the deselection last (ADR-140), so an
+  //   index it uses is one of the sorted list, and the selection it makes
+  //   stays right.
   //
   // Given
   ChangingList list("cba");
@@ -432,15 +374,15 @@ TEST(ListViewSelectionTest, SortingFollowsAnItemTheHookSelects) {
   });
   const std::string sorted = list.labels();
   const std::int32_t current = list.current_selection();
-  const bool c_selected = list.is_item_selected(2);
+  const bool a_selected = list.is_item_selected(0);
   list.select(1);
 
   // Then
   EXPECT_EQ(sorted, "abc");
-  EXPECT_EQ(current, 2);
-  EXPECT_TRUE(c_selected);
+  EXPECT_EQ(current, 0);
+  EXPECT_TRUE(a_selected);
   EXPECT_EQ(selection(list), std::vector<std::int32_t>{1});
-  EXPECT_FALSE(list.is_item_selected(2));
+  EXPECT_FALSE(list.is_item_selected(0));
 }
 
 TEST(ListViewSelectionTest, AnEmptyCallableIsRefusedBeforeAnythingChanges) {
