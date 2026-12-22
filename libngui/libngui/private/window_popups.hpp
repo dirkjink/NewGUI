@@ -117,7 +117,7 @@ class PopupSurfaces {
   void for_each(const std::function<void(PopupSurface&)>& visit) const;
 
  private:
-  [[nodiscard]] PopupSurface* next(std::vector<std::int32_t>& visited) const;
+  [[nodiscard]] PopupSurface* next(std::vector<std::int64_t>& visited) const;
 
   List list_;
 };

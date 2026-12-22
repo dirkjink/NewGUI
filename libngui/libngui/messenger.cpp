@@ -197,7 +197,7 @@ bool Messenger::operator==(const Messenger& other) const {
 std::size_t Messenger::hash_value() const {
   // stable while the messenger lives, also after its looper ended
   return std::hash<std::uint64_t>{}((port_serial_ * 0x9e3779b97f4a7c15ULL) ^
-                                    static_cast<std::uint32_t>(token_));
+                                    static_cast<std::uint64_t>(token_));
 }
 
 }  // namespace ngui

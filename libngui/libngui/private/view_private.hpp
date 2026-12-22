@@ -157,7 +157,7 @@ bool visit_children(const std::vector<std::unique_ptr<View>>& children,
       i++;
       continue;
     }
-    const std::int32_t token = handler_token(*child);
+    const std::int64_t token = handler_token(*child);
     visit(child);
     if (stopped()) {
       return false;
@@ -184,16 +184,16 @@ void for_each_child_still_there(
     return;
   }
   // the tokens of the children, sorted, each with whether it was visited
-  std::vector<std::pair<std::int32_t, bool>> then;
+  std::vector<std::pair<std::int64_t, bool>> then;
   then.reserve(children.size());
   for (const std::unique_ptr<View>& child : children) {
     then.emplace_back(handler_token(*child), false);
   }
   std::ranges::sort(then);
   const auto entry = [&then](const View& child) {
-    const std::int32_t token = handler_token(child);
+    const std::int64_t token = handler_token(child);
     const auto found = std::ranges::lower_bound(
-        then, token, {}, &std::pair<std::int32_t, bool>::first);
+        then, token, {}, &std::pair<std::int64_t, bool>::first);
     return found != then.end() && found->first == token ? &*found : nullptr;
   };
   (void)visit_children(

@@ -448,7 +448,7 @@ void Window::visit_views_still_there(
     const std::function<void(View*)>& visit) {
   struct Entry {
     View* view;
-    std::int32_t token;
+    std::int64_t token;
   };
   std::vector<Entry> entries;
   entries.reserve(views.size());
@@ -459,7 +459,7 @@ void Window::visit_views_still_there(
   for (std::size_t i = 0; i < entries.size(); i++) {
     if (changes == nullptr || *changes != seen) {
       seen = changes != nullptr ? *changes : 0;
-      std::vector<std::int32_t> present;
+      std::vector<std::int64_t> present;
       for (const View* view : current()) {
         present.push_back(details::handler_token(*view));
       }

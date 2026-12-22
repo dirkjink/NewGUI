@@ -28,10 +28,16 @@ namespace ngui {
 
 namespace {
 
-// Handler tokens start at 1; 0 means "the preferred handler".
-std::int32_t new_token() {
-  static std::atomic<std::int32_t> next = 1;
-  return next.fetch_add(1);
+// Handler tokens start at 1; 0 means "the preferred handler". 64 bits, so
+// that none comes twice in a process. The lower 31 bits are the id of a view
+// for assistive technology (window_accessibility.cpp), which is never 0.
+std::int64_t new_token() {
+  static std::atomic<std::int64_t> next = 1;
+  std::int64_t token = next.fetch_add(1);
+  while ((token & 0x7fffffff) == 0) {
+    token = next.fetch_add(1);
+  }
+  return token;
 }
 
 }  // namespace

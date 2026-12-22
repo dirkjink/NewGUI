@@ -39,7 +39,6 @@
 #include <cstdint>
 #include <cstdio>
 #include <expected>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -50,6 +49,15 @@
 namespace ngui {
 
 namespace {
+
+// The id of \a handler for assistive technology: the lower 31 bits of its
+// token, so that an item's id (add_accessible_items()) has room beside it in
+// an int64 that is positive. Two handlers of one window have the same only if
+// 2^31 were made between them.
+std::uint64_t accessible_id(const Handler& handler) {
+  return static_cast<std::uint64_t>(details::handler_token(handler)) &
+         0x7fffffffU;
+}
 
 // The nodes of the items of \a view, whose node is at \a index and has the
 // id \a token; \a offset moves a popup's views into window coordinates.
@@ -103,7 +111,7 @@ void add_accessible_view(accessibility::AccessibleTree& tree, const View* view,
     add_accessible_children(tree, view, parent, offset);
     return;
   }
-  const auto token = static_cast<std::uint64_t>(details::handler_token(*view));
+  const auto token = accessible_id(*view);
   node.id = token;
   node.bounds = view->convert_to_window(view->bounds())
                     .offset_by_copy(offset.x, offset.y);
@@ -119,7 +127,7 @@ void add_accessible_view(accessibility::AccessibleTree& tree, const View* view,
 void find_accessible_focus(accessibility::AccessibleTree& tree,
                            const View* focus) {
   for (const View* view = focus; view != nullptr; view = view->parent()) {
-    const auto id = static_cast<std::uint64_t>(details::handler_token(*view));
+    const auto id = accessible_id(*view);
     if (tree.find(id) != nullptr) {
       tree.focus = id;
       break;
@@ -194,7 +202,7 @@ void Window::announce(std::string_view text,
 accessibility::AccessibleTree Window::get_accessible_tree() const {
   accessibility::AccessibleTree tree;
   accessibility::AccessibleNode window;
-  window.id = static_cast<std::uint64_t>(details::handler_token(*this));
+  window.id = accessible_id(*this);
   get_accessible_info(&window.info);
   window.bounds = {0, 0, frame_.width(), frame_.height()};
   tree.nodes.push_back(std::move(window));
@@ -235,10 +243,10 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
   return tree;
 }
 
-View* Window::view_with_token(std::int32_t token) const {
+View* Window::view_with_accessible_id(std::uint64_t id) const {
   View* found = nullptr;
   const auto match = [&](View* view) {
-    if (static_cast<const Handler*>(view)->token_ == token) {
+    if (accessible_id(*view) == id) {
       found = view;
     }
   };
@@ -257,16 +265,12 @@ void Window::accessible_action(Message* message) {
   const auto action = static_cast<accessibility::AccessibleAction>(
       message->get_int32("action", 0));
   std::expected<void, Error> result;
-  // a view's token, or its token times 2^32 plus one of its items' index + 1
+  // a view's id, or its id times 2^32 plus one of its items' index + 1
   const auto id = static_cast<std::uint64_t>(node);
-  const std::uint64_t token = id >> 32 != 0 ? id >> 32 : id;
+  const std::uint64_t view_id = id >> 32 != 0 ? id >> 32 : id;
   const auto item =
       static_cast<std::int64_t>(id >> 32 != 0 ? (id & 0xffffffffU) : 0) - 1;
-  View* view =
-      node > 0 && token <= static_cast<std::uint64_t>(
-                               std::numeric_limits<std::int32_t>::max())
-          ? view_with_token(static_cast<std::int32_t>(token))
-          : nullptr;
+  View* view = node > 0 ? view_with_accessible_id(view_id) : nullptr;
   if (view == nullptr) {
     result = failure(ErrorCode::not_found, "no view is that node");
   } else if (item >= 0) {

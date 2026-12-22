@@ -257,7 +257,7 @@ void Looper::take_over_for_this_thread() {
 }
 
 Handler* Looper::target(const Message& message) {
-  const std::int32_t token =
+  const std::int64_t token =
       message.delivery_ != nullptr ? message.delivery_->handler_token : 0;
   if (token == 0) {
     return preferred_ != nullptr ? preferred_ : this;

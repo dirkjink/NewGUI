@@ -28,7 +28,7 @@ class Message;
 namespace details {
 // Internal: the token of \a handler, which no other handler of the process
 // gets; ADR-150 tells views apart by it.
-[[nodiscard]] std::int32_t handler_token(const Handler& handler);
+[[nodiscard]] std::int64_t handler_token(const Handler& handler);
 }  // namespace details
 
 /// Something that receives messages in a looper, as Haiku's
@@ -152,7 +152,7 @@ class LIBNGUI_EXPORT Handler {
   friend class Looper;
   friend class Messenger;
   friend class Window;
-  friend std::int32_t details::handler_token(const Handler& handler);
+  friend std::int64_t details::handler_token(const Handler& handler);
 
   // Whether the call comes from the thread of the handler's looper, or the
   // handler is in none.
@@ -161,11 +161,11 @@ class LIBNGUI_EXPORT Handler {
   std::string name_;
   Looper* looper_ = nullptr;
   Handler* next_handler_ = nullptr;
-  std::int32_t token_;
+  std::int64_t token_;
   std::vector<std::unique_ptr<MessageFilter>> filters_;
 };
 
-inline std::int32_t details::handler_token(const Handler& handler) {
+inline std::int64_t details::handler_token(const Handler& handler) {
   return handler.token_;
 }
 

@@ -920,7 +920,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] gfx::Point surface_origin(const View* root) const;
   void root_frame_changed(View* root);
   void invalidate_all_views();
-  [[nodiscard]] View* view_with_token(std::int32_t token) const;
+  [[nodiscard]] View* view_with_accessible_id(std::uint64_t id) const;
   void accessible_action(Message* message);
   void update_accessibility();
   void popup_event(details::PopupSurface* popup, Message* message);
