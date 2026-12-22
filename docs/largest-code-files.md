@@ -67,6 +67,20 @@ refer to each other, and the test file is at the limit.
 | 2 | [`libngui/libngui/layout/layout_builder.hpp`](../libngui/libngui/layout/layout_builder.hpp) | library            | 1,040 |      824 |     76 |
 | 3 | [`libngui/tests/api/text_view_keys_test.cpp`](../libngui/tests/api/text_view_keys_test.cpp) | functional test    | 1,022 |      468 |    125 |
 
+## How CI checks the size
+
+The job "File size" of the build workflow (`.github/workflows/build.yml`) runs on every change and is part of the
+required check "Build". It installs tokei 14.0.0 and runs `.github/scripts/check-file-sizes.py`, which counts the C++,
+C++ header and Objective-C++ files (without `vcpkg-ports/`) and fails for
+
+- a file with more than 1,000 lines of code that `.github/file-size-allowlist.txt` does not name, and
+- a file on that list that is at or below the limit, gone or renamed, or listed twice, so that no stale entry stays.
+
+Each violation is reported at the file or at its line in the list. Python and CMake files are counted for the ranking
+above but are not checked. With tokei installed, the same check runs locally:
+`python3 .github/scripts/check-file-sizes.py`. [ADR-149](adr/149-file-size-limit.md) gives the reasons and says how a
+file is split.
+
 ## Observations
 
 - Eleven of the 20 files are library code and seven are functional tests; the other two are the demo and one unit test,
