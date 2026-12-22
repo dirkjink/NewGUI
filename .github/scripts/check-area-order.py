@@ -140,13 +140,6 @@ EXCEPTIONS = (
 )
 
 COMPAT_USERS = frozenset((
-    "look/be/be_control_look.cpp",
-    "look/be/be_control_look_button.cpp",
-    "look/be/be_control_look_menu.cpp",
-    "look/be/be_control_look_scroll_bar.cpp",
-    "look/be/be_control_look_slider.cpp",
-    "look/be/be_control_look_tab.cpp",
-    "look/be/private/be_control_look.hpp",
     "look/flat/flat_control_look.cpp",
     "look/flat/flat_control_look_button.cpp",
     "look/flat/flat_control_look_menu.cpp",

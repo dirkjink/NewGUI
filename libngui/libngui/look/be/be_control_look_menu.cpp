@@ -10,7 +10,7 @@
  * menu item.
  *
  * The rest of the class is in be_control_look.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
+ * changes to the original.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de
@@ -21,265 +21,210 @@
  *      Clemens Zeidler, haiku@clemens-zeidler.de
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
+#include <libngui/look/private/pixel_drawing.hpp>
+#include <libngui/look/private/shared_parts.hpp>
 
-#include <cmath>
+#include <array>
 
-namespace ngui::compat {
+namespace ngui::look::details {
 
-void BeControlLook::draw_menu_bar_background(CompatView* view, Rect& rect,
-                                             const Rect& update_rect,
-                                             const RgbColor& base,
-                                             look::ControlStateFlags /* flags*/,
-                                             look::BorderFlags /* borders*/) {
-  if (!should_draw(view, rect, update_rect)) {
+namespace {
+
+// The marker of a menu field with a pop-up menu, in the right bottom corner of
+// \a rect; not aligned to pixels.
+void draw_pop_up_marker(gfx::Canvas& canvas, const gfx::Rect& rect,
+                        const gfx::Color& base, ControlStateFlags flags) {
+  const float x = rect.x1 - 8.5F;
+  const float y = rect.y1 - 9;
+  const std::array<gfx::Point, 3> triangle = {
+      {{x - 2.5F, y}, {x + 2.5F, y}, {x, y + 2.5F}}};
+  canvas.fill_convex_polygon(
+      triangle,
+      gfx::Paint{.color = tint_color(base, flags.has(ControlState::disabled)
+                                               ? darken2_tint
+                                               : darken4_tint)});
+}
+
+}  // namespace
+
+void BeControlLook::draw_menu_bar_background(DrawContext& context,
+                                             gfx::Rect& rect,
+                                             const gfx::Color& base,
+                                             ControlStateFlags /* flags*/,
+                                             BorderFlags /* borders*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->push_state();
+  gfx::Canvas& canvas = context.canvas;
 
   // restore the background color in case a menu item was selected
-  view->set_high_color(base);
-  view->fill_rect(rect);
+  fill_rect(canvas, rect, to_8_bits(base));
 
-  const RgbColor lighten2 = tint_color(base, look::lighten2_tint);
-  const RgbColor darken1 = tint_color(base, look::darken1_tint);
-
-  view->begin_line_array(3);
-  view->add_line(rect.left_top(), rect.right_top(), lighten2);
+  const gfx::Color light = tint_color(base, lighten2_tint);
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
+  lines.add({left, top}, {right, top}, light);
   // left bottom pixel is base color
-  view->add_line(rect.left_top(), rect.left_bottom() - Point(0, 1), lighten2);
-  view->add_line(rect.left_bottom() + Point(1, 0), rect.right_bottom(),
-                 darken1);
-  view->end_line_array();
-
-  view->pop_state();
+  lines.add({left, top}, {left, bottom - 1}, light);
+  lines.add({left + 1, bottom}, {right, bottom},
+            tint_color(base, darken1_tint));
+  lines.draw(canvas);
 }
 
-void BeControlLook::draw_menu_field_frame(CompatView* view, Rect& rect,
-                                          const Rect& update_rect,
-                                          const RgbColor& base,
-                                          const RgbColor& background,
-                                          look::ControlStateFlags flags,
-                                          look::BorderFlags borders) {
-  // BeControlLook does not support rounded corners and it never will
-  draw_menu_field_frame(view, rect, update_rect, 0, base, background, flags,
-                        borders);
-}
-
-void BeControlLook::draw_menu_field_frame(
-    CompatView* view, Rect& rect, const Rect& update_rect, float /*unused*/,
-    const RgbColor& base, const RgbColor& background,
-    look::ControlStateFlags flags, look::BorderFlags borders) {
-  // BeControlLook does not support rounded corners and it never will
-  draw_menu_field_frame(view, rect, update_rect, 0, 0, 0, 0, base, background,
-                        flags, borders);
-}
-
-void BeControlLook::draw_menu_field_frame(
-    CompatView* view, Rect& rect, const Rect& update_rect, float /*unused*/,
-    float /*unused*/, float /*unused*/, float /*unused*/, const RgbColor& base,
-    const RgbColor& /* background*/, look::ControlStateFlags flags,
-    look::BorderFlags /* borders*/) {
-  if (!should_draw(view, rect, update_rect)) {
+void BeControlLook::draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                                          const gfx::Color& base,
+                                          const gfx::Color& /* background*/,
+                                          ControlStateFlags flags,
+                                          BorderFlags /* borders*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
-
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
-  const bool is_focused = flags.has(look::ControlState::focused);
 
   // inset the frame by 2 and draw the outer border
   rect.inset_by(2, 2);
 
-  const RgbColor darken2 = tint_color(base, look::darken2_tint);
-
   // draw left and top side and top right corner
-  view->begin_line_array(3);
-  view->add_line(Point(rect.left - 1, rect.top - 1),
-                 Point(rect.left - 1, rect.bottom - 1), darken2);
-  view->add_line(Point(rect.left - 1, rect.top - 1),
-                 Point(rect.right - 1, rect.top - 1), darken2);
-  view->add_line(Point(rect.right, rect.top - 1),
-                 Point(rect.right, rect.top - 1), darken2);
-  view->end_line_array();
+  const gfx::Color dark = tint_color(base, darken2_tint);
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
+  lines.add({left - 1, top - 1}, {left - 1, bottom - 1}, dark);
+  lines.add({left - 1, top - 1}, {right - 1, top - 1}, dark);
+  lines.add_pixel({right, top - 1}, dark);
+  lines.draw(context.canvas);
 
-  if (is_enabled && is_focused) {
+  if (!flags.has(ControlState::disabled) && flags.has(ControlState::focused)) {
     // draw the focus ring on top of the frame
     // Note that this is an intentional deviation from BeOS R5
     // which draws the frame around the outside of the frame
     // but that doesn't look as good.
-    view->set_high_color(view->ui_color(look::ColorRole::keyboard_navigation));
-    view->stroke_rect(rect.inset_by_copy(-1, -1));
+    stroke_rect(context.canvas, rect.inset_by_copy(-1, -1),
+                role_color(context, ColorRole::keyboard_navigation));
   }
 }
 
-void BeControlLook::draw_menu_field_background(CompatView* view, Rect& rect,
-                                               const Rect& update_rect,
-                                               const RgbColor& base,
+void BeControlLook::draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                                          float /* radius*/,
+                                          const gfx::Color& base,
+                                          const gfx::Color& background,
+                                          ControlStateFlags flags,
+                                          BorderFlags borders) const {
+  draw_menu_field_frame(context, rect, base, background, flags, borders);
+}
+
+void BeControlLook::draw_menu_field_frame(
+    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
+    float /* right_top_radius*/, float /* left_bottom_radius*/,
+    float /* right_bottom_radius*/, const gfx::Color& base,
+    const gfx::Color& background, ControlStateFlags flags,
+    BorderFlags borders) const {
+  draw_menu_field_frame(context, rect, base, background, flags, borders);
+}
+
+void BeControlLook::draw_menu_field_background(DrawContext& context,
+                                               gfx::Rect& rect,
+                                               const gfx::Color& base,
                                                bool popup_indicator,
-                                               look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(view, rect, update_rect, 0, 0, 0, 0, base,
-                                     popup_indicator, flags);
-}
-
-void BeControlLook::draw_menu_field_background(CompatView* view, Rect& rect,
-                                               const Rect& update_rect,
-                                               const RgbColor& base,
-                                               look::ControlStateFlags flags,
-                                               look::BorderFlags borders) {
-  draw_menu_field_background_inside(view, rect, update_rect, 0, 0, 0, 0, base,
-                                    flags, borders);
-}
-
-void BeControlLook::draw_menu_field_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, float /*unused*/,
-    const RgbColor& base, bool popup_indicator, look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(view, rect, update_rect, 0, 0, 0, 0, base,
-                                     popup_indicator, flags);
-}
-
-void BeControlLook::draw_menu_field_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, float /*unused*/,
-    float /*unused*/, float /*unused*/, float /*unused*/, const RgbColor& base,
-    bool popup_indicator, look::ControlStateFlags flags) {
-  draw_menu_field_background_outside(view, rect, update_rect, 0, 0, 0, 0, base,
-                                     popup_indicator, flags);
-}
-
-void BeControlLook::draw_menu_background(CompatView* view, Rect& rect,
-                                         const Rect& update_rect,
-                                         const RgbColor& base,
-                                         look::ControlStateFlags /* flags*/,
-                                         look::BorderFlags /* borders*/) {
-  if (!should_draw(view, rect, update_rect)) {
+                                               ControlStateFlags flags) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->push_state();
-
-  view->set_high_color(base);
-  view->fill_rect(rect);
-
-  view->pop_state();
-}
-
-void BeControlLook::draw_menu_item_background(
-    CompatView* view, Rect& rect, const Rect& update_rect, const RgbColor& base,
-    look::ControlStateFlags /* flags*/, look::BorderFlags /* borders*/) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  view->push_state();
-
-  view->set_high_color(base);
-  view->fill_rect(rect);
-
-  view->pop_state();
-}
-
-void BeControlLook::draw_menu_field_background_outside(
-    CompatView* view, Rect& rect, const Rect& update_rect, float /*unused*/,
-    float /*unused*/, float /*unused*/, float /*unused*/, const RgbColor& base,
-    bool popup_indicator, look::ControlStateFlags flags) {
-  if (!should_draw(view, rect, update_rect)) {
-    return;
-  }
-
-  // BeControlLook does not support rounded corners and it never will
+  const gfx::Rect whole = rect;
+  draw_menu_field_background(context, rect, base, flags, all_borders);
   if (popup_indicator) {
-    Rect right_rect(rect);
-    right_rect.left = rect.right - 10;
-
-    draw_menu_field_background_inside(view, rect, update_rect, 0, 0, 0, 0, base,
-                                      flags, look::all_borders);
-    draw_pop_up_marker(view, right_rect, base, flags);
-  } else {
-    draw_menu_field_background_inside(view, rect, update_rect, 0, 0, 0, 0, base,
-                                      flags);
+    draw_pop_up_marker(context.canvas, whole, base, flags);
   }
 }
 
-void BeControlLook::draw_menu_field_background_inside(
-    CompatView* view, Rect& rect, const Rect& update_rect, float /*unused*/,
-    float /*unused*/, float /*unused*/, float /*unused*/, const RgbColor& base,
-    look::ControlStateFlags flags, look::BorderFlags /* borders*/) {
-  if (!should_draw(view, rect, update_rect)) {
+void BeControlLook::draw_menu_field_background(DrawContext& context,
+                                               gfx::Rect& rect,
+                                               float /* radius*/,
+                                               const gfx::Color& base,
+                                               bool popup_indicator,
+                                               ControlStateFlags flags) const {
+  draw_menu_field_background(context, rect, base, popup_indicator, flags);
+}
+
+void BeControlLook::draw_menu_field_background(
+    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
+    float /* right_top_radius*/, float /* left_bottom_radius*/,
+    float /* right_bottom_radius*/, const gfx::Color& base,
+    bool popup_indicator, ControlStateFlags flags) const {
+  draw_menu_field_background(context, rect, base, popup_indicator, flags);
+}
+
+void BeControlLook::draw_menu_field_background(DrawContext& context,
+                                               gfx::Rect& rect,
+                                               const gfx::Color& base,
+                                               ControlStateFlags flags,
+                                               BorderFlags /* borders*/) const {
+  if (!has_pixels(rect)) {
     return;
   }
 
-  view->push_state();
+  gfx::Canvas& canvas = context.canvas;
+  const ClipScope clip(canvas, rect);
 
-  view->clip_to_rect(rect);
+  const bool is_enabled = !flags.has(ControlState::disabled);
+  const gfx::Color background = to_8_bits(base);
+  const gfx::Color dark =
+      tint_color(base, is_enabled ? darken4_tint : darken2_tint);
+  const gfx::Color shadow = tint_color(
+      base, is_enabled ? darken1_tint : (no_tint + darken1_tint) / 2);
+  const gfx::Color light =
+      tint_color(base, is_enabled ? lighten2_tint : lighten1_tint);
 
-  // flags
-  const bool is_enabled = !flags.has(look::ControlState::disabled);
-
-  // colors
-  RgbColor darken4{};
-  RgbColor darken1{};
-  RgbColor lighten1{};
-  RgbColor lighten2{};
-
-  if (is_enabled) {
-    darken4 = tint_color(base, look::darken4_tint);
-    darken1 = tint_color(base, look::darken1_tint);
-    lighten1 = tint_color(base, look::lighten1_tint);
-    lighten2 = tint_color(base, look::lighten2_tint);
-  } else {
-    darken4 = tint_color(base, look::darken2_tint);
-    darken1 = tint_color(base, (look::no_tint + look::darken1_tint) / 2.0);
-    lighten1 = tint_color(base, (look::no_tint + look::lighten1_tint) / 2.0);
-    lighten2 = tint_color(base, look::lighten1_tint);
-  }
-
-  // fill background
-  view->set_high_color(base);
-  view->fill_rect(rect);
+  fill_rect(canvas, rect, background);
 
   // draw shadow lines around bottom and right sides
-  view->begin_line_array(6);
-
-  // bottom below item text, darker then BMenuBar
-  // would normally draw it
-  view->add_line(Point(rect.left, rect.bottom),
-                 Point(rect.left - 1, rect.bottom), darken4);
-
+  const auto [left, top, right, bottom] = edge_pixels(rect);
+  PixelLines lines;
+  // bottom below item text, darker then BMenuBar would normally draw it
+  lines.add({left, bottom}, {left - 1, bottom}, dark);
   // bottom below popup marker
-  view->add_line(Point(rect.left, rect.bottom), Point(rect.right, rect.bottom),
-                 darken4);
+  lines.add({left, bottom}, {right, bottom}, dark);
   // right of popup marker
-  view->add_line(Point(rect.right, rect.bottom - 1),
-                 Point(rect.right, rect.top), darken4);
+  lines.add({right, bottom - 1}, {right, top}, dark);
   // top above popup marker
-  view->add_line(Point(rect.left, rect.top), Point(rect.right - 2, rect.top),
-                 lighten2);
+  lines.add({left, top}, {right - 2, top}, light);
+  // the same one pixel inside
+  lines.add({left, bottom - 1}, {right - 1, bottom - 1}, shadow);
+  lines.add({right - 1, bottom - 2}, {right - 1, top + 1}, shadow);
+  lines.draw(canvas);
 
-  rect.top += 1;
-  rect.bottom -= 1;
-  rect.right -= 1;
-
-  // bottom below popup marker
-  view->add_line(Point(rect.left, rect.bottom), Point(rect.right, rect.bottom),
-                 darken1);
-  // right of popup marker
-  view->add_line(Point(rect.right, rect.bottom - 1),
-                 Point(rect.right, rect.top), darken1);
-
-  view->end_line_array();
-
-  rect.bottom -= 1;
-  rect.right -= 1;
-  view->set_high_color(base);
-  view->fill_rect(rect);
-
-  view->pop_state();
+  rect.y0 += 1;
+  rect.x1 -= 2;
+  rect.y1 -= 2;
+  fill_rect(canvas, rect, background);
 }
 
-}  // namespace ngui::compat
+void BeControlLook::draw_menu_background(DrawContext& context, gfx::Rect& rect,
+                                         const gfx::Color& base,
+                                         ControlStateFlags /* flags*/,
+                                         BorderFlags /* borders*/) const {
+  if (has_pixels(rect)) {
+    fill_rect(context.canvas, rect, to_8_bits(base));
+  }
+}
+
+void BeControlLook::draw_menu_item_background(DrawContext& context,
+                                              gfx::Rect& rect,
+                                              const gfx::Color& base,
+                                              ControlStateFlags /* flags*/,
+                                              BorderFlags /* borders*/) const {
+  if (has_pixels(rect)) {
+    fill_rect(context.canvas, rect, to_8_bits(base));
+  }
+}
+
+}  // namespace ngui::look::details

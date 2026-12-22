@@ -27,6 +27,15 @@ namespace ngui::look::details {
                                 to_byte(color.b), to_byte(color.a));
 }
 
+// \a color with every component one step of 255 lighter.
+[[nodiscard]] inline gfx::Color one_lighter(const gfx::Color& color) {
+  const auto step = [](float value) {
+    return static_cast<std::uint8_t>(to_byte(value) + 1);
+  };
+  return gfx::Color::from_rgba8(step(color.r), step(color.g), step(color.b),
+                                to_byte(color.a));
+}
+
 // Haiku's rgb_color::Brightness() of \a color: the perceived brightness
 // (http://alienryderflex.com/hsp.html) of its 8-bit components, 0 to 255.
 // Haiku's IsLight() is a brightness above 127, IsDark() one of at most 127.
