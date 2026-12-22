@@ -578,6 +578,9 @@ class LIBNGUI_EXPORT TextSystem {
   [[nodiscard]] static FontRole role_of(gfx::FontId font);
 
  private:
+  // shapes a piece once and takes both its glyphs and its carets
+  friend class TextLayout;
+
   [[nodiscard]] std::vector<float> carets_of(std::string_view text,
                                              const ShapedText& shaped,
                                              bool right_to_left,
