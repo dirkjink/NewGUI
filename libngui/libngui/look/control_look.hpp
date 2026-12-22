@@ -32,10 +32,6 @@ namespace ngui::text {
 class Font;
 }  // namespace ngui::text
 
-namespace ngui::widgets {
-class Control;
-}  // namespace ngui::widgets
-
 namespace ngui::look {
 
 class WindowDecorator;
@@ -366,6 +362,8 @@ struct DrawContext {
 /// - Interface version 24 removed three methods of version 12 that only the
 ///   defaults of draw_list_row(), list_item_text_color() and draw_list_latch()
 ///   still called.
+/// - Interface version 25 removed flags(): a control gives its state itself
+///   (widgets::Control::look_state()).
 ///
 /// Methods added later go to the end of the class with a default
 /// implementation, and interface_version grows (L8, 18.6). Each of them states
@@ -373,7 +371,7 @@ struct DrawContext {
 class LIBNGUI_EXPORT ControlLook {
  public:
   /// Version of this interface, checked by look plugins (L12).
-  static constexpr std::uint32_t interface_version = 24;
+  static constexpr std::uint32_t interface_version = 25;
 
   ControlLook() = default;
   virtual ~ControlLook() = default;
@@ -1243,17 +1241,6 @@ class LIBNGUI_EXPORT ControlLook {
   /// less than the logical pixels a widgets::ScrollBar takes.
   [[nodiscard]] virtual float scroll_bar_width(
       const text::TextSystem& text, layout::Orientation orientation) const = 0;
-
-  /// The state flags \a control is drawn with: ControlState::is_control;
-  /// ControlState::disabled if it is not enabled; ControlState::focused if it
-  /// has the focus of an active window; ControlState::activated or
-  /// ControlState::partially_activated by its value; ControlState::blend_frame
-  /// if its parent draws on its children. As Haiku's BeControlLook::Flags().
-  /// \since Interface version 2.
-  /// \param control The control to draw.
-  /// \return The flags to draw \a control with.
-  [[nodiscard]] virtual ControlStateFlags flags(
-      const widgets::Control& control) const;
 
   /// A new frame for a window in this look, which measures with \a text (18.9);
   /// nullptr for a look without one, which leaves the window system's frame

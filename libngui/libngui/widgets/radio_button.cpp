@@ -83,7 +83,7 @@ void RadioButton::draw(look::DrawContext& context) {
       ngui::details::ViewText::height(own_font(), context.text);
 
   const look::ControlLook& look = this->look();
-  look::ControlStateFlags flags = look.flags(*this);
+  look::ControlStateFlags flags = look_state();
   if (outlined_) {
     flags |= look::ControlState::clicked;
   }

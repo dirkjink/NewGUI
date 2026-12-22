@@ -9,6 +9,7 @@
 
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/window_menus.hpp>
 #include <libngui/view.hpp>
 
 #include <cstdint>
@@ -50,11 +51,13 @@ inline constexpr float menu_scroller_height = 12;
 // BMenuWindow::AttachScrollers()); the menu is then as high as the room
 // between them and scrolls its bounds (Haiku: the menu keeps its height in
 // a smaller BMenuFrame).
-class MenuFrame : public View {
+class MenuFrame : public View, public ngui::details::MenuPopupRoot {
  public:
   MenuFrame(gfx::Rect frame, widgets::Menu* menu, float border);
 
   void draw(look::DrawContext& context) override;
+
+  [[nodiscard]] bool holds_menu() const override;
 
   // The menu is a child, laid out at its full height.
   void attach_scrollers();

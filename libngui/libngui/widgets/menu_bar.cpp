@@ -28,16 +28,20 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/current_event.hpp>
 #include <libngui/private/widget_window_access.hpp>
+#include <libngui/private/window_menus.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
+#include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -46,8 +50,58 @@
 #include <optional>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace ngui::widgets {
+
+namespace {
+
+// The items of \a menu for the system's menu bar; the id of an
+// entry is its item's address, checked against the menus when chosen.
+std::vector<platform::extension::SystemMenuItem> system_items_of(
+    const Menu& menu) {
+  std::vector<platform::extension::SystemMenuItem> items;
+  for (std::int32_t index = 0; index < menu.count_items(); index++) {
+    const MenuItem* item = menu.item_at(index);
+    if (item == nullptr) {
+      continue;
+    }
+    platform::extension::SystemMenuItem entry;
+    entry.id = std::bit_cast<std::uintptr_t>(item);
+    if (dynamic_cast<const SeparatorItem*>(item) != nullptr) {
+      entry.separator = true;
+      items.push_back(std::move(entry));
+      continue;
+    }
+    entry.label = item->label();
+    entry.enabled = item->is_enabled();
+    entry.marked = item->is_marked();
+    entry.shortcut = item->shortcut(&entry.modifiers);
+    if (const Menu* submenu = item->submenu()) {
+      entry.items = system_items_of(*submenu);
+    }
+    items.push_back(std::move(entry));
+  }
+  return items;
+}
+
+// The item of \a menu or its submenus with the address \a id.
+MenuItem* find_system_item(const Menu& menu, std::uint64_t id) {
+  for (std::int32_t index = 0; index < menu.count_items(); index++) {
+    MenuItem* item = menu.item_at(index);
+    if (std::bit_cast<std::uintptr_t>(item) == id) {
+      return item;
+    }
+    if (const Menu* submenu = item != nullptr ? item->submenu() : nullptr) {
+      if (MenuItem* found = find_system_item(*submenu, id)) {
+        return found;
+      }
+    }
+  }
+  return nullptr;
+}
+
+}  // namespace
 
 namespace {
 
@@ -313,6 +367,22 @@ Menu* MenuBar::lent_submenu_shown() const {
   return nullptr;
 }
 
+// The items for the system's menu bar.
+std::vector<platform::extension::SystemMenuItem> MenuBar::system_items() const {
+  return system_items_of(*this);
+}
+
+// An item chosen in the system's menu bar is invoked, if it still is there.
+void MenuBar::invoke_system_item(std::uint64_t id) {
+  if (id == 0 || !uses_system_menu_bar()) {
+    return;
+  }
+  if (MenuItem* item = find_system_item(*this, id);
+      item != nullptr && item->is_enabled()) {
+    (void)item->invoke();
+  }
+}
+
 // Closes the lent submenus that are open on their own (PopUpMenu::go()), so
 // that they are back in their stand-ins before restore_overflow(). Their done
 // function may destroy the bar: false if it did.
@@ -322,7 +392,7 @@ bool MenuBar::close_lent_submenus() {
     return true;
   }
   if (Window* window = shown->window(); window != nullptr) {
-    if (details::MenuTracker* tracking =
+    if (ngui::details::MenuTracking* tracking =
             ngui::details::WidgetWindowAccess::menu_tracking(*window);
         tracking != nullptr) {
       const std::weak_ptr<bool> alive = tracker_->alive();

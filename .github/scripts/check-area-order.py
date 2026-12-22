@@ -33,7 +33,8 @@ AREAS = (
     ("foundation", ("byte_view", "clock", "environment", "error", "export*",
                     "flags", "frame_trace", "function_symbol", "interface_defs",
                     "library_symbols", "mime_table", "process_info", "read_file",
-                    "standard_cursor", "utf8_path", "utf8_text", "version", "wide_text")),
+                    "standard_cursor", "utf8_path", "utf8_text", "version", "wide_text",
+                    "window_defs")),
     ("gfx", ("gfx/", "mime_type")),
     ("messaging", ("app_defs", "autolock", "handler", "invoker", "locker", "looper", "looper_port",
                    "message", "message_*", "messenger", "platform_event", "property_info",
@@ -86,54 +87,15 @@ EXCEPTIONS = (
     )),
     ("window_mouse.cpp", ("widgets/private/tool_tip_popup.hpp", "widgets/tool_tip.hpp")),
     ("window_popup.cpp", ("widgets/private/tool_tip_popup.hpp",)),
-    # Goes: Window drives the open menus and asks views for their type; hooks and
-    # virtual functions of View replace that.
-    ("window.cpp", ("widgets/menu_item.hpp", "widgets/private/menu_tracker.hpp")),
-    ("window_accessibility.cpp", ("widgets/menu.hpp",)),
-    ("window_keyboard.cpp", (
-        "widgets/menu_item.hpp",
-        "widgets/private/menu_tracker.hpp",
-        "widgets/separator_item.hpp",
-    )),
-    ("window_mouse.cpp", ("widgets/private/menu_tracker.hpp",)),
-    ("window_popup.cpp", (
-        "widgets/menu.hpp",
-        "widgets/private/menu_private.hpp",
-        "widgets/private/menu_tracker.hpp",
-    )),
-    ("window_registry.cpp", ("widgets/text_view.hpp",)),
-    # Goes: the layout builder offers menus and text fields; it moves to the
-    # widgets, or those functions do.
+    # Stays: the layout builder offers menus and text fields. It is a header of
+    # templates for programs and for the areas above the widgets; nothing in the
+    # toolkit includes it, so no circle arises (ADR-152).
     ("layout/layout_builder.hpp", (
         "widgets/menu.hpp",
         "widgets/menu_field.hpp",
         "widgets/menu_item.hpp",
         "widgets/text_field.hpp",
     )),
-    # Goes: a changed look or palette is posted to the windows; the frames' look
-    # and flags are declared in window.hpp; ControlLook::flags() reads a Control.
-    ("look/control_look.cpp", ("view.hpp", "widgets/control.hpp")),
-    ("look/decorator.cpp", ("window.hpp",)),
-    ("look/look_registry.cpp", ("private/application_private.hpp", "private/window_list.hpp")),
-    ("look/palette.cpp", ("private/window_list.hpp",)),
-    ("look/window_decorator.cpp", ("window.hpp",)),
-    ("look/window_decorator.hpp", ("window.hpp",)),
-    # Goes: the text system asks the current look for its fonts.
-    ("text/font_text_system.cpp", ("look/control_look.hpp", "look/look_registry.hpp")),
-    # Goes: the platform sends its events through app_messenger() and reads
-    # settings of Application; it gets both when it starts.
-    ("platform/headless_platform.cpp", ("application.hpp",)),
-    ("platform/sdl3/cocoa_menu_bar.mm", ("application.hpp",)),
-    ("platform/sdl3/sdl_events.cpp", ("application.hpp",)),
-    ("platform/sdl3/sdl_gpu.cpp", ("application.hpp",)),
-    ("platform/sdl3/sdl_platform.cpp", ("application.hpp",)),
-    ("platform/sdl3/sdl_platform_services.cpp", ("application.hpp",)),
-    # Goes: the constant size_unlimited of the layout.
-    ("platform/sdl3/sdl_window.cpp", ("layout/layout_utils.hpp",)),
-    # Goes: reads a color from the environment; whoever uses the color can parse
-    # it.
-    ("environment.cpp", ("gfx/color.hpp",)),
-    ("private/environment.hpp", ("gfx/color.hpp",)),
 )
 
 def tracked_files():

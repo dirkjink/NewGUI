@@ -39,7 +39,7 @@ class ControlLook {                   // interface version 6
 - `overContent`: `DrawBox()` begins in the middle of the tabs with every border, and `Draw()` draws it before the
   tabs. The pages still begin after the tabs.
 - `BTab::DrawLabel()` passes `ControlState::Activated` for the selected tab, without `ControlState::IsControl`,
-  which only `ControlLook::Flags()` of a control sets; Haiku's looks ignore it there.
+  which only `ControlLook::Flags()` of a control sets (since interface version 25 `Control::look_state()`); Haiku's looks ignore it there.
 
 Recorded in specification 18.12 (rule L17) and 18.2.
 

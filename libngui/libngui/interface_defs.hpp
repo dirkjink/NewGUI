@@ -56,6 +56,13 @@ enum class VerticalAlignment : std::int8_t {
   use_full_height  ///< B_ALIGN_USE_FULL_HEIGHT
 };
 
+/// A size that is not set, as Haiku's B_SIZE_UNSET.
+inline constexpr float size_unset = -2;
+
+/// A size without limit, as Haiku's B_SIZE_UNLIMITED: 2^30 pixels. Sums that
+/// reach it stay at it.
+inline constexpr float size_unlimited = static_cast<float>(1024 * 1024 * 1024);
+
 }  // namespace layout
 
 // The bytes of keys that type no text. The namespace is documented with the
@@ -170,6 +177,16 @@ enum class Modifier : std::uint32_t {
   no_command = 1U << 30
 };
 LIBNGUI_FLAG_ENUM(Modifier)
+
+/// Which key of a PC keyboard is the Command key (Modifier::command), the key
+/// of the shortcuts: Command+C copies, Command+Q quits.
+enum class CommandKey : std::uint8_t {
+  /// Alt is Command and Ctrl is Control, as in Haiku's default keymap.
+  alt,
+  /// Ctrl is Command and Alt is Control, as usual under Windows and Linux
+  /// (Haiku's keymap option for Windows/Linux shortcuts).
+  control
+};
 
 /// Which of a control's icon bitmaps (Haiku's B_INACTIVE_ICON_BITMAP ...;
 /// B_DISABLED_ICON_BITMAP is the extra argument of Control::icon_bitmap()).

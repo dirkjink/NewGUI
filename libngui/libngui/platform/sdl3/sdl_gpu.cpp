@@ -10,7 +10,6 @@
 
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
 
-#include <libngui/application.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -18,8 +17,8 @@
 #include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/application_link.hpp>
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
@@ -69,7 +68,7 @@ bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
   }
   platform.add_gpu_fonts();
   // the application's way of blending (specification 24.1)
-  backend->set_blending(Application::blending());
+  backend->set_blending(details::blending());
   backend->begin_frame(*state.gpu_surface, clear);
   backend->render(frame, {0, 0});
   backend->end_frame(*state.gpu_surface);

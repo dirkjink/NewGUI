@@ -61,6 +61,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
+#include <libngui/private/window_menus.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -318,7 +319,8 @@ void MenuTracker::check_tracking_hook() {
   }
   if (hook_ticker_ == nullptr && window_ != nullptr) {
     hook_ticker_ = std::make_unique<MessageRunner>(
-        Messenger(window_), Message(menu_tracker_hook_tick), 50ms);
+        Messenger(window_), Message(ngui::details::menu_tracker_hook_tick),
+        50ms);
   }
 }
 
@@ -1129,7 +1131,7 @@ void MenuTracker::schedule_tick(Clock::Time when) {
   const Clock::Time now = Clock::get_default().now();
   const Clock::Time delay = std::max(when - now, Clock::Time(1ms));
   ticker_ = std::make_unique<MessageRunner>(
-      Messenger(window_), Message(menu_tracker_tick), delay, 1);
+      Messenger(window_), Message(ngui::details::menu_tracker_tick), delay, 1);
 }
 
 void MenuTracker::invalidate_field() {

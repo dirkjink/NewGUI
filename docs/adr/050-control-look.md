@@ -66,3 +66,12 @@ window's backend; an empty id returns to the global look.
 - `LookInfo::requires` is named `required` (C++20 keyword).
 - Recorded in PR #17, PR #24, PR #26, PR #44, PR #99, PR #125, specification sections 18.1–18.5 and 18.7, and the
   overview section 11.3.
+
+## Addendum: a control gives its state (interface version 25)
+
+`ControlLook::flags(const Control&)`, Haiku's `BControlLook::Flags()`, read the state out of a control, so the looks
+knew the widgets, which are above them ([ADR-152](152-order-of-the-areas.md)). No look answered differently: Haiku's
+looks have the same code, and the macOS look passed the call on. Interface version 25 (2026-12-22) removes it.
+`Control::look_state()` returns the same flags, and the controls pass them to the look as before. A look that overrode
+the function drops it; a program calls `control.look_state()` instead of `look.flags(control)`. Plugins built for
+version 24 are refused (L12).

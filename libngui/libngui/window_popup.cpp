@@ -28,12 +28,10 @@
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_menus.hpp>
 #include <libngui/private/window_popups.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu.hpp>
-#include <libngui/widgets/private/menu_private.hpp>
-#include <libngui/widgets/private/menu_tracker.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/window.hpp>
 
@@ -120,7 +118,7 @@ View* Window::open_popup_surface(std::unique_ptr<View> view, bool tooltip) {
   // NewGUI: a menu with the look's rounded corners (18.16), where the
   // platform's windows can be transparent there
   const bool menu =
-      dynamic_cast<const widgets::details::MenuFrame*>(view.get()) != nullptr;
+      dynamic_cast<const details::MenuPopupRoot*>(view.get()) != nullptr;
   popup->corner_radius = menu ? look().menu_corner_radius() : 0.0F;
   if (menu) {
     // and its shadow around it, none where the look gives no sensible
@@ -193,12 +191,9 @@ std::unique_ptr<View> Window::close_popup(View* view) {
       (drag_ != nullptr && view == drag_->image)) {
     return nullptr;
   }
-  if (dynamic_cast<widgets::details::MenuFrame*>(view) != nullptr) {
-    for (std::int32_t i = 0; i < view->count_children(); i++) {
-      if (dynamic_cast<widgets::Menu*>(view->child_at(i)) != nullptr) {
-        return nullptr;
-      }
-    }
+  if (const auto* menu = dynamic_cast<const details::MenuPopupRoot*>(view);
+      menu != nullptr && menu->holds_menu()) {
+    return nullptr;
   }
   return close_popup_surface(view);
 }

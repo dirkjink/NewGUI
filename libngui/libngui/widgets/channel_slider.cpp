@@ -37,6 +37,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/channel_control.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <algorithm>
 #include <cmath>

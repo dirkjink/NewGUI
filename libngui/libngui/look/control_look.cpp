@@ -17,8 +17,6 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/look/window_decorator.hpp>
 #include <libngui/text/text_system.hpp>
-#include <libngui/view.hpp>
-#include <libngui/widgets/control.hpp>
 
 #include <algorithm>
 #include <array>
@@ -44,41 +42,6 @@ Insets ControlLook::frame_and_background_insets(const text::TextSystem& text,
                                                 ControlStateFlags flags) const {
   return frame_insets(text, frame_type, flags) +
          background_insets(text, background_type, flags);
-}
-
-ControlStateFlags ControlLook::flags(const widgets::Control& control) const {
-  // Ported from Haiku: BeControlLook::Flags() (src/add-ons/control_look/
-  // BeControlLook, commit b1d497bb69; HaikuControlLook's is the same).
-  ControlStateFlags flags = ControlState::is_control;
-
-  if (!control.is_enabled()) {
-    flags |= ControlState::disabled;
-  }
-
-  if (control.is_focus() && control.window() != nullptr &&
-      control.window()->is_active()) {
-    flags |= ControlState::focused;
-  }
-
-  switch (control.value()) {
-    case widgets::control_on:
-      flags |= ControlState::activated;
-      break;
-    case widgets::control_partially_on:
-      flags |= ControlState::partially_activated;
-      break;
-    default:
-      break;
-  }
-
-  if (control.parent() != nullptr &&
-      control.parent()->flags().has(ViewFlag::draw_on_children)) {
-    // In this constellation, assume we want to render the control
-    // against the already existing view contents of the parent view.
-    flags |= ControlState::blend_frame;
-  }
-
-  return flags;
 }
 
 std::unique_ptr<WindowDecorator> ControlLook::create_window_decorator(

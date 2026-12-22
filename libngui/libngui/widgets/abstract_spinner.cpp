@@ -41,6 +41,7 @@
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/private/abstract_spinner_parts.hpp>
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem

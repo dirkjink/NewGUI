@@ -23,6 +23,10 @@ namespace ngui::widgets::details {
 class MenuTracker;
 }  // namespace ngui::widgets::details
 
+namespace ngui::platform::extension {
+struct SystemMenuItem;
+}  // namespace ngui::platform::extension
+
 namespace ngui::widgets {
 
 /// Which border a menu bar has (Haiku's menu_bar_border); kept for ported code,
@@ -186,6 +190,11 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   void sync_overflow();
   void start_menu_bar(std::int32_t menu_index, bool sticky = true,
                       gfx::Rect* special_rect = nullptr);
+
+  // For the window, which passes them on to the system's menu bar.
+  [[nodiscard]] std::vector<platform::extension::SystemMenuItem> system_items()
+      const;
+  void invoke_system_item(std::uint64_t id);
 
   [[nodiscard]] bool items_leaving() override;
   void items_laid_out() override;

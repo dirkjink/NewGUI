@@ -7,11 +7,11 @@
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/application_link.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 
 #include <SDL3/SDL_mouse.h>
@@ -140,8 +140,7 @@ ModifierFlags modifiers_of(SDL_Keymod modifiers) {
   // keymap; with CommandKey::control the two swap, as usual under Windows
   // and Linux (Application::set_command_key()). The Windows or Super key is
   // Option.
-  const bool ctrl_is_command =
-      Application::command_key() == CommandKey::control;
+  const bool ctrl_is_command = details::command_key() == CommandKey::control;
   const auto command =
       static_cast<SDL_Keymod>(ctrl_is_command ? SDL_KMOD_CTRL : SDL_KMOD_ALT);
   const auto control =

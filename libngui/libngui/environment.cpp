@@ -6,25 +6,19 @@
 
 #include <libngui/private/environment.hpp>
 
-#include <libngui/gfx/color.hpp>
-
 #include <algorithm>
 #include <array>
-#include <charconv>
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <format>
 #include <functional>
-#include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 namespace ngui::details {
 
@@ -116,25 +110,6 @@ bool switch_value(const char* name, const std::optional<std::string>& value) {
 
 bool environment_switch(const char* name) {
   return switch_value(name, environment_variable(name));
-}
-
-std::optional<gfx::Color> parse_hex_color(std::string_view text) {
-  if (text.size() != 7 || text[0] != '#') {
-    return std::nullopt;
-  }
-  std::array<std::uint8_t, 3> rgb{};
-  std::string_view digits = text.substr(1);
-  for (std::uint8_t& component : rgb) {
-    const std::string_view pair = digits.substr(0, 2);
-    const auto [end, error] =
-        std::from_chars(std::to_address(pair.begin()),
-                        std::to_address(pair.end()), component, 16);
-    if (error != std::errc() || end != std::to_address(pair.end())) {
-      return std::nullopt;
-    }
-    digits.remove_prefix(2);
-  }
-  return gfx::Color::from_rgba8(rgb[0], rgb[1], rgb[2], 255);
 }
 
 }  // namespace ngui::details

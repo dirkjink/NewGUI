@@ -7,7 +7,6 @@
 #include <libngui/platform/sdl_platform.hpp>
 
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -20,6 +19,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
+#include <libngui/platform/private/application_link.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
@@ -530,7 +530,7 @@ void deliver(details::PlatformState& data,
   // events of the platform, for Record & Replay
   ngui::details::PlatformEventMark::set(translated.message);
   if (translated.window == details::application_event) {
-    (void)app_messenger().send_message(translated.message);
+    (void)details::application_messenger().send_message(translated.message);
     return;
   }
   const std::shared_ptr<details::WindowState> state =
@@ -614,7 +614,7 @@ void deliver_events(details::PlatformState& data,
     Message activated(msg_app_activated);
     (void)activated.add_bool("active", app_active);
     ngui::details::PlatformEventMark::set(activated);
-    (void)app_messenger().send_message(activated);
+    (void)details::application_messenger().send_message(activated);
   }
 }
 

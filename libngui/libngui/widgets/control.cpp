@@ -24,6 +24,7 @@
 #include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/scripting_support.hpp>
@@ -31,7 +32,7 @@
 #include <libngui/property_info.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/control_icon.hpp>
-#include <libngui/window.hpp>  // IWYU pragma: keep, Window* as Handler*
+#include <libngui/window.hpp>
 
 #include <cassert>
 #include <cstdint>
@@ -226,6 +227,40 @@ std::expected<void, Error> Control::invoke(const Message* message) {
 }
 
 bool Control::is_focus_changing() const { return focus_changing_; }
+
+look::ControlStateFlags Control::look_state() const {
+  // Ported from Haiku: BeControlLook::Flags() (src/add-ons/control_look/
+  // BeControlLook, commit b1d497bb69; HaikuControlLook's is the same).
+  look::ControlStateFlags state = look::ControlState::is_control;
+
+  if (!is_enabled()) {
+    state |= look::ControlState::disabled;
+  }
+
+  if (is_focus() && window() != nullptr && window()->is_active()) {
+    state |= look::ControlState::focused;
+  }
+
+  switch (value()) {
+    case control_on:
+      state |= look::ControlState::activated;
+      break;
+    case control_partially_on:
+      state |= look::ControlState::partially_activated;
+      break;
+    default:
+      break;
+  }
+
+  if (parent() != nullptr &&
+      parent()->flags().has(ViewFlag::draw_on_children)) {
+    // In this constellation, assume we want to render the control
+    // against the already existing view contents of the parent view.
+    state |= look::ControlState::blend_frame;
+  }
+
+  return state;
+}
 
 bool Control::is_tracking() const { return tracking_; }
 

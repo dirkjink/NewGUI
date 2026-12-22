@@ -12,6 +12,7 @@
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>  // IWYU pragma: export
 #include <libngui/looper.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
@@ -55,16 +56,6 @@ enum class AccentColor : std::uint8_t {
   /// The application's own (Application::set_accent_color() with a color), in
   /// every color scheme and whatever the system's is.
   custom
-};
-
-/// Which key of a PC keyboard is the Command key (Modifier::command), the key
-/// of the shortcuts: Command+C copies, Command+Q quits.
-enum class CommandKey : std::uint8_t {
-  /// Alt is Command and Ctrl is Control, as in Haiku's default keymap.
-  alt,
-  /// Ctrl is Command and Alt is Control, as usual under Windows and Linux
-  /// (Haiku's keymap option for Windows/Linux shortcuts).
-  control
 };
 
 /// Who draws the frames of the windows (title tab, borders).

@@ -20,7 +20,6 @@
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_popups.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -41,15 +40,10 @@ namespace ngui {
 namespace {
 
 // Whether what \a receiver hears of the keyboard is kept out of recordings:
-// it, or a view it is in, is View::is_input_private(), or a text view that
-// hides typing.
+// it, or a view it is in, is View::is_input_private().
 bool keeps_typing_private(const View* receiver) {
   for (const View* view = receiver; view != nullptr; view = view->parent()) {
     if (view->is_input_private()) {
-      return true;
-    }
-    if (const auto* text = dynamic_cast<const widgets::TextView*>(view);
-        text != nullptr && text->is_typing_hidden()) {
       return true;
     }
   }

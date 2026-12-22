@@ -455,7 +455,7 @@ void Slider::draw_bar(look::DrawContext& context) {
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const look::ControlLook& look = this->look();
-  const look::ControlStateFlags flags = look.flags(*this);
+  const look::ControlStateFlags flags = look_state();
 
   const gfx::Color right_fill_color = bar_color_;
   const gfx::Color left_fill_color = use_fill_color_ ? fill_color_ : bar_color_;
@@ -472,7 +472,7 @@ void Slider::draw_hash_marks(look::DrawContext& context) {
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const look::ControlLook& look = this->look();
-  const look::ControlStateFlags flags = look.flags(*this);
+  const look::ControlStateFlags flags = look_state();
 
   // NewGUI: at most one mark for each pixel along the bar. The looks draw
   // two lines for every mark, so a number from a computation (one mark per
@@ -526,7 +526,7 @@ void Slider::draw_text(look::DrawContext& context) {
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
   const look::ControlLook& look = this->look();
-  const look::ControlStateFlags flags = look.flags(*this);
+  const look::ControlStateFlags flags = look_state();
 
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
@@ -998,7 +998,7 @@ void Slider::draw_block_thumb(look::DrawContext& context) {
   const gfx::Color base =
       context.palette.get(look::ColorRole::control_background);
   const look::ControlLook& look = this->look();
-  const look::ControlStateFlags flags = look.flags(*this);
+  const look::ControlStateFlags flags = look_state();
 
   look.draw_slider_thumb(context, frame, base, flags, orientation_);
 }
@@ -1008,7 +1008,7 @@ void Slider::draw_triangle_thumb(look::DrawContext& context) {
   const gfx::Color base =
       context.palette.get(look::ColorRole::control_background);
   const look::ControlLook& look = this->look();
-  const look::ControlStateFlags flags = look.flags(*this);
+  const look::ControlStateFlags flags = look_state();
 
   look.draw_slider_triangle(context, frame, base, flags, orientation_);
 }

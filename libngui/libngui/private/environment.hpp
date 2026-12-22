@@ -6,7 +6,6 @@
 #pragma once
 
 #include <libngui/export.hpp>
-#include <libngui/gfx/color.hpp>
 
 #include <cstddef>
 #include <optional>
@@ -62,9 +61,5 @@ bool switch_value(const char* name, const std::optional<std::string>& value);
 /// switch_value() of the environment variable \a name.
 LIBNGUI_EXPORT
 bool environment_switch(const char* name);
-
-/// The opaque color \a text names as "#rrggbb" (hex digits in either case), as
-/// in NGUI_ACCENT_COLOR; nullopt for anything else.
-std::optional<gfx::Color> parse_hex_color(std::string_view text);
 
 }  // namespace ngui::details

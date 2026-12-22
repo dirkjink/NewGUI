@@ -16,12 +16,9 @@
 
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <vector>
-
-namespace ngui::widgets {
-class MenuItem;
-}  // namespace ngui::widgets
 
 namespace ngui::details {
 
@@ -30,7 +27,9 @@ namespace ngui::details {
 struct Shortcut {
   std::uint32_t key = 0;
   ModifierFlags modifiers;
-  widgets::MenuItem* menu_item = nullptr;
+  // Invokes the menu item; false if it cannot be chosen now. Empty without
+  // one.
+  std::function<bool()> invoke_item;
   std::unique_ptr<Message> message;
   Handler* target = nullptr;
   // The target's token (details::handler_token()), 0 without a target: what
@@ -69,10 +68,11 @@ class ShortcutTable {
   // in place of one for the same keys.
   void add(std::uint32_t key, ModifierFlags modifiers,
            std::unique_ptr<Message> message, Handler* target);
-  // A shortcut that invokes \a item, in place of one for the same keys; the
-  // prepared key and modifiers come back in \a key and \a modifiers.
+  // A shortcut that calls \a invoke, which invokes a menu item or returns
+  // false, in place of one for the same keys; the prepared key and modifiers
+  // come back in \a key and \a modifiers.
   void add_item(std::uint32_t* key, ModifierFlags* modifiers,
-                widgets::MenuItem* item);
+                std::function<bool()> invoke);
   // Removes the shortcut for these keys; Command+Q, which is handled
   // directly, is removed once (quit_removed()).
   [[nodiscard]] std::expected<void, Error> remove(std::uint32_t key,

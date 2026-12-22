@@ -239,8 +239,9 @@ void MenuItem::set_shortcut(std::uint32_t shortcut, ModifierFlags modifiers) {
   }
 
   if (shortcut != 0 && window_ != nullptr) {
-    ngui::details::WidgetWindowAccess::add_item_shortcut(*window_, &shortcut,
-                                                         &modifiers, this);
+    ngui::details::WidgetWindowAccess::add_item_shortcut(
+        *window_, &shortcut, &modifiers,
+        [this] { return invoke_by_shortcut(); });
   }
 
   shortcut_ = shortcut;
@@ -445,6 +446,14 @@ std::expected<void, Error> MenuItem::invoke(const Message* message) {
   return Invoker::invoke(&clone);
 }
 
+bool MenuItem::invoke_by_shortcut() {
+  if (super_ == nullptr || !is_enabled()) {
+    return false;
+  }
+  (void)invoke();
+  return true;
+}
+
 void MenuItem::install(Window* window) {
   if (submenu_ != nullptr) {
     submenu_->install(window);
@@ -456,8 +465,9 @@ void MenuItem::install(Window* window) {
   ModifierFlags modifiers = modifiers_;
 
   if (shortcut != 0 && window_ != nullptr) {
-    ngui::details::WidgetWindowAccess::add_item_shortcut(*window_, &shortcut,
-                                                         &modifiers, this);
+    ngui::details::WidgetWindowAccess::add_item_shortcut(
+        *window_, &shortcut, &modifiers,
+        [this] { return invoke_by_shortcut(); });
   }
 
   shortcut_ = shortcut;

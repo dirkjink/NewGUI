@@ -217,8 +217,9 @@ class LIBNGUI_EXPORT LookRegistry {
   // (CONVENTION.md, N1).
   mutable std::mutex current_lock_;
   std::shared_ptr<const ControlLook> current_;
-  // get_default(): set_current() sends msg_look_changed.
-  bool tells_windows_ = false;
+  // get_default(): set_current() tells the text system the fonts of the roles
+  // and the windows that the look changed.
+  bool is_default_ = false;
 };
 
 }  // namespace ngui::look

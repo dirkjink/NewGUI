@@ -12,6 +12,7 @@
 #include <libngui/export.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/invoker.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/view.hpp>
 
 #include <cstdint>
@@ -185,6 +186,14 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// View::perform_accessible_action().
   [[nodiscard]] std::expected<void, Error> perform_accessible_action(
       accessibility::AccessibleAction action, const Message& data) override;
+
+  /// The state a look draws it with: ControlState::is_control;
+  /// ControlState::disabled if it is not enabled; ControlState::focused if it
+  /// has the focus of an active window; ControlState::activated or
+  /// ControlState::partially_activated by its value; ControlState::blend_frame
+  /// if its parent draws on its children. As Haiku's BControlLook::Flags().
+  /// \return The flags to pass to the functions of look::ControlLook.
+  [[nodiscard]] look::ControlStateFlags look_state() const;
 
  protected:
   /// Inside make_focus().
