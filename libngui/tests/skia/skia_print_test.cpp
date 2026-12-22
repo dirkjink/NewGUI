@@ -40,6 +40,11 @@
 #include <system_error>
 #include <vector>
 
+#ifndef _WIN32
+#include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
+#include <sys/resource.h>
+#endif
+
 namespace {
 
 using namespace ngui;
@@ -633,6 +638,68 @@ TEST(SkiaPrintTest, ARefusedJobLeavesTheFileAsItWas) {
   EXPECT_TRUE(printed.has_value());
   EXPECT_TRUE(after_print.starts_with("%PDF-")) << after_print.size();
 }
+
+#ifndef _WIN32
+TEST(SkiaPrintTest, AWriteThatFailsLeavesTheFileAsItWas) {
+  // What is tested: print() of the PDF printer to a link to "kept.pdf", which
+  // holds "an earlier document" and is only for its owner, while no file may
+  // grow beyond 100 bytes (as on a full disk); then without that limit.
+  // Success criteria: The first job is io_error, the file is as it was, and
+  // no other file lies beside it; the second replaces it by a PDF, the link
+  // is still one, and the file still is only for its owner.
+  // Why it matters: Printing over an existing document is how a user saves a
+  // new version. A full disk must not cost the earlier one.
+  //
+  // Given
+  print::SkiaPrintService service(nullptr, {.system_printers = false});
+  const std::filesystem::path directory =
+      std::filesystem::path(testing::TempDir()) / "print-fails";
+  std::filesystem::remove_all(directory);
+  std::filesystem::create_directories(directory);
+  const std::filesystem::path file = directory / "kept.pdf";
+  const std::filesystem::path link = directory / "link.pdf";
+  std::ofstream(file) << "an earlier document";
+  constexpr auto owner_only =
+      std::filesystem::perms::owner_read | std::filesystem::perms::owner_write;
+  std::filesystem::permissions(file, owner_only);
+  std::filesystem::create_symlink(file, link);
+  print::PrintSettings settings;
+  settings.printer = std::string(print::pdf_file_printer);
+  settings.file = link.string();
+  const print::PrintPage page{.size = {100, 100},
+                              .placements = {{.list = make_square(),
+                                              .area = {0, 0, 10, 10},
+                                              .at = {0, 0},
+                                              .points_per_pixel = 1}}};
+  rlimit before{};
+  ASSERT_EQ(getrlimit(RLIMIT_FSIZE, &before), 0);
+  rlimit small = before;
+  small.rlim_cur = 100;
+
+  // When
+  const auto handler = signal(SIGXFSZ, SIG_IGN);
+  const bool limited = setrlimit(RLIMIT_FSIZE, &small) == 0;
+  const auto failed = service.print("Failed", std::span(&page, 1), settings);
+  (void)setrlimit(RLIMIT_FSIZE, &before);
+  (void)signal(SIGXFSZ, handler);
+  const std::string after_failure = read_file(file);
+  const auto files =
+      std::distance(std::filesystem::directory_iterator(directory),
+                    std::filesystem::directory_iterator());
+  const auto printed = service.print("Printed", std::span(&page, 1), settings);
+
+  // Then
+  ASSERT_TRUE(limited);
+  ASSERT_FALSE(failed.has_value());
+  EXPECT_EQ(failed.error().code, ErrorCode::io_error);
+  EXPECT_EQ(after_failure, "an earlier document");
+  EXPECT_EQ(files, 2);
+  EXPECT_TRUE(printed.has_value());
+  EXPECT_TRUE(read_file(file).starts_with("%PDF-"));
+  EXPECT_TRUE(std::filesystem::is_symlink(link));
+  EXPECT_EQ(std::filesystem::status(file).permissions(), owner_only);
+}
+#endif
 
 TEST(SkiaPrintTest, PlacementsWithoutAListAreLeftOut) {
   // What is tested: A page with a placement without a list and one with

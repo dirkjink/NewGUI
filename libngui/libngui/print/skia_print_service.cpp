@@ -41,6 +41,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -86,6 +87,65 @@ std::expected<void, Error> draw_pages(gfx::PdfDocument& document,
     }
   }
   return {};
+}
+
+// Writes \a bytes to \a path; whether all of them were written.
+bool write_file(const std::filesystem::path& path, std::string_view bytes) {
+  std::ofstream file(path, std::ios::binary | std::ios::trunc);
+  file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+  file.close();
+  return !file.fail();
+}
+
+// Writes \a bytes to the file \a path; whether it succeeded. They go to a new
+// file beside it, which then takes its place, so that a write that fails (a
+// full disk) leaves the earlier file as it was. A link stays one, and the file
+// keeps its permissions. What cannot be replaced is written directly: a pipe or
+// device, or a file in a directory that takes no new one.
+bool replace_file(const std::filesystem::path& path, std::string_view bytes) {
+  std::error_code error;
+  const std::filesystem::file_status before =
+      std::filesystem::status(path, error);
+  const bool exists = std::filesystem::exists(before);
+  if (exists && !std::filesystem::is_regular_file(before)) {
+    return write_file(path, bytes);
+  }
+  std::filesystem::path target = path;
+  if (exists) {
+    target = std::filesystem::canonical(path, error);
+    if (error) {
+      return write_file(path, bytes);
+    }
+  }
+
+  // a name no file has
+  const auto numbered = [&target](int number) {
+    std::filesystem::path name = target;
+    name += ".part" + std::to_string(number);
+    return name;
+  };
+  int number = 0;
+  while (std::filesystem::exists(
+      std::filesystem::symlink_status(numbered(number), error))) {
+    number++;
+  }
+  const std::filesystem::path partial = numbered(number);
+  if (!std::ofstream(partial, std::ios::binary)) {
+    return write_file(target, bytes);
+  }
+
+  bool replaced = write_file(partial, bytes);
+  if (replaced && exists) {
+    std::filesystem::permissions(partial, before.permissions(), error);
+  }
+  if (replaced) {
+    std::filesystem::rename(partial, target, error);
+    replaced = !error;
+  }
+  if (!replaced) {
+    std::filesystem::remove(partial, error);
+  }
+  return replaced;
 }
 
 }  // namespace
@@ -209,10 +269,7 @@ std::expected<void, Error> SkiaPrintService::print(
     if (!path.has_value()) {
       return failure(ErrorCode::io_error, "cannot write " + settings.file);
     }
-    std::ofstream file(*path, std::ios::binary | std::ios::trunc);
-    file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-    file.flush();
-    if (!file) {
+    if (!replace_file(*path, bytes)) {
       return failure(ErrorCode::io_error, "cannot write " + settings.file);
     }
     return {};
