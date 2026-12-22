@@ -143,9 +143,22 @@ add_subdirectory(platform_macros)
 # all of it in any case, and the names are those of the Itanium ABI.
 add_executable(ngui_messaging_only messaging_only/messaging_only.cpp)
 target_link_libraries(ngui_messaging_only PRIVATE ngui::ngui)
+# What is tested: a program that uses messages and a looper only, linked with
+# the library as any program is.
+# Success criteria: it ends with exit code 0, which it gives only if its looper
+# answers the message sent to it.
+# Why it matters: the test MessagingOnly.LinksNoToolkit looks at what this
+# program links; a program that does not work would prove nothing.
 add_test(NAME MessagingOnly.Runs COMMAND ngui_messaging_only)
 get_target_property(libraryType ngui::ngui TYPE)
 if(libraryType STREQUAL "STATIC_LIBRARY" AND NOT MSVC AND CMAKE_NM)
+    # What is tested: the symbols of the same program, linked with the static
+    # library, as nm lists them.
+    # Success criteria: ngui::Looper is among them, and nothing of the toolkit
+    # (check_symbols.cmake names what counts as toolkit).
+    # Why it matters: one include or call from messaging into the toolkit would
+    # bring all of it into every program that only exchanges messages, such as
+    # ngui-hey (ADR-152).
     add_test(NAME MessagingOnly.LinksNoToolkit
         COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}"
             "-DPROGRAM=$<TARGET_FILE:ngui_messaging_only>"
