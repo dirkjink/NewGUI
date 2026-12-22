@@ -4,6 +4,9 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
+ * Ported from Haiku: src/servers/app/decorator/Decorator.cpp and
+ * TabDecorator.cpp (commit b1d497bb69)
+ *
  * Authors (of Haiku's Decorator and TabDecorator):
  *      Stephan Aßmus, superstippi@gmx.de
  *      DarkWyrm, bpmagic@columbus.rr.com

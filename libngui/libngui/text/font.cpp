@@ -4,6 +4,8 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
+ * Ported from Haiku: src/kits/interface/Font.cpp (commit b1d497bb69)
+ *
  * NewGUI's BFont (text::Font): Haiku's API over the text system instead of
  * the app_server. Family and style are kept by name and resolved against
  * TextSystem::get_default() when the font is measured.

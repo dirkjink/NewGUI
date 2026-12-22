@@ -4,6 +4,8 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
+ * Ported from Haiku: src/kits/interface/PictureButton.cpp (commit b1d497bb69)
+ *
  * Authors (Haiku):
  *      Graham MacDonald (macdonag@btopenworld.com)
  */
