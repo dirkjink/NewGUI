@@ -172,10 +172,6 @@ COMPAT_USERS = frozenset((
     "look/private/decorator.hpp",
     "look/private/drawing_engine.hpp",
     "look/private/ported_look.hpp",
-    "widgets/scroll_bar.cpp",
-    "widgets/scroll_view.cpp",
-    "widgets/slider.cpp",
-    "widgets/tab_view.cpp",
 ))
 
 

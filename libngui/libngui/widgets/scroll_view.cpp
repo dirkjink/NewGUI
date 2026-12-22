@@ -8,9 +8,8 @@
  *
  * Ported from Haiku: src/kits/interface/ScrollView.cpp (commit
  * b1d497bb69), without archiving and scripting. NewGUI:
- * - The geometry is Haiku's: computed with inclusive rectangles and
- *   Haiku's sizes (compat::Rect, pixels - 1) and converted where views
- *   are moved, resized or asked for their sizes (pixel counts).
+ * - The geometry is Haiku's in half-open rectangles and pixel counts; the
+ *   scroll bars overlap the target's room by one pixel, as there.
  * - The whole view is recorded anew instead of invalidating the changed
  *   border areas (11.4), so the previous size is not kept.
  * - No adjustment for the resize knob of B_DOCUMENT_WINDOW_LOOK.
@@ -25,8 +24,6 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -48,28 +45,15 @@
 
 namespace ngui::widgets {
 
-using compat::from_rect;
-using compat::Rect;
-using compat::to_rect;
-
 namespace {
 
 constexpr float fancy_border_size = 2;
 constexpr float plain_border_size = 1;
 
-// Haiku's sizes (pixels - 1) of a view.
-float haiku_preferred_width(widgets::ScrollBar* bar) {
-  return bar->preferred_size().w - 1;
-}
-
-float haiku_preferred_height(widgets::ScrollBar* bar) {
-  return bar->preferred_size().h - 1;
-}
-
-// Moves \a view to the inclusive \a rect and makes it as large.
-void place_view(View* view, const Rect& rect) {
-  view->move_to({rect.left, rect.top});
-  view->resize_to(rect.width() + 1, rect.height() + 1);
+// Moves \a view to \a rect and makes it as large.
+void place_view(View* view, const gfx::Rect& rect) {
+  view->move_to(rect.left_top());
+  view->resize_to(rect.width(), rect.height());
 }
 
 // This method returns the size of the specified border.
@@ -84,52 +68,52 @@ float border_size_of(BorderStyle border) {
   return 0;
 }
 
-void inset_borders(Rect& frame, BorderStyle border, look::BorderFlags borders,
-                   bool expand = false) {
+void inset_borders(gfx::Rect& frame, BorderStyle border,
+                   look::BorderFlags borders, bool expand = false) {
   float border_size = border_size_of(border);
   if (expand) {
     border_size = -border_size;
   }
   if (borders.has(look::Border::left)) {
-    frame.left += border_size;
+    frame.x0 += border_size;
   }
   if (borders.has(look::Border::top)) {
-    frame.top += border_size;
+    frame.y0 += border_size;
   }
   if (borders.has(look::Border::right)) {
-    frame.right -= border_size;
+    frame.x1 -= border_size;
   }
   if (borders.has(look::Border::bottom)) {
-    frame.bottom -= border_size;
+    frame.y1 -= border_size;
   }
 }
 
 // This static method is used to calculate the frame that the scroll_view will
 // cover depending on the frame of its target and which border style is used. It
 // is used in the constructor and at other places.
-Rect compute_frame(Rect frame, widgets::ScrollBar* horizontal,
-                   widgets::ScrollBar* vertical, BorderStyle border,
-                   look::BorderFlags borders) {
+gfx::Rect compute_frame(gfx::Rect frame, widgets::ScrollBar* horizontal,
+                        widgets::ScrollBar* vertical, BorderStyle border,
+                        look::BorderFlags borders) {
   if (vertical != nullptr) {
-    frame.right += haiku_preferred_width(vertical);
+    frame.x1 += vertical->preferred_size().w - 1;
   }
   if (horizontal != nullptr) {
-    frame.bottom += haiku_preferred_height(horizontal);
+    frame.y1 += horizontal->preferred_size().h - 1;
   }
 
   // Take the other minimum dimensions into account, too, but only if
-  // the frame already has a greater-than-zero value for them. Otherwise,
+  // the frame already has more than one pixel of them. Otherwise,
   // non-layouted applications could wind up with broken layouts.
   if (vertical != nullptr) {
-    const float min_height = vertical->min_size().h - 1;
-    if (frame.height() > 0 && frame.height() < min_height) {
-      frame.bottom += min_height - frame.height();
+    const float min_height = vertical->min_size().h;
+    if (frame.height() > 1 && frame.height() < min_height) {
+      frame.y1 += min_height - frame.height();
     }
   }
   if (horizontal != nullptr) {
-    const float min_width = horizontal->min_size().w - 1;
-    if (frame.width() > 0 && frame.width() < min_width) {
-      frame.right += min_width - frame.width();
+    const float min_width = horizontal->min_size().w;
+    if (frame.width() > 1 && frame.width() < min_width) {
+      frame.x1 += min_width - frame.width();
     }
   }
 
@@ -137,10 +121,10 @@ Rect compute_frame(Rect frame, widgets::ScrollBar* horizontal,
 
   if (border_size_of(border) == 0) {
     if (vertical != nullptr) {
-      frame.right++;
+      frame.x1++;
     }
     if (horizontal != nullptr) {
-      frame.bottom++;
+      frame.y1++;
     }
   }
 
@@ -213,7 +197,8 @@ void ScrollView::draw(look::DrawContext& context) {
 void ScrollView::frame_resized(float new_width, float new_height) {
   View::frame_resized(new_width, new_height);
 
-  const Rect bounds = to_rect(this->bounds());
+  // Haiku's size (pixels - 1), for the proportion and the large step
+  const gfx::Size extent{bounds().width() - 1, bounds().height() - 1};
 
   if (target_ != nullptr && target_->flags().has(ViewFlag::supports_layout) &&
       !target_->flags().has(ViewFlag::scroll_view_aware)) {
@@ -223,22 +208,22 @@ void ScrollView::frame_resized(float new_width, float new_height) {
     const float font_size =
         text::TextSystem::get_default().font_size(text::FontRole::plain);
     if (horizontal_scroll_bar_ != nullptr) {
-      float delta = size.w - bounds.width();
+      float delta = size.w - extent.w;
       // NewGUI: a target without an extent shows whole (0 / 0 is NaN)
-      const float proportion = size.w > 0 ? bounds.width() / size.w : 1.0F;
+      const float proportion = size.w > 0 ? extent.w / size.w : 1.0F;
       delta = std::max<float>(delta, 0);
 
       horizontal_scroll_bar_->set_range(0, delta);
-      horizontal_scroll_bar_->set_steps(font_size * 1.33F, bounds.width());
+      horizontal_scroll_bar_->set_steps(font_size * 1.33F, extent.w);
       horizontal_scroll_bar_->set_proportion(proportion);
     }
     if (vertical_scroll_bar_ != nullptr) {
-      float delta = size.h - bounds.height();
-      const float proportion = size.h > 0 ? bounds.height() / size.h : 1.0F;
+      float delta = size.h - extent.h;
+      const float proportion = size.h > 0 ? extent.h / size.h : 1.0F;
       delta = std::max<float>(delta, 0);
 
       vertical_scroll_bar_->set_range(0, delta);
-      vertical_scroll_bar_->set_steps(font_size * 1.33F, bounds.height());
+      vertical_scroll_bar_->set_steps(font_size * 1.33F, extent.h);
       vertical_scroll_bar_->set_proportion(proportion);
     }
   }
@@ -279,31 +264,25 @@ void ScrollView::resize_to_preferred() {
 namespace {
 
 // Haiku's _ComputeSize(): the size of the scroll view for a target of
-// \a target_size; both are Haiku's sizes.
+// \a target_size, unlimited sizes kept.
 gfx::Size compute_size(gfx::Size target_size, widgets::ScrollBar* horizontal,
                        widgets::ScrollBar* vertical, BorderStyle border,
                        look::BorderFlags borders) {
-  const Rect frame = compute_frame(Rect(0, 0, target_size.w, target_size.h),
-                                   horizontal, vertical, border, borders);
+  const gfx::Rect frame =
+      compute_frame(gfx::Rect::from_size({0, 0}, target_size), horizontal,
+                    vertical, border, borders);
 
-  return {frame.width(), frame.height()};
-}
-
-// From Haiku's size to a pixel count, unlimited sizes kept.
-gfx::Size pixel_count(gfx::Size size) {
-  return {std::min(size.w + 1, layout::size_unlimited),
-          std::min(size.h + 1, layout::size_unlimited)};
+  return {std::min(frame.width(), layout::size_unlimited),
+          std::min(frame.height(), layout::size_unlimited)};
 }
 
 }  // namespace
 
 gfx::Size ScrollView::min_size() {
   const gfx::Size target =
-      target_ != nullptr
-          ? gfx::Size{target_->min_size().w - 1, target_->min_size().h - 1}
-          : gfx::Size{16, 16};
-  const gfx::Size size = pixel_count(compute_size(
-      target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
+      target_ != nullptr ? target_->min_size() : gfx::Size{17, 17};
+  const gfx::Size size = compute_size(target, horizontal_scroll_bar_,
+                                      vertical_scroll_bar_, border_, borders_);
 
   return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
@@ -311,21 +290,19 @@ gfx::Size ScrollView::min_size() {
 gfx::Size ScrollView::max_size() {
   const gfx::Size target =
       target_ != nullptr
-          ? gfx::Size{target_->max_size().w - 1, target_->max_size().h - 1}
+          ? target_->max_size()
           : gfx::Size{layout::size_unlimited, layout::size_unlimited};
-  const gfx::Size size = pixel_count(compute_size(
-      target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
+  const gfx::Size size = compute_size(target, horizontal_scroll_bar_,
+                                      vertical_scroll_bar_, border_, borders_);
 
   return layout::LayoutUtils::compose_size(explicit_max_size(), size);
 }
 
 gfx::Size ScrollView::preferred_size() {
-  const gfx::Size target = target_ != nullptr
-                               ? gfx::Size{target_->preferred_size().w - 1,
-                                           target_->preferred_size().h - 1}
-                               : gfx::Size{32, 32};
-  const gfx::Size size = pixel_count(compute_size(
-      target, horizontal_scroll_bar_, vertical_scroll_bar_, border_, borders_));
+  const gfx::Size target =
+      target_ != nullptr ? target_->preferred_size() : gfx::Size{33, 33};
+  const gfx::Size size = compute_size(target, horizontal_scroll_bar_,
+                                      vertical_scroll_bar_, border_, borders_);
 
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
@@ -471,23 +448,9 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
     new_target->move_to({borders_.has(look::Border::left) ? border_size : 0,
                          borders_.has(look::Border::top) ? border_size : 0});
 
-    // Haiku's _InnerFrame()
-    Rect inner_frame = to_rect(bounds());
-    inset_borders(inner_frame, border_, borders_);
-    if (horizontal_scroll_bar_ != nullptr) {
-      inner_frame.bottom -= haiku_preferred_height(horizontal_scroll_bar_);
-      if (border_size == 0) {
-        inner_frame.bottom--;
-      }
-    }
-    if (vertical_scroll_bar_ != nullptr) {
-      inner_frame.right -= haiku_preferred_width(vertical_scroll_bar_);
-      if (border_size == 0) {
-        inner_frame.right--;
-      }
-    }
     // NewGUI: as large as the inner frame (Haiku: one pixel smaller)
-    new_target->resize_to(inner_frame.width() + 1, inner_frame.height() + 1);
+    const gfx::Rect inner_frame = target_frame(false);
+    new_target->resize_to(inner_frame.width(), inner_frame.height());
     new_target->targeted_by_scroll_view(this);
     target_ = add_child(std::move(target), child_at(0));
     // This way, we are making sure that the target will
@@ -532,40 +495,40 @@ namespace {
 // Haiku's _AlignScrollBars().
 void align_scroll_bars(widgets::ScrollBar* horizontal_bar,
                        widgets::ScrollBar* vertical_bar, BorderStyle border,
-                       Rect target_frame) {
+                       const gfx::Rect& target_frame) {
   const bool horizontal = horizontal_bar != nullptr;
   const bool vertical = vertical_bar != nullptr;
   if (horizontal) {
-    Rect rect = target_frame;
-    rect.top = rect.bottom + 1;
-    rect.bottom = rect.top + haiku_preferred_height(horizontal_bar);
+    gfx::Rect rect = target_frame;
+    rect.y0 = rect.y1;
+    rect.y1 = rect.y0 + horizontal_bar->preferred_size().h;
     if (border != BorderStyle::none || vertical) {
       // extend scrollbar so that it overlaps one pixel with vertical
       // scrollbar
-      rect.right++;
+      rect.x1++;
     }
 
     if (border != BorderStyle::none) {
       // the scrollbar draws part of the surrounding frame on the left
-      rect.left--;
+      rect.x0--;
     }
 
     place_view(horizontal_bar, rect);
   }
 
   if (vertical) {
-    Rect rect = target_frame;
-    rect.left = rect.right + 1;
-    rect.right = rect.left + haiku_preferred_width(vertical_bar);
+    gfx::Rect rect = target_frame;
+    rect.x0 = rect.x1;
+    rect.x1 = rect.x0 + vertical_bar->preferred_size().w;
     if (border != BorderStyle::none || horizontal) {
       // extend scrollbar so that it overlaps one pixel with horizontal
       // scrollbar
-      rect.bottom++;
+      rect.y1++;
     }
 
     if (border != BorderStyle::none) {
       // the scrollbar draws part of the surrounding frame at the top
-      rect.top--;
+      rect.y0--;
     }
 
     place_view(vertical_bar, rect);
@@ -588,11 +551,11 @@ void ScrollView::do_layout() {
 
   // NewGUI: the target under the bars when they lie over it (18.15)
   if (target_ != nullptr) {
-    place_view(target_, to_rect(target_frame(overlay_)));
+    place_view(target_, target_frame(overlay_));
   }
 
   align_scroll_bars(horizontal_scroll_bar_, vertical_scroll_bar_, border_,
-                    to_rect(target_frame(false)));
+                    target_frame(false));
 }
 
 void ScrollView::all_attached() {
@@ -611,25 +574,25 @@ void ScrollView::message_received(Message* message) {
 // Where the target lies: Haiku's _InnerFrame(), beside the bars, or with
 // \a overlay the whole inside of the border, the bars over it (18.15).
 gfx::Rect ScrollView::target_frame(bool overlay) const {
-  Rect inner_frame = to_rect(bounds());
+  gfx::Rect inner_frame = bounds();
   inset_borders(inner_frame, border_, borders_);
   if (overlay) {
-    return from_rect(inner_frame);
+    return inner_frame;
   }
   const float border_size = border_size_of(border_);
   if (horizontal_scroll_bar_ != nullptr) {
-    inner_frame.bottom -= haiku_preferred_height(horizontal_scroll_bar_);
+    inner_frame.y1 -= horizontal_scroll_bar_->preferred_size().h - 1;
     if (border_size == 0) {
-      inner_frame.bottom--;
+      inner_frame.y1--;
     }
   }
   if (vertical_scroll_bar_ != nullptr) {
-    inner_frame.right -= haiku_preferred_width(vertical_scroll_bar_);
+    inner_frame.x1 -= vertical_scroll_bar_->preferred_size().w - 1;
     if (border_size == 0) {
-      inner_frame.right--;
+      inner_frame.x1--;
     }
   }
-  return from_rect(inner_frame);
+  return inner_frame;
 }
 
 // NewGUI: lays the bars over the target, after it among the children so
@@ -653,10 +616,10 @@ void ScrollView::update_overlay() {
     }
   }
   if (target_ != nullptr) {
-    place_view(target_, to_rect(target_frame(overlay)));
+    place_view(target_, target_frame(overlay));
   }
   align_scroll_bars(horizontal_scroll_bar_, vertical_scroll_bar_, border_,
-                    to_rect(target_frame(false)));
+                    target_frame(false));
   invalidate();
 }
 
@@ -687,15 +650,14 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
   }
 
   if (!flags().has(ViewFlag::supports_layout)) {
-    const Rect frame =
-        compute_frame(new_target != nullptr ? to_rect(new_target->frame())
-                                            : Rect(0, 0, 16, 16),
-                      horizontal_scroll_bar_, vertical_scroll_bar_, border_,
-                      look::all_borders);
+    const gfx::Rect frame = compute_frame(
+        new_target != nullptr ? new_target->frame() : gfx::Rect{0, 0, 17, 17},
+        horizontal_scroll_bar_, vertical_scroll_bar_, border_,
+        look::all_borders);
     place_view(this, frame);
   }
 
-  Rect target_frame;
+  gfx::Rect target_frame{};
   if (new_target != nullptr) {
     // layout target and add it
     new_target->targeted_by_scroll_view(this);
@@ -706,19 +668,19 @@ void ScrollView::init(std::unique_ptr<View> target, bool horizontal,
     }
 
     target_ = add_child(std::move(target));
-    target_frame = to_rect(new_target->frame());
+    target_frame = new_target->frame();
   } else {
     // no target specified
-    target_frame = to_rect(bounds());
+    target_frame = bounds();
     if (horizontal) {
-      target_frame.bottom -= haiku_preferred_height(horizontal_scroll_bar_) + 1;
+      target_frame.y1 -= horizontal_scroll_bar_->preferred_size().h;
     }
     if (vertical) {
-      target_frame.right -= haiku_preferred_width(vertical_scroll_bar_) + 1;
+      target_frame.x1 -= vertical_scroll_bar_->preferred_size().w;
     }
     if (border_ == BorderStyle::fancy) {
-      target_frame.bottom--;
-      target_frame.right--;
+      target_frame.y1--;
+      target_frame.x1--;
     }
   }
 

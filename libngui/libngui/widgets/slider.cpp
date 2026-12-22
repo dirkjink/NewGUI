@@ -7,10 +7,8 @@
  * Ported from Haiku: src/kits/interface/Slider.cpp (commit b1d497bb69),
  * without archiving, icons and the off-screen view (Haiku has it switched
  * off, USE_OFF_SCREEN_VIEW 0); scripting is Control's. NewGUI:
- * - The geometry is Haiku's: BarFrame(), ThumbFrame() and the positions
- *   are computed with inclusive rectangles (compat::Rect) and converted
- *   at the public interface (FromBRect / ToBRect), so the pixels are the
- *   same; the focus mark is drawn through CompatView.
+ * - The geometry is Haiku's in half-open rectangles: bar_frame(),
+ *   thumb_frame() and the positions name the same pixels.
  * - Sizes are pixel counts: the public sizes are Haiku's plus 1; the
  *   minimum size is cached in Haiku's convention.
  * - Asynchronous tracking only; the modification message is sent with
@@ -30,11 +28,13 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/pixel_line.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
@@ -60,14 +60,7 @@
 
 namespace ngui::widgets {
 
-using compat::from_rect;
-using compat::Point;
-using compat::Rect;
-using compat::to_rect;
-
 namespace {
-
-// A half-open rectangle as Haiku's inclusive one on the same pixels.
 
 // NewGUI: \a to - \a from without int32 overflow (Haiku subtracted the
 // limits in int32).
@@ -187,9 +180,7 @@ void Slider::attached_to_window() {
 void Slider::frame_resized(float w, float h) {
   Control::frame_resized(w, h);
 
-  const Rect bounds(to_rect(this->bounds()));
-
-  if (bounds.right <= 0.0F || bounds.bottom <= 0.0F) {
+  if (bounds().x1 <= 1.0F || bounds().y1 <= 1.0F) {
     return;
   }
 
@@ -509,33 +500,28 @@ void Slider::draw_focus_mark(look::DrawContext& context) {
     return;
   }
 
-  compat::CompatView view(context);
-  Rect frame = to_rect(thumb_frame());
-
-  view.push_state();
-  view.set_high_color(view.ui_color(look::ColorRole::keyboard_navigation));
+  const gfx::Rect frame = thumb_frame();
+  const gfx::Color color =
+      context.palette.get(look::ColorRole::keyboard_navigation);
 
   if (style_ == ThumbStyle::block) {
-    frame.left += 2.0F;
-    frame.top += 2.0F;
-    frame.right -= 3.0F;
-    frame.bottom -= 3.0F;
-    view.stroke_rect(frame);
+    context.canvas.stroke_rect(
+        {frame.x0 + 2, frame.y0 + 2, frame.x1 - 3, frame.y1 - 3},
+        gfx::Paint{.color = color});
+  } else if (orientation_ == layout::Orientation::horizontal) {
+    gfx::details::draw_pixel_line(context.canvas, {frame.x0, frame.y1 + 1},
+                                  {frame.x1 - 1, frame.y1 + 1}, color);
   } else {
-    if (orientation_ == layout::Orientation::horizontal) {
-      view.stroke_line(Point(frame.left, frame.bottom + 2.0F),
-                       Point(frame.right, frame.bottom + 2.0F));
-    } else {
-      view.stroke_line(Point(frame.left - 2.0F, frame.top),
-                       Point(frame.left - 2.0F, frame.bottom));
-    }
+    gfx::details::draw_pixel_line(context.canvas, {frame.x0 - 2, frame.y0},
+                                  {frame.x0 - 2, frame.y1 - 1}, color);
   }
-
-  view.pop_state();
 }
 
 void Slider::draw_text(look::DrawContext& context) {
-  const Rect bounds(to_rect(this->bounds()));
+  // the last column and row of pixels, from which Haiku measures
+  const float right = bounds().x1 - 1;
+  const float bottom = bounds().y1 - 1;
+  const float width = bounds().width() - 1;
   const gfx::Color base = view_color().value_or(
       context.palette.get(look::ColorRole::panel_background));
   const gfx::Color text = context.palette.get(look::ColorRole::panel_text);
@@ -558,21 +544,20 @@ void Slider::draw_text(look::DrawContext& context) {
     // the update text is updated in set_value() only
     if (!update_text_.empty()) {
       look.draw_label(context, update_text_, base, flags,
-                      gfx::Point{bounds.right - string_width(update_text_),
+                      gfx::Point{right - string_width(update_text_),
                                  std::ceil(font_height.ascent)},
                       &text);
     }
 
     if (!min_limit_label_.empty()) {
       look.draw_label(context, min_limit_label_, base, flags,
-                      gfx::Point{0.0F, bounds.bottom - font_height.descent},
-                      &text);
+                      gfx::Point{0.0F, bottom - font_height.descent}, &text);
     }
 
     if (!max_limit_label_.empty()) {
       look.draw_label(context, max_limit_label_, base, flags,
-                      gfx::Point{bounds.right - string_width(max_limit_label_),
-                                 bounds.bottom - font_height.descent},
+                      gfx::Point{right - string_width(max_limit_label_),
+                                 bottom - font_height.descent},
                       &text);
     }
   } else {
@@ -584,26 +569,24 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!label().empty()) {
       look.draw_label(
           context, label(), base, flags,
-          gfx::Point{(bounds.width() - string_width(label())) / 2.0F,
-                     base_line},
-          &text);
+          gfx::Point{(width - string_width(label())) / 2.0F, base_line}, &text);
       base_line += line_height;
     }
 
     if (!max_limit_label_.empty()) {
       look.draw_label(
           context, max_limit_label_, base, flags,
-          gfx::Point{(bounds.width() - string_width(max_limit_label_)) / 2.0F,
+          gfx::Point{(width - string_width(max_limit_label_)) / 2.0F,
                      base_line},
           &text);
     }
 
-    base_line = bounds.bottom - std::ceil(font_height.descent);
+    base_line = bottom - std::ceil(font_height.descent);
 
     if (!min_limit_label_.empty()) {
       look.draw_label(
           context, min_limit_label_, base, flags,
-          gfx::Point{(bounds.width() - string_width(min_limit_label_)) / 2.0F,
+          gfx::Point{(width - string_width(min_limit_label_)) / 2.0F,
                      base_line},
           &text);
       base_line -= line_height;
@@ -612,8 +595,7 @@ void Slider::draw_text(look::DrawContext& context) {
     if (!update_text_.empty()) {
       look.draw_label(
           context, update_text_, base, flags,
-          gfx::Point{(bounds.width() - string_width(update_text_)) / 2.0F,
-                     base_line},
+          gfx::Point{(width - string_width(update_text_)) / 2.0F, base_line},
           &text);
     }
   }
@@ -642,7 +624,7 @@ void Slider::update_text_changed() {
 }
 
 gfx::Rect Slider::bar_frame() const {
-  Rect frame(to_rect(bounds()));
+  gfx::Rect frame = bounds();
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -665,58 +647,58 @@ gfx::Rect Slider::bar_frame() const {
 
   const bool has_label = !label().empty();
   if (orientation() == layout::Orientation::horizontal) {
-    frame.left = thumb_inset;
-    frame.top =
+    frame.x0 = thumb_inset;
+    frame.y0 =
         6.0F + (has_label || !update_text_.empty() ? text_height + 4.0F : 0.0F);
-    frame.right -= thumb_inset;
-    frame.bottom = frame.top + bar_thickness_;
+    frame.x1 -= thumb_inset;
+    frame.y1 = frame.y0 + bar_thickness_ + 1;
   } else {
-    frame.left = std::floor((frame.width() - bar_thickness_) / 2.0F);
-    frame.top = thumb_inset;
+    frame.x0 = std::floor((frame.width() - 1 - bar_thickness_) / 2.0F);
+    frame.y0 = thumb_inset;
     if (has_label) {
-      frame.top += text_height;
+      frame.y0 += text_height;
     }
 
     if (!max_limit_label_.empty()) {
-      frame.top += text_height;
+      frame.y0 += text_height;
       if (has_label) {
-        frame.top += leading;
+        frame.y0 += leading;
       }
     }
 
-    frame.right = frame.left + bar_thickness_;
-    frame.bottom = frame.bottom - thumb_inset;
+    frame.x1 = frame.x0 + bar_thickness_ + 1;
+    frame.y1 -= thumb_inset;
     if (!min_limit_label_.empty()) {
-      frame.bottom -= text_height;
+      frame.y1 -= text_height;
     }
 
     if (!update_text_.empty()) {
-      frame.bottom -= text_height;
+      frame.y1 -= text_height;
       if (!min_limit_label_.empty()) {
-        frame.bottom -= leading;
+        frame.y1 -= leading;
       }
     }
   }
 
-  return from_rect(frame);
+  return frame;
 }
 
 gfx::Rect Slider::hash_marks_frame() const {
-  Rect frame(to_rect(bar_frame()));
+  gfx::Rect frame = bar_frame();
 
   if (orientation_ == layout::Orientation::horizontal) {
-    frame.top -= 6.0F;
-    frame.bottom += 6.0F;
+    frame.y0 -= 6.0F;
+    frame.y1 += 6.0F;
   } else {
-    frame.left -= 6.0F;
-    frame.right += 6.0F;
+    frame.x0 -= 6.0F;
+    frame.x1 += 6.0F;
   }
 
-  return from_rect(frame);
+  return frame;
 }
 
 gfx::Rect Slider::thumb_frame() const {
-  Rect frame(to_rect(bounds()));
+  gfx::Rect frame = bounds();
 
   const text::FontHeight font_height = font_height_of(*this);
 
@@ -728,60 +710,58 @@ gfx::Rect Slider::thumb_frame() const {
   // on the bar (18.14)
   if (const std::optional<gfx::Size> thumb =
           style_ == ThumbStyle::block ? look_thumb_size() : std::nullopt) {
-    const Rect bar(to_rect(bar_frame()));
+    const gfx::Rect bar = bar_frame();
     const float position =
         std::floor((this->position() * (max_position() - min_position())) +
                    min_position());
     if (orientation() == layout::Orientation::horizontal) {
-      frame.left = position - std::floor((thumb->w - 1) / 2);
-      frame.right = frame.left + thumb->w - 1;
-      frame.top = std::round(((bar.top + bar.bottom + 1) / 2) - (thumb->h / 2));
-      frame.bottom = frame.top + thumb->h - 1;
+      frame.x0 = position - std::floor((thumb->w - 1) / 2);
+      frame.x1 = frame.x0 + thumb->w;
+      frame.y0 = std::round(((bar.y0 + bar.y1) / 2) - (thumb->h / 2));
+      frame.y1 = frame.y0 + thumb->h;
     } else {
-      frame.top = position - std::floor((thumb->h - 1) / 2);
-      frame.bottom = frame.top + thumb->h - 1;
-      frame.left =
-          std::round(((bar.left + bar.right + 1) / 2) - (thumb->w / 2));
-      frame.right = frame.left + thumb->w - 1;
+      frame.y0 = position - std::floor((thumb->h - 1) / 2);
+      frame.y1 = frame.y0 + thumb->h;
+      frame.x0 = std::round(((bar.x0 + bar.x1) / 2) - (thumb->w / 2));
+      frame.x1 = frame.x0 + thumb->w;
     }
-    return from_rect(frame);
+    return frame;
   }
 
   if (style_ == ThumbStyle::block) {
     if (orientation() == layout::Orientation::horizontal) {
-      frame.left = std::floor((position() * (max_position() - min_position())) +
-                              min_position()) -
-                   8;
-      frame.top =
-          2 + (has_label || !update_text_.empty() ? text_height + 4 : 0);
-      frame.right = frame.left + 17;
-      frame.bottom = frame.top + bar_thickness_ + 7;
+      frame.x0 = std::floor((position() * (max_position() - min_position())) +
+                            min_position()) -
+                 8;
+      frame.y0 = 2 + (has_label || !update_text_.empty() ? text_height + 4 : 0);
+      frame.x1 = frame.x0 + 18;
+      frame.y1 = frame.y0 + bar_thickness_ + 8;
     } else {
-      frame.left = std::floor((frame.width() - bar_thickness_) / 2) - 4;
-      frame.top = std::floor((position() * (max_position() - min_position())) +
-                             min_position()) -
-                  8;
-      frame.right = frame.left + bar_thickness_ + 7;
-      frame.bottom = frame.top + 17;
+      frame.x0 = std::floor((frame.width() - 1 - bar_thickness_) / 2) - 4;
+      frame.y0 = std::floor((position() * (max_position() - min_position())) +
+                            min_position()) -
+                 8;
+      frame.x1 = frame.x0 + bar_thickness_ + 8;
+      frame.y1 = frame.y0 + 18;
     }
   } else {
     if (orientation() == layout::Orientation::horizontal) {
-      frame.left = std::floor((position() * (max_position() - min_position())) +
-                              min_position()) -
-                   6;
-      frame.right = frame.left + 12;
-      frame.top = 3 + bar_thickness_ + (has_label ? text_height + 4 : 0);
-      frame.bottom = frame.top + 8;
+      frame.x0 = std::floor((position() * (max_position() - min_position())) +
+                            min_position()) -
+                 6;
+      frame.x1 = frame.x0 + 13;
+      frame.y0 = 3 + bar_thickness_ + (has_label ? text_height + 4 : 0);
+      frame.y1 = frame.y0 + 9;
     } else {
-      frame.left = std::floor((frame.width() + bar_thickness_) / 2) - 3;
-      frame.top = std::floor(position() * (max_position() - min_position())) +
-                  min_position() - 6;
-      frame.right = frame.left + 8;
-      frame.bottom = frame.top + 12;
+      frame.x0 = std::floor((frame.width() - 1 + bar_thickness_) / 2) - 3;
+      frame.y0 = std::floor(position() * (max_position() - min_position())) +
+                 min_position() - 6;
+      frame.x1 = frame.x0 + 9;
+      frame.y1 = frame.y0 + 13;
     }
   }
 
-  return from_rect(frame);
+  return frame;
 }
 
 void Slider::get_preferred_size(float* width, float* height) {
@@ -1064,23 +1044,23 @@ std::optional<gfx::Size> Slider::look_thumb_size() const {
 float Slider::min_position() const {
   // from the constructors' set_value(0) the slider's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
-  const Rect bar(to_rect(bar_frame()));
+  const gfx::Rect bar = bar_frame();
   if (orientation_ == layout::Orientation::horizontal) {
-    return bar.left + 1.0F;
+    return bar.x0 + 1.0F;
   }
 
-  return bar.bottom - 1.0F;
+  return bar.y1 - 2.0F;
 }
 
 float Slider::max_position() const {
   // from the constructors' set_value(0) the slider's own function is meant
   // NOLINTNEXTLINE(clang-analyzer-optin.cplusplus.VirtualCall)
-  const Rect bar(to_rect(bar_frame()));
+  const gfx::Rect bar = bar_frame();
   if (orientation_ == layout::Orientation::horizontal) {
-    return bar.right - 1.0F;
+    return bar.x1 - 2.0F;
   }
 
-  return bar.top + 1.0F;
+  return bar.y0 + 1.0F;
 }
 
 gfx::Size Slider::validate_min_size() {
