@@ -14,6 +14,7 @@
 #include <libngui/layout/layout_context.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/private/layout_pass.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/view.hpp>
@@ -190,8 +191,12 @@ void View::get_height_for_width(float width, float* min, float* max,
 }
 
 void View::invalidate_layout(bool descendants) {
-  if (!min_max_valid_ || layout_in_progress_ ||
-      layout_invalidation_disabled_ > 0) {
+  if (layout_invalidation_disabled_ > 0) {
+    return;
+  }
+  if (!min_max_valid_ || layout_in_progress_) {
+    // NewGUI: Haiku lost what a hook changed while the view was laid out
+    layout::details::LayoutPass::dropped(*this);
     return;
   }
 
@@ -249,8 +254,13 @@ void View::reset_layout_invalidation() { min_max_valid_ = true; }
 layout::LayoutContext* View::layout_context() const { return layout_context_; }
 
 void View::layout(bool force) {
-  layout::LayoutContext context;
-  layout_tree(force, &context);
+  const details::ViewWatch watch(this);
+  layout::details::run_layout_passes(
+      force,
+      [this](bool forced, layout::LayoutContext* context) {
+        layout_tree(forced, context);
+      },
+      [&watch] { return watch.destroyed(); });
 }
 
 void View::relayout() {

@@ -19,6 +19,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/layout/layout_context.hpp>
 #include <libngui/layout/layout_item.hpp>
+#include <libngui/layout/private/layout_pass.hpp>
 #include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/view_layout_item.hpp>
 #include <libngui/private/view_private.hpp>
@@ -63,6 +64,7 @@ Layout::Layout() : state_(layout_all_clear) {}
 Layout::~Layout() {
   // NewGUI: remaining items are destroyed; their views stay children of
   // the target. Subclass hooks are not called any more, as in Haiku.
+  details::LayoutPass::forget(this);
   target_ = nullptr;
   for (std::int32_t i = count_items() - 1; i >= 0; i--) {
     (void)Layout::remove_item(i);
@@ -316,7 +318,11 @@ void Layout::invalidate_layout(bool children) {
   if ((target_ != nullptr) && target_->is_layout_invalidation_disabled()) {
     return;
   }
-  if (invalidation_disabled_ > 0 || (state_ & layout_in_progress) != 0) {
+  if (invalidation_disabled_ > 0) {
+    return;
+  }
+  if ((state_ & layout_in_progress) != 0) {
+    details::LayoutPass::dropped(*this);
     return;
   }
   if ((state_ & layout_cache_invalid) != 0) {
@@ -329,6 +335,8 @@ void Layout::invalidate_layout(bool children) {
     const Layout* nested_in = layout();
     if (nested_in == nullptr ||
         (nested_in->state_ & layout_invalidation_illegal) != 0) {
+      // NewGUI: Haiku lost what a hook changed before this one's turn
+      details::LayoutPass::dropped(*this);
       return;
     }
   }
@@ -392,8 +400,13 @@ void Layout::layout_items(bool force) {
     return;
   }
 
-  LayoutContext context;
-  layout_within_context(force, &context);
+  const std::weak_ptr<const bool> alive = alive_;
+  details::run_layout_passes(
+      force,
+      [this](bool forced, LayoutContext* context) {
+        layout_within_context(forced, context);
+      },
+      [&alive] { return alive.expired(); });
 }
 
 void Layout::relayout(bool immediate) {
@@ -426,6 +439,8 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
     bool items_changed = false;
     for (std::int32_t pass = 0; pass < details::max_layout_passes; pass++) {
       if (items_changed) {
+        // this pass places the items anew, whatever was invalidated here
+        details::LayoutPass::forget(this);
         layout_invalidated(false);
       }
       do_layout();

@@ -67,7 +67,17 @@ void Window::layout(bool force) {
   update_size_limits();
 
   // Do the actual layout
+  const bool limits_from_layout =
+      flags_.has(WindowFlag::auto_update_size_limits);
+  const auto sizes = [this] {
+    return std::pair(root_->min_size(), root_->max_size());
+  };
+  const auto before = limits_from_layout ? sizes() : decltype(sizes()){};
   root_->layout(force);
+  // NewGUI: a hook may have changed the sizes (View::layout())
+  if (limits_from_layout && sizes() != before) {
+    update_size_limits();
+  }
 }
 
 void Window::resize_to_preferred() {
