@@ -24,7 +24,6 @@
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_popups.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu.hpp>
 #include <libngui/window.hpp>
 
 #include <cassert>
@@ -43,6 +42,14 @@
 namespace ngui {
 
 namespace {
+
+// A menu or a menu bar, by the role it tells assistive technology.
+bool is_menu(const View& view) {
+  accessibility::AccessibleInfo info;
+  view.get_accessible_info(&info);
+  return info.role == accessibility::AccessibleRole::menu ||
+         info.role == accessibility::AccessibleRole::menu_bar;
+}
 
 // The id of \a handler for assistive technology: the lower 31 bits of its
 // token, so that an item's id (add_accessible_items()) has room beside it in
@@ -208,11 +215,10 @@ accessibility::AccessibleTree Window::get_accessible_tree() const {
   // the open menus (not tooltips), where they are on the screen
   const gfx::Point origin = surface_origin(nullptr);
   for (const std::unique_ptr<details::PopupSurface>& popup : popups_->list()) {
-    // a menu in its frame (MenuFrame), not a tooltip
+    // a menu in its frame, not a tooltip
     bool menu = false;
-    details::for_each_view(popup->root.get(), [&](View* view) {
-      menu = menu || dynamic_cast<const widgets::Menu*>(view) != nullptr;
-    });
+    details::for_each_view(popup->root.get(),
+                           [&](View* view) { menu = menu || is_menu(*view); });
     if (menu) {
       const gfx::Point at = surface_origin(popup->root.get());
       add_accessible_view(tree, popup->root.get(), 0,

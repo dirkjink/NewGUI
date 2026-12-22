@@ -1169,3 +1169,29 @@ TEST(TextViewTest, EnterWithAutoindentLaysTheTextOutOnce) {
 }
 
 }  // namespace
+
+TEST(TextViewTest, HiddenTypingIsPrivate) {
+  // What is tested: is_input_private() of a text view: as it is made, while it
+  // hides its typing, after that, and marked with set_input_private().
+  // Success criteria: false, true, false, true; marked and hidden it is still
+  // true, and stays so when the typing shows again.
+  // Why it matters: The recorder asks this one question of every view. A
+  // password field that answered no would have its password recorded.
+  //
+  // Given
+  widgets::TextView view({0, 0, 100, 40}, "text", {0, 0, 100, 40});
+  const View& asked = view;
+
+  // When / Then
+  EXPECT_FALSE(asked.is_input_private());
+  view.hide_typing(true);
+  EXPECT_TRUE(asked.is_input_private());
+  view.hide_typing(false);
+  EXPECT_FALSE(asked.is_input_private());
+  view.set_input_private(true);
+  EXPECT_TRUE(asked.is_input_private());
+  view.hide_typing(true);
+  EXPECT_TRUE(asked.is_input_private());
+  view.hide_typing(false);
+  EXPECT_TRUE(asked.is_input_private());
+}

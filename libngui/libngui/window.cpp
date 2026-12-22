@@ -35,13 +35,12 @@
 #include <libngui/private/window_frame_mouse.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_menus.hpp>
 #include <libngui/private/window_popups.hpp>
 #include <libngui/private/window_shortcuts.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
-#include <libngui/widgets/menu_bar.hpp>  // IWYU pragma: keep, MenuBar* as View*
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/private/menu_tracker.hpp>
+#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 
 #include <algorithm>
@@ -657,10 +656,9 @@ void Window::on_look_changed(Message* message, Handler* handler) {
 
 // An item chosen in the system's menu bar is invoked, if it still is there.
 void Window::on_system_menu_invoked(const Message& message) {
-  if (widgets::MenuItem* item = system_menu_item(
-          static_cast<std::uint64_t>(message.get_int64("id", 0)));
-      item != nullptr && item->is_enabled()) {
-    (void)item->invoke();
+  if (key_menu_bar_ != nullptr) {
+    key_menu_bar_->invoke_system_item(
+        static_cast<std::uint64_t>(message.get_int64("id", 0)));
   }
 }
 
@@ -768,12 +766,12 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case msg_input_method_event:
       on_input_method(message);
       return;
-    case widgets::details::menu_tracker_tick:
+    case details::menu_tracker_tick:
       if (menu_tracking_ != nullptr) {
         menu_tracking_->tick();
       }
       return;
-    case widgets::details::menu_tracker_hook_tick:
+    case details::menu_tracker_hook_tick:
       if (menu_tracking_ != nullptr) {
         menu_tracking_->poll_hook();
       }

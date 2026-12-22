@@ -228,36 +228,28 @@ Then the small groups were turned round:
   the colors changed (`look/private/appearance_listener.hpp`). The application registers it and tells the windows.
 - The application puts its messenger, the Command key and the way of blending where the platforms read them
   (`platform/private/application_link.hpp`).
+- The window knows its open menus by an interface (`private/window_menus.hpp`), which the menus implement. A menu item
+  gives the window a function for its shortcut, and the menu bar gives its items to the system's menu bar.
+- `View::is_input_private()` is virtual: a text view that hides typing says yes. Whether a view is a menu, assistive
+  technology learns from its role, and the window asks the same.
 
-38 includes are left:
+27 includes are left:
 
 | From | To | Includes | Why it is there | Intended answer |
 |---|---|---|---|---|
 | `look` | toolkit, `widgets` | 3 | `ControlLook::flags()` reads a `Control` | turn round: the control gives its state. Looks override this function, so their source changes, too |
-| toolkit | `widgets` | 31 | see below | mixed |
+| toolkit | `widgets` | 20 | see below | justified |
 | toolkit | `remote` | 4 | `application.cpp` | justified: the functions and environment variables of `Application` start both features |
 
 `.github/scripts/check-area-order.py` holds the current list, file by file, with these reasons.
 
-The includes from the toolkit to the widgets have several causes:
+The includes from the toolkit to the widgets have two causes, and both are justified:
 
-- **Haiku's API.** The default button, the menu bar and the scroll bars are part of the window's and the view's public
-  functions ([ADR-074](adr/074-windows-without-app-server.md)). These exceptions are justified.
-- **Questions about a type.** The window asks a view "are you a …?" although the view could answer a general question.
-  They are turned round:
-
-  | Place | Asks for | General question instead |
-  |---|---|---|
-  | `window_registry.cpp:55` | `TextView` with hidden typing | does this view keep its input private? |
-  | `window_popup.cpp:125`, `:198`, `:200` | `MenuFrame`, `Menu` | is this popup a menu? |
-  | `window_accessibility.cpp:220` | `Menu` | the same |
-  | `window_keyboard.cpp:86` | `SeparatorItem` | can this item be chosen? |
-  | `view.cpp:679`, `:708` | `TextToolTip` | what is the text of this tip? |
-
-- **The layout builder** offers menus and text fields (4 includes). It moves to the widgets, or those functions do.
-
-The answers are intentions from reading the places, not tried changes. Where one turns out to be wrong, the exception
-is justified instead.
+- **Haiku's API** (16). The default button, the key menu bar, the scroll bars and the tooltips are part of the window's
+  and the view's public functions ([ADR-074](adr/074-windows-without-app-server.md)).
+- **The layout builder** offers menus and text fields (4). It is a header of templates for programs and for the areas
+  above the widgets (`alert.cpp`, the print panels). Nothing in the toolkit includes it, so no circle arises. Moving it
+  would only change the include path of every program that uses it.
 
 ## 6. The compatibility layer
 

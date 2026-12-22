@@ -365,6 +365,9 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Whether the text is shown as bullets.
   /// \return true if the text is shown as bullets, false otherwise.
   [[nodiscard]] bool is_typing_hidden() const;
+  /// Whether its typing is kept out of recordings.
+  /// \return true while typing is hidden, else as View::is_input_private().
+  [[nodiscard]] bool is_input_private() const override;
   /// Selects the text between the offsets; equal offsets place the caret.
   /// \param start_offset The byte offset of the selection's start; clamped to
   /// the text.

@@ -420,6 +420,15 @@ void details::MenuFrame::draw(look::DrawContext& context) {
                      look::darken3_tint)});
 }
 
+bool details::MenuFrame::holds_menu() const {
+  for (std::int32_t i = 0; i < count_children(); i++) {
+    if (dynamic_cast<const Menu*>(child_at(i)) != nullptr) {
+      return true;
+    }
+  }
+  return false;
+}
+
 bool details::MenuFrame::has_scrollers() const {
   return upper_scroller_ != nullptr && lower_scroller_ != nullptr;
 }

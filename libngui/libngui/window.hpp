@@ -20,7 +20,7 @@
 #include <libngui/looper.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
-#include <libngui/window_defs.hpp>
+#include <libngui/window_defs.hpp>  // IWYU pragma: export
 
 #include <chrono>
 #include <cstddef>
@@ -50,7 +50,6 @@ class MenuItem;
 }  // namespace ngui::widgets
 
 namespace ngui::widgets::details {
-class MenuTracker;
 class ToolTipPopup;
 }  // namespace ngui::widgets::details
 
@@ -59,6 +58,7 @@ class DispatchedMessage;
 class ExternalDrop;
 struct FrameMouse;
 struct FrameTracking;
+class MenuTracking;
 class PopupSurface;
 class PopupSurfaces;
 class ShortcutTable;
@@ -882,7 +882,6 @@ class LIBNGUI_EXPORT Window : public Looper {
                          const text::TextSystem& text);
   void schedule_update();
   void update_system_menu_bar();
-  [[nodiscard]] widgets::MenuItem* system_menu_item(std::uint64_t id) const;
   static Window* dispatching_window();
   void set_text_input_area(gfx::Rect rect, std::int32_t cursor);
   void clear_composition();
@@ -897,7 +896,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   bool handle_shortcut(std::uint32_t key, ModifierFlags modifiers);
   void post_shortcut_message(const details::Shortcut& shortcut);
   void add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
-                         widgets::MenuItem* item);
+                         std::function<bool()> invoke);
   void remove_shortcut_to(std::uint32_t key, ModifierFlags modifiers,
                           const Handler* target);
   void view_detached(View* view);
@@ -1072,7 +1071,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   bool active_ = false;
   std::unique_ptr<details::PopupSurfaces> popups_;
   // the menu tracking that gets the events, while it runs
-  widgets::details::MenuTracker* menu_tracking_ = nullptr;
+  details::MenuTracking* menu_tracking_ = nullptr;
   std::unique_ptr<details::ShortcutTable> shortcuts_;
   widgets::MenuBar* key_menu_bar_ = nullptr;
   // on the screen, from the last mouse event

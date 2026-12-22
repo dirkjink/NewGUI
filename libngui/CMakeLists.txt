@@ -604,6 +604,7 @@ target_sources(libngui
         libngui/private/window_list.hpp
         libngui/private/window_pictures.hpp
         libngui/private/window_popups.hpp
+        libngui/private/window_menus.hpp
         libngui/private/window_shortcuts.hpp
         libngui/look/private/decorator.hpp
         libngui/platform/private/application_link.hpp

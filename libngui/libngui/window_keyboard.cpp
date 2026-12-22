@@ -19,19 +19,16 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/window_list.hpp>
+#include <libngui/private/window_menus.hpp>
 #include <libngui/private/window_popups.hpp>
 #include <libngui/private/window_shortcuts.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/private/menu_tracker.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
-#include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
-#include <bit>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
@@ -69,49 +66,6 @@ View* navigation_top(View* focus, View* root) {
     top = top->parent();
   }
   return top;
-}
-
-// The items of \a menu for the system's menu bar; the id of an
-// entry is its item's address, checked against the menus when chosen.
-std::vector<platform::extension::SystemMenuItem> system_items_of(
-    const widgets::Menu& menu) {
-  std::vector<platform::extension::SystemMenuItem> items;
-  for (std::int32_t index = 0; index < menu.count_items(); index++) {
-    const widgets::MenuItem* item = menu.item_at(index);
-    platform::extension::SystemMenuItem entry;
-    entry.id = std::bit_cast<std::uintptr_t>(item);
-    if (dynamic_cast<const widgets::SeparatorItem*>(item) != nullptr) {
-      entry.separator = true;
-      items.push_back(std::move(entry));
-      continue;
-    }
-    entry.label = item->label();
-    entry.enabled = item->is_enabled();
-    entry.marked = item->is_marked();
-    entry.shortcut = item->shortcut(&entry.modifiers);
-    if (const widgets::Menu* submenu = item->submenu()) {
-      entry.items = system_items_of(*submenu);
-    }
-    items.push_back(std::move(entry));
-  }
-  return items;
-}
-
-// The item of \a menu or its submenus with the address \a id.
-widgets::MenuItem* find_system_item(const widgets::Menu& menu,
-                                    std::uint64_t id) {
-  for (std::int32_t index = 0; index < menu.count_items(); index++) {
-    widgets::MenuItem* item = menu.item_at(index);
-    if (std::bit_cast<std::uintptr_t>(item) == id) {
-      return item;
-    }
-    if (const widgets::Menu* submenu = item->submenu()) {
-      if (widgets::MenuItem* found = find_system_item(*submenu, id)) {
-        return found;
-      }
-    }
-  }
-  return nullptr;
 }
 
 }  // namespace
@@ -326,7 +280,7 @@ void Window::update_system_menu_bar() {
       key_menu_bar_->hidden_for_system_menu_bar_ = true;
       key_menu_bar_->hide();
     }
-    menus = system_items_of(*key_menu_bar_);
+    menus = key_menu_bar_->system_items();
   }
   if (menus == system_menus_) {
     return;
@@ -335,17 +289,9 @@ void Window::update_system_menu_bar() {
   platform_window_->set_system_menu_bar(std::move(menus));
 }
 
-widgets::MenuItem* Window::system_menu_item(std::uint64_t id) const {
-  if (id == 0 || key_menu_bar_ == nullptr ||
-      !key_menu_bar_->uses_system_menu_bar()) {
-    return nullptr;
-  }
-  return find_system_item(*key_menu_bar_, id);
-}
-
 void Window::add_item_shortcut(std::uint32_t* key, ModifierFlags* modifiers,
-                               widgets::MenuItem* item) {
-  shortcuts_->add_item(key, modifiers, item);
+                               std::function<bool()> invoke) {
+  shortcuts_->add_item(key, modifiers, std::move(invoke));
 }
 
 // Posts the message of \a shortcut, to its target or else to the focus or
@@ -393,11 +339,10 @@ bool Window::handle_shortcut(std::uint32_t key, ModifierFlags modifiers) {
       key, modifiers.has(Modifier::command) ? modifiers
                                             : modifiers | Modifier::no_command);
   if (shortcut != nullptr) {
-    if (shortcut->menu_item != nullptr) {
-      widgets::Menu* menu = shortcut->menu_item->menu();
-      if (menu != nullptr && shortcut->menu_item->is_enabled()) {
-        (void)shortcut->menu_item->invoke();
-      } else {
+    if (shortcut->invoke_item) {
+      // a copy: what the item does may remove the shortcut
+      const std::function<bool()> invoke = shortcut->invoke_item;
+      if (!invoke()) {
         // Process disabled shortcuts as if they did not exist.
         // (This lets shortcuts without Command, Haiku's B_NO_COMMAND_KEY
         // ones, fall back to regular key events.)
@@ -478,11 +423,11 @@ void ShortcutTable::add(std::uint32_t key, ModifierFlags modifiers,
 }
 
 void ShortcutTable::add_item(std::uint32_t* key, ModifierFlags* modifiers,
-                             widgets::MenuItem* item) {
+                             std::function<bool()> invoke) {
   auto shortcut = std::make_unique<Shortcut>();
   shortcut->key = Shortcut::prepare_key(*key);
   shortcut->modifiers = Shortcut::prepare_modifiers(*modifiers);
-  shortcut->menu_item = item;
+  shortcut->invoke_item = std::move(invoke);
 
   // removes the shortcut if it already exists!
   (void)remove(shortcut->key, shortcut->modifiers.has(Modifier::command)

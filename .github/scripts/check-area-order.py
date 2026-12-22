@@ -87,24 +87,9 @@ EXCEPTIONS = (
     )),
     ("window_mouse.cpp", ("widgets/private/tool_tip_popup.hpp", "widgets/tool_tip.hpp")),
     ("window_popup.cpp", ("widgets/private/tool_tip_popup.hpp",)),
-    # Goes: Window drives the open menus and asks views for their type; hooks and
-    # virtual functions of View replace that.
-    ("window.cpp", ("widgets/menu_item.hpp", "widgets/private/menu_tracker.hpp")),
-    ("window_accessibility.cpp", ("widgets/menu.hpp",)),
-    ("window_keyboard.cpp", (
-        "widgets/menu_item.hpp",
-        "widgets/private/menu_tracker.hpp",
-        "widgets/separator_item.hpp",
-    )),
-    ("window_mouse.cpp", ("widgets/private/menu_tracker.hpp",)),
-    ("window_popup.cpp", (
-        "widgets/menu.hpp",
-        "widgets/private/menu_private.hpp",
-        "widgets/private/menu_tracker.hpp",
-    )),
-    ("window_registry.cpp", ("widgets/text_view.hpp",)),
-    # Goes: the layout builder offers menus and text fields; it moves to the
-    # widgets, or those functions do.
+    # Stays: the layout builder offers menus and text fields. It is a header of
+    # templates for programs and for the areas above the widgets; nothing in the
+    # toolkit includes it, so no circle arises (ADR-152).
     ("layout/layout_builder.hpp", (
         "widgets/menu.hpp",
         "widgets/menu_field.hpp",

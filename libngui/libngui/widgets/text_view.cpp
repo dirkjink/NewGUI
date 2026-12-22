@@ -654,6 +654,10 @@ void TextView::hide_typing(bool enabled) {
 
 bool TextView::is_typing_hidden() const { return hide_typing_; }
 
+bool TextView::is_input_private() const {
+  return hide_typing_ || View::is_input_private();
+}
+
 void TextView::select(std::int32_t start_offset, std::int32_t end_offset) {
   if (!selectable_) {
     return;

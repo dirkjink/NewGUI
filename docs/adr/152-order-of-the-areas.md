@@ -61,5 +61,5 @@ exception that no include needs any more is an error, so the list only shrinks. 
 
 - The order is about includes. A shared library contains all areas in any case.
 - State on 2026-12-22: 123 of about 2,150 includes between the areas ran against the order when this was decided; 57
-  were left with the first version of the script, 38 are now. The concept gives the intended answer for each group.
+  were left with the first version of the script, 27 are now. The concept gives the intended answer for each group.
   The compatibility layer was not counted; it is gone (ADR-153), and with it one exception.

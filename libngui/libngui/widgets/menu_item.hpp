@@ -183,6 +183,8 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
 
   void install(Window* window);
   void uninstall();
+  // The shortcut was pressed: false if the item cannot be chosen now.
+  bool invoke_by_shortcut();
   void set_super(Menu* super_menu);
   void select(bool select);
   void set_automatic_trigger(std::int32_t index, std::uint32_t trigger);

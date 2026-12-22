@@ -12,6 +12,7 @@
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
+#include <libngui/interface_defs.hpp>  // IWYU pragma: export
 #include <libngui/looper.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>

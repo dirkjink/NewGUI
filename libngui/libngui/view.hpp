@@ -865,9 +865,10 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param is_private true to keep its typing out of recordings, false to
   /// record it normally again.
   void set_input_private(bool is_private);
-  /// Whether it is marked private for recordings.
-  /// \return The value of the last set_input_private(); false by default.
-  [[nodiscard]] bool is_input_private() const;
+  /// Whether its typing is kept out of recordings.
+  /// \return true after set_input_private(true), and for a text view that hides
+  /// typing (TextView::hide_typing()); false by default.
+  [[nodiscard]] virtual bool is_input_private() const;
 
   // Tooltips
 

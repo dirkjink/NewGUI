@@ -20,19 +20,14 @@
 #include <libngui/window.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
 
-namespace ngui::widgets {
-class MenuItem;
-}  // namespace ngui::widgets
-
-namespace ngui::widgets::details {
-class MenuTracker;
-}  // namespace ngui::widgets::details
-
 namespace ngui::details {
+
+class MenuTracking;
 
 struct WidgetWindowAccess {
   // The window whose thread dispatches the current message, nullptr if none
@@ -71,12 +66,10 @@ struct WidgetWindowAccess {
     return window.close_popup_surface(view);
   }
   // The menu tracking that gets the events, nullptr while none runs.
-  [[nodiscard]] static widgets::details::MenuTracker* menu_tracking(
-      const Window& window) {
+  [[nodiscard]] static MenuTracking* menu_tracking(const Window& window) {
     return window.menu_tracking_;
   }
-  static void set_menu_tracking(Window& window,
-                                widgets::details::MenuTracker* tracking) {
+  static void set_menu_tracking(Window& window, MenuTracking* tracking) {
     window.menu_tracking_ = tracking;
   }
   // The tooltip the window shows, nullptr before the first one.
@@ -96,8 +89,8 @@ struct WidgetWindowAccess {
   // Shortcuts of menu items and text views.
   static void add_item_shortcut(Window& window, std::uint32_t* key,
                                 ModifierFlags* modifiers,
-                                widgets::MenuItem* item) {
-    window.add_item_shortcut(key, modifiers, item);
+                                std::function<bool()> invoke) {
+    window.add_item_shortcut(key, modifiers, std::move(invoke));
   }
   static void remove_shortcut_to(Window& window, std::uint32_t key,
                                  ModifierFlags modifiers,

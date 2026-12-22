@@ -13,7 +13,7 @@
 #include <libngui/export.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/interface_defs.hpp>
+#include <libngui/interface_defs.hpp>  // IWYU pragma: export
 
 #include <cstdint>
 #include <string>

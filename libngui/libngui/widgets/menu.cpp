@@ -48,6 +48,7 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/private/widget_window_access.hpp>
+#include <libngui/private/window_menus.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
