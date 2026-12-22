@@ -1037,6 +1037,24 @@ jobs:
       - name: Check where SDL is used
         run: python3 .github/scripts/check-sdl-boundary.py
 
+  # The areas of the library use each other in one direction (ADR-152), and
+  # no new file uses the compatibility layer (ADR-153). Reads the sources
+  # only, no build needed.
+  area-order:
+    name: Order of the areas
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the includes between the areas
+        run: python3 .github/scripts/check-area-order.py
+
   # The public headers mark their results [[nodiscard]] (ADR-137);
   # clang-tidy's modernize-use-nodiscard skips the classes with a mutable
   # member. Reads the sources only, no build needed.
@@ -1081,6 +1099,7 @@ jobs:
       - file-size
       - test-rationale
       - sdl-boundary
+      - area-order
       - nodiscard
     runs-on: ubuntu-24.04
     timeout-minutes: 5

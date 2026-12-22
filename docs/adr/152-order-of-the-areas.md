@@ -19,7 +19,7 @@ and no check could reject a wrong one. The worst result: the message loop calls 
 **The areas have a fixed order. An area uses only itself and areas before it.**
 
 1. foundation: errors, flags, clock, UTF-8, environment, process
-2. `gfx`
+2. `gfx`, and the file types, whose icons it draws
 3. messaging: `Message`, `Messenger`, `Handler`, `Looper`, `Locker`
 4. `locale`
 5. `text`
@@ -41,9 +41,10 @@ and no check could reject a wrong one. The worst result: the message loop calls 
 
 Convenience is no justification. "It is Haiku's public API" and "the user must be able to start it without code" are.
 
-A script checks the includes of the tracked sources, as `check-sdl-boundary.py` does for SDL, and runs in the Build
-workflow. It holds the list of exceptions; an exception that no include needs any more is an error, so the list only
-shrinks. Unit tests are not checked.
+`.github/scripts/check-area-order.py` checks the includes of the tracked sources, as `check-sdl-boundary.py` does for
+SDL, and runs in the Build workflow. It holds which file belongs to which area and the list of exceptions; an
+exception that no include needs any more is an error, so the list only shrinks. It also holds the files that still
+include the compatibility layer (ADR-153). Unit tests are not checked.
 
 ## Consequences
 
@@ -60,6 +61,6 @@ shrinks. Unit tests are not checked.
 **Neutral:**
 
 - The order is about includes. A shared library contains all areas in any case.
-- State on 2026-12-22: 123 of about 2,150 includes between the areas run against the order. The concept lists them with
-  the intended answer for each. The compatibility layer is not counted, since it goes (ADR-153); 180 more includes lead
-  into it.
+- State on 2026-12-22: 123 of about 2,150 includes between the areas ran against the order when this was decided; 56
+  are left with the first version of the script. The concept gives the intended answer for each group.
+  The compatibility layer is not counted, since it goes (ADR-153); 180 more includes lead into it.
