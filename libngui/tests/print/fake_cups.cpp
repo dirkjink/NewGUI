@@ -8,7 +8,8 @@
 // the destinations Office (default, "Office printer"), Lab and its instance
 // Lab/duplex, and Broken, which refuses jobs. A job is written to the
 // directory of the environment variable FAKE_CUPS_DIR: job.pdf with the
-// document, job.txt with the printer, title, format and copies.
+// document, job.txt with the printer, title, format and copies, and "sides"
+// if the job has that option. Lab/duplex has the options sides and copies.
 //
 // The environment variable FAKE_CUPS_MODE makes it misbehave: "none" has no
 // destinations and no list, "empty" an empty list, "nameless" a destination
@@ -51,6 +52,10 @@ std::string& job_copies() {
   static std::string value;
   return value;
 }
+std::string& job_sides() {
+  static std::string value;
+  return value;
+}
 std::string& job_format() {
   static std::string value;
   return value;
@@ -87,6 +92,13 @@ extern "C" {
 
 int cupsAddOption(const char* name, const char* value, int count,
                   Option** options) {
+  for (int i = 0; i < count; i++) {
+    if (std::strcmp((*options)[i].name, name) == 0) {
+      std::free((*options)[i].value);
+      (*options)[i].value = copy(value);
+      return count;
+    }
+  }
   auto* grown = static_cast<Option*>(std::realloc(
       *options, sizeof(Option) * static_cast<std::size_t>(count + 1)));
   grown[count] = {.name = copy(name), .value = copy(value)};
@@ -142,6 +154,10 @@ int cupsGetDests(Dest** dests) {
               .is_default = 0,
               .num_options = 0,
               .options = nullptr};
+  named[2].num_options =
+      cupsAddOption("sides", "two-sided-long-edge", 0, &named[2].options);
+  named[2].num_options =
+      cupsAddOption("copies", "5", named[2].num_options, &named[2].options);
   named[3] = {.name = copy("Broken"),
               .instance = nullptr,
               .is_default = 0,
@@ -160,6 +176,27 @@ void cupsFreeDests(int count, Dest* dests) {
   std::free(dests);
 }
 
+Dest* cupsGetNamedDest(void* /* http*/, const char* name,
+                       const char* instance) {
+  Dest* dests = nullptr;
+  const int count = cupsGetDests(&dests);
+  Dest* found = nullptr;
+  for (int i = 0; i < count; i++) {
+    const bool same_instance =
+        instance == nullptr || dests[i].instance == nullptr
+            ? instance == dests[i].instance
+            : std::strcmp(instance, dests[i].instance) == 0;
+    if (found == nullptr && dests[i].name != nullptr && same_instance &&
+        std::strcmp(name, dests[i].name) == 0) {
+      found = static_cast<Dest*>(std::calloc(1, sizeof(Dest)));
+      *found = dests[i];
+      dests[i] = {};
+    }
+  }
+  cupsFreeDests(count, dests);
+  return found;
+}
+
 int cupsCreateJob(void* /* http*/, const char* name, const char* title,
                   int count, Option* options) {
   if (std::strcmp(name, "Broken") == 0) {
@@ -170,6 +207,8 @@ int cupsCreateJob(void* /* http*/, const char* name, const char* title,
   job_title() = title;
   const char* copies = cupsGetOption("copies", count, options);
   job_copies() = copies != nullptr ? copies : "";
+  const char* sides = cupsGetOption("sides", count, options);
+  job_sides() = sides != nullptr ? sides : "";
   job_document().clear();
   return 7;
 }
@@ -201,7 +240,8 @@ int cupsFinishDocument(void* /* http*/, const char* /* name*/) {
       << job_document();
   std::ofstream(std::string(directory) + "/job.txt")
       << "printer=" << job_printer() << "\ntitle=" << job_title()
-      << "\nformat=" << job_format() << "\ncopies=" << job_copies() << "\n";
+      << "\nformat=" << job_format() << "\ncopies=" << job_copies() << "\n"
+      << (job_sides().empty() ? "" : "sides=" + job_sides() + "\n");
   return 0;
 }
 

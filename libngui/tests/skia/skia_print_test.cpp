@@ -191,11 +191,12 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   // then on Broken.
   // Success criteria: The printers are the four destinations, then the
   // PDF printer, which is not the default; CUPS gets a job on Lab titled
-  // "Squares" with copies=3 in application/pdf, the same bytes the PDF
-  // printer writes; Broken is io_error with CUPS's message.
-  // Why it matters: On Linux, BSD and macOS printing goes through CUPS; a
-  // job must reach the printer chosen, with its copies, as the document a
-  // user would preview.
+  // "Squares" with copies=3 and the instance's saved option sides, not its
+  // copies, in application/pdf, the same bytes the PDF printer writes; Broken
+  // is io_error with CUPS's message. Why it matters: On Linux, BSD and macOS
+  // printing goes through CUPS; a job must reach the printer chosen, with its
+  // copies, as the document a user would preview, and an instance is nothing
+  // but its options.
   //
   // Given
   const std::filesystem::path directory =
@@ -234,7 +235,8 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
   ASSERT_TRUE(filed.has_value()) << filed.error().message;
   EXPECT_EQ(read_file(directory / "job.txt"),
-            "printer=Lab\ntitle=Squares\nformat=application/pdf\ncopies=3\n");
+            "printer=Lab\ntitle=Squares\nformat=application/pdf\ncopies=3\n"
+            "sides=two-sided-long-edge\n");
   const std::string sent = read_file(directory / "job.pdf");
   EXPECT_TRUE(sent.starts_with("%PDF-"));
   EXPECT_EQ(sent, read_file(directory / "file.pdf"));
