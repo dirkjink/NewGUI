@@ -1603,8 +1603,9 @@ The following open questions have a potential severity of Low. Fields are conden
     - Potential impact if confirmed: the user loses the clipboard content
   - Fix strategy: Do nothing without a selection.
 
-- [ ] 103. [./libngui/libngui/handler.cpp:32] {Potential: Low} {Confidence: low} {Open question} {robustness}
+- [x] 103. [./libngui/libngui/handler.cpp:32] {Potential: Low} {Confidence: low} {Open question} {robustness}
   - **Status:** PR #464 (`fix/defects-2026-12-19b`): Question left open. The premise holds (a 32-bit atomic counter in `handler.cpp`; after 2^32 handlers in one process run a token repeats, and the value 0, which means "the preferred handler", is handed out too). Neither proposed strategy is cheap: 64-bit tokens change `Handler::token_`, `Messenger::token_`, the delivery record of the looper port and about ten uses in `window.cpp` (shortcut targets, accessibility ids, popup lookups); skipping tokens in use needs a process-wide registry of live tokens. At 1000 handlers per second the counter wraps after 49 days. Recommended: a separate change to 64-bit tokens after this pull request, or a sentence in `handler.hpp` that rules 2^32 handlers per process run out of scope.
+  - **Fix:** PR #486: tokens have 64 bits; all tests pass with the counter crossing 2^32.
   - Handler tokens come from a 32-bit counter (`:32-35`; `./libngui/libngui/looper.cpp:243-245`).
     - Missing premise: whether 2^32 handlers in one process run are in scope.
     - Missing evidence: a statement on reuse.
@@ -1621,8 +1622,9 @@ The following open questions have a potential severity of Low. Fields are conden
     - Potential impact if confirmed: styles missing or doubled
   - Fix strategy: Decide the mapping.
 
-- [ ] 105. [./libngui/libngui/text/font.cpp:83] {Potential: Low} {Confidence: low} {Open question} {performance}
+- [x] 105. [./libngui/libngui/text/font.cpp:83] {Potential: Low} {Confidence: low} {Open question} {performance}
   - **Status:** PR #464 (`fix/defects-2026-12-19b`): Question left open. `Font::of_role()` (`libngui/libngui/text/font.cpp:83`) walks a copy of `text.styles()` per call, and `styles()` returns the list by value through a virtual function, so sharing the list is a change of the `TextSystem` interface or a cache with an invalidation rule for loaded and removed fonts. Whether the copy matters in a window with many views needs a measurement (the bench feature); nothing changed.
+  - **Fix:** PR #486: `TextSystem::style_of()` finds the entry without a copy; with 498 styles about 10 us before, 0.03 us now.
   - `Font::of_role()` copies the whole style list per call (`./libngui/libngui/view.cpp:876` calls it per view).
     - Missing premise: the cost in a window with many views.
     - Missing evidence: a measurement.
