@@ -691,7 +691,8 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
     return failure(ErrorCode::io_error, "the font file cannot be read");
   }
   auto font = std::make_unique<Font>();
-  if (!font->open(std::move(blob), face_index)) {
+  // a named instance has no name of its own here: add() reads the file's
+  if (face_index > 0xffffU || !font->open(std::move(blob), face_index)) {
     return failure(ErrorCode::bad_data, "no font at this index of the file");
   }
   font->file.face_index = face_index;
@@ -715,7 +716,8 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add_font(
             static_cast<std::vector<std::byte>*>(owned));
       }));
   auto font = std::make_unique<Font>();
-  if (!font->open(std::move(blob), face_index)) {
+  // a named instance has no name of its own here: add() reads the file's
+  if (face_index > 0xffffU || !font->open(std::move(blob), face_index)) {
     return failure(ErrorCode::bad_data, "no font at this index of the bytes");
   }
   font->file.face_index = face_index;

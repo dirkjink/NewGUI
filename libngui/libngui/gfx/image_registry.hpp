@@ -78,13 +78,13 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// nothing changes) for an unknown handle.
   /// \param image The handle whose reference is given back.
   /// \return Nothing if the reference was given back; ErrorCode::not_found for
-  /// an unknown handle (NewGUI: ignored before).
+  /// an unknown handle.
   [[nodiscard]] std::expected<void, Error> release(ImageHandle image);
 
   /// References of \a image, if it is known.
   /// \param image The handle to look up.
   /// \return The number of references, at least 1; std::nullopt for an
-  /// unknown handle (NewGUI: 0 before).
+  /// unknown handle.
   [[nodiscard]] std::optional<std::uint32_t> reference_count(
       ImageHandle image) const;
   /// Width and height in pixels, if \a image is known.
@@ -105,7 +105,7 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// \param image The frontend handle.
   /// \param backend The backend whose resource is wanted.
   /// \return The backend's own handle for the image, not 0; std::nullopt for an
-  /// unknown handle or if the backend fails (NewGUI: 0 before).
+  /// unknown handle or if the backend fails.
   [[nodiscard]] std::optional<ImageHandle> backend_image(
       ImageHandle image, extension::Backend& backend);
   /// Forgets all resources of \a backend, without calling it; for its

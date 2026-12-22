@@ -14,7 +14,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -287,6 +289,75 @@ TEST(FontconfigSourceTest, FallbacksFollowTheWeightAndSlantAsked) {
       EXPECT_FALSE(font.location.path.empty());
     }
   }
+}
+
+TEST(FontconfigSourceTest, TheInstancesOfAVariableFontAreFontsOfTheirOwn) {
+  // What is tested: list() over the test configuration with a variable font of
+  // nine named instances; its styles Regular and Bold in a FontTextSystem;
+  // fallback() like that family in Bold; add_font() with an instance.
+  // Skipped without fontconfig.
+  // Success criteria: Each instance is listed once; Regular is the file's
+  // default (index 0) and Bold its seventh instance. The two styles are
+  // different fonts, "A" is wider in Bold, and the backends get the file with
+  // the instance. The fallback is the Bold instance; add_font() refuses one.
+  // Why it matters: Ubuntu's own fonts are variable: every style was listed
+  // and drawn as the regular one.
+  //
+  // Given
+  const TestConfig config;
+  auto source = create_fontconfig_source(config.file());
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
+    GTEST_SKIP() << source.error().message;
+  }
+  ASSERT_TRUE(source.has_value()) << source.error().message;
+  constexpr std::uint32_t bold_instance = 7U << 16U;
+  const std::string file =
+      std::string(LIBNGUI_TEST_FONTS_DIR) + "/VariableTest-Subset.ttf";
+  const std::string family = "NGUI Variable Test";
+
+  // When
+  const std::vector<SourceFont> fonts = (*source)->list();
+  const auto like_bold =
+      (*source)->fallback(U'A', {.family = family,
+                                 .style = "Bold",
+                                 .font = 1,
+                                 .face = text::FontFace::bold,
+                                 .fixed = false});
+  const auto text =
+      std::move(*text::FontTextSystem::create(std::move(*source)));
+  const auto regular = text->style(family, "Regular");
+  const auto bold = text->style(family, "Bold");
+  ASSERT_TRUE(regular.has_value());
+  ASSERT_TRUE(bold.has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
+  // above
+  const float regular_width =
+      text->string_width("A", FontSpec{.font = regular->font, .size = 100});
+  const float bold_width =
+      text->string_width("A", FontSpec{.font = bold->font, .size = 100});
+  const std::vector<text::FontFile> files = text->fonts();
+  const auto added = text->add_font(std::filesystem::path(file), bold_instance);
+
+  // Then
+  EXPECT_EQ(std::ranges::count(fonts, family, &SourceFont::family), 9);
+  const SourceFont* listed_regular = find(fonts, family, "Regular");
+  const SourceFont* listed_bold = find(fonts, family, "Bold");
+  ASSERT_NE(listed_regular, nullptr);
+  ASSERT_NE(listed_bold, nullptr);
+  EXPECT_EQ(listed_regular->location, (FontLocation{file, 0}));
+  EXPECT_EQ(listed_bold->location, (FontLocation{file, bold_instance}));
+  EXPECT_TRUE(listed_bold->face.has(text::FontFace::bold));
+  EXPECT_EQ(like_bold, (FontLocation{file, bold_instance}));
+  EXPECT_NE(regular->font, bold->font);
+  // the advances of Noto Sans: 639 and 692 units of 1000
+  EXPECT_NEAR(regular_width, 63.9F, 0.1F);
+  EXPECT_NEAR(bold_width, 69.2F, 0.1F);
+  const auto handed = std::ranges::find(files, bold->font, &FontFile::id);
+  // NOLINTEND(bugprone-unchecked-optional-access)
+  ASSERT_NE(handed, files.end());
+  EXPECT_EQ(handed->face_index, bold_instance);
+  ASSERT_FALSE(added.has_value());
+  EXPECT_EQ(added.error().code, ErrorCode::bad_data);
 }
 
 TEST(FontconfigSourceTest, AFamilyAndStyleIsListedOnce) {

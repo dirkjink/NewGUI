@@ -259,6 +259,51 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
   EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "");
 }
 
+#ifndef __APPLE__
+TEST(SdlEventsTest, TextTypedWithAltGrIsNoShortcut) {
+  // What is tested: The key Q with the right Alt and the text "@" after it,
+  // as SDL reports AltGr under Windows; E with Ctrl and Alt and the text of
+  // the euro sign; Q with the right Alt and no text; each with Alt and with
+  // Ctrl as the Command key.
+  // Success criteria: The keys that typed carry their text and neither
+  // Command nor Control; Shift stays. The key without text carries "q" and
+  // the modifier of Alt, as a shortcut.
+  // Why it matters: The window keeps every key with Command for its
+  // shortcuts, so "@" could not be typed on a German keyboard under
+  // Windows, and a recording showed the character of a hidden field.
+  //
+  // Given
+  const std::vector<SDL_Event> events = {
+      key_event(true, SDL_SCANCODE_Q, SDL_KMOD_RALT | SDL_KMOD_LSHIFT, false,
+                SDLK_Q),
+      text_event("@"),
+      key_event(true, SDL_SCANCODE_E, SDL_KMOD_LCTRL | SDL_KMOD_LALT, false,
+                SDLK_E),
+      text_event("\u20ac"),
+      key_event(true, SDL_SCANCODE_Q, SDL_KMOD_RALT, false, SDLK_Q)};
+  const CommandKey before = Application::command_key();
+
+  for (const CommandKey command : {CommandKey::alt, CommandKey::control}) {
+    // When
+    Application::set_command_key(command);
+    const std::vector<TranslatedEvent> messages =
+        translate(events, make_context());
+    const ModifierFlags alt = modifiers_of(SDL_KMOD_RALT);
+    Application::set_command_key(before);
+
+    // Then
+    ASSERT_EQ(messages.size(), 3U);
+    EXPECT_EQ(messages[0].message.get_string("bytes", "?"), "@");
+    EXPECT_EQ(modifiers_of(messages[0].message),
+              ModifierFlags(Modifier::shift));
+    EXPECT_EQ(messages[1].message.get_string("bytes", "?"), "\u20ac");
+    EXPECT_EQ(modifiers_of(messages[1].message), ModifierFlags());
+    EXPECT_EQ(messages[2].message.get_string("bytes", "?"), "q");
+    EXPECT_EQ(modifiers_of(messages[2].message), alt);
+  }
+}
+#endif
+
 TEST(SdlEventsTest, CompositionBecomesInputMethodEvents) {
   // What is tested: SDL_EVENT_TEXT_EDITING with "にほん" (three
   // characters of three bytes each), its cursor at character 1 and two

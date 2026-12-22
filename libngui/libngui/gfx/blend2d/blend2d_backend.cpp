@@ -854,7 +854,9 @@ std::expected<void, Error> Blend2DBackend::add_font(
   made->bytes.assign(font_file.begin(), font_file.end());
   if (made->data.createFromData(made->bytes.data(), made->bytes.size()) !=
           BL_SUCCESS ||
-      made->face.createFromData(made->data, face_index) != BL_SUCCESS) {
+      // without the named instance, which Blend2D cannot apply
+      made->face.createFromData(made->data, face_index & 0xffffU) !=
+          BL_SUCCESS) {
     return failure(ErrorCode::bad_data, "Blend2D cannot read the font");
   }
   const std::scoped_lock lock(data_->font_lock);

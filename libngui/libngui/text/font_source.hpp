@@ -26,7 +26,9 @@ namespace ngui::text {
 /// Where a font is: a font file and the face in it.
 struct FontLocation {
   std::string path;  ///< The file, UTF-8.
-  /// The face in a collection (.ttc); 0 otherwise.
+  /// The face in a collection (.ttc), 0 otherwise. The upper 16 bits are the
+  /// named instance of a variable font, from 1 in the order of the file; 0 for
+  /// the default one.
   std::uint32_t face_index = 0;
 
   /// The same file and face.
@@ -91,8 +93,8 @@ LIBNGUI_TEXT_EXPORT
 /// fallback() asks fontconfig for the fonts sorted by how well they match the
 /// family, weight and slant of the font to resemble (FcFontSort(), the system's
 /// preferences and aliases included) and takes the first TrueType or CFF font
-/// that has the character. list() lists those fonts. A variable font stands for
-/// its default instance.
+/// that has the character. list() lists those fonts. Of a variable font each
+/// named instance ("Bold", "Condensed Light") is a font of its own.
 /// \param config_file The path of a fonts.conf to use instead of the system's
 /// configuration; empty for the system's.
 /// \return The source; ErrorCode::not_supported on other systems or without the

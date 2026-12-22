@@ -14,6 +14,7 @@
 #include <libngui/text/private/harfbuzz_holders.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <hb-ot.h>
 #include <hb.h>
 
 #include <utility>
@@ -50,21 +51,28 @@ struct FontTextSystem::Font {
   float units_per_em = 1000;
 
   // HarfBuzz's objects over face \a index of \a font_blob, which it takes
-  // over; false if it is no font there.
+  // over; false if it is no font there. The upper 16 bits of \a index are the
+  // named instance of a variable font, from 1; 0 for the default one.
   bool open(details::HbBlob font_blob, unsigned int index) {
     blob = std::move(font_blob);
-    if (blob == nullptr || index >= hb_face_count(blob.get())) {
+    const unsigned int in_file = index & 0xffffU;
+    const unsigned int instance = index >> 16U;
+    if (blob == nullptr || in_file >= hb_face_count(blob.get())) {
       return false;
     }
-    face.reset(hb_face_create(blob.get(), index));
+    face.reset(hb_face_create(blob.get(), in_file));
     const unsigned int units = hb_face_get_upem(face.get());
-    if (hb_face_get_glyph_count(face.get()) == 0 || units == 0) {
+    if (hb_face_get_glyph_count(face.get()) == 0 || units == 0 ||
+        instance > hb_ot_var_get_named_instance_count(face.get())) {
       return false;
     }
     units_per_em = static_cast<float>(units);
     font.reset(hb_font_create(face.get()));
     hb_font_set_scale(font.get(), static_cast<int>(units),
                       static_cast<int>(units));
+    if (instance > 0) {
+      hb_font_set_var_named_instance(font.get(), instance - 1);
+    }
     hb_font_make_immutable(font.get());
     return true;
   }

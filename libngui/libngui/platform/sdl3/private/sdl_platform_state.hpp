@@ -193,8 +193,8 @@ class details::PlatformState {
   // destruction of a moved-from std::vector in it as operator delete on an
   // object not on the heap (-Wfree-nonheap-object, for
   // read_shown_frame()'s ShownFrame). It can go once every GCC of the
-  // matrix builds std::packaged_task here with warnings as errors; whether
-  // GCC 14 and later still warn was not tried.
+  // matrix builds std::packaged_task here with warnings as errors; GCC
+  // 14.2.0 still warned on 2026-12-22.
   template <typename Task>
   auto on_main(Task task) -> decltype(task()) {
     using Result = decltype(task());

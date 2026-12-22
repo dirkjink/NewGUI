@@ -196,7 +196,9 @@ class LIBNGUI_EXPORT Backend {
   /// \param font The id the glyph runs use for the font.
   /// \param font_file The bytes of the font file, which have to live only
   /// during the call.
-  /// \param face_index The face in a collection; 0 for a single font.
+  /// \param face_index The face in a collection; 0 for a single font. The
+  /// upper 16 bits are the named instance of a variable font, from 1, 0 for
+  /// the default one; a backend that cannot vary fonts draws the default one.
   /// \return Nothing if the backend took the font; ErrorCode::already_exists
   /// if \a font has one, ErrorCode::bad_data if the backend cannot read it,
   /// ErrorCode::not_supported by default: a backend that does not draw text.

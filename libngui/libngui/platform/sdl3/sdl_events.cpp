@@ -235,7 +235,6 @@ Message key_message(std::span<const SDL_Event> events, std::size_t& i,
   const SDL_KeyboardEvent& key = events[i].key;
   Message message = stamped(key.down ? msg_key_down : msg_key_up, context);
   (void)message.add_int32("key", static_cast<std::int32_t>(key.scancode));
-  (void)add_modifiers(message, modifiers_of(key.mod));
   std::string_view bytes;
   if (key.down && i + 1 < events.size() &&
       events[i + 1].type == SDL_EVENT_TEXT_INPUT &&
@@ -244,6 +243,18 @@ Message key_message(std::span<const SDL_Event> events, std::size_t& i,
     bytes = events[i + 1].text.text;
     i++;
   }
+  SDL_Keymod held = key.mod;
+#ifndef __APPLE__
+  // A key that typed text was no shortcut: on PC keyboards only AltGr types
+  // with Alt or Ctrl held. SDL reports it as the right Alt under Windows
+  // (Ctrl+Alt, which Windows takes for AltGr, as both), and the window would
+  // keep the key as one with Command. Under X11 and Wayland AltGr is
+  // SDL_KMOD_MODE, and SDL types no text with Alt or Ctrl.
+  if (!bytes.empty()) {
+    held = static_cast<SDL_Keymod>(held & ~(SDL_KMOD_ALT | SDL_KMOD_CTRL));
+  }
+#endif
+  (void)add_modifiers(message, modifiers_of(held));
   // Keys that type no text carry Haiku's bytes, on key up as
   // well.
   if (bytes.empty()) {

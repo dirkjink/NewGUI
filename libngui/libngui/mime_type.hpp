@@ -106,7 +106,7 @@ class LIBNGUI_EXPORT MimeType {
   /// \param type The text to check.
   /// \return true if \a type follows these rules, false otherwise (also for an
   /// empty one).
-  static bool is_valid(std::string_view type);
+  [[nodiscard]] static bool is_valid(std::string_view type);
   /// The type the database gives the extension of \a filename (without regard
   /// to case), else application/octet-stream (B_FILE_MIME_TYPE). By the name
   /// only, the file need not exist.
@@ -115,7 +115,7 @@ class LIBNGUI_EXPORT MimeType {
   /// \return The first type of the database with that extension;
   /// MimeType(file_mime_type) for a name without an extension or with an
   /// unknown one.
-  static MimeType guess_mime_type(std::string_view filename);
+  [[nodiscard]] static MimeType guess_mime_type(std::string_view filename);
 
   /// Equal without regard to case; two without a type are equal.
   /// \param other The type to compare with.

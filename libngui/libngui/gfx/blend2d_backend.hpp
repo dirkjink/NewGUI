@@ -69,7 +69,9 @@ class LIBNGUI_BLEND2D_EXPORT Blend2DBackend : public extension::Backend {
   /// (a copy of the bytes). Thread-safe.
   /// \param font The id the glyph runs use for the font; one it has stays.
   /// \param font_file The bytes of the font file; the backend copies them.
-  /// \param face_index The face in a collection; 0 for a single font.
+  /// \param face_index The face in a collection; 0 for a single font. Blend2D
+  /// does not vary fonts: a named instance (the upper 16 bits) is drawn with
+  /// the glyphs of the default one, at the positions of the glyph run.
   /// \return Nothing if the face was made; ErrorCode::already_exists if
   /// \a font has one, ErrorCode::bad_data if Blend2D cannot read it.
   [[nodiscard]] std::expected<void, Error> add_font(

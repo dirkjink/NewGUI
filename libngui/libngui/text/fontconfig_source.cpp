@@ -76,6 +76,7 @@ constexpr const char* slant_object = "slant";
 constexpr const char* spacing_object = "spacing";
 constexpr const char* char_set_object = "charset";
 constexpr const char* font_format_object = "fontformat";
+constexpr const char* variable_object = "variable";
 constexpr int weight_light = 50;
 constexpr int weight_regular = 80;
 constexpr int weight_bold = 200;
@@ -109,6 +110,8 @@ struct Fontconfig {
                                  FcChar8**) = nullptr;
   FcResult (*pattern_get_integer)(const FcPattern*, const char*, int,
                                   int*) = nullptr;
+  FcResult (*pattern_get_bool)(const FcPattern*, const char*, int,
+                               FcBool*) = nullptr;
   FcResult (*pattern_get_char_set)(const FcPattern*, const char*, int,
                                    FcCharSet**) = nullptr;
   FcCharSet* (*char_set_create)() = nullptr;
@@ -144,6 +147,7 @@ struct Fontconfig {
     bind(pattern_add_char_set, "FcPatternAddCharSet");
     bind(pattern_get_string, "FcPatternGetString");
     bind(pattern_get_integer, "FcPatternGetInteger");
+    bind(pattern_get_bool, "FcPatternGetBool");
     bind(pattern_get_char_set, "FcPatternGetCharSet");
     bind(char_set_create, "FcCharSetCreate");
     bind(char_set_add_char, "FcCharSetAddChar");
@@ -244,7 +248,8 @@ class FontconfigSource final : public FontSource {
                                           fc_->object_set_destroy);
       for (const char* object :
            {family_object, style_object, file_object, index_object,
-            weight_object, slant_object, spacing_object, font_format_object}) {
+            weight_object, slant_object, spacing_object, font_format_object,
+            variable_object}) {
         (void)fc_->object_set_add(objects.get(), object);
       }
       return FcHolder<FcFontSet>(
@@ -303,18 +308,24 @@ class FontconfigSource final : public FontSource {
 
   // The file and face of \a font, if the text subsystem can read it: an
   // OpenType font with TrueType or CFF outlines (not Type 1 or bitmaps).
+  // fontconfig lists a variable font once as a whole, which has no style, and
+  // once per named instance: only the instances are taken.
   std::optional<FontLocation> location(const FcPattern* font) const {
     const std::string format = string(font, font_format_object);
     const std::string file = string(font, file_object);
     if ((format != "TrueType" && format != "CFF") || file.empty()) {
       return std::nullopt;
     }
+    FcBool variable = 0;
+    (void)fc_->pattern_get_bool(font, variable_object, 0, &variable);
+    if (variable != 0) {
+      return std::nullopt;
+    }
     int index = 0;
     (void)fc_->pattern_get_integer(font, index_object, 0, &index);
-    // the upper 16 bits name an instance of a variable font
-    return FontLocation{
-        .path = file,
-        .face_index = static_cast<std::uint32_t>(index) & 0xffffU};
+    // with the named instance in the upper 16 bits, as in FontLocation
+    return FontLocation{.path = file,
+                        .face_index = static_cast<std::uint32_t>(index)};
   }
 
   mutable std::mutex lock_;

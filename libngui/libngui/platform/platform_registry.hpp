@@ -46,7 +46,7 @@ class LIBNGUI_EXPORT PlatformRegistry {
   /// The registry of the process, with "headless" at priority -1.
   /// \return The registry of the process, made at the first call and never
   /// destroyed.
-  static PlatformRegistry& get_default();
+  [[nodiscard]] static PlatformRegistry& get_default();
 
   /// Adds a platform.
   /// \param name The platform's name, as create() takes it; not empty and not

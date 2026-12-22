@@ -963,7 +963,7 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   // not finite; ending another surface's frame; a frame left open when
   // the backend goes; add_font() with bad data, with a font, with the
   // same id again, after remove_fonts(), and with a face the font does not
-  // have; encode_png() and create_image() with bad
+  // have, and with a named instance; encode_png() and create_image() with bad
   // data; an infinite scale; a backend made by the registry.
   // Success criteria: The CPU window surface has the window's size in
   // device pixels and is a cpu_raster, there is no GPU one; the invalid
@@ -971,7 +971,8 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   // on a usable surface clear it, the others draw nothing; the bad data
   // gives bad_data, invalid_argument and no image; the font loads, the
   // same id again is already_exists until remove_fonts() (ADR-138), its sixth
-  // face is bad_data; the registry makes a backend.
+  // face is bad_data, and a named instance is taken as the default one; the
+  // registry makes a backend.
   // Why it matters: The platform layer calls these in any order, for
   // instance on a resize during a frame (specification 12); the backend
   // must stay usable.
@@ -1034,6 +1035,7 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   backend->remove_fonts();
   const auto after_removal = backend->add_font(2, noto, 0);
   const auto missing_face = backend->add_font(3, noto, 5);
+  const auto instance = backend->add_font(4, noto, 7U << 16U);
   const extension::SurfaceRef endless_scale = backend->create_offscreen_surface(
       {10, 10}, std::numeric_limits<float>::infinity());
   backend->resize_surface(*surface, {8, 8},
@@ -1061,6 +1063,7 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   EXPECT_EQ(noto_again.error().code, ngui::ErrorCode::already_exists);
   EXPECT_TRUE(after_removal.has_value());
   EXPECT_EQ(missing_face.error().code, ngui::ErrorCode::bad_data);
+  EXPECT_TRUE(instance.has_value());
   EXPECT_TRUE(added.has_value());
   EXPECT_EQ(added_again.error().code, ngui::ErrorCode::already_exists);
   EXPECT_EQ(endless_scale, nullptr);

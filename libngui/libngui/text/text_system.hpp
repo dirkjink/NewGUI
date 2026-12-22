@@ -186,7 +186,8 @@ struct FontFile {
   FontRole role{};   ///< The role it serves.
   /// The font file; valid as long as the text system.
   std::span<const std::byte> data;
-  /// The face in a collection (.ttc); 0 otherwise.
+  /// The face in a collection (.ttc), 0 otherwise; the upper 16 bits are the
+  /// named instance of a variable font, from 1, 0 for the default one.
   std::uint32_t face_index = 0;
 };
 

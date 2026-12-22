@@ -223,6 +223,61 @@ class RightToLeftSource : public text::FontSource {
   }
 };
 
+// The system's fonts: two named instances of the variable test font.
+class VariableSource : public text::FontSource {
+ public:
+  [[nodiscard]] std::optional<text::FontLocation> fallback(
+      char32_t /*code_point*/,
+      const text::FontFamilyStyle& /*like*/) const override {
+    return std::nullopt;
+  }
+  [[nodiscard]] std::vector<text::SourceFont> list() const override {
+    const std::string path =
+        std::string(LIBNGUI_TEST_FONTS_DIR) + "/VariableTest-Subset.ttf";
+    return {{.location = {.path = path, .face_index = 0},
+             .family = "Variable",
+             .style = "Regular",
+             .face = text::FontFace::regular},
+            {.location = {.path = path, .face_index = 7U << 16U},
+             .family = "Variable",
+             .style = "Bold",
+             .face = text::FontFace::bold}};
+  }
+};
+
+TEST(TextSkiaTest, AnInstanceOfAVariableFontIsDrawnAsItself) {
+  // What is tested: "m" at 32 px in the styles Regular and Bold of a variable
+  // font, two named instances of one file, drawn by Skia.
+  // Success criteria: Both are drawn, and Bold has at least a fifth more ink
+  // than Regular.
+  // Why it matters: The backend opens the file anew: without the instance it
+  // drew every style of Ubuntu's fonts as the regular one.
+  //
+  // Given
+  const auto text = std::move(
+      *text::FontTextSystem::create(std::make_unique<VariableSource>()));
+  const auto drawn = [&text](const char* style) {
+    const auto font = text->style("Variable", style);
+    if (!font.has_value()) {
+      return Ink{};
+    }
+    const text::ShapedText shaped =
+        text->shape("m", text::FontSpec{.font = font->font, .size = 32});
+    Canvas canvas({0, 0, 48, 40});
+    shaped.draw(canvas, {4, 32}, Paint{.color = {0, 0, 0, 1}});
+    return measure(
+        Rendered(canvas.finish(), {48, 40}, 1, {0, 0}, text->fonts()), 48, 40);
+  };
+
+  // When
+  const Ink regular = drawn("Regular");
+  const Ink bold = drawn("Bold");
+
+  // Then
+  EXPECT_GT(regular.total, 0);
+  EXPECT_GT(bold.total, regular.total * 6 / 5);
+}
+
 TEST(TextSkiaTest, RightToLeftTextMatchesItsSnapshot) {
   // What is tested: Mixed text laid out by a TextLayout of 240 px and drawn
   // by Skia at scale 1 and 2 against the snapshots
