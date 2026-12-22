@@ -21,6 +21,7 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/axis_line.hpp>
+#include <libngui/gfx/private/device_box.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -321,7 +322,6 @@ struct Transform {
   bool vector = false;
 
   [[nodiscard]] SkMatrix matrix() const;
-  [[nodiscard]] float device(float logical, float shift) const;
   [[nodiscard]] SkIRect device_rect(const Rect& rect) const;
 };
 
@@ -329,27 +329,12 @@ SkMatrix Transform::matrix() const {
   return SkMatrix::Scale(scale, scale).preTranslate(offset.x, offset.y);
 }
 
-// Rule A1: an edge rounded to whole device pixels after scaling.
-float Transform::device(float logical, float shift) const {
-  return std::floor(((logical + shift) * scale) + 0.5F);
-}
-
-// A device coordinate as an int: lists may hold any finite number, Skia
-// takes coordinates up to about 2^29. NaN, which std::clamp() passes on,
-// becomes 0.
-int device_int(float device) {
-  constexpr auto limit = static_cast<float>(1 << 29);
-  if (std::isnan(device)) {
-    return 0;
-  }
-  return static_cast<int>(std::clamp(device, -limit, limit));
+SkIRect to_sk_irect(const details::DeviceBox& box) {
+  return SkIRect::MakeLTRB(box.x0, box.y0, box.x1, box.y1);
 }
 
 SkIRect Transform::device_rect(const Rect& rect) const {
-  return SkIRect::MakeLTRB(device_int(device(rect.x0, offset.x)),
-                           device_int(device(rect.y0, offset.y)),
-                           device_int(device(rect.x1, offset.x)),
-                           device_int(device(rect.y1, offset.y)));
+  return to_sk_irect(details::device_box(rect, offset, scale));
 }
 
 // The SkPaint of a recorded paint; with a gradient, its shader maps the
@@ -673,41 +658,13 @@ void SkiaBackend::Data::stroke_rect(SkCanvas* canvas, const Op& op,
   // Rule A1: the frame lies inside the rectangle (specification
   // 6.1), drawn as four device rectangles.
   const auto& record = op.as<RectRecord>();
-  const SkIRect outer = transform.device_rect(record.rect);
-  const int width = device_int(
-      std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
-  if (width <= 0) {
-    return;
-  }
   const SkPaint paint = to_sk_paint(record.paint, &matrix);
-  if (2 * width >= outer.width() || 2 * width >= outer.height()) {
-    fill_device(canvas, outer, paint);
-    return;
-  }
-  fill_device(canvas,
-              {.fLeft = outer.fLeft,
-               .fTop = outer.fTop,
-               .fRight = outer.fRight,
-               .fBottom = outer.fTop + width},
-              paint);
-  fill_device(canvas,
-              {.fLeft = outer.fLeft,
-               .fTop = outer.fBottom - width,
-               .fRight = outer.fRight,
-               .fBottom = outer.fBottom},
-              paint);
-  fill_device(canvas,
-              {.fLeft = outer.fLeft,
-               .fTop = outer.fTop + width,
-               .fRight = outer.fLeft + width,
-               .fBottom = outer.fBottom - width},
-              paint);
-  fill_device(canvas,
-              {.fLeft = outer.fRight - width,
-               .fTop = outer.fTop + width,
-               .fRight = outer.fRight,
-               .fBottom = outer.fBottom - width},
-              paint);
+  details::for_each_frame_box(
+      details::device_box(record.rect, transform.offset, transform.scale),
+      details::device_edge(record.paint.stroke_width, transform.scale),
+      [&](const details::DeviceBox& box) {
+        fill_device(canvas, to_sk_irect(box), paint);
+      });
 }
 
 // stroke_rrect: the rounded frame inside the rectangle.
@@ -716,13 +673,8 @@ void SkiaBackend::Data::stroke_rrect(SkCanvas* canvas, const Op& op,
   // The frame lies inside: inset by half the width, then stroked
   // centered (specification 13.1).
   const auto& record = op.as<RRectRecord>();
-  const float half = record.paint.stroke_width / 2;
-  const RRect inset = {
-      .rect = record.rrect.rect.inset_by_copy(half, half),
-      .radii = {.tl = std::max(0.0F, record.rrect.radii.tl - half),
-                .tr = std::max(0.0F, record.rrect.radii.tr - half),
-                .br = std::max(0.0F, record.rrect.radii.br - half),
-                .bl = std::max(0.0F, record.rrect.radii.bl - half)}};
+  const RRect inset =
+      details::frame_center(record.rrect, record.paint.stroke_width);
   if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
     return;
   }

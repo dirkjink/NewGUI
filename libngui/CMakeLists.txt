@@ -543,6 +543,7 @@ target_sources(libngui
         libngui/look/private/brightness.hpp
         libngui/private/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
+        libngui/gfx/private/device_box.hpp
         libngui/widgets/private/column_list_view_private.hpp
         libngui/widgets/private/control_icon.hpp
         libngui/private/current_event.hpp
