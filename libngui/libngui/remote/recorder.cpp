@@ -17,6 +17,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/platform_event.hpp>
 #include <libngui/private/utf8_path.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/remote/private/local_socket.hpp>
@@ -116,6 +117,28 @@ std::shared_ptr<Recorder> current_recorder() {
   }
   const std::scoped_lock lock(recorder_lock());
   return running_recorder();
+}
+
+// The loopers' way to the running recorder. It has no state of its own, so
+// it may live until the process ends, as its interface asks; the recorder
+// itself lives as long as a call uses it (current_recorder()).
+class RecorderObserver final : public ngui::details::PlatformEventObserver {
+ public:
+  void platform_event(Looper& looper, const Handler* target,
+                      const Message& message) override {
+    record_platform_event(looper, target, message);
+  }
+  void window_state(Window& window, const gfx::Rect& frame,
+                    float scale) override {
+    record_window_state(window, frame, scale);
+  }
+};
+RecorderObserver& recorder_observer() {
+  // Never destroyed: a looper's thread may still call it while the process
+  // ends.
+  // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
+  static RecorderObserver& value = *new RecorderObserver;
+  return value;
 }
 
 // The number of the window with \a serial in the recording.
@@ -302,10 +325,11 @@ std::expected<void, Error> start_recorder(const std::filesystem::path& path,
     }
     running_recorder() = recorder;
     recorder_runs().store(true, std::memory_order_release);
+    ngui::details::set_platform_event_observer(&recorder_observer());
   }
   // the windows' frames and scales as their first events
   for (const ngui::details::WindowEntry& window : windows) {
-    (void)window.messenger.send_message(window_state_request);
+    (void)window.messenger.send_message(ngui::details::window_state_request);
   }
   return {};
 }
@@ -317,6 +341,7 @@ std::expected<void, Error> stop_recorder() {
     recorder = std::move(running_recorder());
     running_recorder() = nullptr;
     recorder_runs().store(false, std::memory_order_release);
+    ngui::details::set_platform_event_observer(nullptr);
   }
   if (recorder == nullptr) {
     return {};

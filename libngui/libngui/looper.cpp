@@ -16,7 +16,6 @@
 #include <libngui/private/platform_event.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/property_info.hpp>
-#include <libngui/remote/private/recorder.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -227,7 +226,9 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
   // an event of the platform, as the looper gets it (Record & Replay,
   // specification 20.8), before the filters
   if (details::PlatformEventMark::take(*current_)) {
-    remote::details::record_platform_event(*this, target(*current_), *current_);
+    if (auto* const observer = details::platform_event_observer()) {
+      observer->platform_event(*this, target(*current_), *current_);
+    }
   }
   Handler* handler = target(*current_);
   // NewGUI: the quit at the application's end asks nobody (ADR-004), so no

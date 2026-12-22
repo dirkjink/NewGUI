@@ -138,6 +138,22 @@ endfunction()
 # The public headers against the window system's macros (ADR-129).
 add_subdirectory(platform_macros)
 
+# Messaging without the toolkit (ADR-152): a static libngui gives a program that
+# uses only messages and loopers nothing of the toolkit. A shared one contains
+# all of it in any case, and the names are those of the Itanium ABI.
+add_executable(ngui_messaging_only messaging_only/messaging_only.cpp)
+target_link_libraries(ngui_messaging_only PRIVATE ngui::ngui)
+add_test(NAME MessagingOnly.Runs COMMAND ngui_messaging_only)
+get_target_property(libraryType ngui::ngui TYPE)
+if(libraryType STREQUAL "STATIC_LIBRARY" AND NOT MSVC AND CMAKE_NM)
+    add_test(NAME MessagingOnly.LinksNoToolkit
+        COMMAND "${CMAKE_COMMAND}" "-DNM=${CMAKE_NM}"
+            "-DPROGRAM=$<TARGET_FILE:ngui_messaging_only>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/messaging_only/check_symbols.cmake")
+    set_tests_properties(MessagingOnly.LinksNoToolkit PROPERTIES TIMEOUT 60)
+endif()
+set_tests_properties(MessagingOnly.Runs PROPERTIES TIMEOUT 60)
+
 # --- The core library ---------------------------------------------------------
 # The tests of the vector icon renderer (vcpkg feature svg) need it.
 file(GLOB apiSources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS api/*.cpp)

@@ -29,6 +29,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/private/platform_event.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_drop.hpp>  // IWYU pragma: keep, destroys Window::drop_
 #include <libngui/private/window_frame_mouse.hpp>
@@ -36,7 +37,6 @@
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_popups.hpp>
 #include <libngui/private/window_shortcuts.hpp>
-#include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>  // IWYU pragma: keep, MenuBar* as View*
@@ -869,9 +869,11 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case platform::extension::system_menus_ended:
       menus_ended();
       return;
-    case remote::details::window_state_request:
+    case details::window_state_request:
       // a recording begins: its frame and scale as it has them
-      remote::details::record_window_state(*this, frame_, scale_);
+      if (auto* const observer = details::platform_event_observer()) {
+        observer->window_state(*this, frame_, scale_);
+      }
       return;
     case msg_window_activated:
       on_window_activated(*message);
