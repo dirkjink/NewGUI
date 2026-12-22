@@ -13,6 +13,7 @@
 #include "support/menu_items.hpp"
 #include "support/one_slot.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
@@ -571,7 +572,7 @@ TEST(MenuBarTest, TheNavigationAreaDelaysSwitching) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningMenus menus;
     menus.click({10, 8});
@@ -594,7 +595,6 @@ TEST(MenuBarTest, TheNavigationAreaDelaysSwitching) {
     EXPECT_EQ(later.selected, (std::vector<std::string>{"File", "Quit"}));
     EXPECT_TRUE(later.tracking);
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(MenuBarTest, TheKeyboardNavigatesTheMenus) {

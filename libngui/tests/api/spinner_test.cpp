@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -194,7 +195,7 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count",
                            "Count:", std::make_unique<Message>(msg_stepped));
   spinner.set_range(0, 5);
@@ -219,7 +220,6 @@ TEST(SpinnerTest, ValuesStayInTheirRange) {
   spinner.set_value_from_text();
   const std::int32_t none = spinner.value();
   const std::string shown_again(spinner.text_view()->text());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(seven, "5");
@@ -249,7 +249,7 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   spinner.set_range(std::numeric_limits<std::int32_t>::min(),
                     std::numeric_limits<std::int32_t>::max());
@@ -267,7 +267,6 @@ TEST(SpinnerTest, OverlongNumbersSaturate) {
   const std::int32_t trailing = take("-7x");
   const std::int32_t two_signs = take("+-3");
   const std::int32_t beyond = take("2147483648");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(nines, std::numeric_limits<std::int32_t>::max());
@@ -289,7 +288,7 @@ TEST(SpinnerTest, AReversedRangeIsRefused) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   spinner.set_range(0, 5);
   spinner.set_value(3);
@@ -313,7 +312,6 @@ TEST(SpinnerTest, AReversedRangeIsRefused) {
   EXPECT_DEATH(spinner.set_range(10, 1), "minimum above the maximum");
   EXPECT_DEATH(decimal.set_range(10, 1), "minimum above the maximum");
 #endif
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(SpinnerTest, ASingleLimitMovesTheOtherOneAlong) {
@@ -331,7 +329,7 @@ TEST(SpinnerTest, ASingleLimitMovesTheOtherOneAlong) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   spinner.set_range(0, 5);
   spinner.set_value(3);
@@ -356,7 +354,6 @@ TEST(SpinnerTest, ASingleLimitMovesTheOtherOneAlong) {
   const double below_value = decimal.value();
   decimal.set_min_value(-3);
   const DoubleRange opened = decimal.range();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(raised, (IntRange{.min = 10, .max = 10}));
@@ -384,7 +381,7 @@ TEST(DecimalSpinnerTest, NotANumberKeepsItsNumbers) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::DecimalSpinner decimal({0, 0, 200, 24}, "amount",
                                   "Amount:", nullptr);
   decimal.set_range(0, 2);
@@ -406,7 +403,6 @@ TEST(DecimalSpinnerTest, NotANumberKeepsItsNumbers) {
   decimal.set_precision(4000000000U);
   decimal.set_value(1.25);
   const std::string precise(decimal.text_view()->text());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(value, 1);
@@ -485,7 +481,7 @@ TEST(SpinnerTest, StepKeysAreLeftToAnInputMethodThatComposes) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 100}, "spinner", WindowLook::titled);
   auto* spinner = dynamic_cast<widgets::Spinner*>(
       window.add_child(std::make_unique<widgets::Spinner>(
@@ -510,7 +506,6 @@ TEST(SpinnerTest, StepKeysAreLeftToAnInputMethodThatComposes) {
   spinner->text_view()->message_received(&stopped);
   spinner->text_view()->key_down(std::string(1, keys::up_arrow));
   const std::int32_t stepped = spinner->value();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(while_composing, 1);
@@ -529,7 +524,7 @@ TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningSpinner spinner;
 
@@ -562,7 +557,6 @@ TEST(SpinnerTest, AButtonRepeatsWhileItIsPressed) {
     EXPECT_FALSE(down.down);
     EXPECT_TRUE(down.up);
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(SpinnerTest, AnInactiveWindowEndsThePressAndADisabledSpinnerTakesNoKeys) {
@@ -578,7 +572,7 @@ TEST(SpinnerTest, AnInactiveWindowEndsThePressAndADisabledSpinnerTakesNoKeys) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningSpinner spinner;
     const auto pass = [&] {
@@ -612,7 +606,6 @@ TEST(SpinnerTest, AnInactiveWindowEndsThePressAndADisabledSpinnerTakesNoKeys) {
     EXPECT_EQ(disabled.value, 1);
     EXPECT_EQ(enabled.value, 2);
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
@@ -630,7 +623,7 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner labeled({0, 0, 200, 24}, "count", "Count:", nullptr);
   widgets::Spinner bare({0, 0, 200, 24}, "bare", "", nullptr);
   const float spacing =
@@ -642,7 +635,6 @@ TEST(SpinnerTest, TheFieldAndButtonsShareTheFrame) {
   const gfx::Rect increment = labeled.find_view("increment")->frame();
   const gfx::Size min = labeled.min_size();
   const gfx::Size bare_min = bare.min_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(field.x0, labeled.divider() + 2);
@@ -684,7 +676,7 @@ TEST(SpinnerTest, OnlyTheUserInvokes) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   CountingSpinner<widgets::Spinner> spinner;
   CountingSpinner<widgets::DecimalSpinner> decimal;
   spinner.set_range(0, 5);
@@ -707,7 +699,6 @@ TEST(SpinnerTest, OnlyTheUserInvokes) {
   };
   const auto [spinner_calls, spinner_total] = run(spinner);
   const auto [decimal_calls, decimal_total] = run(decimal);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(spinner_calls, 0);
@@ -731,7 +722,7 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   // Given
   const ScopedEnvironment numbers("LC_ALL", "C");
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::DecimalSpinner spinner({0, 0, 200, 24}, "zoom", "Zoom:", nullptr);
 
   // When
@@ -757,7 +748,6 @@ TEST(DecimalSpinnerTest, ValuesFollowPrecisionAndStep) {
   spinner.set_precision(1);
   spinner.set_value(1.26);
   const std::string coarse(spinner.text_view()->text());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(half, "1.50");
@@ -786,7 +776,7 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   spinner.set_range(0, 5);
   spinner.set_value(4);
@@ -813,7 +803,6 @@ TEST(SpinnerTest, AssistiveTechnologyStepsAndSetsIt) {
   spinner.get_accessible_info(&disabled);
   const auto refused = spinner.perform_accessible_action(
       accessibility::AccessibleAction::increment, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::spin_button);
@@ -884,7 +873,7 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-spinner-script-test");
   Driver driver(app);
   auto owned = std::make_unique<ScriptedWindow>();
@@ -925,7 +914,6 @@ TEST(SpinnerTest, ScriptingReadsAndSetsTheirProperties) {
   const Message suites = ask(script(msg_get_property, "Suites", "zoom"));
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(value.get_int32("result", -1), 3);

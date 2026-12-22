@@ -9,6 +9,7 @@
 // it.
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -77,7 +78,7 @@ TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   View view({0, 0, 100, 20}, "view", follow_left_top, ViewFlags());
   text::Font font;
   text::FontHeight plain_height{};
@@ -92,7 +93,6 @@ TEST(ViewFontTest, AViewHasThePlainFontUntilItSetsOne) {
   large = view.font();
   const float large_width = view.string_width("abc");
   large_height = view.font_height();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(font, text::Font::plain());
@@ -116,7 +116,7 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Label string({0, 0, 100, 20}, "string", "Label");
   widgets::Button button({0, 0, 100, 20}, "button", "Label", nullptr);
   widgets::CheckBox check({0, 0, 100, 20}, "check", "Label", nullptr);
@@ -150,7 +150,6 @@ TEST(ViewFontTest, ControlsMeasureAndDrawInTheirFont) {
   string.set_font(other, text::FontMode::size);
   text::Font only_size;
   only_size = string.font();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   for (std::size_t i = 0; i < 4; i++) {
@@ -179,7 +178,7 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::StatusBar status({0, 0, 100, 20}, "status", "Label");
   widgets::TextField field({0, 0, 100, 20}, "field", "Label", "text", nullptr);
   widgets::Slider slider({0, 0, 100, 20}, "slider", "Label", nullptr, 0, 10);
@@ -215,7 +214,6 @@ TEST(ViewFontTest, TheOtherControlsMeasureInTheirFont) {
   }
   const std::string box_after = glyph_sizes(box, text);
   const std::string separator_after = glyph_sizes(separator, text);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(box_font, text::Font::bold());
@@ -245,7 +243,7 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ListView list({0, 0, 100, 60}, "list");
   (void)list.add_item(std::make_unique<widgets::StringItem>("One"));
   (void)list.add_item(std::make_unique<widgets::StringItem>("Two"));
@@ -275,7 +273,6 @@ TEST(ViewFontTest, ListsAndMenusMeasureTheirItemsInTheirFont) {
   menu.resize_to_preferred();
   const std::string list_glyphs_after = glyph_sizes(list, text);
   const std::string menu_glyphs_after = glyph_sizes(menu, text);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_GT(item_after, item_before);
@@ -302,7 +299,7 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColumnListView list({0, 0, 300, 200}, "list", follow_left_top,
                                ViewFlag::will_draw);
   auto column =
@@ -331,7 +328,6 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
   const float height_both = list.preferred_size().h;
   const text::Font row = list.font(widgets::ColumnListViewFont::row);
   const text::Font header = list.font(widgets::ColumnListViewFont::header);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(glyphs_plain, "12 12 12 ");
@@ -356,7 +352,7 @@ TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   text::Font large = text::Font::bold();
   large.set_size(24);
   const gfx::Color red{1, 0, 0, 1};
@@ -379,7 +375,6 @@ TEST(ViewFontTest, ATextViewStartsInItsInitialFont) {
   plain.get_font_and_color(0, &plain_after, nullptr);
   const float styled_line = styled.line_height(0);
   const float plain_line = plain.line_height(0);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(styled_font, large);

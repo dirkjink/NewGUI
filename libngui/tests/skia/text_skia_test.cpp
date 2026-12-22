@@ -6,6 +6,7 @@
 
 #include "rendered.hpp"
 #include "support/look_variants.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -367,7 +368,7 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     View form({0, 0, 300, 120}, "form", follow_left_top, ViewFlag::will_draw);
     form.set_view_color(
         scheme_palette().get(look::ColorRole::panel_background));
@@ -420,7 +421,6 @@ TEST(TextSkiaTest, ViewFontsMatchTheirSnapshots) {
           *image, "ViewFonts",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 

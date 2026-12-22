@@ -5,6 +5,7 @@
  */
 
 #include "fuzz_target.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/shape.hpp>  // IWYU pragma: keep, deletes a Shape
 #include <libngui/private/byte_view.hpp>
@@ -63,7 +64,8 @@ LIBNGUI_FUZZ_TARGET(FontMeasure) {
   if (data.empty()) {
     return;
   }
-  ngui::text::TextSystem::set_default(text_system.get());
+  const ngui::test::ScopedDefault<ngui::text::TextSystem> scoped_text(
+      text_system.get());
   ngui::text::Font font =
       ngui::text::Font::of_role(static_cast<ngui::text::FontRole>(data[0] % 3));
   font.set_size(static_cast<float>((data[0] / 3 % 64) + 1));
@@ -86,7 +88,6 @@ LIBNGUI_FUZZ_TARGET(FontMeasure) {
   const auto shapes = font.get_glyph_shapes(text);
   const std::vector<bool> has = font.get_has_glyphs(text);
   const std::vector<bool> has_here = font.get_has_glyphs(text, false);
-  ngui::text::TextSystem::set_default(nullptr);
 
   // Then
   const std::size_t count = count_characters(text);

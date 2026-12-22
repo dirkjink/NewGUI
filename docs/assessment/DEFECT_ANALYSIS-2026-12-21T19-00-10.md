@@ -173,6 +173,8 @@ Interfaces traced beyond the scope. Their scores refer to the parts read only:
 
 **Third addendum (2026-12-22, PR #483).** Finding 6 is fixed. Only finding 15 is open.
 
+**Fourth addendum (2026-12-22, PR #484).** Finding 15 is fixed. Nothing in this report is open.
+
 ### 🔴 Critical
 
 None. No finding is reachable on a normal-operation path.
@@ -333,7 +335,8 @@ None. No finding is reachable on a normal-operation path.
     - Impact: truncated text that overruns its box, or is cut too early.
   - Fix strategy: make one escapement per code point start as `code_point_starts()` counts them.
 
-- [ ] 15. [./libngui/libngui/text/font_text_system_shaping.cpp:225] {Low} {Confidence: medium} {Runtime defect} {performance}
+- [x] 15. [./libngui/libngui/text/font_text_system_shaping.cpp:225] {Low} {Confidence: medium} {Runtime defect} {performance}
+  - **Fixed:** PR #484: a layout keeps the analysis of the paragraph it lays out (`TextSystem::order_paragraph()`), so nothing is compared per line. Measured, a right-to-left paragraph of 640 KB at a width of 200: 420 ms before, 176 ms after; up to 80 KB no difference. Test `TextLayoutTest.ALongRightToLeftParagraphIsOrderedOnce`.
   - **Symptom → cause:** the per-thread BiDi cache compares the whole paragraph byte by byte, twice per line (`holds()` in `visual_runs`, `:539`, and again in `of()`, `:229-231`). A wrapped paragraph of n bytes and k lines therefore still costs Θ(n·k) comparison work. The cache comment (`:215-221`) names exactly this quadratic growth as what it avoids.
     - Violated contract/invariant: the stated purpose at `:215-221`.
     - Feasible path: a long right-to-left paragraph wrapped at a narrow width → the layout asks `visual_runs` per line (`./libngui/libngui/text/text_layout.cpp`, per-line calls) → two full `std::string` comparisons per line.

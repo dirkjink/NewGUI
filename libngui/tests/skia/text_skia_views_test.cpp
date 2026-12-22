@@ -13,6 +13,7 @@
 
 #include "skia/record_tree.hpp"
 #include "support/look_variants.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -102,7 +103,7 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 300, 200}, "text");
     auto* view = dynamic_cast<widgets::TextView*>(
         window.add_child(std::make_unique<widgets::TextView>(
@@ -146,7 +147,6 @@ TEST(TextSkiaTest, TextViewsMatchTheirSnapshots) {
     view->make_focus(false);
     view->make_editable(false);
     snapshot("TextViewReadOnly");
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -163,7 +163,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
   Window window({0, 0, 300, 200}, "text");
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
@@ -206,7 +206,6 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
     EXPECT_FALSE(password ==
                  Image(password.width(), password.height(), password.at(0, 0)));
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
@@ -226,7 +225,7 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 300, 200}, "text");
     auto* view = dynamic_cast<widgets::TextView*>(
         window.add_child(std::make_unique<widgets::TextView>(
@@ -263,7 +262,6 @@ TEST(TextSkiaTest, StyledTextMatchesItsSnapshot) {
           *image, "TextViewStyled",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -286,12 +284,12 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     const ScopedLookVariant scoped(variant);
 #if LIBNGUI_TEST_WITH_SVG
     const svg::LunaSvgRenderer icons;
-    gfx::VectorIconRenderer::set_default(&icons);
+    const ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&icons);
 #else
     GTEST_SKIP() << "the alert's icon needs the vcpkg feature svg";
 #endif
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     constexpr std::uint32_t msg_record = four_char_code("RCRD");
     class RecordingAlert : public widgets::Alert {
      public:
@@ -343,8 +341,6 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     (void)key.add_string("bytes", "\n");
     (void)messenger.send_message(key);
     EXPECT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
-    gfx::VectorIconRenderer::set_default(nullptr);
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -362,7 +358,7 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({100, 100, 400, 300}, "tips");
     View* view = window.add_child(std::make_unique<View>(
         gfx::Rect{10, 10, 110, 40}, "view", ResizingMode{}, ViewFlags{}));
@@ -387,7 +383,6 @@ TEST(TextSkiaTest, ToolTipMatchesItsSnapshot) {
           *image, "ToolTip",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -411,7 +406,7 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 300, 200}, "controls");
     std::array<widgets::TextField*, 4> controls{};
     for (std::size_t i = 0; i < controls.size(); i++) {
@@ -454,7 +449,6 @@ TEST(TextSkiaTest, TextControlsMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -475,7 +469,7 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 300, 200}, "lists");
     auto owned =
         std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 140, 80}, "list");
@@ -510,7 +504,6 @@ TEST(TextSkiaTest, ListViewMatchesItsSnapshot) {
           *image, "ListView",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -532,7 +525,7 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 300, 200}, "lists");
     auto owned = std::make_unique<widgets::OutlineListView>(
         gfx::Rect{0, 0, 160, 120}, "outline");
@@ -574,7 +567,6 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
           *image, "OutlineListView",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -599,7 +591,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 300, 200}, "columns");
     auto& list = dynamic_cast<widgets::ColumnListView&>(
         *window.add_child(std::make_unique<widgets::ColumnListView>(
@@ -654,7 +646,6 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
           *image, "ColumnListView",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -677,7 +668,7 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 400, 200}, "columns");
     auto& list = dynamic_cast<widgets::ColumnListView&>(
         *window.add_child(std::make_unique<widgets::ColumnListView>(
@@ -748,7 +739,6 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
           *image, "ColumnTypes",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 

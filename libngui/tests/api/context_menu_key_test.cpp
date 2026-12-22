@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -205,7 +206,7 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Messenger window = *Looper::run(std::make_unique<TextWindow>());
 
   // When
@@ -215,7 +216,6 @@ TEST(ContextMenuKeyTest, TextViewsOpenTheirMenuAtTheCaret) {
   EXPECT_TRUE(window.send_message(Message(msg_ask), &reply).has_value());
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(reply.get_int32("popups", -1), 1);

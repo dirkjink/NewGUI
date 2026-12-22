@@ -11,6 +11,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -117,7 +118,7 @@ TEST(WindowSnapshotUnitTest, TheMemberFormsWorkOnTheWindowsOwnThread) {
   ASSERT_TRUE(register_backends());
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-window-snapshot-unit-test");
   Driver driver(app);
   const Messenger window = open_window("Shown", true, true);
@@ -149,7 +150,6 @@ TEST(WindowSnapshotUnitTest, TheMemberFormsWorkOnTheWindowsOwnThread) {
   });
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(shots.snapshot, (gfx::Size{120, 80}));
@@ -176,7 +176,7 @@ TEST(WindowSnapshotUnitTest, AWindowWithoutBackendOrFrameUsesTheRegistry) {
   ASSERT_TRUE(register_backends());
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-window-snapshot-unit-test");
   Driver driver(app);
   const Messenger window = open_window("Hidden", false, false);
@@ -188,7 +188,6 @@ TEST(WindowSnapshotUnitTest, AWindowWithoutBackendOrFrameUsesTheRegistry) {
   const auto frame = Window::capture_frame(window).get();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(size_of(shot), (gfx::Size{120, 80}));

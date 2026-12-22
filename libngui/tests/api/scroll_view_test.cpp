@@ -10,6 +10,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -151,7 +152,7 @@ TEST(ScrollViewTest, WithoutATargetItLeavesRoomForOne) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ScrollView both("both", nullptr, follow_left_top, ViewFlags{}, true,
                            true, BorderStyle::fancy);
   widgets::ScrollView vertical("vertical", nullptr, follow_left_top,
@@ -177,7 +178,6 @@ TEST(ScrollViewTest, WithoutATargetItLeavesRoomForOne) {
       gfx::Rect{0, 0, 10, 10}, "target", follow_left_top, ViewFlags{}));
   const gfx::Rect target = both.target()->frame();
   const std::unique_ptr<View> still_none = vertical.set_target(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(frame, (gfx::Rect{-2, -2, 61, 61}));
@@ -212,7 +212,7 @@ TEST(ScrollViewTest, ANarrowTargetIsWidenedForItsBar) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const auto target = [] {
     return std::make_unique<View>(gfx::Rect{0, 0, 20, 100}, "target",
                                   follow_left_top, ViewFlags{});
@@ -229,7 +229,6 @@ TEST(ScrollViewTest, ANarrowTargetIsWidenedForItsBar) {
   const std::unique_ptr<View> old = borderless.set_target(target());
   const gfx::Rect replaced = borderless.target()->frame();
   const std::unique_ptr<View> taken = borderless.set_target(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(widened.width(), 63);
@@ -266,7 +265,7 @@ TEST(ScrollViewTest, InALayoutItsBordersAndLayoutMayChange) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "layout");
   auto* scroll_view = dynamic_cast<widgets::ScrollView*>(
       window.add_child(std::make_unique<widgets::ScrollView>(
@@ -310,7 +309,6 @@ TEST(ScrollViewTest, InALayoutItsBordersAndLayoutMayChange) {
   const gfx::Rect loose_frame = loose.frame();
   scroll_view->resize_to_preferred();
   const gfx::Rect resized = scroll_view->frame();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(borders, left_top);
@@ -346,7 +344,7 @@ TEST(ScrollViewTest, AFocusedListHighlightsTheBorder) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   register_frame_looks();
   Application app("application/x-vnd.ngui-scroll-view-test");
   Driver driver(app);
@@ -410,7 +408,6 @@ TEST(ScrollViewTest, AFocusedListHighlightsTheBorder) {
           .value_or(std::expected<void, Error>());
   ASSERT_TRUE(window_messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window_messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(before);
@@ -441,7 +438,7 @@ TEST(ScrollViewTest, ANewLookLaysTheBarsOverOrBeside) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   register_frame_looks();
   Application app("application/x-vnd.ngui-scroll-view-look-test");
   Driver driver(app);
@@ -524,7 +521,6 @@ TEST(ScrollViewTest, ANewLookLaysTheBarsOverOrBeside) {
       });
   ASSERT_TRUE(window_messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window_messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(beside);
@@ -554,7 +550,7 @@ TEST(ScrollViewTest, ScrollViewsWithOneBarOrNoneSetUpWhatTheyHave) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "bars");
   const auto add = [&window](std::unique_ptr<View> target, bool horizontal,
                              bool vertical) {
@@ -585,7 +581,6 @@ TEST(ScrollViewTest, ScrollViewsWithOneBarOrNoneSetUpWhatTheyHave) {
   const gfx::Rect before = empty_frame.frame();
   empty_frame.set_border(BorderStyle::plain);
   const gfx::Rect after = empty_frame.frame();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(max, 200);
@@ -615,7 +610,7 @@ TEST(ScrollViewTest, ATargetTakenOutAsAChildIsNoLongerTheTarget) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 600, 300}, "taken");
   const auto add = [&window](const char* name) {
     auto list = std::make_unique<widgets::ListView>("list");
@@ -657,7 +652,6 @@ TEST(ScrollViewTest, ATargetTakenOutAsAChildIsNoLongerTheTarget) {
   View* added = window.add_child(std::move(kept));
   added->make_focus(true);
   added->make_focus(false);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(target, nullptr);
@@ -680,7 +674,7 @@ TEST(ScrollViewTest, ATargetWithoutAnExtentShowsWhole) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "extent");
   auto target = std::make_unique<View>("target");
   target->set_explicit_min_size({1, 1});
@@ -696,7 +690,6 @@ TEST(ScrollViewTest, ATargetWithoutAnExtentShowsWhole) {
       view->scroll_bar(layout::Orientation::horizontal)->proportion();
   const float vertical =
       view->scroll_bar(layout::Orientation::vertical)->proportion();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(horizontal, 1);

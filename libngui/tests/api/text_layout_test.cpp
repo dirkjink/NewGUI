@@ -17,6 +17,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -382,6 +383,72 @@ TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce) {
   EXPECT_EQ(layout.count_lines(), 200);
   EXPECT_EQ(layout.line_at(0).end, 25U);
   EXPECT_LT(text.ordered_bytes, 2U * paragraph.size());
+}
+
+// FixedTextSystem whose paragraphs are right to left, each line one run, and
+// which counts how often it orders one.
+class RightToLeftTextSystem : public FixedTextSystem {
+ public:
+  std::unique_ptr<text::ParagraphOrder> order_paragraph(
+      std::string_view paragraph) const override {
+    class Order : public text::ParagraphOrder {
+     public:
+      [[nodiscard]] std::vector<text::DirectionRun> line(
+          std::size_t start, std::size_t end) const override {
+        return {{.start = start,
+                 .end = end,
+                 .direction = text::TextDirection::right_to_left}};
+      }
+      [[nodiscard]] text::TextDirection direction() const override {
+        return text::TextDirection::right_to_left;
+      }
+    };
+    ordered.emplace_back(paragraph);
+    return without_order ? nullptr : std::make_unique<Order>();
+  }
+
+  bool without_order = false;
+  mutable std::vector<std::string> ordered;
+};
+
+TEST(TextLayoutTest, ALongRightToLeftParagraphIsOrderedOnce) {
+  // What is tested: Two paragraphs, 1000 times "word " and "end", wrapped at
+  // a width of 200, with a text system that orders every line right to left
+  // and records the paragraphs it is asked to order; and the same with one
+  // that has no order (nullptr).
+  // Success criteria: 201 lines each time, and each paragraph is ordered once.
+  // The lines are right to left, so the caret at the start of the first is
+  // right of the one after its first word; without an order it is left of it.
+  // Why it matters: The layout gave the whole paragraph to the text system
+  // for each line, which compared it with the one it had analyzed: the cost
+  // grew with the square of the paragraph's length (finding 15 of the defect
+  // analysis of 2026-12-21, 19-00-10).
+  //
+  // Given
+  RightToLeftTextSystem text;
+  RightToLeftTextSystem none;
+  none.without_order = true;
+  std::string words;
+  for (int i = 0; i < 1000; i++) {
+    words += "word ";
+  }
+  const std::string both = words + "\nend";
+
+  // When
+  const text::TextLayout layout(text, both, text::FontRole::plain,
+                                {.width = 200});
+  const text::TextLayout plain(none, both, text::FontRole::plain,
+                               {.width = 200});
+
+  // Then
+  EXPECT_EQ(layout.count_lines(), 201);
+  EXPECT_EQ(plain.count_lines(), 201);
+  ASSERT_EQ(text.ordered.size(), 2U);
+  EXPECT_EQ(text.ordered[0], words);
+  EXPECT_EQ(text.ordered[1], "end");
+  EXPECT_EQ(none.ordered.size(), 2U);
+  EXPECT_GT(layout.point_at(0).x, layout.point_at(4).x);
+  EXPECT_LT(plain.point_at(0).x, plain.point_at(4).x);
 }
 
 TEST(TextLayoutTest, TheDefaultTextSystemMeasuresLongTextInLinearTime) {

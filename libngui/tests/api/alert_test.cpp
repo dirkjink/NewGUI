@@ -6,6 +6,7 @@
 
 #include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -121,7 +122,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const float factor = 12.0F / 11.0F;
   const auto go = [](ButtonWidth width, widgets::ButtonSpacing spacing) {
     auto alert = std::make_unique<AskableAlert>(
@@ -170,7 +171,6 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
     key_event(alert, "\n");
     EXPECT_TRUE(alert.wait_for_looper_quit(5s).has_value());
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 // A looper that keeps the "which" of the msg_answered messages it gets.
@@ -213,7 +213,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   auto answers = std::make_shared<std::vector<std::int32_t>>();
   const Messenger looper =
       *Looper::run(std::make_unique<AnswerLooper>(answers));
@@ -262,7 +262,6 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
 
   (void)looper.send_message(msg_quit_requested);
   EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 }
 
 // A view that counts the mouse buttons pressed on it.
@@ -458,7 +457,7 @@ TEST(AlertTest, AnAlertGoesOnTheScreenOfItsWindow) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const gfx::Rect secondary{0, 0, 800, 600};
   const gfx::Rect primary{1000, 0, 1800, 600};
 
@@ -494,7 +493,6 @@ TEST(AlertTest, AnAlertGoesOnTheScreenOfItsWindow) {
         {{.frame = {2000, 0, 2800, 600}, .scale = 1, .primary = false}});
     without_primary = widgets::Alert::alert_position(320, 90);
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const float width = alone.width();
@@ -534,7 +532,7 @@ TEST(AlertTest, SmallPartsAnswerAsDocumented) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   auto alert = std::make_unique<AskableAlert>(
       "Title", "Text", "X", "", "", ButtonWidth::as_usual,
       widgets::ButtonSpacing::offset, widgets::AlertType::info);
@@ -570,7 +568,6 @@ TEST(AlertTest, SmallPartsAnswerAsDocumented) {
   const AlertState still = ask(shown);
   key_event(shown, "x");
   const bool quit = shown.wait_for_looper_quit(5s).has_value();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(type, widgets::AlertType::stop);

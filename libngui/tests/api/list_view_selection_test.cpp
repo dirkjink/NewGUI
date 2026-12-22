@@ -11,6 +11,7 @@
 #include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/one_slot.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/interface_defs.hpp>
@@ -591,7 +592,7 @@ TEST(ListViewSelectionTest, TheSelectionHookMayTakeTheListOutOfItsWindow) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 200, 200}, "leaving");
   std::unique_ptr<View> taken;
   auto owned = std::make_unique<LeavingList>();
@@ -603,7 +604,6 @@ TEST(ListViewSelectionTest, TheSelectionHookMayTakeTheListOutOfItsWindow) {
   const bool left = taken.get() == list && list->window() == nullptr;
   const int messages = list->messages;
   list->mouse_moved({10, 40}, MouseTransit::inside, nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(left);

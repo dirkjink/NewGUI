@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/interface_defs.hpp>
@@ -51,7 +52,7 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc",
                                    nullptr);
   const widgets::TextField lines({0, 0, 200, 30}, "lines", "", "a\nb", nullptr);
@@ -83,7 +84,6 @@ TEST(TextControlTest, TheFieldSitsRightOfTheDivider) {
   EXPECT_EQ(field_left(first), field_left(second));
   EXPECT_EQ(field_left(second), second->frame().x0 + second->divider() + 2);
   EXPECT_EQ(second->divider(), (7 * 8) + 6 + 1 + 5);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
@@ -98,7 +98,7 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextField control({0, 0, 200, 30}, "name", "Name:", "abc", nullptr);
   control.text_view()->set_max_bytes(4);
   control.text_view()->disallow_char('x');
@@ -108,7 +108,6 @@ TEST(TextControlTest, AssistiveTechnologySetsTheTextUnderTheLimits) {
   // When
   const auto result = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, data);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(result.has_value());
@@ -173,7 +172,7 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Messenger window = *Looper::run(std::make_unique<FormWindow>());
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
@@ -225,7 +224,6 @@ TEST(TextControlTest, EnterAndLeavingSendTheMessage) {
 
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

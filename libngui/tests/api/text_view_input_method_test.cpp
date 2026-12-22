@@ -10,6 +10,7 @@
 
 #include "api/text_view_window.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -118,7 +119,7 @@ TEST(TextViewInputMethodTest, AViewMadeReadOnlyEndsTheComposition) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
   view.set_text("abcd");
   view.select(2, 2);
@@ -131,7 +132,6 @@ TEST(TextViewInputMethodTest, AViewMadeReadOnlyEndsTheComposition) {
   const std::string read_only(view.text());
   view.make_editable(true);
   view.message_received(&stopped);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(read_only, "abxycd");
@@ -152,7 +152,7 @@ TEST(TextViewInputMethodTest,
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const widgets::TextField field({0, 0, 200, 30}, "field", "", "ab", nullptr);
   widgets::TextView* view = field.text_view();
   view->select(2, 2);
@@ -175,7 +175,6 @@ TEST(TextViewInputMethodTest,
   view->key_down(enter);
   const auto selected = selection();
   const std::string after(view->text());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(while_composing, "abxy");

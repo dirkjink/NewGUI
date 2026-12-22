@@ -14,6 +14,7 @@
 
 #include "skia/record_tree.hpp"
 #include "support/look_variants.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -259,7 +260,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
     auto cases = std::to_array<const std::pair<const char*, const char*>>(
         {{"CheckBox", "Off"},
@@ -285,7 +286,6 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -347,7 +347,7 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
     for (const char* kind : {"Horizontal", "Triangle", "Vertical"}) {
       gfx::Size size{};
@@ -367,7 +367,6 @@ TEST(TextSkiaTest, SlidersMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -385,7 +384,7 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
     for (const float width : {200.0F, 120.0F}) {
       widgets::StatusBar bar("bar", "Copying: ", " of 10");
@@ -417,7 +416,6 @@ TEST(TextSkiaTest, StatusBarsMatchTheirSnapshots) {
             *image, name, variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -440,7 +438,7 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
@@ -505,7 +503,6 @@ TEST(TextSkiaTest, SeparatorsAndOptionPopUpsMatchTheirSnapshots) {
           variant_options(variant, scale, Tolerance::text()));
     }
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
@@ -526,7 +523,7 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
   // Given
   const test::ScopedEnvironment numbers("LC_ALL", "C");
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
@@ -581,7 +578,6 @@ TEST(TextSkiaTest, SpinnersMatchTheirSnapshots) {
           variant_options(variant, scale, Tolerance::text()));
     }
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, SwitchesMatchTheirSnapshots) {
@@ -600,7 +596,7 @@ TEST(TextSkiaTest, SwitchesMatchTheirSnapshots) {
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
@@ -646,7 +642,6 @@ TEST(TextSkiaTest, SwitchesMatchTheirSnapshots) {
           variant_options(variant, scale, Tolerance::text()));
     }
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 // An rgba32 icon of \a size × \a size pixels: an orange disc with a soft
@@ -689,7 +684,7 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
   const std::unique_ptr<gfx::Bitmap> icon = disc_icon();
 
   for (const LookVariant& variant : look_variants) {
@@ -747,7 +742,6 @@ TEST(TextSkiaTest, ControlIconsMatchTheirSnapshots) {
           variant_options(variant, scale, Tolerance::text()));
     }
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, SmallControlIconsMatchTheirSnapshot) {
@@ -767,7 +761,7 @@ TEST(TextSkiaTest, SmallControlIconsMatchTheirSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     const std::unique_ptr<gfx::Bitmap> icon = disc_icon(8);
     Window window({0, 0, 240, 60}, "icons");
     View& form = *window.add_child(
@@ -808,7 +802,6 @@ TEST(TextSkiaTest, SmallControlIconsMatchTheirSnapshot) {
           *image, "SmallControlIcons",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -831,7 +824,7 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
@@ -879,7 +872,6 @@ TEST(TextSkiaTest, ColorControlsMatchTheirSnapshots) {
       }
     }
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
@@ -899,7 +891,7 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
   //
   // Given
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
@@ -949,7 +941,6 @@ TEST(TextSkiaTest, ChannelSlidersMatchTheirSnapshots) {
           variant_options(variant, scale, Tolerance::text()));
     }
   }
-  text::TextSystem::set_default(nullptr);
 }
 
 // A picture of 32 × 32 for the picture buttons: a rounded square in
@@ -981,7 +972,7 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     const gfx::Picture off =
         lamp_picture({0.55F, 0.55F, 0.55F, 1}, {0.2F, 0.2F, 0.2F, 1});
     const gfx::Picture on =
@@ -1058,7 +1049,6 @@ TEST(TextSkiaTest, PictureButtonsMatchTheirSnapshots) {
           *rendered, "PictureButtons",
           variant_options(variant, scale, Tolerance::exact()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 

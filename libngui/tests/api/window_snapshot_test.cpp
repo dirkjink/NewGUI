@@ -6,6 +6,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -81,7 +82,7 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-snapshot-test");
   Driver driver(app);
   const Messenger window = open_window();
@@ -112,7 +113,6 @@ TEST(WindowSnapshotTest, SnapshotsHaveTheirSizesAndErrors) {
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = Window::snapshot(window).get();
   const auto gone_frame = Window::capture_frame(window).get();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(whole.has_value()) << whole.error().message;
@@ -179,7 +179,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Messenger window = *Looper::run(std::make_unique<SelfShotWindow>());
 
   // When
@@ -189,7 +189,6 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkOnTheWindowsOwnThread) {
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(reply.get_size("snapshot", {0, 0}), (gfx::Size{120, 80}));
@@ -211,7 +210,7 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   auto owned = std::make_unique<Window>(gfx::Rect{50, 50, 170, 130}, "Filter",
                                         WindowLook::titled);
   (void)owned->use_backend(std::make_unique<PixelBackend>());
@@ -241,7 +240,6 @@ TEST(WindowSnapshotTest, TheStaticFormsWorkInTheWindowsFilters) {
   ASSERT_TRUE(answered.has_value()) << "the window hangs waiting for itself";
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(reply.get_size("snapshot", {0, 0}), (gfx::Size{120, 80}));
@@ -268,7 +266,7 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-record-test");
   Driver driver(app);
   const Messenger window = open_window();
@@ -300,7 +298,6 @@ TEST(WindowSnapshotTest, RecordingsDrawAsSnapshots) {
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
   const auto gone = Window::record(window).get();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(whole.has_value()) << whole.error().message;
@@ -346,7 +343,7 @@ TEST(WindowSnapshotTest, TheMemberFormsWorkBeforeTheWindowRuns) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({50, 50, 170, 130}, "Unrun", WindowLook::titled);
   (void)window.use_backend(std::make_unique<PixelBackend>());
   window.add_child(std::make_unique<View>(gfx::Rect{10, 20, 60, 50}, "inner",
@@ -365,7 +362,6 @@ TEST(WindowSnapshotTest, TheMemberFormsWorkBeforeTheWindowRuns) {
   const auto list = recording.get();
   const auto shown = frame.get();
   const auto through_messenger = Window::snapshot(Messenger(&window)).get();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(ready_at_once);
@@ -423,7 +419,7 @@ TEST(WindowSnapshotTest, TheMemberFormsFromAnotherThreadBeforeTheWindowRuns) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({50, 50, 170, 130}, "Unrun", WindowLook::titled);
   (void)window.use_backend(std::make_unique<PixelBackend>());
   std::vector<std::thread::id> drawn_on;
@@ -441,7 +437,6 @@ TEST(WindowSnapshotTest, TheMemberFormsFromAnotherThreadBeforeTheWindowRuns) {
   other.join();
   const std::vector<std::thread::id> drawn_on_other = drawn_on;
   const auto own_shot = window.snapshot().get();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(other_shot.failed);

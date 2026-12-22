@@ -10,6 +10,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -719,7 +720,7 @@ TEST(TextFieldTest, PastedLineBreaksBecomeSpaces) {
   // Given
   const test::TestEnvironment environment;
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-text-field-paste-test");
   test::Driver driver(app);
   auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 400, 200}, "Form",
@@ -761,7 +762,6 @@ TEST(TextFieldTest, PastedLineBreaksBecomeSpaces) {
   });
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(field_text, "a  b");

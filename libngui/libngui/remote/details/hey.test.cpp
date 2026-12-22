@@ -7,6 +7,7 @@
 #include <libngui/remote/details/hey.hpp>
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -634,7 +635,7 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
 #ifdef _WIN32
   const std::int64_t process = _getpid();
 #else
@@ -692,7 +693,6 @@ TEST(HeyTest, TheToolScriptsARunningApplication) {
   app.disable_remote_control();
   (void)window_messenger.send_message(msg_quit_requested);
   EXPECT_TRUE(window_messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
   std::filesystem::remove_all(runtime, ignored);
 
   // Then

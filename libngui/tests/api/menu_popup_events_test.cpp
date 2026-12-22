@@ -10,6 +10,7 @@
 // to another surface, as the SDL platform passes them on (X11 and Wayland).
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/point.hpp>
@@ -134,7 +135,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-menu-popup-events-test");
   Driver driver(app);
   std::atomic<std::uint32_t> chosen = 0;
@@ -205,7 +206,6 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   const std::size_t after_click = popups_of(driver, main).size();
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(after_leave, 2U);
@@ -227,7 +227,7 @@ TEST(MenuPopupEventsTest, TheWindowSystemClosingAMenuEndsTheMenus) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-menu-popup-events-test");
   Driver driver(app);
   std::atomic<std::uint32_t> chosen = 0;
@@ -261,7 +261,6 @@ TEST(MenuPopupEventsTest, TheWindowSystemClosingAMenuEndsTheMenus) {
   const std::size_t after_close = popups_of(driver, main).size();
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(after_wheel, 1U);

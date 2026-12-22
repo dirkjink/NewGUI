@@ -6,6 +6,7 @@
 
 #include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -216,7 +217,7 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-driver-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -247,7 +248,6 @@ TEST(DriverTest, InputTakesTheWayOfRealInput) {
       window.find_if([](View& view) { return view.is_focus(); });
   (void)form.send_message(msg_quit_requested);
   EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(ok.is_valid());
@@ -279,7 +279,7 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-driver-idle-test");
   Driver driver(app);
   const Messenger form = open_form();
@@ -299,7 +299,6 @@ TEST(DriverTest, IdleWaitsForTimersAndReportsWhatIsBusy) {
   const std::string after = driver.window("Form").find("count").text();
   (void)form.send_message(msg_quit_requested);
   EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(busy_idle.has_value());
@@ -326,7 +325,7 @@ TEST(DriverTest, IdleWaitsUntilAQuitWindowIsGone) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-driver-quit-test");
   Driver driver(app);
   auto slow = std::make_unique<SlowToGoWindow>();
@@ -339,7 +338,6 @@ TEST(DriverTest, IdleWaitsUntilAQuitWindowIsGone) {
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   const auto idle = driver.wait_for_idle();
   const bool left = driver.window("Slow").is_valid();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(shown);
@@ -359,7 +357,7 @@ TEST(DriverTest, AWindowThatNeverRunsDoesNotHoldUpTheWait) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-driver-unrun-test");
   Driver driver(app);
   const Messenger form = open_form();
@@ -370,7 +368,6 @@ TEST(DriverTest, AWindowThatNeverRunsDoesNotHoldUpTheWait) {
   const auto idle = driver.wait_for_idle(1s);
   (void)form.send_message(msg_quit_requested);
   EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(idle.has_value()) << idle.error().message;
@@ -392,9 +389,9 @@ TEST(DriverTest, APressThatClosesTheWindowIsNoError) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   HoldingClock clock(environment.clock());
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   Application app("application/x-vnd.ngui-driver-press-test");
   Driver driver(app);
 
@@ -421,8 +418,6 @@ TEST(DriverTest, APressThatClosesTheWindowIsNoError) {
 
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool left = driver.window("Press").is_valid();
-  Clock::set_default(&environment.clock());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(key.has_value()) << key.error().message;
@@ -449,7 +444,7 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   std::optional<Error> other_error;
   {
     Application other("application/x-vnd.ngui-driver-other");
@@ -481,7 +476,6 @@ TEST(DriverTest, GoneViewsAndWindowsAnswerWithNothing) {
   const ViewRef any_after = window.find_if([](View&) { return true; });
   const auto ran_after = name.run([](View&) {});
   const auto clicked_after = Driver::click_at(window, {1, 1});
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(existed);
@@ -636,7 +630,7 @@ TEST(DriverTest, LabelsPathsDragsAndTheWheel) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-driver-more-test");
   Driver driver(app);
   const Messenger form = open_form();
@@ -687,7 +681,6 @@ TEST(DriverTest, LabelsPathsDragsAndTheWheel) {
   EXPECT_TRUE(wheel_messenger.wait_for_looper_quit(5s).has_value());
   (void)form.send_message(msg_quit_requested);
   EXPECT_TRUE(form.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(ok_label, "OK");

@@ -7,6 +7,7 @@
 #include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -463,7 +464,7 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextToolTip tip("Hello");
   const widgets::TextToolTip two_lines("One\nTwo");
   View view({0, 0, 10, 10}, "view", ResizingMode{}, ViewFlags{});
@@ -520,7 +521,6 @@ TEST(ToolTipTest, TipsAndTheManagerHaveHaikusDefaults) {
   EXPECT_EQ(shortest_hide, 0ms);
   EXPECT_EQ(longest_hide, 500ms);
   EXPECT_TRUE(keeps_view);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ToolTipTest, ARestingMouseShowsTheTip) {

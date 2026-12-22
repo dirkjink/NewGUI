@@ -8,6 +8,7 @@
 #include "look/stub_look.hpp"
 #include "support/bytes.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
@@ -137,7 +138,7 @@ TEST(TextViewTest, TheMouseSelects) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ngui::test::ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningText text;
     text.set_text("one two three\nfour");
@@ -178,7 +179,6 @@ TEST(TextViewTest, TheMouseSelects) {
     EXPECT_EQ(dragged.start, 1);
     EXPECT_EQ(dragged.end, 10);
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, LimitsWrappingAndGeometry) {
@@ -197,7 +197,7 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 100, 50}, "view", {0, 0, 100, 50});
 
   // When
@@ -227,7 +227,6 @@ TEST(TextViewTest, LimitsWrappingAndGeometry) {
   EXPECT_EQ(cut, "abcde");
   EXPECT_EQ(full, "abcde");
   EXPECT_EQ(end.x, 97);
-  text::TextSystem::set_default(nullptr);
 }
 
 // A text view whose lines may begin only at \a only.
@@ -259,7 +258,7 @@ TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView plain({0, 0, 120, 50}, "view", {0, 0, 120, 50});
   OneBreakTextView chosen(5);
 
@@ -278,7 +277,6 @@ TEST(TextViewTest, ASubclassChoosesWhereLinesBreak) {
   EXPECT_EQ(chosen_second, 5);
   EXPECT_TRUE(at_five);
   EXPECT_FALSE(at_two);
-  text::TextSystem::set_default(nullptr);
 }
 
 // The "text/plain" of the system clipboard.
@@ -358,7 +356,7 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ngui::test::ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningText text;
     std::string lines;
@@ -399,7 +397,6 @@ TEST(TextViewTest, SelectingScrollsTowardsTheMouse) {
     EXPECT_EQ(released.end, twice.end);
     EXPECT_EQ(fits.top, 0);
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, TheContextMenuEdits) {
@@ -417,7 +414,7 @@ TEST(TextViewTest, TheContextMenuEdits) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ngui::test::ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningText text;
     text.set_text("one two");
@@ -456,7 +453,6 @@ TEST(TextViewTest, TheContextMenuEdits) {
     EXPECT_EQ(escaped.popups, 0);
     EXPECT_EQ(escaped.text, "one two");
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, AResizableTextFitsItsContainer) {
@@ -475,7 +471,7 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   // Given
   const test::TestEnvironment environment;
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-text-resizable-test");
   test::Driver driver(app);
   auto owned = std::make_unique<Window>(gfx::Rect{0, 0, 300, 100}, "fit",
@@ -520,7 +516,6 @@ TEST(TextViewTest, AResizableTextFitsItsContainer) {
   const gfx::Rect fixed = set("abcdefghijkl");
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(wraps);
@@ -551,7 +546,7 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ngui::test::ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningText text;
     text.type("old");
@@ -590,7 +585,6 @@ TEST(TextViewTest, HiddenTypingKeepsThePasswordIn) {
     EXPECT_EQ(shown.text, "ab cd\n");
     EXPECT_EQ(shown.lines, 2);
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(TextViewTest, NavigationKeysMoveAndSelect) {
@@ -722,7 +716,7 @@ TEST(TextViewTest, SizesForTheLayout) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
   view.set_text("aaaa bbbb cccc dddd");
 
@@ -776,7 +770,6 @@ TEST(TextViewTest, SizesForTheLayout) {
   EXPECT_EQ(preferred.w, unwrapped.w);
   EXPECT_EQ(three_lines.w, (7 * 7) + 5 + 7);
   EXPECT_EQ(three_lines.h, (3 * 14) + 6 + 8);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextViewTest, TheColorSpaceIsKept) {
@@ -806,7 +799,7 @@ TEST(TextViewTest, AReversedRangeDeletesNothing) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
   view.set_text("hello");
   view.select(5, 5);
@@ -816,7 +809,6 @@ TEST(TextViewTest, AReversedRangeDeletesNothing) {
   std::int32_t start = -1;
   std::int32_t end = -1;
   view.get_selection(&start, &end);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.text(), "hello");
@@ -836,7 +828,7 @@ TEST(TextViewTest, TheTextMayBeSetFromItself) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView same({0, 0, 200, 50}, "same", {0, 0, 200, 50});
   same.set_text("A");
   widgets::TextView part({0, 0, 200, 50}, "part", {0, 0, 200, 50});
@@ -845,7 +837,6 @@ TEST(TextViewTest, TheTextMayBeSetFromItself) {
   // When
   same.set_text(same.text());
   part.set_text(part.text().substr(6));
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(same.text(), "A");
@@ -864,7 +855,7 @@ TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
   view.set_text("abc");
   view.select(3, 3);
@@ -875,7 +866,6 @@ TEST(TextViewTest, TypingIsUndoneInAViewThatCannotSelect) {
   view.key_down("y");
   const std::string typed(view.text());
   view.undo(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(typed, "abcxy");
@@ -896,7 +886,7 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ngui::test::ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningText text;
     text.set_text("one two three");
@@ -922,7 +912,6 @@ TEST(TextViewTest, ADragBegunByTheTrackingStopsIt) {
     EXPECT_EQ(pinged.top, 0);
     EXPECT_EQ(released.text, "x");
   }
-  Clock::set_default(nullptr);
 }
 
 // A look that fills a text view's selection with red.
@@ -957,7 +946,7 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   static const bool registered =
       look::LookRegistry::get_default()
           .add("selection-color",
@@ -989,7 +978,6 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
   // When
   const std::string inverted = recorded(false);
   const std::string filled = recorded(true);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::string selection = "FillRect rect=[3 1 38 15] color=";
@@ -1035,7 +1023,7 @@ TEST(TextViewTest, TheTextIsDrawnInTheRoleItReports) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   const look::Palette previous = look::Palette::current();
   look::Palette::set_current(look::Palette::dark());
   Window window({0, 0, 300, 200}, "text");
@@ -1061,7 +1049,6 @@ TEST(TextViewTest, TheTextIsDrawnInTheRoleItReports) {
   view->set_text_color(look::ColorRole::document_text);
   const std::string by_document = drawn_text_color(recorded());
   look::Palette::set_current(previous);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(reported, look::Palette::dark().get(look::ColorRole::panel_text));
@@ -1096,7 +1083,7 @@ TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
   //
   // Given
   LayoutCounter text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Clipboard clipboard("undo-layout");
   widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
   view.set_stylable(true);
@@ -1107,7 +1094,6 @@ TEST(TextViewTest, UndoingACutLaysTheTextOutOnce) {
   // When
   text.layouts = 0;
   view.undo(&clipboard);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.text(), "Hello world");
@@ -1127,7 +1113,7 @@ TEST(TextViewTest, APasteOverASelectionLaysTheTextOutOnce) {
   //
   // Given
   LayoutCounter text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Clipboard clipboard("paste-layout");
   widgets::TextView source({0, 0, 200, 100}, "source", {0, 0, 200, 100});
   source.set_text("there");
@@ -1143,7 +1129,6 @@ TEST(TextViewTest, APasteOverASelectionLaysTheTextOutOnce) {
   std::int32_t start = -1;
   std::int32_t end = -1;
   view.get_selection(&start, &end);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.text(), "Hello there");
@@ -1163,7 +1148,7 @@ TEST(TextViewTest, EnterWithAutoindentLaysTheTextOutOnce) {
   //
   // Given
   LayoutCounter text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::TextView view({0, 0, 200, 100}, "text", {0, 0, 200, 100});
   view.set_autoindent(true);
   view.set_text("  ab");
@@ -1175,7 +1160,6 @@ TEST(TextViewTest, EnterWithAutoindentLaysTheTextOutOnce) {
   std::int32_t start = -1;
   std::int32_t end = -1;
   view.get_selection(&start, &end);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.text(), "  ab\n  ");

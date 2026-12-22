@@ -10,6 +10,7 @@
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
 #include "support/recording_looper.hpp"
+#include "support/scoped_default.hpp"
 #include "support/stack_layout.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -534,7 +535,7 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   // Given
   const FontsTextSystem first(1, 2, 9);
   const FontsTextSystem second(7, 8);
-  text::TextSystem::set_default(&first);
+  const ScopedDefault<text::TextSystem> scoped_text(&first);
   auto added = std::make_shared<std::vector<gfx::FontId>>();
   auto backend = std::make_unique<PixelBackend>();
   backend->added_fonts = added;
@@ -557,7 +558,6 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   const Message third_frame = ask(window);
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(second_frame.get_int64("frames", 0), 2);
@@ -766,7 +766,7 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   auto record = std::make_shared<MenuWindowRecord>();
   const Messenger window = *Looper::run(std::make_unique<MenuWindow>(record));
 
@@ -779,7 +779,6 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
                   .has_value());
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(opened.get_bool("opened", false));
@@ -804,7 +803,7 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   auto record = std::make_shared<MenuWindowRecord>();
   const Messenger window = *Looper::run(std::make_unique<MenuWindow>(record));
   Message opened;
@@ -814,7 +813,6 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   // When
   ASSERT_TRUE(window.send_message(msg_quit_directly).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(opened.get_int32("popups", -1), 1);

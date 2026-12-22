@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/error.hpp>
 #include <libngui/text/font.hpp>
@@ -130,11 +131,10 @@ TEST(DirectWriteSourceTest, ATextSystemUsesTheSystemsFonts) {
 
   // When
   const text::ShapedText shaped = text->shape("a日", text::FontRole::plain);
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   text::Font font;
   const bool chosen = font.set_family_and_style("Arial", "Bold").has_value();
   const float width = font.string_width("A");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(shaped.font_runs.size(), 2U);

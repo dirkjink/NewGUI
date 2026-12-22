@@ -330,7 +330,7 @@ TEST(ListViewMouseTest, TheScrollBarCoversAllItems) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 100}, "lists");
   auto owned =
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
@@ -362,7 +362,6 @@ TEST(ListViewMouseTest, TheScrollBarCoversAllItems) {
   EXPECT_EQ(small_step, 17);
   EXPECT_EQ(large_step, 50);
   EXPECT_TRUE(scroll.is_border_highlighted());
-  text::TextSystem::set_default(nullptr);
 }
 
 // An item that records the text color the list gives it.
@@ -392,7 +391,7 @@ TEST(ListViewMouseTest, DisabledItemsAreDrawnFainter) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 100}, "colors");
   auto owned =
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 20}, "list");
@@ -431,7 +430,6 @@ TEST(ListViewMouseTest, DisabledItemsAreDrawnFainter) {
   (void)list.replace_item(1, std::make_unique<PlainItem>());
   const float max_after =
       scroll.scroll_bar(layout::Orientation::vertical)->range().max;
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_GT(light_off, light_on);
@@ -733,7 +731,7 @@ TEST(ListViewMouseTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 200, 200}, "press");
   auto* list = dynamic_cast<widgets::ListView*>(
       window.add_child(std::make_unique<widgets::ListView>(
@@ -753,7 +751,6 @@ TEST(ListViewMouseTest, AListTakenOutOfItsWindowLetsGoOfThePress) {
   list->mouse_down({10, 22});
   const std::vector<std::int32_t> pressed_again = selection(*list);
   list->mouse_up({10, 22});
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(pressed, std::vector<std::int32_t>{0});
@@ -1040,7 +1037,7 @@ TEST(ListViewMouseTest, AHorizontalBarCoversTheWidestItem) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 300, 200}, "wide");
   auto owned =
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
@@ -1067,7 +1064,6 @@ TEST(ListViewMouseTest, AHorizontalBarCoversTheWidestItem) {
   const float wider = range();
   list.make_empty();
   const float emptied = range();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(short_items, 0);

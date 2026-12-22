@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/shape.hpp>
@@ -43,7 +44,7 @@ TEST(FontTest, TheRolesHaveTheirFonts) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
 
   // When
   const text::Font plain = text::Font::plain();
@@ -67,7 +68,6 @@ TEST(FontTest, TheRolesHaveTheirFonts) {
   EXPECT_EQ(text::Font::styles("Default"),
             (std::vector<std::string>{"Regular", "Bold"}));
   EXPECT_TRUE(text::Font::styles("Nope").empty());
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(FontTest, FamilyStyleAndFaceAreChosen) {
@@ -82,7 +82,7 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   text::Font font;
 
   // When
@@ -110,7 +110,6 @@ TEST(FontTest, FamilyStyleAndFaceAreChosen) {
   EXPECT_FALSE(bold_mono.has_value());
   EXPECT_EQ(family_and_style(font), mono_names);
   EXPECT_EQ(font.size(), 12);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(FontTest, SizesThatCannotBeLaidOutAreProgrammingErrors) {
@@ -127,10 +126,9 @@ TEST(FontTest, SizesThatCannotBeLaidOutAreProgrammingErrors) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   text::Font font;
   font.set_size(12);
-  text::TextSystem::set_default(nullptr);
 
   // When / Then
   for (const float size :
@@ -172,7 +170,7 @@ TEST(FontTest, MetricsFollowTheSize) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   text::Font font = text::Font::bold();
   font.set_size(24);
 
@@ -197,7 +195,6 @@ TEST(FontTest, MetricsFollowTheSize) {
   EXPECT_EQ(shaped.size_px, 24);
   ASSERT_EQ(shaped.positions.size(), 2U);
   EXPECT_EQ(shaped.positions[1].x, 14);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(FontTest, CharactersAreMeasuredOneByOne) {
@@ -219,7 +216,7 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   text::Font font = text::Font::plain();
   font.set_size(14);
   const text::EscapementDelta delta{.nonspace = 1.4F, .space = 2.8F};
@@ -240,7 +237,6 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
                                               font.string_width("ab")};
   std::string first = "abcdef";
   first = font.truncate_string(first, text::TruncationMode::end, 30);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(plain.size(), 4U);

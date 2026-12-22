@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/dump.hpp>
@@ -318,7 +319,7 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   //
   // Given
   const auto text = with_right_to_left();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   widgets::TextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
   view.set_text(std::string("abc ") + shalom);
   view.select(3, 3);
@@ -340,7 +341,6 @@ TEST(BidiTest, TextViewsMoveAndHighlightVisually) {
   }
   gfx::Region region;
   view.get_text_region(2, 6, &region);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(carets, (std::vector<std::int32_t>{4, 10, 8, 10, 4}));
@@ -556,7 +556,7 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   //
   // Given
   const auto text = with_right_to_left();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   std::string content;
   for (int i = 0; i < 60; i++) {
     content += std::string("abc ") + shalom +
@@ -593,7 +593,6 @@ TEST(BidiTest, ASelectionRedrawsOnlyTheLinesUnderIt) {
   const std::size_t selected = glyph_runs();
   gfx::Region region;
   view->get_text_region(0, view->text_length(), &region);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_GE(region.count_rects(), 30);
@@ -615,7 +614,7 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
   //
   // Given
   const auto text = with_right_to_left();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   const std::string content = std::string("abc ") + shalom + " def";
   const auto press = [&](std::int32_t caret, char key, bool undo = false) {
     widgets::TextView view({0, 0, 300, 50}, "view", {0, 0, 300, 50});
@@ -642,7 +641,6 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
   const auto at8 = press(8, keys::backspace);
   const auto deleted = press(4, keys::del);
   const auto undone = press(12, keys::backspace, true);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(at12, (std::tuple{without(10), 10, 10}));
@@ -680,7 +678,7 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
   //
   // Given
   auto text = with_right_to_left();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   auto view = std::make_unique<widgets::TextView>(
       gfx::Rect{0, 0, 300, 50}, "view", gfx::Rect{0, 0, 300, 50});
   view->set_text(std::string(shalom) + " abc");
@@ -701,7 +699,6 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
     (void)view.release();
     (void)text.release();
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(returned) << "FindWord() loops for ever";
@@ -759,7 +756,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   //
   // Given
   auto text = with_right_to_left();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   const std::string content = std::string(shalom) + " abc";
   const Messenger window = *Looper::run(std::make_unique<TextWindow>(content));
   Message activated(msg_window_activated);
@@ -798,7 +795,6 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
     // the window's thread still uses it
     (void)text.release();
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(answered) << "the window does not answer after key "
@@ -825,7 +821,7 @@ TEST(BidiTest, ShiftArrowsSelectVisuallyInRightToLeftText) {
   //
   // Given
   auto text = with_right_to_left();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   const std::string content = std::string(shalom) + " abc";
   const Messenger window = *Looper::run(std::make_unique<TextWindow>(content));
   Message activated(msg_window_activated);
@@ -864,7 +860,6 @@ TEST(BidiTest, ShiftArrowsSelectVisuallyInRightToLeftText) {
     // the window's thread still uses it
     (void)text.release();
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(answered) << "the window does not answer after key "

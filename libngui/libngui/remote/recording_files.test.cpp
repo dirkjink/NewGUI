@@ -12,6 +12,7 @@
 #include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/recording_login.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -198,7 +199,7 @@ TEST(RecordingFilesTest, ARecordingMayHaveAnyName) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const TestEnvironment environment;
   const std::filesystem::path directory = temporary_file("ngui-names");
   std::error_code ignored;
@@ -223,7 +224,6 @@ TEST(RecordingFilesTest, ARecordingMayHaveAnyName) {
   const auto reloaded = remote::Recording::load(copy);
   const auto refused = app.start_recording(missing);
   std::filesystem::remove_all(directory, ignored);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(started.has_value()) << started.error().message;

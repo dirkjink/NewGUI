@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <expected>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -327,6 +328,38 @@ std::vector<DirectionRun> TextSystem::visual_runs(std::string_view /*unused*/,
 TextDirection TextSystem::paragraph_direction(
     std::string_view /*unused*/) const {
   return TextDirection::left_to_right;
+}
+
+namespace {
+
+// The order of a paragraph from a text system that has no analysis of its own
+// to keep.
+class AskedParagraphOrder final : public ParagraphOrder {
+ public:
+  AskedParagraphOrder(const TextSystem& system, std::string_view paragraph)
+      : system_(system), paragraph_(paragraph) {}
+
+  [[nodiscard]] std::vector<DirectionRun> line(std::size_t start,
+                                               std::size_t end) const override {
+    return system_.visual_runs(paragraph_, start, end);
+  }
+
+  [[nodiscard]] TextDirection direction() const override {
+    return system_.paragraph_direction(paragraph_);
+  }
+
+ private:
+  const TextSystem& system_;
+  std::string_view paragraph_;
+};
+
+}  // namespace
+
+ParagraphOrder::~ParagraphOrder() = default;
+
+std::unique_ptr<ParagraphOrder> TextSystem::order_paragraph(
+    std::string_view paragraph) const {
+  return std::make_unique<AskedParagraphOrder>(*this, paragraph);
 }
 
 std::vector<FontFamilyStyle> TextSystem::styles() const {

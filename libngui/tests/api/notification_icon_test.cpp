@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_default.hpp"
 #include <libngui/application.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/icon_utils.hpp>
@@ -69,7 +70,7 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
   const Driver driver(app);
   const svg::LunaSvgRenderer renderer;
-  gfx::VectorIconRenderer::set_default(&renderer);
+  const ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
   const gfx::Bitmap own({0, 0, 2, 1}, gfx::ColorSpace::rgba32);
   Notification with_own(NotificationType::error);
   ASSERT_TRUE(with_own.set_icon(&own).has_value());
@@ -94,7 +95,6 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   const std::vector<std::uint8_t> notice = rgba_of("Notify_Notice");
   const std::vector<std::uint8_t> achtung = rgba_of("Notify_Achtung");
   const std::vector<std::uint8_t> danger = rgba_of("Notify_Danger");
-  gfx::VectorIconRenderer::set_default(nullptr);
   ASSERT_FALSE(notice.empty());
   EXPECT_EQ(shown[0].icon_width, 64);
   EXPECT_EQ(shown[0].icon_height, 64);

@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -70,7 +71,7 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Separator plain(layout::Orientation::horizontal, BorderStyle::plain);
   widgets::Separator fancy(layout::Orientation::horizontal, BorderStyle::fancy);
   widgets::Separator none(layout::Orientation::horizontal, BorderStyle::none);
@@ -96,7 +97,6 @@ TEST(SeparatorViewTest, SizesFollowTheLabelAndTheLine) {
   const gfx::Rect label_frame = label_view->frame();
   const std::unique_ptr<View> taken =
       with_view.set_label(std::unique_ptr<View>());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(width, 10);
@@ -166,7 +166,7 @@ TEST(SeparatorViewTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Separator separator(
       std::make_unique<widgets::Label>("label", "abc"));
   separator.set_label("Options");
@@ -180,7 +180,6 @@ TEST(SeparatorViewTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
   const gfx::Size preferred = separator.preferred_size();
   separator.layout(true);
   const gfx::Point drawn_at = label_origin(separator);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(label_view, nullptr);
@@ -207,7 +206,7 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Separator line("Options");
   line.resize_to(200, 20);
   widgets::Separator upright("V", layout::Orientation::vertical);
@@ -254,7 +253,6 @@ TEST(SeparatorViewTest, TheAlignmentPlacesTheLabelAndTheSettersKeepTheirState) {
   const std::string named_dump = gfx::dump_text(*named.record_tree(
       {.caps = caps, .palette = palette, .text = recording_text, .scale = 1}));
   named.get_accessible_info(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(at_left.x, 5);
@@ -296,7 +294,7 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::OptionPopUp pop_up({0, 0, 200, 24}, "size", "Size:", nullptr);
 
   // When
@@ -324,7 +322,6 @@ TEST(OptionPopUpTest, OptionsAreItemsOfItsMenu) {
   pop_up.set_enabled(false);
   accessibility::AccessibleInfo info;
   pop_up.get_accessible_info(&info);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(first_value, 1);
@@ -392,7 +389,7 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::OptionPopUp pop_up({0, 0, 200, 24}, "size", "Size:", nullptr);
   ASSERT_TRUE(pop_up.add_option("Small", 1).has_value());
   ASSERT_TRUE(pop_up.add_option("Large", 3).has_value());
@@ -408,7 +405,6 @@ TEST(OptionPopUpTest, OutValuesNeedNoInitialValue) {
   pop_up.menu_field()->menu()->item_at(2)->set_marked(true);
   std::int32_t marked_value = 7;
   const std::int32_t marked = pop_up.selected_option(nullptr, &marked_value);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(at, (widgets::OptionControl::Option{.name = "Small", .value = 1}));
@@ -435,7 +431,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-option-test");
   Driver driver(app);
   auto values = std::make_shared<std::vector<std::int32_t>>();
@@ -462,7 +458,6 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   });
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(value, 2);
@@ -483,7 +478,7 @@ TEST(OptionPopUpTest, ALayoutedPopUpSelectsByValueAndName) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::OptionPopUp pop_up("pop up", "Pick", nullptr);
   (void)pop_up.add_option("One", 1);
   (void)pop_up.add_option("Two", 2);
@@ -500,7 +495,6 @@ TEST(OptionPopUpTest, ALayoutedPopUpSelectsByValueAndName) {
   Message chosen(widgets::option_control_value);
   (void)chosen.add_int32("be:value", 2);
   pop_up.message_received(&chosen);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(by_value.has_value());
@@ -529,7 +523,7 @@ TEST(OptionPopUpTest, EveryConstructorSizesItselfByItsLabel) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "options");
   auto* fixed = dynamic_cast<widgets::OptionPopUp*>(
       window.add_child(std::make_unique<widgets::OptionPopUp>(
@@ -558,7 +552,6 @@ TEST(OptionPopUpTest, EveryConstructorSizesItselfByItsLabel) {
   const float unlabeled_divider = unlabeled->menu_field()->divider();
   fixed->set_label("");
   const float divider_without_label = fixed->menu_field()->divider();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(width, field_width + (5 * 7) + 8 + 25);
@@ -595,7 +588,7 @@ TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::OptionPopUp pop_up({0, 0, 200, 24}, "count", "Count:", nullptr);
   widgets::Menu* menu = pop_up.menu_field()->menu();
   menu->add_item(std::make_unique<widgets::MenuItem>("Plain", nullptr));
@@ -622,7 +615,6 @@ TEST(OptionPopUpTest, ItemsWithoutAValueAreSkipped) {
   std::int32_t marked_value = 9;
   const std::int32_t marked = pop_up.selected_option(nullptr, &marked_value);
   pop_up.get_accessible_info(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(two_marked);
@@ -654,7 +646,7 @@ TEST(OptionPopUpTest, AValueOfZeroPassesItemsWithoutAValue) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::OptionPopUp pop_up({0, 0, 200, 24}, "power", "Power:", nullptr);
   widgets::Menu* menu = pop_up.menu_field()->menu();
   menu->add_item(std::make_unique<widgets::MenuItem>(
@@ -669,7 +661,6 @@ TEST(OptionPopUpTest, AValueOfZeroPassesItemsWithoutAValue) {
   const bool reset_marked = menu->item_at(0)->is_marked();
   const bool off_marked = menu->item_at(1)->is_marked();
   const std::int32_t selected = pop_up.selected_option(nullptr, nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(on_marked);

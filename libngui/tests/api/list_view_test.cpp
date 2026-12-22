@@ -6,6 +6,7 @@
 
 #include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
@@ -56,7 +57,7 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 100}, "lists");
   auto owned = std::make_unique<widgets::ListView>(
       gfx::Rect{0, 0, 100, 50}, "list",
@@ -119,7 +120,6 @@ TEST(ListViewTest, ItemsStackAndKeepTheirSelection) {
   EXPECT_TRUE(after_sort.empty());
   EXPECT_TRUE(removed_some);
   EXPECT_EQ(left, 1);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
@@ -133,7 +133,7 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 100}, "lists");
   widgets::ListView& list = dynamic_cast<widgets::ListView&>(*window.add_child(
       std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list")));
@@ -152,7 +152,6 @@ TEST(ListViewTest, ItemsAreFoundByTheirPlace) {
   EXPECT_EQ(list.index_of(&stranger), -1);
   EXPECT_EQ(list.item_frame(3).height(), 0);
   EXPECT_EQ(list.item_at(3), nullptr);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListViewTest, AddedListsKeepTheSelection) {
@@ -268,7 +267,7 @@ TEST(ListViewTest, ChangesOutsideTheListAreRefused) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::ListView list({0, 0, 80, 40}, "list");
   for (const char* label : {"a", "b", "c", "d", "e"}) {
     list.add_item(std::make_unique<widgets::StringItem>(label));
@@ -326,7 +325,6 @@ TEST(ListViewTest, ChangesOutsideTheListAreRefused) {
   empty.get_preferred_size(&empty_width, &empty_height);
   const gfx::Size preferred = list.preferred_size();
   const gfx::Size min = list.min_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(nothing);
@@ -382,7 +380,7 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::ListView list({0, 0, 80, 40}, "list",
                          widgets::ListViewType::multiple_selection);
   for (int i = 0; i < 6; i++) {
@@ -407,7 +405,6 @@ TEST(ListViewTest, TheTypeAndTheExceptedRangeLimitTheSelection) {
   in_window->get_preferred_size(&width, nullptr);
   float height = -1;
   in_window->get_preferred_size(nullptr, &height);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(before, widgets::ListViewType::multiple_selection);
@@ -437,7 +434,7 @@ TEST(ListViewTest, AssistiveTechnologyListsAndClicksItems) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::ListView list({0, 0, 80, 40}, "list");
   list.add_item(std::make_unique<widgets::StringItem>("a"));
   auto disabled = std::make_unique<widgets::StringItem>("b");
@@ -462,7 +459,6 @@ TEST(ListViewTest, AssistiveTechnologyListsAndClicksItems) {
       5, accessibility::AccessibleAction::click, Message());
   const auto incremented = list.perform_accessible_item_action(
       0, accessibility::AccessibleAction::increment, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::list);
@@ -508,7 +504,7 @@ TEST(ListViewTest, SelectionsOutsideTheListAreIgnored) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::ListView list({0, 0, 80, 40}, "list",
                          widgets::ListViewType::multiple_selection);
   for (const char* label : {"a", "b", "c", "d", "e"}) {
@@ -549,7 +545,6 @@ TEST(ListViewTest, SelectionsOutsideTheListAreIgnored) {
   list.key_down(down);
   const std::vector<std::int32_t> after_before = selection(list);
   const std::string last = text(4);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(unchanged, std::vector<std::int32_t>{2});

@@ -6,6 +6,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -312,7 +313,7 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-print-test");
   Driver driver(app);
   const auto log = std::make_shared<std::vector<std::string>>();
@@ -358,7 +359,6 @@ TEST(PrintJobTest, AViewKnowsThatItIsPrinted) {
   (void)job.commit_job();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(before);
@@ -512,7 +512,7 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-print-test");
   Driver driver(app);
   const Messenger window = open_window();
@@ -536,7 +536,6 @@ TEST(PrintJobTest, DrawViewPrintsWhatTheViewShows) {
   const auto committed = job.commit_job();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(drawn.has_value()) << drawn.error().message;
@@ -658,7 +657,7 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-page-setup-test");
   Driver driver(app);
   print::PrintJob job("Setup");
@@ -697,7 +696,6 @@ TEST(PrintJobTest, ThePageSetupPanelSetsPaperOrientationAndScale) {
   ASSERT_TRUE(closing->wait_for_looper_quit(5s).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const bool gone = !driver.window("Page setup").is_valid();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
@@ -732,7 +730,7 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   print::PrintJob job("Panel");
@@ -769,7 +767,6 @@ TEST(PrintJobTest, ThePrintPanelSetsPrinterFileCopiesAndPages) {
   ASSERT_TRUE(driver.click(panel.find("print")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(without_service.has_value());
@@ -805,7 +802,7 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   RecordingService service;
@@ -826,7 +823,6 @@ TEST(PrintJobTest, APaperPrinterGetsNoFile) {
   ASSERT_TRUE(driver.click(panel.find("print")).has_value());
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const print::PrintSettings settings = job.settings();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(shown.has_value()) << shown.error().message;
@@ -902,7 +898,7 @@ TEST(PrintJobTest, BadPlacementsAndLateServicesAreRefused) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-print-errors-test");
   Driver driver(app);
   const Messenger window = open_window();
@@ -951,7 +947,6 @@ TEST(PrintJobTest, BadPlacementsAndLateServicesAreRefused) {
   late = job.commit_job();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FLOAT_EQ(scale, 100);
@@ -1005,7 +1000,7 @@ TEST(PrintJobTest, APanelOpensOverTheWindowThatAsks) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-print-place-test");
   Driver driver(app);
   print::PrintJob job("Placed");
@@ -1035,7 +1030,6 @@ TEST(PrintJobTest, APanelOpensOverTheWindowThatAsks) {
   const bool closed = !panel.is_valid();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FLOAT_EQ(
@@ -1069,7 +1063,7 @@ TEST(PrintJobTest, ThePageSetupPanelKeepsWhatItCannotRead) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-page-setup-test");
   Driver driver(app);
   print::PrintJob job("Postcards");
@@ -1135,7 +1129,6 @@ TEST(PrintJobTest, ThePageSetupPanelKeepsWhatItCannotRead) {
       driver.window("Page setup").find("scale").text();
   ASSERT_TRUE(large_shown->send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(large_shown->wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(papers, 5);
@@ -1168,7 +1161,7 @@ TEST(PrintJobTest, ThePrintPanelStartsFromTheJobsSettings) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-print-panel-test");
   Driver driver(app);
   RecordingService service;
@@ -1239,7 +1232,6 @@ TEST(PrintJobTest, ThePrintPanelStartsFromTheJobsSettings) {
     ASSERT_TRUE(driver.wait_for_idle().has_value());
     without_printers = job.settings();
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(first_printer, "Lab");

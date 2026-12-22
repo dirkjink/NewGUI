@@ -14,6 +14,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -385,7 +386,7 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 200}, "list");
   use_rows_look(window);
   auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
@@ -422,8 +423,6 @@ TEST(ListRowsTest, AListLetsTheLookDrawItsSelectedRows) {
   EXPECT_TRUE(drawn_rows()[0].flags.has(look::ControlState::focused));
   EXPECT_NE(focused.find("color=(1 0 0 1)"), std::string::npos) << focused;
   EXPECT_EQ(unfocused.find("color=(1 0 0 1)"), std::string::npos) << unfocused;
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
@@ -445,7 +444,7 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "sidebar");
   use_look<SidebarLook>(window, "sidebar");
   auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
@@ -507,8 +506,6 @@ TEST(ListRowsTest, ASidebarIsAKindOfListOfItsOwn) {
       << plain_dump;
   EXPECT_EQ(drawn_rows().size(), 2U);
   EXPECT_EQ(drawn_rows()[1].kind, look::ListKind::list);
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, ASidebarLooksLikeAListInHaikusLook) {
@@ -577,7 +574,7 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 200}, "layout");
   use_look<LayoutLook>(window, "layout");
   auto* list = dynamic_cast<Outline*>(window.add_child(
@@ -617,8 +614,6 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   EXPECT_EQ(kinds.front(), look::ListKind::outline);
   ASSERT_FALSE(layout_kinds().empty());
   EXPECT_EQ(layout_kinds().front(), look::ListKind::sidebar_outline);
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, AnOutlineRowIsLaidOutAsHaikusByDefault) {
@@ -664,7 +659,7 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 200}, "outline");
   use_rows_look(window);
   auto* list = dynamic_cast<Outline*>(window.add_child(
@@ -693,8 +688,6 @@ TEST(ListRowsTest, AnOutlineListsRowsIncludeItsLatches) {
   EXPECT_TRUE(drawn_rows()[1].flags.has(look::ControlState::activated));
   EXPECT_EQ(drawn_rows()[1].rect.x0, 0);
   EXPECT_EQ(drawn_rows()[1].rect.x1, 200);
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
@@ -711,7 +704,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "columns");
   use_rows_look(window);
   auto* list = dynamic_cast<widgets::ColumnListView*>(
@@ -756,8 +749,6 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   EXPECT_TRUE(colors[1].has(look::ControlState::activated));
   ASSERT_EQ(drawn_rows().size(), 2U);
   EXPECT_TRUE(drawn_rows()[1].flags.has(look::ControlState::focused));
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
@@ -773,7 +764,7 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "joined");
   use_rows_look(window);
   auto* list = dynamic_cast<widgets::ListView*>(
@@ -820,8 +811,6 @@ TEST(ListRowsTest, ASelectedRowKnowsWhetherTheNextIsSelectedToo) {
   EXPECT_TRUE(column_rows[1].flags.has(look::ControlState::selected_below));
   EXPECT_FALSE(column_rows[2].flags.has(look::ControlState::selected_below));
   EXPECT_TRUE(column_rows[2].flags.has(look::ControlState::activated));
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, TheDefaultsDrawAsHaiku) {
@@ -929,7 +918,7 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "metrics");
   use_look<MetricsLook>(window, "metrics");
   auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
@@ -954,8 +943,6 @@ TEST(ListRowsTest, TheLooksRowHeightAndTextInsetShapeTheItems) {
   ASSERT_FALSE(kinds.empty());
   EXPECT_EQ(kinds.front(), look::ListKind::list);
   EXPECT_EQ(kinds.back(), look::ListKind::outline);
-
-  text::TextSystem::set_default(nullptr);
 }
 
 // A look that leaves out the lines between the rows of column lists.
@@ -983,7 +970,7 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const auto dividers = [](bool leave_out) {
     Window window({0, 0, 400, 300}, "rows");
     if (leave_out) {
@@ -1015,7 +1002,6 @@ TEST(ListRowsTest, ALookMayLeaveOutTheRowDividers) {
   // When
   const int drawn = dividers(false);
   const int left_out = dividers(true);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(drawn, 2);
@@ -1039,7 +1025,7 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "titles");
   use_look<MetricsLook>(window, "metrics");
   auto* list = dynamic_cast<widgets::ColumnListView*>(
@@ -1094,8 +1080,6 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
   EXPECT_EQ(indicators()[0].rect.width(), 10.0F);
   EXPECT_TRUE(name->bold);
   EXPECT_FALSE(size->bold);
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ListRowsTest, TheMetricAndTitleDefaultsAreHaikus) {

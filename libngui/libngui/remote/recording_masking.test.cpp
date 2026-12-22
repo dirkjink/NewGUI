@@ -10,6 +10,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/recording_login.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -212,7 +213,7 @@ TEST(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -235,7 +236,6 @@ TEST(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
   close(login);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(stopped.has_value());
@@ -276,7 +276,7 @@ TEST(RecordingMaskingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -302,7 +302,6 @@ TEST(RecordingMaskingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
   close(login);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(stopped.has_value());

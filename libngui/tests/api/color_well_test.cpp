@@ -6,6 +6,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -554,7 +555,7 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   (void)look::LookRegistry::get_default().add(
       "wells", [] { return std::make_shared<const WellLook>(); });
   Window window({0, 0, 300, 200}, "wells");
@@ -604,8 +605,6 @@ TEST(ColorWellTest, TheLookSizesAndDrawsIt) {
   EXPECT_EQ(minimal_size, (gfx::Size{50, 20}));
   ASSERT_EQ(minimal.size(), 1U);
   EXPECT_EQ(minimal[0].style, look::ColorWellStyle::minimal);
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColorWellTest, KeysActionsAndSettersAtTheEdges) {
@@ -628,7 +627,7 @@ TEST(ColorWellTest, KeysActionsAndSettersAtTheEdges) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   (void)look::LookRegistry::get_default().add(
       "wells", [] { return std::make_shared<const WellLook>(); });
   Window window({0, 0, 300, 200}, "wells");
@@ -694,7 +693,6 @@ TEST(ColorWellTest, KeysActionsAndSettersAtTheEdges) {
       AccessibleAction::set_value, hex("#000000"));
   well->open_picker();
   const bool disabled_open = well->is_picker_open();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(min, (gfx::Size{50, 20}));

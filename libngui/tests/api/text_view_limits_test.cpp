@@ -10,6 +10,7 @@
 
 #include "api/text_view_window.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/clipboard.hpp>
 #include <libngui/message.hpp>
@@ -48,7 +49,7 @@ TEST(TextViewLimitsTest, WhatDoesNotFitChangesNothing) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Clipboard clipboard("limits");
   widgets::TextView source({0, 0, 200, 50}, "source", {0, 0, 200, 50});
   source.set_text("XYZ");
@@ -82,7 +83,6 @@ TEST(TextViewLimitsTest, WhatDoesNotFitChangesNothing) {
   std::int32_t pasted_end = -1;
   pasted.get_selection(&pasted_start, &pasted_end);
   pasted.undo(&clipboard);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(over.text(), "abcd");
@@ -115,7 +115,7 @@ TEST(TextViewLimitsTest, AssistiveTechnologyTypesUnderTheLimits) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const auto value_of = [](std::string_view text) {
     Message data;
     (void)data.add_string("value", text);
@@ -153,7 +153,6 @@ TEST(TextViewLimitsTest, AssistiveTechnologyTypesUnderTheLimits) {
   std::int32_t replaced_end = -1;
   replaced.get_selection(&replaced_start, &replaced_end);
   replaced.undo(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(set_result.has_value());
@@ -190,7 +189,7 @@ TEST(TextViewLimitsTest, ComposedTextIsTypedUnderTheLimits) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView full({0, 0, 200, 50}, "full", {0, 0, 200, 50});
   full.set_text("abc");
   full.set_max_bytes(5);
@@ -216,7 +215,6 @@ TEST(TextViewLimitsTest, ComposedTextIsTypedUnderTheLimits) {
   const std::string filtered_changed(filtered.text());
   filtered.insert(0, "-");
   filtered.message_received(&stopped);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(full_composed, "abcxy");
@@ -251,7 +249,7 @@ TEST(TextViewLimitsTest, DisallowedCharactersAreCodePoints) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const std::string e_acute = "\xC3\xA9";      // U+00E9
   const std::string e_grave = "\xC3\xA8";      // U+00E8
   const std::string a_tilde = "\xC3\x83";      // U+00C3
@@ -300,7 +298,6 @@ TEST(TextViewLimitsTest, DisallowedCharactersAreCodePoints) {
   }
   copy(bytes);
   pasted_bytes.paste(&clipboard);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(typed.text(), "a" + e_grave + "b");
@@ -330,7 +327,7 @@ TEST(TextViewLimitsTest, RangesOfCodePointsAreDisallowedAndAllowed) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const std::string e_acute = "\xC3\xA9";   // U+00E9
   const std::string euro = "\xE2\x82\xAC";  // U+20AC
   Clipboard clipboard("code-point-ranges");
@@ -362,7 +359,6 @@ TEST(TextViewLimitsTest, RangesOfCodePointsAreDisallowedAndAllowed) {
   paste(letters, "abcdefghijklmn");
   paste(again, "xa");
   paste(reversed, "az");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(digits.text(), "123");

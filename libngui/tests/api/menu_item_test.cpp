@@ -6,6 +6,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/recording_looper.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -67,7 +68,7 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Menu matrix("matrix", 0, 0);
   auto owned = item("First", 1);
   widgets::MenuItem* first = owned.get();
@@ -91,7 +92,6 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
   const bool in_column = column.add_item(item("x", 4), gfx::Rect{0, 0, 9, 9});
   const bool none_in_column =
       column.add_item(std::unique_ptr<widgets::MenuItem>());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(with_frame);
@@ -128,7 +128,7 @@ TEST(MenuItemTest, MenusHaveTheListFunctionsOfListView) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Menu menu("menu");
   widgets::Menu other("other");
   (void)other.add_item(item("Other", 9));
@@ -157,7 +157,6 @@ TEST(MenuItemTest, MenusHaveTheListFunctionsOfListView) {
   menu.make_empty();
   const std::unique_ptr<widgets::MenuItem> old_m =
       matrix.replace_item(0, item("N", 7));
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(appended);
@@ -195,7 +194,7 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Menu menu("menu");
   menu.add_item(item("One", 1));
   auto owned = std::make_unique<widgets::Menu>("Sub");
@@ -224,7 +223,6 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   const std::unique_ptr<widgets::MenuItem> removed = menu.remove_item(sub);
   (void)target.send_message(msg_quit_requested);
   EXPECT_TRUE(target.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(added);
@@ -320,7 +318,7 @@ TEST(MenuItemTest, ShortcutsFollowTheirItemInAWindow) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 200}, "shortcuts");
   auto bar =
       std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 300, 20}, "bar");
@@ -349,7 +347,6 @@ TEST(MenuItemTest, ShortcutsFollowTheirItemInAWindow) {
   const bool open_added = window.has_shortcut('o', Modifier::command);
   ModifierFlags modifiers = Modifier::control;
   const std::uint32_t key = save->shortcut(&modifiers);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(first);
@@ -376,7 +373,7 @@ TEST(MenuItemTest, AnItemAddedWhileItsBarIsOutOfTheWindowIsNotInstalled) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 100, 100}, "overflow");
   auto owned =
       std::make_unique<widgets::MenuBar>(gfx::Rect{0, 0, 100, 20}, "bar");
@@ -397,7 +394,6 @@ TEST(MenuItemTest, AnItemAddedWhileItsBarIsOutOfTheWindowIsNotInstalled) {
   const bool while_out = window.has_shortcut('l', Modifier::command);
   window.add_child(std::move(removed));
   const bool back_in = window.has_shortcut('l', Modifier::command);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(while_out);
@@ -415,7 +411,7 @@ TEST(MenuItemTest, ASubmenuItemShowsTheMarkedLabel) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   const auto choices = [](bool radio, bool mark) {
     auto menu = std::make_unique<widgets::PopUpMenu>("Choices", radio, radio);
     menu->add_item(item("A", 1));
@@ -430,7 +426,6 @@ TEST(MenuItemTest, ASubmenuItemShowsTheMarkedLabel) {
   const widgets::MenuItem marked(choices(true, true));
   const widgets::MenuItem unmarked(choices(true, false));
   const widgets::MenuItem plain(choices(false, true));
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(marked.label(), "B");
@@ -457,7 +452,7 @@ TEST(MenuItemTest, SeparatorsAreThinInEitherDirection) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   MeasuredSeparator loose;
   widgets::Menu column("column");
   auto in_column = std::make_unique<MeasuredSeparator>();
@@ -479,7 +474,6 @@ TEST(MenuItemTest, SeparatorsAreThinInEitherDirection) {
   const gfx::Size columned = size_of(*column_separator);
   const gfx::Size rowed = size_of(*row_separator);
   loose.set_enabled(true);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(alone, (gfx::Size{2, 8}));
@@ -512,7 +506,7 @@ TEST(MenuBarPartsTest, BordersAndTheMaximumSizeAreKept) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::MenuBar bar({0, 0, 300, 20}, "bar");
   bar.add_item(item("Item", 1));
 
@@ -539,7 +533,6 @@ TEST(MenuBarPartsTest, BordersAndTheMaximumSizeAreKept) {
   bar.get_accessible_info(&info);
   bar.add_item(item("Second", 2));
   const bool removed = bar.remove_item(1) != nullptr;
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(initial_border, widgets::MenuBarBorder::frame);
@@ -583,7 +576,7 @@ TEST(MenuItemTest, AMenuShownAsAViewDrawsItsState) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 200}, "menus");
   View* box = window.add_child(std::make_unique<View>(
       gfx::Rect{0, 10, 300, 190}, "box", follow_left_top, ViewFlags{}));
@@ -609,7 +602,6 @@ TEST(MenuItemTest, AMenuShownAsAViewDrawsItsState) {
   const gfx::Size maximum = menu->max_size();
   const gfx::Size preferred = menu->preferred_size();
   window.layout(true);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_NE(enabled.find("color=(0 0 0 1) glyphs="), std::string::npos);
@@ -636,7 +628,7 @@ TEST(MenuItemTest, MenusDescribeThemselvesToAssistiveTechnology) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Menu menu("menu");
   menu.add_item(item("One", 1));
   menu.add_separator_item();
@@ -677,7 +669,6 @@ TEST(MenuItemTest, MenusDescribeThemselvesToAssistiveTechnology) {
   const std::string disabled = describe();
   menu.get_accessible_info(nullptr);
   menu.get_accessible_items(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(enabled, "menu: One(click) | Two(disabled) Sub(collapsed)(click)");
@@ -698,7 +689,7 @@ TEST(MenuItemTest, ModesAndStatesReachTheirOwners) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::PopUpMenu radio("radio");
   auto choices = std::make_unique<widgets::PopUpMenu>("choices");
   choices->add_item(item("A", 1));
@@ -709,7 +700,6 @@ TEST(MenuItemTest, ModesAndStatesReachTheirOwners) {
   const bool from_marked = radio.is_label_from_marked();
   radio.set_radio_mode(false);
   field.menu()->set_enabled(false);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(from_marked);

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/interface_defs.hpp>
@@ -405,7 +406,7 @@ TEST(ScrollBarTest, AHeldArrowRepeatsAfterTheDelay) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const test::ScopedDefault<Clock> scoped_clock(&clock);
   auto owned = std::make_unique<ScrollWindow>();
   View* target = owned->add_child(
       std::make_unique<View>(gfx::Rect{20, 0, 120, 100}, "target",
@@ -429,7 +430,6 @@ TEST(ScrollBarTest, AHeldArrowRepeatsAfterTheDelay) {
   const float released = ask_value(window);
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  Clock::set_default(nullptr);
 
   // Then
   EXPECT_FLOAT_EQ(pressed, 1);

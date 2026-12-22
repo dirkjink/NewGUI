@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -138,7 +139,7 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-lint-test");
   Driver driver(app);
   const Messenger window = open<BrokenWindow>();
@@ -149,7 +150,6 @@ TEST(LintTest, TheLintFindsBrokenLayouts) {
   const LintReport report = lint(driver.window("Broken"), options);
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(findings(report, LintCheck::overlap),
@@ -184,7 +184,7 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-lint-clean-test");
   Driver driver(app);
   const Messenger window = open<CleanWindow>();
@@ -205,7 +205,6 @@ TEST(LintTest, ACleanWindowAndItsLayoutSnapshot) {
   LIBNGUI_EXPECT_LAYOUT_SNAPSHOT(clean, "Clean");
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
@@ -222,7 +221,7 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const std::vector<LintConfiguration> matrix = default_lint_matrix();
   const auto make_application = [] {
     return std::make_unique<Application>(
@@ -235,7 +234,6 @@ TEST(LintTest, TheMatrixFindsWhatLongerTextsBreak) {
   const text::TextSystem* after = &text::TextSystem::get_default();
   const bool catalog_back =
       locale::LocaleRoster::get_default().catalog() == nullptr;
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(report.findings.size(), 1U) << report.text();
@@ -302,7 +300,7 @@ TEST(LintTest, ParentsNamesAndRowsAreChecked) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-lint-unnamed-test");
   Driver driver(app);
   const Messenger window = open<UnnamedWindow>();
@@ -320,7 +318,6 @@ TEST(LintTest, ParentsNamesAndRowsAreChecked) {
   const std::string no_layout = layout_text(WindowRef());
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(findings(report, LintCheck::outside),
@@ -380,7 +377,7 @@ TEST(LintTest, AMatrixMaySetTheTextSystemAndTheLook) {
   const TestEnvironment environment;
   FixedTextSystem text;
   WideTextSystem wide;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const std::string look_before(
       look::LookRegistry::get_default().current()->info().id);
   const std::vector<LintConfiguration> matrix = {{.name = "wide flat",
@@ -399,7 +396,6 @@ TEST(LintTest, AMatrixMaySetTheTextSystemAndTheLook) {
   const text::TextSystem* after = &text::TextSystem::get_default();
   const std::string look_after(
       look::LookRegistry::get_default().current()->info().id);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(report.findings.empty());

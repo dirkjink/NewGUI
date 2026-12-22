@@ -10,6 +10,7 @@
 // it asks the look to draw.
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -127,7 +128,7 @@ TEST(ScrollBarTest, AResizingModeAndFlagsCanBeGiven) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const widgets::ScrollBar vertical({0, 0, 15, 200}, "vertical", nullptr, 0,
                                     100, layout::Orientation::vertical);
   const widgets::ScrollBar horizontal({0, 0, 200, 15}, "horizontal", nullptr, 0,
@@ -138,7 +139,6 @@ TEST(ScrollBarTest, AResizingModeAndFlagsCanBeGiven) {
   const widgets::ScrollBar layouted("layouted", nullptr, 0, 100,
                                     layout::Orientation::vertical,
                                     ViewFlag::navigable);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(vertical.resizing_mode(),
@@ -175,7 +175,7 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ScrollBar bar({0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
                          layout::Orientation::vertical);
   constexpr float infinity = std::numeric_limits<float>::infinity();
@@ -231,7 +231,6 @@ TEST(ScrollBarTest, TheValueStaysWithinTheRange) {
                                       layout::Orientation::vertical);
   const float fractional_min = fractional.range().min;
   const float fractional_max = fractional.range().max;
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(rounded, 42);
@@ -273,7 +272,7 @@ TEST(ScrollBarTest, TheTargetScrollsWithTheValue) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "target");
   View* target = window.add_child(std::make_unique<View>(
       gfx::Rect{0, 0, 100, 100}, "target", follow_left_top, ViewFlags{}));
@@ -312,7 +311,6 @@ TEST(ScrollBarTest, TheTargetScrollsWithTheValue) {
   removed.reset();
   const widgets::ScrollBar* left =
       target->scroll_bar(layout::Orientation::vertical);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(scrolled_down.y0, 30);
@@ -342,7 +340,7 @@ TEST(ScrollBarTest, ASecondBarOfAnOrientationTakesTheTargetOver) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   auto target = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "target",
                                        follow_left_top, ViewFlags{});
   auto first = std::make_unique<widgets::ScrollBar>(
@@ -363,7 +361,6 @@ TEST(ScrollBarTest, ASecondBarOfAnOrientationTakesTheTargetOver) {
   target.reset();
   const View* target_of_second = second->target();
   second.reset();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(target_of_first, nullptr);
@@ -386,7 +383,7 @@ TEST(ScrollBarTest, ANewOrientationMovesTheBarToTheTargetsOtherSide) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   View target(gfx::Rect{0, 0, 100, 100}, "target", follow_left_top,
               ViewFlags{});
   auto bar = std::make_unique<widgets::ScrollBar>(
@@ -407,7 +404,6 @@ TEST(ScrollBarTest, ANewOrientationMovesTheBarToTheTargetsOtherSide) {
       target.scroll_bar(layout::Orientation::vertical) == nullptr;
   target.scroll_to({500, 500});
   const gfx::Rect free = target.bounds();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(left_horizontal);
@@ -432,7 +428,7 @@ TEST(ScrollBarTest, NaNLeavesStepsAndProportionAsTheyAre) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ScrollBar bar({0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
                          layout::Orientation::vertical);
   bar.set_steps(2.0F, 20.0F);
@@ -455,7 +451,6 @@ TEST(ScrollBarTest, NaNLeavesStepsAndProportionAsTheyAre) {
   const auto both_kept = steps();
   bar.set_proportion(nan);
   const float proportion = bar.proportion();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(small_kept, (std::pair{2.0F, 30.0F}));
@@ -476,7 +471,7 @@ TEST(ScrollBarTest, ABarTakenOutOfItsWindowLetsGoOfTheThumb) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "press");
   auto* bar = dynamic_cast<widgets::ScrollBar*>(
       window.add_child(std::make_unique<widgets::ScrollBar>(
@@ -490,7 +485,6 @@ TEST(ScrollBarTest, ABarTakenOutOfItsWindowLetsGoOfTheThumb) {
   (void)window.add_child(std::move(taken));
   bar->mouse_moved({7, 120}, MouseTransit::inside, nullptr);
   const float moved = bar->value();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(moved, 0);
@@ -509,7 +503,7 @@ TEST(ScrollBarTest, AssistiveTechnologyStepsTheValue) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ScrollBar bar({0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
                          layout::Orientation::vertical);
   bar.set_steps(5.0F, 20.0F);
@@ -527,7 +521,6 @@ TEST(ScrollBarTest, AssistiveTechnologyStepsTheValue) {
   const float stepped_down = bar.value();
   const auto click = bar.perform_accessible_action(
       accessibility::AccessibleAction::click, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::scroll_bar);

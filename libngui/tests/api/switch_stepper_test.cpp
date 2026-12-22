@@ -12,6 +12,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -421,7 +422,7 @@ TEST(SwitchStepperTest, ASwitchShowsItsPressAndIgnoresWhatIsNotForIt) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 100}, "switch");
   use_sizing_look(window);
   auto* toggle = dynamic_cast<widgets::Switch*>(
@@ -455,7 +456,6 @@ TEST(SwitchStepperTest, ASwitchShowsItsPressAndIgnoresWhatIsNotForIt) {
   toggle->get_accessible_info(nullptr);
   toggle->set_label("Wi-Fi");
   const gfx::Size labeled = toggle->preferred_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(min, (gfx::Size{40, 20}));

@@ -143,6 +143,8 @@ Score = weight as a safety proof and likelihood of a test defect (1-5). Depth ac
 
 **Third addendum (2026-12-22, PR #483).** Finding 11 is fixed by a fuzz target. Only finding 32 is open, in part.
 
+**Fourth addendum (2026-12-22, PR #484).** Finding 32 is fixed. Nothing in this report is open.
+
 ### 🔴 Critical
 
 None.
@@ -433,7 +435,8 @@ None. No runtime defect was established, so no test conceals an established one.
     - Impact: maintainability.
   - Fix strategy: give the one-value builder a name of its own that says so before any merge.
 
-- [ ] 32. [./libngui/libngui/widgets/menu_field.test.cpp:557] {Low} {Confidence: high} {Maintainability risk} {test quality}
+- [x] 32. [./libngui/libngui/widgets/menu_field.test.cpp:557] {Low} {Confidence: high} {Maintainability risk} {test quality}
+  - **Fixed:** PR #484: the rest. There were 387 pairs of calls in tests and fuzz targets, not about 70; they use `ScopedDefault` now. Classes that set a default in their constructor and reset it in their destructor were safe already and stay.
   - **Partly fixed:** PR #478: part of the places use `ScopedDefault` now. Open: about 70 places still set the default by hand.
   - Process-wide defaults are set to stack objects and reset by hand with fatal assertions in between (pattern P2) → after a failure they dangle.
     - Locations: here, `Clock::set_default(&clock)` (`:541`), `ASSERT_EQ(reopened.items.size(), 3U)` (`:557`) and the reset (`:587`); representative of P2.

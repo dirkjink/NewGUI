@@ -10,6 +10,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -886,7 +887,7 @@ TEST(TextViewKeysTest, ScrollBarsFollowTheText) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 300, 200}, "scroll");
   auto owned = std::make_unique<widgets::TextView>(
       gfx::Rect{0, 0, 200, 100}, "text", gfx::Rect{0, 0, 200, 100});
@@ -912,7 +913,6 @@ TEST(TextViewKeysTest, ScrollBarsFollowTheText) {
       view->scroll_bar(layout::Orientation::vertical)->proportion();
   const float horizontal_proportion =
       view->scroll_bar(layout::Orientation::horizontal)->proportion();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(vertical_min, 0);

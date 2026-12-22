@@ -8,6 +8,7 @@
 // (7 pixels a byte, a glyph per byte).
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -114,7 +115,7 @@ TEST(MenuDrawingTest, ShortcutsShowTheirKeysAndModifiers) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 400}, "menus");
   auto* menu = dynamic_cast<widgets::Menu*>(
       window.add_child(std::make_unique<widgets::Menu>("Edit")));
@@ -129,7 +130,6 @@ TEST(MenuDrawingTest, ShortcutsShowTheirKeysAndModifiers) {
 
   // When
   const std::string dump = dump_of(*menu);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(
@@ -164,7 +164,7 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 400}, "menus");
   auto* menu = dynamic_cast<widgets::Menu*>(
       window.add_child(std::make_unique<widgets::Menu>("Edit")));
@@ -182,7 +182,6 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
   menu->item_at(9)->set_trigger('S');
   menu->item_at(10)->set_trigger('q');
   const std::string dump = dump_of(*menu);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(underlines_of(dump),
@@ -242,7 +241,7 @@ TEST(MenuDrawingTest, DisabledItemsAreDimmedOnLightAndDarkMenus) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 400}, "menus");
   const auto make = [&window]() {
     auto* menu = dynamic_cast<widgets::Menu*>(
@@ -261,7 +260,6 @@ TEST(MenuDrawingTest, DisabledItemsAreDimmedOnLightAndDarkMenus) {
   // When
   const std::string light_dump = dump_of(*light_menu);
   const std::string dark_dump = dump_of(*dark_menu, dark);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::vector<std::string> light = text_colors_of(light_dump);
@@ -288,7 +286,7 @@ TEST(MenuDrawingTest, LabelsWiderThanTheLimitAreShortened) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 400}, "menus");
   auto* menu = dynamic_cast<widgets::Menu*>(
       window.add_child(std::make_unique<widgets::Menu>("Edit")));
@@ -300,7 +298,6 @@ TEST(MenuDrawingTest, LabelsWiderThanTheLimitAreShortened) {
   // When
   menu->set_max_content_width(70);
   const std::string dump = dump_of(*menu);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(menu->max_content_width(), 70);
@@ -318,7 +315,7 @@ TEST(MenuDrawingTest, ASeparatorInARowIsAnUprightLine) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 400}, "menus");
   auto* row = dynamic_cast<widgets::Menu*>(window.add_child(
       std::make_unique<widgets::Menu>("Row", widgets::MenuLayout::in_row)));
@@ -328,7 +325,6 @@ TEST(MenuDrawingTest, ASeparatorInARowIsAnUprightLine) {
 
   // When
   const std::string dump = dump_of(*row);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::regex upright(

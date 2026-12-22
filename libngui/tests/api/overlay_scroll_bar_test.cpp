@@ -12,6 +12,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/clock.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -172,7 +173,7 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   Window window({0, 0, 300, 100}, "fade");
   use_overlay_look(window);
   auto* bar = dynamic_cast<widgets::ScrollBar*>(
@@ -211,8 +212,6 @@ TEST(OverlayScrollBarTest, ItShowsWhileItScrollsAndFadesOut) {
   clock.advance(1300ms);
   record(*bar);
   EXPECT_EQ(drawn().size(), 3U);
-
-  Clock::set_default(nullptr);
 }
 
 TEST(OverlayScrollBarTest, AScrollViewLaysItsBarsOverItsTarget) {
