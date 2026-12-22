@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <future>
@@ -427,7 +428,7 @@ TEST(ApplicationTest, ANewCommandKeyReachesTheWindows) {
   const bool answered =
       window.send_message(Message(msg_marker), &reply).has_value();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_TRUE(answered);

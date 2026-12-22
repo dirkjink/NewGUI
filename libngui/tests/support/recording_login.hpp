@@ -24,6 +24,8 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
+#include <gtest/gtest.h>
+
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -83,7 +85,7 @@ inline Messenger open_login() {
 
 inline void close(const Messenger& window) {
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
 
 // What the login form shows.

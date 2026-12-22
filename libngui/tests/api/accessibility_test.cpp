@@ -168,7 +168,7 @@ class WindowApp {
 
   ~WindowApp() {
     (void)window_.send_message(msg_quit_requested);
-    (void)window_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
     text::TextSystem::set_default(nullptr);
   }
   WindowApp(const WindowApp&) = delete;

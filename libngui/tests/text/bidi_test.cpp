@@ -793,7 +793,7 @@ TEST(BidiTest, KeysGoByWordsAndLinesInRightToLeftText) {
   }
   if (answered) {
     (void)window.send_message(msg_quit_requested);
-    (void)window.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   } else {
     // the window's thread still uses it
     (void)text.release();
@@ -859,7 +859,7 @@ TEST(BidiTest, ShiftArrowsSelectVisuallyInRightToLeftText) {
   }
   if (answered) {
     (void)window.send_message(msg_quit_requested);
-    (void)window.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   } else {
     // the window's thread still uses it
     (void)text.release();

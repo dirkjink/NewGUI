@@ -85,7 +85,7 @@ std::expected<void, Error> set_own_look(const WindowRef& window,
 
 void close(const Messenger& window) {
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(LookSwitchTest, TheLookChangesInRunningWindows) {

@@ -167,7 +167,7 @@ class RunningList {
 
   ~RunningList() {
     (void)window_.send_message(msg_quit_requested);
-    (void)window_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
     text::TextSystem::set_default(nullptr);
     Clock::set_default(nullptr);
   }
@@ -561,7 +561,7 @@ TEST(ColumnListViewInputTest, ColumnsThatWantEventsGetTheMouse) {
     events.emplace_back(*event);
   }
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(events,
@@ -656,7 +656,7 @@ TEST(ColumnListViewInputTest, AColumnMayRemoveTheRowPressedOn) {
   Message after_key;
   (void)window.send_message(Message(msg_ask), &after_key);
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   std::vector<std::string> rows;

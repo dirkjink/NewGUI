@@ -26,6 +26,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -241,7 +242,7 @@ TEST(WindowPopupTest, APopupPassesWheelKeysAndScaleOn) {
              host_window->count_popups() == 0;
   });
   (void)host.send_message(msg_quit_requested);
-  (void)host.wait_for_looper_quit();
+  EXPECT_TRUE(host.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
 
   // Then
   EXPECT_EQ(seen->all(), (std::vector<std::string>{"popup moved", "popup wheel",
@@ -297,7 +298,7 @@ TEST(WindowPopupTest, AnOpenPopupFollowsColorsLookAndTheWindowsScale) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::int32_t width_at_2 = main->last_frame()->width;
   (void)host.send_message(msg_quit_requested);
-  (void)host.wait_for_looper_quit();
+  EXPECT_TRUE(host.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
 
   // Then
   EXPECT_EQ(seen->all(), (std::vector<std::string>{
@@ -358,7 +359,7 @@ TEST(WindowPopupTest, AnOpenPopupOfAWindowWithItsOwnLookTakesTheNewFonts) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<std::string> after = seen->all();
   (void)host.send_message(msg_quit_requested);
-  (void)host.wait_for_looper_quit();
+  EXPECT_TRUE(host.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
 
   // Then
   EXPECT_GT(std::ranges::count(after, "popup layout"),
@@ -411,7 +412,7 @@ TEST(WindowPopupTest, APopupWindowFollowsTheSizeOfItsView) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const gfx::Rect after = popup->frame();
   (void)host.send_message(msg_quit_requested);
-  (void)host.wait_for_looper_quit();
+  EXPECT_TRUE(host.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
 
   // Then
   EXPECT_TRUE(refused_nothing);

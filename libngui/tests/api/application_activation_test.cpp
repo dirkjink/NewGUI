@@ -127,7 +127,7 @@ TEST(ApplicationActivationTest, TheApplicationHearsWhenItsFocusComesAndGoes) {
   EXPECT_EQ(after_closing, (std::vector<bool>{true, false}));
   EXPECT_EQ(app.called_on(), app.thread());
   (void)two.send_message(msg_quit_requested);
-  (void)two.wait_for_looper_quit(5s);
+  EXPECT_TRUE(two.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
@@ -169,9 +169,9 @@ TEST(ApplicationActivationTest, WindowsByIndexAndTheApplicationsIdentity) {
             std::string::npos)
       << info.executable;
   (void)one.send_message(msg_quit_requested);
-  (void)one.wait_for_looper_quit(5s);
+  EXPECT_TRUE(one.wait_for_looper_quit(5s).has_value());
   (void)two.send_message(msg_quit_requested);
-  (void)two.wait_for_looper_quit(5s);
+  EXPECT_TRUE(two.wait_for_looper_quit(5s).has_value());
 }
 
 // An application that keeps the paths each refs_received() was given.

@@ -91,7 +91,7 @@ TEST(WindowMiscTest, ZoomStaysWithinTheZoomLimitsAndTogglesBack) {
   with_window([](Window& target) { target.zoom(); });
   with_window([&back](Window& target) { back = target.frame(); });
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(zoomed.width(), 300);
@@ -230,7 +230,7 @@ TEST(WindowMiscTest, CommandQAsksTheApplicationUnlessItsShortcutIsRemoved) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int second = app.shortcut_quits;
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(first, 1);
@@ -295,7 +295,7 @@ TEST(WindowMiscTest, AShortcutOutlivesItsTargetHandler) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const int second = received;
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(first, 1);
@@ -334,7 +334,7 @@ TEST(WindowMiscTest, ATitleMayBePartOfTheOldOne) {
   const auto windows = driver.platform().windows();
   const std::string native = windows.empty() ? "" : windows[0]->title();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(title, "BC");
@@ -415,7 +415,7 @@ TEST(WindowMiscTest, PulseRatesAndSizeLimitsAreKeptAsGiven) {
     pulses = dynamic_cast<PulsingView&>(view).pulses;
   });
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(refused, std::chrono::milliseconds(500));

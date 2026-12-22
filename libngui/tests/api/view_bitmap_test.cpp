@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -125,7 +126,7 @@ TEST(ViewBitmapTest, ABitmapLiesBehindTheView) {
   });
   const auto cleared = images([](View& view) { view.clear_view_bitmap(); });
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(once, std::vector<std::string>{"[20 20 30 30]"});

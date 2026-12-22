@@ -434,7 +434,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   const std::vector<extension::DisplayInfo> displays =
       app.platform().displays();
   (void)inbox.send_message(msg_quit_requested);
-  (void)inbox.wait_for_looper_quit(5s);
+  EXPECT_TRUE(inbox.wait_for_looper_quit(5s).has_value());
 
   // Then
   ASSERT_TRUE(platform_clipboard.has_value());
@@ -522,8 +522,8 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
   const std::vector<std::string> received = record->all_received();
   (void)looper.send_message(msg_quit_requested);
   (void)elsewhere.send_message(msg_quit_requested);
-  (void)looper.wait_for_looper_quit(5s);
-  (void)elsewhere.wait_for_looper_quit(5s);
+  EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
+  EXPECT_TRUE(elsewhere.wait_for_looper_quit(5s).has_value());
 
   // Then
   ASSERT_TRUE(ended);
@@ -672,9 +672,9 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
   platform.set_color_scheme(extension::SystemColorScheme::light);
   const bool delivered = record->wait_for(2);
   (void)looper.send_message(msg_quit_requested);
-  (void)looper.wait_for_looper_quit(5s);
+  EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
   (void)popup_started->send_message(msg_quit_requested);
-  (void)popup_started->wait_for_looper_quit(5s);
+  EXPECT_TRUE(popup_started->wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_TRUE(sent.has_value());
@@ -735,7 +735,7 @@ TEST(HeadlessPlatformTest, AWindowHasTheTargetOfItsSpecAndKeepsItsScale) {
   const float second_scale = (*second)->scale();
   const std::vector<extension::DisplayInfo> displays = platform.displays();
   (void)looper.send_message(msg_quit_requested);
-  (void)looper.wait_for_looper_quit(5s);
+  EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(target_as_made, looper);

@@ -115,7 +115,7 @@ class RunningPanels {
 
   ~RunningPanels() {
     (void)target_.send_message(msg_quit_requested);
-    (void)target_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(target_.wait_for_looper_quit(5s).has_value());
     (void)app_messenger().send_message(msg_quit_requested);
     runner_.join();
   }
@@ -405,7 +405,7 @@ TEST(FilePanelTest, FoldersHidingModalityAndNoPlatform) {
       app->platform().dialogs();
   const std::vector<test::FakeWindow*> windows = app->platform().windows();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   app.reset();
   widgets::FilePanel orphan;
   const auto without_platform = orphan.show();

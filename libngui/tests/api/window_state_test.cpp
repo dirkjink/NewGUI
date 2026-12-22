@@ -114,7 +114,7 @@ Messenger show_window(const char* title,
 
 void quit(const Messenger& window) {
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 }
 
 TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
@@ -360,7 +360,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   });
   const std::string after_refused = order();
   (void)not_window.send_message(msg_quit_requested);
-  (void)not_window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(not_window.wait_for_looper_quit(5s).has_value());
   quit(one);
   quit(two);
   quit(three);

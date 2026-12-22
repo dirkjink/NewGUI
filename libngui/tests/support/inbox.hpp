@@ -31,7 +31,8 @@ class Inbox {
 
   ~Inbox() {
     (void)messenger_.send_message(msg_quit_requested);
-    (void)messenger_.wait_for_looper_quit(std::chrono::seconds(5));
+    EXPECT_TRUE(
+        messenger_.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
   }
   Inbox(const Inbox&) = delete;
   Inbox& operator=(const Inbox&) = delete;

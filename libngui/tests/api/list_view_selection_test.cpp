@@ -540,7 +540,7 @@ TEST(ListViewSelectionTest, ShrinkingTheSelectionByKeyMayChangeTheList) {
   key(keys::down_arrow);
   const Message after_more = ask();
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
 
   // Then
   EXPECT_EQ(after_down.get_string("labels", ""), "ab");

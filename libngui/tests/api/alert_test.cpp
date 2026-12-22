@@ -168,7 +168,7 @@ TEST(AlertTest, ButtonsSitAtTheBottomRightAsInHaiku) {
   // the alert shown last has the input: closed in the other order
   for (const Messenger& alert : {offset, widest, usual}) {
     key_event(alert, "\n");
-    (void)alert.wait_for_looper_quit(5s);
+    EXPECT_TRUE(alert.wait_for_looper_quit(5s).has_value());
   }
   text::TextSystem::set_default(nullptr);
 }
@@ -261,7 +261,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   }
 
   (void)looper.send_message(msg_quit_requested);
-  (void)looper.wait_for_looper_quit(5s);
+  EXPECT_TRUE(looper.wait_for_looper_quit(5s).has_value());
   text::TextSystem::set_default(nullptr);
 }
 
@@ -349,9 +349,9 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   EXPECT_EQ(after, 2);
 
   (void)modal.send_message(msg_quit_requested);
-  (void)modal.wait_for_looper_quit(5s);
+  EXPECT_TRUE(modal.wait_for_looper_quit(5s).has_value());
   (void)normal.send_message(msg_quit_requested);
-  (void)normal.wait_for_looper_quit(5s);
+  EXPECT_TRUE(normal.wait_for_looper_quit(5s).has_value());
 }
 
 // A running application on the fake platform with the screens \a screens.
@@ -428,10 +428,10 @@ Placed place_from(gfx::Rect frame) {
   if (auto alert = reply.find_messenger("alert")) {
     placed.alert = ask(*alert).frame;
     (void)alert->send_message(msg_quit_requested);
-    (void)alert->wait_for_looper_quit(5s);
+    EXPECT_TRUE(alert->wait_for_looper_quit(5s).has_value());
   }
   (void)window.send_message(msg_quit_requested);
-  (void)window.wait_for_looper_quit(5s);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
   return placed;
 }
 
@@ -477,7 +477,7 @@ TEST(AlertTest, AnAlertGoesOnTheScreenOfItsWindow) {
         [](std::int32_t) {});
     alone = ask(alert).frame;
     (void)alert.send_message(msg_quit_requested);
-    (void)alert.wait_for_looper_quit(5s);
+    EXPECT_TRUE(alert.wait_for_looper_quit(5s).has_value());
     alone_position = widgets::Alert::alert_position(320, 90);
     on_secondary = place_from({100, 100, 300, 200});
     in_corner = place_from({1700, 560, 1790, 590});

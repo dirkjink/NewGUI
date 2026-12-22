@@ -135,7 +135,7 @@ class EventApp {
 
   ~EventApp() {
     (void)window_.send_message(msg_quit_requested);
-    (void)window_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
   }
   EventApp(const EventApp&) = delete;
   EventApp& operator=(const EventApp&) = delete;

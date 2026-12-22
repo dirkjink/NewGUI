@@ -182,7 +182,7 @@ class Session {
 
   ~Session() {
     (void)messenger_.send_message(msg_quit_requested);
-    (void)messenger_.wait_for_looper_quit(5s);
+    EXPECT_TRUE(messenger_.wait_for_looper_quit(5s).has_value());
     text::TextSystem::set_default(nullptr);
   }
 

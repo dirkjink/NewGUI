@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -110,7 +111,8 @@ class EventView : public View {
   }
 
   bool track_mouse = false;
-  int draws = 0;
+  // written on the window's thread, read on the test's
+  std::atomic<int> draws = 0;
 
  private:
   std::shared_ptr<LooperRecord> record_;

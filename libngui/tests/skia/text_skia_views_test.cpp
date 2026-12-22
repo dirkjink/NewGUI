@@ -342,7 +342,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
     Message key(msg_key_down);
     (void)key.add_string("bytes", "\n");
     (void)messenger.send_message(key);
-    (void)messenger.wait_for_looper_quit(5s);
+    EXPECT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
     gfx::VectorIconRenderer::set_default(nullptr);
     text::TextSystem::set_default(nullptr);
   }

@@ -257,7 +257,7 @@ TEST(SkiaBlendingTest, WindowsFollowTheApplication) {
   EXPECT_NEAR(*encoded, 128, 2);
   EXPECT_EQ(Application::blending(), gfx::extension::Blending::encoded);
   (void)shown.send_message(msg_quit_requested);
-  (void)shown.wait_for_looper_quit(5s);
+  EXPECT_TRUE(shown.wait_for_looper_quit(5s).has_value());
 }
 
 }  // namespace
