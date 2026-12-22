@@ -150,6 +150,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       }
     } else {
       details::report_no_platform_window(title_, "", window.error());
+      init_result_ = std::unexpected(window.error());
     }
     if (decorator_ != nullptr) {
       frame_changed();
@@ -180,6 +181,8 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
   feel_ = feel;
   apply_feel();
 }
+
+std::expected<void, Error> Window::init_check() const { return init_result_; }
 
 Window::~Window() {
   {

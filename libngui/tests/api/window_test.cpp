@@ -261,11 +261,15 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
   // Success criteria: Both windows and the popup exist as without a
   // platform; stderr holds one line for the window and one for the popup,
   // each with the window's title and the platform's reason "no display".
+  // init_check() gives that error for the first window and none for the
+  // second, nor for one made without an application.
   // Why it matters: The error of the platform was dropped: the application
   // went on with a window that nobody could ever see, and nothing said
-  // why.
+  // why; the program itself could not tell either.
   //
   // Given
+  const auto without_platform =
+      Window(gfx::Rect{0, 0, 10, 10}, "alone").init_check();
   Application app("application/x-vnd.ngui-window-test");
   app.set_pulse_rate(Clock::Time::zero());
   ASSERT_TRUE(
@@ -282,6 +286,8 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
   testing::internal::CaptureStderr();
   std::int32_t children = 0;
   std::int32_t popups = 0;
+  std::expected<void, Error> refused_check;
+  std::expected<void, Error> main_check;
   {
     Window refused(gfx::Rect{0, 0, 100, 50}, "refused");
     refused.add_child(
@@ -291,6 +297,8 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
     (void)main_window.open_popup(
         std::make_unique<View>(gfx::Rect{10, 10, 60, 40}, "popup"));
     popups = main_window.count_popups();
+    refused_check = refused.init_check();
+    main_check = main_window.init_check();
   }
   const std::string told = testing::internal::GetCapturedStderr();
   runner.finish();
@@ -302,6 +310,10 @@ TEST(WindowTest, APlatformWindowThatCannotBeMadeIsReported) {
             "ngui: window \"refused\": no platform window: no display\n"
             "ngui: window \"main\": no platform window for a popup: no "
             "display\n");
+  ASSERT_FALSE(refused_check.has_value());
+  EXPECT_EQ(refused_check.error().message, "no display");
+  EXPECT_TRUE(main_check.has_value());
+  EXPECT_TRUE(without_platform.has_value());
 }
 
 TEST(WindowTest, ANotClosableWindowRefusesOnlyTheUsersCloseRequest) {

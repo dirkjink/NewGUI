@@ -218,18 +218,20 @@ struct SizeLimits {
 /// platform window is created in the constructor if an application with a
 /// platform runs; without one the window still records and renders, for tests.
 /// If the platform cannot make the window, or one for a popup, the window goes
-/// on the same way, and a line on stderr ("ngui: window ...") says why.
+/// on the same way, and a line on stderr ("ngui: window ...") says why;
+/// init_check() tells the program about its own window.
 ///
 /// Threads (\ref threads): every member, also one that only reads, is on the
 /// window's thread, unless its documentation says "from any thread". Until
 /// the window is handed to Looper::run() that is the thread that made it. The
-/// exceptions are the member forms of snapshot(), capture_frame() and
-/// record(), which are from any thread; their static forms take a Messenger
-/// and are thread-safe. Other threads reach a window with messages through
-/// its Messenger. Of Window's own members only quit() checks the calling
-/// thread (asserted, then ignored, ADR-138); the members it inherits from
-/// Looper and Handler check it as those classes say. Every other member is
-/// not checked: a call from another thread is a data race.
+/// exceptions are init_check() and the member forms of snapshot(),
+/// capture_frame() and record(), which are from any thread; the static forms
+/// of the latter take a Messenger and are thread-safe. Other threads reach a
+/// window with messages through its Messenger. Of Window's own members only
+/// quit() checks the calling thread (asserted, then ignored, ADR-138); the
+/// members it inherits from Looper and Handler check it as those classes say.
+/// Every other member is not checked: a call from another thread is a data
+/// race.
 ///
 /// Frames: an invalidate() of a view, a change of the tree or of a frame asks
 /// for a frame. The window puts the views' DisplayLists together (specification
@@ -278,6 +280,15 @@ class LIBNGUI_EXPORT Window : public Looper {
   Window& operator=(const Window&) = delete;
   Window(Window&&) = delete;
   Window& operator=(Window&&) = delete;
+
+  /// NewGUI: whether the platform could make the window. One that it could not
+  /// make still records and renders, but nobody ever sees it: a program that
+  /// needs the user to see it can tell them otherwise, or end. The answer is
+  /// the constructor's and never changes; popups are not part of it. From any
+  /// thread.
+  /// \return Nothing if the platform window was made, or if no application with
+  /// a platform runs (as in tests); otherwise the platform's error.
+  [[nodiscard]] std::expected<void, Error> init_check() const;
 
   /// The backend to render with, before the first frame; otherwise the one of
   /// BackendRegistry::get_default() with the highest priority. The window adds
@@ -1074,6 +1085,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   WindowFeel feel_ = WindowFeel::normal;
   std::unique_ptr<View> root_;
   std::unique_ptr<platform::extension::PlatformWindow> platform_window_;
+  // why the platform did not make platform_window_; set by the constructor
+  // only, since any thread reads it
+  std::expected<void, Error> init_result_;
   // the items of the system's menu bar as passed on last
   std::vector<platform::extension::SystemMenuItem> system_menus_;
   std::unique_ptr<gfx::extension::Backend> backend_;
