@@ -56,9 +56,10 @@ ahead of time to C++23 by a command-line compiler, `ngui_uic`. There is no runti
   instance name, and a block with properties, layout properties and children. This family is proven for widget trees
   (Blueprint, Slint, QML) and reads like the C++ it produces (`TextField find_edit` becomes a member `find_edit`).
 - **Vocabulary:** Type names are the NewGUI names of ADR-134 where a class exists (`Window`, `Label`, `TextField`,
-  `Button`, `GroupBox`, `Separator`). Layout containers (`VGroup`, `HGroup`, `Grid`) and layout items (`Glue`) are
-  language vocabulary that map to the layouts of ADR-062. Property names are the setter names without `set_`
-  (`set_view_color()` becomes `view_color`). A schema file defines the complete mapping (see Semantics).
+  `Button`, `GroupBox`, `Separator`). Layout containers (`VGroup`, `HGroup`, `Grid`) and layout items (`Glue`,
+  `Strut`) are language vocabulary that map to the layouts of ADR-062. Property names are the setter names without
+  `set_` (`set_view_color()` becomes `view_color`). Where a property has no such setter, it is named after the
+  constructor parameter or the function it stands for. A schema file defines the complete mapping (see Schema).
 - **No expressions in version 1:** no bindings, no arithmetic, no conditionals. Values are literals, symbols,
   references to named views and translated strings. The syntax reserves keywords for later extensions.
 - **Versioned:** Every file starts with `using ngui 1;`. The language version is independent of the library version.
@@ -197,9 +198,10 @@ Properties of the grammar:
 ### Semantics
 
 The checker resolves a parsed document against a schema. The schema describes the vocabulary: types, their C++ class
-and header, allowed children, properties with type and setter, layout properties per container, enumerations, flags,
-message constants and color roles. libngui provides and installs the schema for its own classes. An application can
-add a schema for its own views and select it with an additional `using` declaration (`using myapp 1;`).
+and header, allowed children, properties with type and binding, layout properties per container, enumerations, flags,
+message constants and color roles (see Schema). libngui provides and installs the schema for its own classes. An
+application can add a schema for its own views and select it with an additional `using` declaration
+(`using myapp 1;`).
 
 - **S1 Usings:** The first declaration is `using ngui <major>;`. The compiler rejects unknown major versions. Further
   `using` declarations load additional schemas.
@@ -212,16 +214,33 @@ add a schema for its own views and select it with an additional `using` declarat
   the namespace is a C++ scope, the context a key in the catalog.
 - **S3 Components:** A component declares a C++ type whose root is an instance of the base type after the colon.
   Properties in the component body apply to that root. A file may contain several components. A component may use
-  another component of the same file as a child type. Cycles are an error.
+  another component of the same file as a child type. Cycles are an error. The base may be any type that can hold
+  the component's children, not only `Window`: the root of `component Content : VGroup` is a `layout::GroupView`.
+  The root exists before `setup()` runs, so a property with a constructor binding (see Schema) is an error in the
+  body of a component; the code that creates the root passes the argument. A component used as a child type needs a
+  base without required constructor properties.
 - **S4 Names:** An instance name must be unique within its component. Named instances become members of the generated
   type and get their `Name` property set to the instance name, so scripting (ADR-082) and `ngui-hey` address them
-  without extra code. Unnamed instances are created and owned by the view tree but not exposed.
+  without extra code. Unnamed instances are created and owned by the view tree but not exposed. Two exceptions:
+  - A type that is no `Handler`, such as `MenuItem` or a column of a `ColumnListView`, has no `Name`. A named instance
+    of it is a member of the generated type only.
+  - The name of a `Menu` is also the label of the item that opens it. The menu gets the instance name as its `Name`,
+    and its `label` goes to the item (`superitem()->set_label()`) once the menu is in its parent.
 - **S5 Types and properties:** Every property is checked against the schema for existence and type. Setting a property
   twice in the same block is an error. A type that accepts no children (for example `Button`) rejects objects in its
-  body.
-- **S6 Layout:** A `layout` block holds the layout properties of the parent container, for example `row`, `column`,
-  `row_span` and `column_span` in a `Grid`. A layout block under a parent that defines no layout properties is an
-  error. Spacing and insets are symbols (`insets: window`) that the compiler emits as the symbolic constants of
+  body. The order of the properties in a block has no meaning (see Order of construction).
+- **S6 Layout:** A `layout` block holds what the parent container knows about the child: `row`, `column`, `row_span`
+  and `column_span` in a `Grid`, `weight` in a group or `SplitView`, `tab_label` in a `TabView`. A layout block under a
+  parent that defines no layout properties is an error.
+  - **Cells:** `row` and `column` are required in a `Grid`, and two children that share a cell are an error. libngui
+    refuses the second child and destroys it, which would leave its member dangling.
+  - **Label in a column of its own:** `label_column` puts the label of a `TextField`, `MenuField` or `Spinner` into
+    that column and the field into `column`, so that labels line up:
+    `layout { row: 0; label_column: 0; column: 1; }`. Both parts count as occupied cells.
+  - **Struts:** `Strut { length: 6px; }` is a fixed space along a `VGroup` or `HGroup`; `length` also takes a spacing
+    symbol. A `Strut` in a `Grid` is an error, because a grid has no direction.
+
+  Spacing and insets are symbols (`insets: window`) that the compiler emits as the symbolic constants of
   ADR-062 (`layout::use_window_insets`, `layout::use_default_spacing` and so on). The compiler never turns them into
   pixel values. An explicit `Dimension` such as `8px` is allowed where the schema permits it and is emitted as is.
 - **S7 Messages:** A `FourCC` literal is a 32-bit what code (ADR-021). A symbol in a message property refers to a
@@ -230,7 +249,66 @@ add a schema for its own views and select it with an additional `using` declarat
 - **S8 Colors:** Color properties accept `ColorRole` symbols only. There are no color literals in version 1, because
   looks own the actual colors.
 - **S9 Diagnostics:** Errors carry `file:line:column` and, for unknown names, suggestions from the schema ("`TextField`
-  has no property `lable`; did you mean `label`?").
+  has no property `lable`; did you mean `label`?"). A reserved word used as a value names the symbol that was probably
+  meant: the value of a control is `control_on`, not `on`.
+
+### Schema
+
+A property is rarely more than one setter with one argument, but not always, and not every child is added with
+`add_child()`. The schema therefore names a binding for each property and for each pair of parent and child type:
+
+| Binding | Generated code | Examples |
+|---|---|---|
+| `constructor` | An argument of the constructor | `vertical_scroll_bar` of a `ScrollView`, `border` of a `ColumnListView`, `trailing_label` of a `StatusBar` |
+| `setter` | A member function of the object | `label`, `range`, `value` of a `StatusBar` (`set_to()`) |
+| `layout_setter` | A member function of the view's layout | `insets` and `spacing` of a `VGroup`, `HGroup` or `Grid` |
+| `child` | How the parent takes the child | `add_view()` of a layout, `add_item()` of a `Menu`, `add_tab()`, `add_column()`, the target of a `ScrollView` (`constructor`) |
+| `child_property` | A property of the child that its parent holds | `weight`, `row`, `tab_label` (`Tab::set_label()`), `field` of a column |
+| `final` | A call after the whole tree of the component is built | `selected_page` of a `TabView`, `default` of a `Button`, `default_button` of a `Window` |
+
+- **Constructor arguments:** The schema marks which are required and gives the others their default. A missing
+  required property is an error. Arguments that the language does not name, such as the flags of a `ScrollView`, have
+  a value in the schema.
+- **Several parameters:** An array fills the parameters of a function in order: `range: [16, 64];`,
+  `limit_labels: [_("Small"), _("Large")];`. The schema lists the accepted counts, for `insets` one (all sides), two
+  (horizontal, vertical) or four (left, top, right, bottom). Another count is an error.
+- **Value types:** A call builds a value of a type that the schema declares. `size(230px, unset)` is a `gfx::Size`;
+  `unset` and `unlimited` stand for `layout::size_unset` and `layout::size_unlimited`. A call that the schema does not
+  declare is an error, so calls never become expressions.
+- **Characters:** Where the schema declares a character, as for `shortcut` of a `MenuItem`, the value is a string of
+  exactly one code point. A shortcut that needs more than Command takes an array: `shortcut: ["N", shift];`.
+- **References instead of indexes:** `selected_page: appearance_page;` names a page of the `TabView`. The compiler
+  works out the index, so that reordering the pages does not change the selection.
+- **Default button:** `default: true;` on a `Button` works in every component. `default_button` stays for components
+  whose base is `Window`. More than one default button in a component is an error.
+- **Columns and rows:** The columns of a `ColumnListView` are structure and may be children, each with the index of
+  its field: `StringColumn { title: _("Kind"); width: 110px; layout { field: 3; } }`. Rows, list items and other data
+  stay in C++.
+- **Views that need application state:** Generated code passes no application objects, and there are no globals
+  (ADR-016). A view from an application schema that needs one, such as a cache, takes it through a setter that the
+  application calls on the named member after `setup()`. Until then the view must be valid without it; rendering for
+  documentation never calls the setter.
+- **File format:** Schema files use the tokens and the block syntax of this language, so `libngui_dsl` needs no second
+  parser and no library for a data format. Their grammar is defined with the implementation.
+
+### Order of construction
+
+The order in which generated code makes its calls is fixed by the schema, never by the order of properties in the
+file. libngui depends on it: `set_value()` clamps to the range, and a new `Spinner` has the range 0 to 0, so `value: 3;`
+written before `range: [0, 20];` would otherwise silently become 0. For each object, `setup()`:
+
+1. builds the children that the object's constructor takes, such as the target of a `ScrollView`,
+2. creates the object with its constructor properties and stores the member if it is named,
+3. calls the setters in the order the schema lists them, with ranges before values,
+4. builds the other children in the order of the file and adds each with its `child` binding and child properties,
+5. hands the object to its parent.
+
+After the last object it makes the `final` calls, in the order of the file. `Window::set_default_button()` shows why
+they come last: it asserts that the button is already in the window, while the example above names the button before
+the children.
+
+For a root that exists already, steps 1 and 2 do not apply. For a `VGroup` or `HGroup` component, `setup()` also sets
+the orientation of the root's layout, so any `GroupView` can be passed.
 
 ### Translations
 
@@ -310,8 +388,9 @@ add a schema for its own views and select it with an additional `using` declarat
   message would point to a `.ngui` line that is correct. The header never carries line directives, so the
   declarations that application code uses always read as C++.
 - Each component produces a plain type in the namespace of S2. It holds one member per named instance and a
-  `setup()` function that builds the view tree into an existing root object, for example a `Window` that the
-  application constructs and owns. The application keeps its own `Window` subclass for message handling. The
+  `setup()` function that builds the view tree into an existing root object that the application constructs and owns:
+  `setup(ngui::Window&)` for a `Window` component, `setup(ngui::layout::GroupView&)` for a `VGroup` or `HGroup`
+  component. The application keeps its own `Window` subclass for message handling. The
   generated type never depends on application code.
 - `setup()` creates each view as a `std::unique_ptr` and hands it to the view tree (ADR-015). Members are non-owning
   pointers into that tree, valid as long as the root object lives.
@@ -475,6 +554,9 @@ against libngui live outside the workspace: libngui gets a schema conformance te
 using every property), and `ngui_demo` uses `ngui_add_ui()` for at least one window. `libngui_dsl` tests itself with
 a test schema.
 
+The acceptance test is a real window: the gallery's window exists in C++ and as a `.ngui` file. The tree that the
+generated code builds and the tree built by hand must give the same `test::layout_text()`.
+
 ### License of the output
 
 - The compiler is MIT like the rest of NewGUI.
@@ -514,6 +596,10 @@ a test schema.
 
 - NewGUI has to maintain a language: grammar, checker, code generator, formatter and documentation. That is a
   permanent cost, not a one-off.
+- The schema is more than a list of names: it holds bindings, required arguments and the order of calls. Writing it
+  takes knowledge of each class that the headers do not state, such as ranges before values.
+- Properties with a constructor binding cannot be set on the root of a component. The alternative, a generated
+  `create()` beside `setup()`, would add API for a rare case.
 - The schema is a second description of the API. It can drift from the C++ headers; only the conformance test keeps
   them in line.
 - During 0.x the vocabulary changes with every minor version (ADR-142). `.ngui` files break when the library breaks,
@@ -568,6 +654,8 @@ Licenses were checked on 2026-12-18.
 - Sample content for rendering, such as texts in fields or entries in lists. Empty views render empty; a block of
   sample values in the language would be an extension of the grammar.
 - A structure diagram drawn from the syntax tree.
+- The grammar of schema files.
+- Color literals, such as the sample color of a `ColorWell`. S8 stands; application code sets such colors.
 
 ## Implementation status
 
@@ -593,12 +681,15 @@ Proposed. Nothing is implemented. Prerequisites:
   `View::set_accessible_name()` (documented for "a text field with a label beside it"),
   `View::set_accessible_description()`, `View::set_live_region()` with `accessibility::AccessibleLive` (`off`,
   `polite`, `assertive`) and `test::LintCheck::unnamed`. Neither header has a relation between a view and its label.
+- The sections Schema and Order of construction answer the findings from describing the gallery's window in this
+  language. They were checked against the headers and sources at commit `73b004a`; a hand-written `setup()` with the
+  calls of the table passes the syntax check of GCC 13. It was not linked or run.
 - The grammar check is reproducible: [`assets/146/ngui.lark`](assets/146/ngui.lark) transcribes the EBNF for the
   `lark` parser generator, and `python3 docs/adr/assets/146/check_grammar.py docs/adr/146-ui-description-language.md`
   builds an LALR(1) parser, parses the example of this ADR and runs positive and negative cases (requires `lark`).
-- Open questions for implementation: the default target of controls created by `setup()`, and whether the schema is
-  written by hand or generated from the headers (`.github/scripts/api-names.py` already reads the installed headers
-  through clang's syntax tree).
+- Open questions for implementation: the default target of controls created by `setup()`, and how much of the
+  schema can be generated from the headers (`.github/scripts/api-names.py` already reads the installed headers
+  through clang's syntax tree). Bindings and the order of calls have to be written by hand.
 - References:
   - Qt Designer UI file format: <https://doc.qt.io/qt-6/designer-ui-file-format.html>
   - Qt GPL Exception 1.0: <https://doc.qt.io/qt-6/qt-gpl-exception-1-0.html>
@@ -614,3 +705,5 @@ Proposed. Nothing is implemented. Prerequisites:
 
 - 2026-12-19: renumbered from ADR-144 to ADR-146. Both this ADR and the layout check (PR #454) were merged as
   ADR-144, and the layout check came first; its number stays.
+- 2026-12-22: added Schema and Order of construction, made S3, S4 and S6 precise, after the gallery's window was
+  described in the language. The grammar did not change.

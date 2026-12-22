@@ -89,6 +89,27 @@ component Main : Window {
 """,
     "ordinary comments where no declaration follows":
         "using ngui 1;\ncomponent W : Window { title: 1; //// four slashes\n /** block */ }",
+    "notations of the schema section": """
+using ngui 1;
+component Content : VGroup {
+  spacing: 0px;
+  Strut { length: 6px; }
+  MenuBar { Menu { label: _("File"); MenuItem { label: _("New"); shortcut: ["N", shift]; } } }
+  TabView tabs {
+    selected_page: general_page;
+    Grid general_page {
+      insets: [half_item, 0px, 0px, 0px];
+      layout { tab_label: _("General"); }
+      TextField name_field {
+        explicit_max_size: size(200px, unset);
+        layout { row: 0; label_column: 0; column: 1; }
+      }
+    }
+  }
+  ColumnListView { StringColumn { title: _("Kind"); width: 110px; layout { field: 3; } } }
+  Button apply_button { default: true; label: _("Apply"); }
+}
+""",
     "empty bodies and empty lists": """
 using ngui 1;
 component E : Window { VGroup { Glue {} } items: []; size: size(); }
