@@ -233,7 +233,7 @@ public:
 | `stroke_polyline` | centered stroke with `stroke_width`, `cap` and `join` from the paint |
 | `stroke_arc` | Arc on the ellipse inscribed in `oval`. Angles in degrees, 0° at 3 o'clock, positive **clockwise** (y down). |
 | `draw_lines` | Draws independent lines, each in its own color. There are no joins between the lines. Axis-aligned lines follow rule A3. |
-| `draw_image` | Draws the section `src` of the image (in image pixels) scaled to `dst`. `alpha` is applied multiplicatively. Filtering: at size 1:1 *nearest*, otherwise *linear*. |
+| `draw_image` | Draws the section `src` of the image (in image pixels) scaled to `dst`. `src` may begin and end between pixels, which are sampled, not rounded; what of it lies outside the image is not drawn, and `dst` shrinks accordingly. `alpha` is applied multiplicatively. Filtering: at size 1:1 *nearest*, otherwise *linear*. |
 | `draw_glyph_run` | see section 10 |
 | `draw_list` | Inserts another DisplayList at the position `offset`, under the current clip. Recursion through cycles is not permitted. |
 
@@ -483,7 +483,7 @@ The API names in this section refer to the current Blend2D version and are to be
 | `stroke_arc` | path with an elliptical arc, then `strokePath`. The angle convention from 6.1 is to be checked. |
 | `draw_lines` | axis-aligned as `fill_rect` (A3), otherwise `strokeLine` |
 | Gradient | `BLGradient` with `BLLinearGradientValues` and `addStop`. Whether interpolation is premultiplied MUST be checked against section 8. |
-| `draw_image` | `blitImage(dstRect, image, srcArea)` with `setGlobalAlpha(alpha)`, filtering per 6.1 |
+| `draw_image` | `blitImage(dstRect, image, srcArea)` with `setGlobalAlpha(alpha)`, filtering per 6.1; for a `src` between pixels `fillRect` with a `BLPattern` of the pixels it touches |
 | `draw_glyph_run` | `BLFontFace` from the same font file (`createFromFile`), `BLFont` with `size_px`, `BLGlyphRun` from glyph IDs and positions, then `fillGlyphRun` |
 | Antialiasing | Blend2D always rasterizes analytically with AA. A1 is met by rounding to whole device pixels, because integer edges give full coverage. |
 
@@ -985,7 +985,7 @@ public:
 | `stroke_rrect` | `<path>`, inset by `w/2` (the frame lies inside, 6.1) |
 | linear gradient | `<linearGradient gradientUnits="userSpaceOnUse">` in `<defs>` |
 | clip region | `<clipPath>` of rectangles in `<defs>`, deduplicated according to the DisplayList's clip table |
-| `draw_image` | `<image>` with `data:image/png;base64,…`; images used several times go once into `<defs>` and then via `<use>` |
+| `draw_image` | `<image>` with `data:image/png;base64,…`; images used several times go once into `<defs>` and then via `<use>`; a `src` between pixels is rounded to whole ones |
 | `draw_glyph_run`, mode `paths` | glyph outlines as `<path>`. The text subsystem supplies the outlines (`TextSystem::glyph_outline(FontId, glyph)`). |
 | `draw_glyph_run`, mode `text` | `<text>` with `font-family`, `font-size` and x/y lists per character. Only possible if `GlyphRun::text` is present and the clusters map 1:1, otherwise fallback to `paths`. |
 | `draw_list` | `<g transform="translate(…)">` |

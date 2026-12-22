@@ -177,7 +177,9 @@ class LIBNGUI_EXPORT Canvas {
   /// The canvas, and then its list, hold the image from this call on: its
   /// owner may release it right after drawing.
   /// \param image The registered image; 0 drops the operation.
-  /// \param src The part of the image to draw, in image pixels.
+  /// \param src The part of the image to draw, in image pixels. It may begin
+  /// and end between pixels, which are sampled then; what of it lies outside
+  /// the image is not drawn, and \a dst shrinks accordingly.
   /// \param dst Where to draw it, in the current coordinates.
   /// \param alpha Opacity, 0 transparent to 1 opaque; outside `[0, 1]` the
   /// operation is dropped.

@@ -410,6 +410,51 @@ TEST(Blend2DBackendTest, ImagesComeFromTheRegistry) {
   EXPECT_EQ(registry.reference_count(image), std::nullopt);
 }
 
+TEST(Blend2DBackendTest, PartsOfAnImageMayBeginBetweenPixels) {
+  // What is tested: draw_image of an image of 4 × 1 pixels with the grays 0,
+  // 80, 160 and 240: its part from 0.75 to 2.25 four times as large; its part
+  // from -1 to 3 twice as large; a part that lies outside the image.
+  // Success criteria: The first is sampled between the pixels' centers, 30 to
+  // 130 in steps of 20; the second leaves the two pixels before the image
+  // empty, goes on from 0 and ends with 160, without the pixel beyond the
+  // part; the third draws nothing.
+  // Why it matters: One backend rounded the part to whole pixels, the other
+  // did not, so the same list looked different (finding 100 of the defect
+  // analysis 2026-12-19T20-52-47). The test is the same for both.
+  //
+  // Given
+  const std::array<std::uint8_t, 16> pixels = {
+      0, 0, 0, 255, 80, 80, 80, 255, 160, 160, 160, 255, 240, 240, 240, 255};
+  ImageRegistry& registry = ImageRegistry::get_default();
+  const ImageHandle image =
+      *registry.add({.width = 4, .height = 1, .stride = 16, .bytes = pixels});
+  Canvas canvas({0, 0, 10, 12});
+  canvas.draw_image(image, {0.75F, 0, 2.25F, 1}, {0, 0, 6, 4});
+  canvas.draw_image(image, {-1, 0, 3, 1}, {0, 4, 8, 6});
+  canvas.draw_image(image, {5, 0, 7, 1}, {0, 8, 8, 12});
+  const DisplayListRef list = canvas.finish();
+  (void)registry.release(image);
+
+  // When
+  const Rendered rendered(list, {10, 12});
+
+  // Then
+  const auto is_gray = [&rendered](int x, int y, std::uint8_t gray) {
+    return near(rendered.at(x, y), {gray, gray, gray, 255}, 2);
+  };
+  const std::array<std::uint8_t, 6> between = {30, 50, 70, 90, 110, 130};
+  for (int x = 0; x < 6; x++) {
+    EXPECT_TRUE(is_gray(x, 2, between.at(static_cast<std::size_t>(x)))) << x;
+  }
+  EXPECT_EQ(rendered.at(0, 4), opaque_white);
+  EXPECT_EQ(rendered.at(1, 4), opaque_white);
+  const std::array<std::uint8_t, 6> beyond = {0, 20, 60, 100, 140, 160};
+  for (int x = 0; x < 6; x++) {
+    EXPECT_TRUE(is_gray(x + 2, 4, beyond.at(static_cast<std::size_t>(x)))) << x;
+  }
+  EXPECT_EQ(rendered.at(4, 10), opaque_white);
+}
+
 TEST(Blend2DBackendTest, SurfacesAndRegistration) {
   // What is tested: Offscreen surfaces (size, scale, pixel access, invalid
   // arguments), resizing, add(), and encode_png() of opaque pixels.
