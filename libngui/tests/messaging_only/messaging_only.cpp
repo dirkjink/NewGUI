@@ -19,8 +19,8 @@
 
 namespace {
 
-constexpr std::uint32_t msg_question = ngui::four_char_code("QUES");
-constexpr std::uint32_t msg_answer = ngui::four_char_code("ANSW");
+constexpr std::uint32_t msg_question = ngui::four_char_code("ASK?");
+constexpr std::uint32_t msg_answer = ngui::four_char_code("OKAY");
 
 class Answering final : public ngui::Looper {
  public:
