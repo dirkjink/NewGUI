@@ -16,7 +16,6 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -121,9 +120,9 @@ Message key_event(std::string_view bytes, ModifierFlags modifiers = {}) {
   return message;
 }
 
-TEST(ControlTest, StateAndTheLooksFlags) {
+TEST(ControlTest, StateAndTheFlagsForTheLook) {
   // What is tested: A control's label, value and enabled state, and the
-  // flags the look derives from them: off, on, partially on, disabled,
+  // flags it gives the look (look_state()): off, on, partially on, disabled,
   // and inside a parent that draws on its children.
   // Success criteria: The flags are is_control, plus Activated for on,
   // partially_activated for partially on, Disabled when disabled, and
@@ -141,16 +140,15 @@ TEST(ControlTest, StateAndTheLooksFlags) {
           follow_left_top, ViewFlag::will_draw | ViewFlag::navigable)));
   widgets::Control lone({0, 0, 50, 20}, "lone", "", nullptr, follow_left_top,
                         ViewFlag::navigable);
-  const look::ControlLook& look = *look::LookRegistry::default_look();
 
   // When
-  const look::ControlStateFlags off = look.flags(lone);
+  const look::ControlStateFlags off = lone.look_state();
   lone.set_value(widgets::control_on);
-  const look::ControlStateFlags on = look.flags(lone);
+  const look::ControlStateFlags on = lone.look_state();
   lone.set_value(widgets::control_partially_on);
-  const look::ControlStateFlags partially = look.flags(lone);
+  const look::ControlStateFlags partially = lone.look_state();
   lone.set_enabled(false);
-  const look::ControlStateFlags disabled = look.flags(lone);
+  const look::ControlStateFlags disabled = lone.look_state();
   const bool navigable_while_disabled = lone.flags().has(ViewFlag::navigable);
   lone.set_enabled(true);
 
@@ -166,7 +164,7 @@ TEST(ControlTest, StateAndTheLooksFlags) {
                           look::ControlState::disabled);
   EXPECT_FALSE(navigable_while_disabled);
   EXPECT_TRUE(lone.flags().has(ViewFlag::navigable));
-  EXPECT_EQ(look.flags(*control),
+  EXPECT_EQ(control->look_state(),
             look::ControlState::is_control | look::ControlState::blend_frame);
 }
 
@@ -332,7 +330,7 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   a->make_default(true);
   b->make_focus(true);
   const bool focused_inactive =
-      a->look().flags(*b).has(look::ControlState::focused);
+      b->look_state().has(look::ControlState::focused);
 
   // When
   Message enter = key_event("\n");
@@ -355,7 +353,7 @@ TEST(ButtonTest, EnterGoesToTheDefaultButton) {
   EXPECT_FALSE(a->is_default());
   EXPECT_TRUE(b->is_default());
   EXPECT_FALSE(focused_inactive);
-  EXPECT_TRUE(window.look().flags(*b).has(look::ControlState::focused));
+  EXPECT_TRUE(b->look_state().has(look::ControlState::focused));
 }
 
 TEST(StringViewTest, SizesAndAlignment) {

@@ -116,7 +116,7 @@ void Button::draw(look::DrawContext& context) {
       context.palette.get(look::ColorRole::control_background);
 
   const look::ControlLook& look = this->look();
-  look::ControlStateFlags flags = look.flags(*this);
+  look::ControlStateFlags flags = look_state();
   if (has_flag(Flag::is_default)) {
     flags |= look::ControlState::default_button;
   }

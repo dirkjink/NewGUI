@@ -232,12 +232,13 @@ Then the small groups were turned round:
   gives the window a function for its shortcut, and the menu bar gives its items to the system's menu bar.
 - `View::is_input_private()` is virtual: a text view that hides typing says yes. Whether a view is a menu, assistive
   technology learns from its role, and the window asks the same.
+- `ControlLook::flags()`, which read the state of a control, is gone. `Control::look_state()` gives it (interface
+  version 25 of the looks).
 
-27 includes are left:
+24 includes are left, all justified:
 
-| From | To | Includes | Why it is there | Intended answer |
+| From | To | Includes | Why it is there | Answer |
 |---|---|---|---|---|
-| `look` | toolkit, `widgets` | 3 | `ControlLook::flags()` reads a `Control` | turn round: the control gives its state. Looks override this function, so their source changes, too |
 | toolkit | `widgets` | 20 | see below | justified |
 | toolkit | `remote` | 4 | `application.cpp` | justified: the functions and environment variables of `Application` start both features |
 

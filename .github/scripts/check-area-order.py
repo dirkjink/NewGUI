@@ -96,8 +96,6 @@ EXCEPTIONS = (
         "widgets/menu_item.hpp",
         "widgets/text_field.hpp",
     )),
-    # Goes: ControlLook::flags() reads a Control.
-    ("look/control_look.cpp", ("view.hpp", "widgets/control.hpp", "window.hpp")),
 )
 
 def tracked_files():

@@ -86,7 +86,7 @@ void CheckBox::draw(look::DrawContext& context) {
       context.palette.get(look::ColorRole::panel_background));
 
   const look::ControlLook& look = this->look();
-  look::ControlStateFlags flags = look.flags(*this);
+  look::ControlStateFlags flags = look_state();
   if (outlined_) {
     flags |= look::ControlState::clicked;
   }
