@@ -5,9 +5,10 @@
  */
 #pragma once
 
-// Record & Replay (specification 20.8): the recorder of the process, which
-// the loopers hand the events of the platform (those PlatformEventMark
-// marks) as they dispatch them, and the frames and the file of a recording.
+// Record & Replay (specification 20.8): the recorder of the process, and the
+// frames and the file of a recording. While it runs, the recorder is the
+// PlatformEventObserver: the loopers hand it the events of the platform
+// (those PlatformEventMark marks) as they dispatch them.
 
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -31,9 +32,6 @@ namespace ngui::remote::details {
 // The 'what' of the frames.
 inline constexpr std::uint32_t recording_start = four_char_code("NRCS");
 inline constexpr std::uint32_t recorded_event = four_char_code("NRCE");
-// Asks a window to record its frame and scale (as msg_window_moved and
-// msg_window_resized) when a recording begins.
-inline constexpr std::uint32_t window_state_request = four_char_code("_RWS");
 // The version of the frames.
 inline constexpr std::int32_t recording_format = 1;
 

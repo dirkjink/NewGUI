@@ -62,5 +62,6 @@ include the compatibility layer (ADR-153). Unit tests are not checked.
 
 - The order is about includes. A shared library contains all areas in any case.
 - State on 2026-12-22: 123 of about 2,150 includes between the areas ran against the order when this was decided; 57
-  are left with the first version of the script. The concept gives the intended answer for each group.
+  were left with the first version of the script, 55 since the message loop does not call the recorder any more. The
+  concept gives the intended answer for each group.
   The compatibility layer is not counted, since it goes (ADR-153); 180 more includes lead into it.

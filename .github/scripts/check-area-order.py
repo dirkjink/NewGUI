@@ -88,9 +88,6 @@ EXCEPTIONS = (
     )),
     ("window_mouse.cpp", ("widgets/private/tool_tip_popup.hpp", "widgets/tool_tip.hpp")),
     ("window_popup.cpp", ("widgets/private/tool_tip_popup.hpp",)),
-    # Goes: the message loop calls the recorder; a hook replaces the call.
-    ("looper.cpp", ("remote/private/recorder.hpp",)),
-    ("window.cpp", ("remote/private/recorder.hpp",)),
     # Goes: Window drives the open menus and asks views for their type; hooks and
     # virtual functions of View replace that.
     ("window.cpp", ("widgets/menu_item.hpp", "widgets/private/menu_tracker.hpp")),
