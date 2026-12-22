@@ -365,7 +365,8 @@ TEST(ColumnListViewColumnsTest, StateKeepsTheArrangementOfTheColumns) {
   list.add_column(
       std::make_unique<widgets::StringColumn>("Other", 70.0F, 20.0F, 400.0F),
       7);
-  list.set_sort_column(list.column_at(2), false, true);
+  // by Kind descending: a before b, not the order loaded
+  list.set_sort_column(list.column_at(2), false, false);
   ASSERT_TRUE(list.add_row(make_row({"a", "1", "z"})));
   ASSERT_TRUE(list.add_row(make_row({"b", "22", "y"})));
   ASSERT_TRUE(
@@ -692,8 +693,8 @@ TEST(ColumnListViewColumnsTest, StateOfUnknownColumnsIsSkipped) {
       std::make_unique<widgets::StringColumn>("Size", 60.0F, 20.0F, 400.0F);
   widgets::Column* size_column = size.get();
   list->add_column(std::move(size), 1);
-  list->add_row(make_row({"b", "1"}));
-  list->add_row(make_row({"a", "2"}));
+  list->add_row(make_row({"b", "2"}));
+  list->add_row(make_row({"a", "1"}));
   Message state;
   for (const std::int32_t id : {9, 1, 0}) {
     (void)state.add_int32("columnID", id);
@@ -722,7 +723,7 @@ TEST(ColumnListViewColumnsTest, StateOfUnknownColumnsIsSkipped) {
   EXPECT_EQ(list->count_sort_columns(), 1);
   EXPECT_EQ(list->sort_column_at(0), size_column);
   EXPECT_TRUE(list->sorting_enabled());
-  EXPECT_EQ(names(*list), (std::vector<std::string>{"b", "a"}));
+  EXPECT_EQ(names(*list), (std::vector<std::string>{"a", "b"}));
   EXPECT_EQ(list->count_children(), 3);
   EXPECT_EQ(max.w, layout::size_unlimited);
   text::TextSystem::set_default(nullptr);

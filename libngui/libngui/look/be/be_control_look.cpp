@@ -20,6 +20,9 @@
  *   transparent rectangle (specification 16).
  * - be_plain_font is the plain font of the TextSystem given to the
  *   constructor.
+ * - The slider bar in two colors and the splitter share their code with the
+ *   port of HaikuControlLook (compat/private/control_look.hpp).
+ * - The number of hash marks is limited to the pixels they are drawn on.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de

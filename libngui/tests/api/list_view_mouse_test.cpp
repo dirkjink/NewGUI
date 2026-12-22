@@ -11,6 +11,7 @@
 
 #include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -273,7 +274,7 @@ TEST(ListViewMouseTest, ShiftedKeysGrowAndShrinkTheSelection) {
   // Shift+Home and Shift+End.
   // Success criteria: Page Down scrolls by the list's height (50), but
   // not past the last item (102 − 50 = 52); Page Up goes back by 50 and
-  // not above 0, without changing the selection. Shift+Home extends the
+  // not above 0, without changing the selection.
   // Shift+Down extends item 1 by item 2; the first Shift+Up takes item 2
   // back, the second extends upwards by item 0. Space invokes with the
   // selection. Shift+Home extends the selection from item 2 to the top,
@@ -1075,6 +1076,62 @@ TEST(ListViewMouseTest, AHorizontalBarCoversTheWidestItem) {
       std::round(210 + list.look().default_label_spacing(fixed) - bar_width));
   EXPECT_EQ(wider, long_item - 50);
   EXPECT_EQ(emptied, 0);
+}
+
+// A list that notes the item a drag would begin with and lets none begin.
+class NotingList : public widgets::ListView {
+ public:
+  NotingList()
+      : ListView(gfx::Rect{0, 0, 100, 100}, "list",
+                 widgets::ListViewType::single_selection) {}
+
+  bool initiate_drag(gfx::Point /*where*/, std::int32_t index,
+                     bool /*was_selected*/) override {
+    dragged = index;
+    return false;
+  }
+
+  std::int32_t dragged = -1;
+};
+
+TEST(ListViewMouseTest, AHeldPressFollowsItsItem) {
+  // What is tested: A single selection list a b c: b pressed, a removed
+  //   while the button is held and the mouse moved far enough for a drag;
+  //   then the last item, c, pressed, removed while held, and the mouse
+  //   moved again.
+  // Success criteria: initiate_drag() gets the place b has by then, 0; it
+  //   is not called for c, which is gone.
+  // Why it matters: The list kept the index of the press while its items
+  //   moved up, and took the next item for the pressed one (defect analysis
+  //   2026-12-21T19-10-20, finding 13).
+  //
+  // Given
+  test::FixedTextSystem text;
+  const test::ScopedDefault<text::TextSystem> text_default(&text);
+  Window window({0, 0, 200, 200}, "press");
+  auto* list = dynamic_cast<NotingList*>(
+      window.add_child(std::make_unique<NotingList>()));
+  for (const char* label : {"a", "b", "c"}) {
+    list->add_item(std::make_unique<widgets::StringItem>(label));
+  }
+
+  // When
+  list->mouse_down({10, 22});
+  (void)list->remove_item(0);
+  list->mouse_moved({40, 22}, MouseTransit::inside, nullptr);
+  const std::int32_t dragged = list->dragged;
+  list->mouse_up({40, 22});
+  list->dragged = -1;
+  list->mouse_down({10, 22});
+  (void)list->remove_item(1);
+  list->mouse_moved({40, 22}, MouseTransit::inside, nullptr);
+  const std::int32_t dragged_gone = list->dragged;
+  list->mouse_up({40, 22});
+
+  // Then
+  EXPECT_EQ(dragged, 0);
+  EXPECT_EQ(dragged_gone, -1);
+  EXPECT_EQ(list->count_items(), 1);
 }
 
 }  // namespace

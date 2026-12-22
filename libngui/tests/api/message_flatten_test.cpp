@@ -10,6 +10,7 @@
 
 #include "api/message_fields.hpp"
 #include "support/address_space_limit.hpp"
+#include "support/code_of.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -36,6 +37,8 @@
 #include <vector>
 
 namespace {
+
+using ngui::test::code_of;
 
 using namespace ngui;
 using namespace ngui::test::message;
@@ -123,17 +126,17 @@ TEST(MessageFlattenTest, FlatteningIsCanonical) {
   }
   EXPECT_EQ(actual, expected);
 
-  EXPECT_EQ(with_pointer.flatten().error().code, ErrorCode::not_supported);
-  EXPECT_EQ(nested_pointer.flatten().error().code, ErrorCode::not_supported);
+  EXPECT_EQ(code_of(with_pointer.flatten()), ErrorCode::not_supported);
+  EXPECT_EQ(code_of(nested_pointer.flatten()), ErrorCode::not_supported);
 }
 
 TEST(MessageFlattenTest, DamagedFlattenedDataIsRefused) {
   // What is tested: unflatten() of every proper prefix of a flattened
   // message, of the message with a trailing byte, a wrong magic, a wrong
   // version, a bool of 2, a repeated field name, a field count that the
-  // data cannot hold, and 65 nested levels.
-  // Success criteria: bad_data for all of them, out_of_range for the
-  // nesting; the message being unflattened into is unchanged.
+  // data cannot hold, and 64 and 65 nested levels.
+  // Success criteria: bad_data for all of them, out_of_range for the 65
+  // levels, while 64 are read; the message being unflattened into is unchanged.
   // Why it matters: Flattened messages come from other processes; damaged
   // or forged data must neither crash nor allocate without bound.
   //
@@ -181,12 +184,15 @@ TEST(MessageFlattenTest, DamagedFlattenedDataIsRefused) {
             std::string::npos);
 
   Message deep;
-  for (int level = 0; level < 65; level++) {
+  for (int level = 0; level < 64; level++) {
     Message outer;
     (void)outer.add_message("m", deep);
     deep = outer;
   }
-  EXPECT_EQ(refused(*deep.flatten()), ErrorCode::out_of_range);
+  EXPECT_TRUE(Message::from_flattened(*deep.flatten()).has_value());
+  Message too_deep;
+  (void)too_deep.add_message("m", deep);
+  EXPECT_EQ(refused(*too_deep.flatten()), ErrorCode::out_of_range);
   EXPECT_EQ(target, before);
 }
 
@@ -265,16 +271,15 @@ TEST(MessageFlattenTest, RawDataAndDamagedInputAreChecked) {
   // When / Then
   EXPECT_TRUE(message.replace_data("raw", TypeCode::raw, 0, other).has_value());
   EXPECT_EQ(message.find_data("raw", TypeCode::raw)->size(), 1U);
-  EXPECT_EQ(message.replace_data("raw", TypeCode::int32, 0, other).error().code,
+  EXPECT_EQ(code_of(message.replace_data("raw", TypeCode::int32, 0, other)),
             ErrorCode::bad_type);
-  EXPECT_EQ(message.replace_data("raw", TypeCode::any, 0, other).error().code,
+  EXPECT_EQ(code_of(message.replace_data("raw", TypeCode::any, 0, other)),
             ErrorCode::bad_type);
   EXPECT_FALSE(message.unflatten(damaged).has_value());
   EXPECT_TRUE(message.has_data("raw"));
   EXPECT_EQ(message.what, test_what);
-  EXPECT_EQ(message.remove_name("missing").error().code, ErrorCode::not_found);
-  EXPECT_EQ(message.remove_data("raw", 3).error().code,
-            ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(message.remove_name("missing")), ErrorCode::not_found);
+  EXPECT_EQ(code_of(message.remove_data("raw", 3)), ErrorCode::out_of_range);
   EXPECT_TRUE(message.rename("raw", "raw").has_value());
 }
 
@@ -343,7 +348,7 @@ TEST(MessageFlattenTest, SystemCodesAndTheFlattenedSize) {
   ASSERT_TRUE(size.has_value());
   EXPECT_EQ(*size, every_type.flatten()->size());
   ASSERT_FALSE(pointer_size.has_value());
-  EXPECT_EQ(pointer_size.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(code_of(pointer_size), ErrorCode::not_supported);
 }
 
 // A flattened message of \a levels nested levels, each with one message
@@ -487,7 +492,36 @@ TEST(MessageFlattenTest, ManyFieldsUnflattenInLinearTime) {
   EXPECT_EQ(read->count_names(), static_cast<std::int32_t>(fields));
   EXPECT_TRUE(read->get_bool("f0199999", false));
   ASSERT_FALSE(refused.has_value());
-  EXPECT_EQ(refused.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(code_of(refused), ErrorCode::bad_data);
+}
+
+TEST(MessageFlattenTest, NestedScriptingMessagesStartAtTheirLastSpecifier) {
+  // What is tested: A message with a nested scripting message of two
+  // specifiers, flattened and read back.
+  // Success criteria: The nested message's current specifier is its last one,
+  // as in the message read back alone.
+  // Why it matters: A scripting message is answered from its last specifier
+  // on; one that came nested in another had none (defect analysis
+  // 2026-12-21T19-00-10, finding 8).
+  //
+  // Given
+  Message scripting(msg_get_property);
+  (void)scripting.add_specifier("Label");
+  (void)scripting.add_specifier("View", 0);
+  Message outer(four_char_code("OUTR"));
+  (void)outer.add_message("inner", scripting);
+
+  // When
+  const auto alone = Message::from_flattened(*scripting.flatten());
+  const auto read = Message::from_flattened(*outer.flatten());
+
+  // Then
+  ASSERT_TRUE(alone.has_value());
+  ASSERT_TRUE(read.has_value());
+  const auto inner = read->find_message("inner");
+  ASSERT_TRUE(inner.has_value());
+  EXPECT_EQ(alone->current_specifier_index(), 1);
+  EXPECT_EQ(inner->current_specifier_index(), 1);
 }
 
 }  // namespace

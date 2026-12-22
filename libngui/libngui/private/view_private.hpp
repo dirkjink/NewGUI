@@ -67,6 +67,38 @@ class ViewWatch {
   bool left_parent_ = false;
 };
 
+// Invalidates the layout of \a view for a caller that goes on with it: false
+// if layout_invalidated() of the view or of one above it, a hook, destroyed
+// the view (ADR-150), which must not be touched any more then.
+[[nodiscard]] inline bool invalidate_layout_of(View& view) {
+  const ViewWatch watch(&view);
+  view.invalidate_layout();
+  return !watch.destroyed();
+}
+
+// Gives \a view the frame \a frame that its layout items make up, and lays it
+// out, also where its size stays. frame_moved(), frame_resized() and
+// layout_changed() may destroy the view (ADR-150): the caller must not use it
+// afterwards.
+inline void place_by_items(View& view, gfx::Rect frame) {
+  const ViewWatch watch(&view);
+  view.move_to({frame.x0, frame.y0});
+  if (watch.destroyed()) {
+    return;
+  }
+  const gfx::Rect old_bounds = view.bounds();
+  view.resize_to(frame.width(), frame.height());
+  if (watch.destroyed()) {
+    return;
+  }
+  const gfx::Rect new_bounds = view.bounds();
+  // a new size lays the view out by itself
+  if (new_bounds.width() == old_bounds.width() &&
+      new_bounds.height() == old_bounds.height()) {
+    view.relayout();
+  }
+}
+
 // Tells whether a hook took the message that a looper dispatches
 // (Looper::detach_current_message()). The message belongs to the hook's
 // author then, who may destroy it at once or hand it to another thread: the

@@ -1007,6 +1007,22 @@ TEST(WindowFramesTest, TheDecoratorKeepsItsTabsTitleAndPlace) {
   EXPECT_FALSE(without_tab);
 }
 
+// The operations of \a list that draw a rectangle of negative size.
+int count_negative_rects(const gfx::DisplayList& list) {
+  const auto negative = [](const gfx::Rect& rect) {
+    return rect.x1 < rect.x0 || rect.y1 < rect.y0;
+  };
+  int count = 0;
+  for (const gfx::Op& op : list.ops()) {
+    if ((op.code() == gfx::OpCode::fill_rect ||
+         op.code() == gfx::OpCode::stroke_rect) &&
+        negative(op.as<gfx::RectRecord>().rect)) {
+      count++;
+    }
+  }
+  return count;
+}
+
 TEST(WindowFramesTest, ButtonsWithoutRoomAreLeftOut) {
   // What is tested: The decorators of the looks "haiku" and "flat" (the
   // BeOS one sizes its buttons by the tab alone) with a text system whose
@@ -1015,7 +1031,8 @@ TEST(WindowFramesTest, ButtonsWithoutRoomAreLeftOut) {
   // with each button held.
   // Success criteria: The frames draw (border and tab) without failing;
   // the close and zoom buttons have no area to click beyond a single
-  // pixel (Haiku's IntegerWidth() of 0, which draws no button).
+  // pixel (Haiku's IntegerWidth() of 0, which draws no button), and no
+  // rectangle drawn has a negative size.
   // Why it matters: The button size follows the font size and the tab
   // height the font's height; a font with unusual metrics must not make
   // the decorator draw buttons of negative size.
@@ -1059,6 +1076,7 @@ TEST(WindowFramesTest, ButtonsWithoutRoomAreLeftOut) {
 
       // Then
       EXPECT_GT(drawn->op_count(), 0U) << id;
+      EXPECT_EQ(count_negative_rects(*drawn), 0) << id;
       EXPECT_LE(close.width() * close.height(), 1) << id;
       EXPECT_LE(zoom.width() * zoom.height(), 1) << id;
     }

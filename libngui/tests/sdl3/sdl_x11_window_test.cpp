@@ -45,10 +45,14 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
+// after NewGUI's other headers, as it includes Xlib's
+#include "x11_peer.hpp"
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
+using ngui::test::x11_drag_drop::open_display;
 using namespace std::chrono_literals;
 
 // SDL's windows, on the main thread.
@@ -79,7 +83,7 @@ TEST(SdlX11WindowTest, OneLimitedSideLeavesTheOtherFree) {
   // could make them taller.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
@@ -197,7 +201,7 @@ TEST(SdlX11WindowTest, WindowsGoBehindOthers) {
   // works through a window manager.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
@@ -262,7 +266,7 @@ TEST(SdlX11WindowTest, FloatingWindowsAreUtilityWindows) {
   // bar when they know the type.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
@@ -322,7 +326,7 @@ TEST(SdlX11WindowTest, FloatingWindowsStayAbove) {
   // (B_FLOATING_ALL_WINDOW_FEEL, palettes) above the others.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
@@ -389,7 +393,7 @@ TEST(SdlX11WindowTest, TheNativeHandleIsTheShownWindow) {
   // GNOME's XWayland).
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }
@@ -451,7 +455,7 @@ TEST(SdlX11WindowTest, TheAppIdNamesTheWindows) {
   // generic icon, apart from the application's launcher.
   //
   // Given
-  Display* display = XOpenDisplay(nullptr);
+  Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
   }

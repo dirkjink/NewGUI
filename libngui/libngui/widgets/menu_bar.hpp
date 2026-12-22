@@ -179,6 +179,8 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   [[nodiscard]] bool has_overflow() const;
   void update_overflow();
   void restore_overflow();
+  [[nodiscard]] Menu* lent_submenu_shown() const;
+  [[nodiscard]] bool close_lent_submenus();
   bool restore_overflow_for_change();
   void sync_overflow();
   void start_menu_bar(std::int32_t menu_index, bool sticky = true,

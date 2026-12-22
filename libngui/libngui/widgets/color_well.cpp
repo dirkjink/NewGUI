@@ -176,8 +176,8 @@ void ColorWell::set_style(look::ColorWellStyle style) {
     return;
   }
   style_ = style;
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
 }
 
 look::ColorWellStyle ColorWell::style() const { return style_; }

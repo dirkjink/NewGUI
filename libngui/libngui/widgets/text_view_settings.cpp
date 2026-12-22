@@ -37,6 +37,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/brightness.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
@@ -327,9 +328,10 @@ void TextView::set_insets(float left, float top, float right, float bottom) {
 
   layout_data_.overridden = true;
 
-  invalidate_layout();
   // NewGUI: the text moves at once (Haiku waited for the layout)
-  reset_text_rect();
+  if (ngui::details::invalidate_layout_of(*this)) {
+    reset_text_rect();
+  }
 }
 
 gfx::Insets TextView::insets() const {
@@ -419,12 +421,18 @@ void TextView::set_word_wrap(bool wrap) {
   }
 
   wrap_ = wrap;
+  const ngui::details::ViewWatch watch(this);
   reset_text_rect();
+  if (watch.destroyed()) {
+    return;
+  }
 
   // NewGUI: without wrapping the text view is as wide as its text, so its
   // size for the layout changes (Haiku kept the old one until the layout
   // was invalidated otherwise)
-  invalidate_layout();
+  if (!ngui::details::invalidate_layout_of(*this)) {
+    return;
+  }
 
   if (editable_ || selectable_) {
     scroll_to_offset(caret_offset_);

@@ -138,6 +138,16 @@ class MessageFlattener {
     return message;
   }
 
+  // A message just read is a new scripting message: its last specifier is the
+  // current one.
+  static void start_at_last_specifier(Message& message) {
+    const Message::Field* specifiers = message.find_field(specifier_field);
+    if (specifiers != nullptr && specifiers->type == TypeCode::message) {
+      message.current_specifier_ =
+          static_cast<std::int32_t>(specifiers->items.size()) - 1;
+    }
+  }
+
  private:
   struct Reader {
     std::span<const std::byte> data;
@@ -501,6 +511,7 @@ class MessageFlattener {
       if (!nested.has_value()) {
         return std::unexpected(nested.error());
       }
+      start_at_last_specifier(*nested);
       return Message::Item(std::make_shared<const Message>(std::move(*nested)));
     }
     return Message::Item(std::vector<std::byte>(bytes.begin(), bytes.end()));
@@ -544,13 +555,8 @@ std::expected<Message, Error> Message::from_flattened(
     std::span<const std::byte> data) {
   std::expected<Message, Error> message =
       details::MessageFlattener::read(data, 0);
-  // a new scripting message: its last specifier is the current one
   if (message.has_value()) {
-    const Field* specifiers = message->find_field(details::specifier_field);
-    if (specifiers != nullptr && specifiers->type == TypeCode::message) {
-      message->current_specifier_ =
-          static_cast<std::int32_t>(specifiers->items.size()) - 1;
-    }
+    details::MessageFlattener::start_at_last_specifier(*message);
   }
   return message;
 }

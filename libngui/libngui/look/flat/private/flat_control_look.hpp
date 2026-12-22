@@ -37,10 +37,14 @@ class FlatControlLook : public HaikuControlLook {
   FlatControlLook(FlatControlLook&&) = delete;
   FlatControlLook& operator=(FlatControlLook&&) = delete;
 
-  // Haiku's overloads that only pass on to an overload or hook Flat
+  // NewGUI: Haiku's flat look repeats these overloads. They only pass on to
+  // an overload or hook that Flat
   // overrides (draw_scroll_bar_background() and draw_slider_bar() of one
   // rectangle or color, draw_button_background_with_radii(),
-  // draw_menu_field_background_outside())
+  // draw_menu_field_background_outside()), so those of HaikuControlLook do.
+  // draw_slider_bar() with two colors differs on purpose: HaikuControlLook
+  // fills each side of the thumb with its own color, Haiku's flat look swaps
+  // them.
   using HaikuControlLook::draw_button_with_pop_up_background;
   using HaikuControlLook::draw_menu_field_background;
   using HaikuControlLook::draw_scroll_bar_background;

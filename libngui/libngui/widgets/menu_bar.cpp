@@ -89,7 +89,9 @@ MenuBar::MenuBar(std::string_view name, MenuLayout layout, ViewFlags flags)
 MenuBar::~MenuBar() {
   tracker_->stop(nullptr);
   // the submenus back to their items, which destroy them
-  restore_overflow();
+  if (close_lent_submenus()) {
+    restore_overflow();
+  }
 }
 
 void MenuBar::attached_to_window() {
@@ -129,6 +131,9 @@ void MenuBar::detached_from_window() {
   // which leave the window with the bar. A stand-in there kept the window,
   // and an item added to its submenu meanwhile was installed in the window
   // the bar had left. Which items fit is decided anew in the next window.
+  if (!close_lent_submenus()) {
+    return;
+  }
   restore_overflow();
   Menu::detached_from_window();
 }
@@ -218,6 +223,13 @@ void MenuBar::update_overflow() {
   if (tracker_->is_tracking()) {
     return;
   }
+  // NewGUI: nor while a lent submenu is open on its own (PopUpMenu::go()): its
+  // popup has it, the stand-in it goes back to must stay. Decided at the next
+  // drawing after it closed.
+  if (lent_submenu_shown() != nullptr) {
+    use_cached_menu_layout_ = false;
+    return;
+  }
   restore_overflow();
 
   const std::int32_t count = count_items();
@@ -251,11 +263,14 @@ void MenuBar::update_overflow() {
       proxy->set_label(original->label());
       // items added to the submenu meanwhile install their shortcuts
       proxy->window_ = original->window_;
+      // the item's own state: is_enabled() asks the submenu, which is
+      // disabled with the bar only as long as the bar is
+      proxy->enabled_ = original->enabled_;
     } else {
       proxy = std::make_unique<OverflowProxy>(original);
-    }
-    if (!original->is_enabled()) {
-      proxy->set_enabled(false);
+      if (!original->is_enabled()) {
+        proxy->set_enabled(false);
+      }
     }
     (void)overflow->add_item(std::move(proxy));
     proxied_.push_back(original);
@@ -278,12 +293,49 @@ void MenuBar::restore_overflow() {
     Menu* submenu = proxy->owned_submenu_.get();
     original->owned_submenu_ = std::move(proxy->owned_submenu_);
     proxy->submenu_ = nullptr;
+    // Menu::set_enabled() told the stand-in meanwhile
+    original->enabled_ = proxy->enabled_;
     submenu->superitem_ = original;
     submenu->super_ = this;
   }
   (void)overflow->remove_items(0, overflow->count_items());
   proxied_.clear();
   first_hidden_ = -1;
+}
+
+// A submenu lent to the overflow menu that is open, nullptr if none is.
+Menu* MenuBar::lent_submenu_shown() const {
+  for (const MenuItem* original : proxied_) {
+    if (original->submenu_ != nullptr && original->submenu_->is_shown()) {
+      return original->submenu_;
+    }
+  }
+  return nullptr;
+}
+
+// Closes the lent submenus that are open on their own (PopUpMenu::go()), so
+// that they are back in their stand-ins before restore_overflow(). Their done
+// function may destroy the bar: false if it did.
+bool MenuBar::close_lent_submenus() {
+  const Menu* shown = lent_submenu_shown();
+  if (shown == nullptr) {
+    return true;
+  }
+  if (Window* window = shown->window(); window != nullptr) {
+    if (details::MenuTracking* tracking =
+            ngui::details::WidgetWindowAccess::menu_tracking(*window);
+        tracking != nullptr) {
+      const std::weak_ptr<bool> alive = tracker_->alive();
+      tracking->cancel_tracking();
+      if (alive.expired()) {
+        return false;
+      }
+    }
+  }
+  while (Menu* still_shown = lent_submenu_shown()) {
+    still_shown->hide_menu();
+  }
+  return true;
 }
 
 // Before items leave the bar: the lent submenus go back to their items;
@@ -300,6 +352,9 @@ bool MenuBar::restore_overflow_for_change() {
     if (alive.expired()) {
       return false;
     }
+  }
+  if (!close_lent_submenus()) {
+    return false;
   }
   restore_overflow();
   return true;

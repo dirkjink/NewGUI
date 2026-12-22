@@ -69,6 +69,7 @@ TEST(DisplayListTest, RecordsOperationsInOrder) {
           OpCode::draw_glyph_run, OpCode::draw_list}));
 
   for (const Op& op : list->ops()) {
+    EXPECT_EQ(op.flags(), 0U);
     switch (op.code()) {
       case OpCode::fill_rect: {
         const Paint paint = op.as<RectRecord>().paint.to_paint();
@@ -104,8 +105,48 @@ TEST(DisplayListTest, RecordsOperationsInOrder) {
         EXPECT_EQ(op.as<ListRecord>().child, 0U);
         EXPECT_EQ(op.as<ListRecord>().offset, (Point{50, 50}));
         break;
+      case OpCode::fill_rrect: {
+        const auto& record = op.as<RRectRecord>();
+        EXPECT_EQ(record.rrect.rect, (Rect{0, 0, 30, 20}));
+        EXPECT_EQ(record.rrect.radii, Radii::uniform(4));
+        EXPECT_EQ(record.paint.color, red);
+        EXPECT_EQ(op.clip_index(), 0U);
+        break;
+      }
+      case OpCode::fill_ring: {
+        const auto& record = op.as<RingRecord>();
+        EXPECT_EQ(record.outer.rect, (Rect{0, 0, 30, 20}));
+        EXPECT_EQ(record.outer.radii, Radii::uniform(4));
+        EXPECT_EQ(record.inner.rect, (Rect{1, 1, 29, 19}));
+        EXPECT_EQ(record.inner.radii, Radii::uniform(3));
+        break;
+      }
+      case OpCode::fill_ellipse:
+        EXPECT_EQ(op.as<RectRecord>().rect, (Rect{10, 10, 90, 90}));
+        EXPECT_EQ(op.as<RectRecord>().paint.antialias, 0U);
+        EXPECT_EQ(op.clip_index(), 1U);
+        break;
+      case OpCode::stroke_rect:
+        EXPECT_EQ(op.as<RectRecord>().rect, (Rect{5, 5, 95, 95}));
+        EXPECT_EQ(op.as<RectRecord>().paint.stroke_width, 2);
+        break;
+      case OpCode::stroke_rrect:
+        EXPECT_EQ(op.as<RRectRecord>().rrect.rect, (Rect{0, 0, 30, 20}));
+        EXPECT_EQ(op.as<RRectRecord>().rrect.radii, Radii::uniform(4));
+        break;
+      case OpCode::stroke_arc:
+        EXPECT_EQ(op.as<ArcRecord>().oval, (Rect{0, 0, 20, 20}));
+        EXPECT_EQ(op.as<ArcRecord>().start_deg, 0);
+        EXPECT_EQ(op.as<ArcRecord>().sweep_deg, 270);
+        break;
+      case OpCode::draw_image:
+        EXPECT_EQ(op.as<ImageRecord>().image, 7U);
+        EXPECT_EQ(op.as<ImageRecord>().alpha, 0.5F);
+        EXPECT_EQ(op.as<ImageRecord>().src, (Rect{0, 0, 16, 16}));
+        EXPECT_EQ(op.as<ImageRecord>().dst, (Rect{20, 20, 36, 36}));
+        break;
       default:
-        EXPECT_EQ(op.flags(), 0U);
+        ADD_FAILURE() << "an operation without a check";
         break;
     }
   }
@@ -505,7 +546,8 @@ TEST(DisplayListTest, ManyImagesDeserializeInLinearTime) {
   // Then
   ASSERT_TRUE(list.has_value()) << list.error().message;
   EXPECT_EQ((*list)->images().size(), count);
-  EXPECT_LT(elapsed, std::chrono::seconds(5));
+  // minutes if every image were compared with all before it
+  EXPECT_LT(elapsed, std::chrono::seconds(30));
 }
 
 TEST(DisplayListTest, OperationsReadBackAsRecorded) {

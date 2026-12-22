@@ -142,6 +142,12 @@ inline View* view_at(View* view, gfx::Point point) {
   return view;
 }
 
+// A display's \a scale as a platform reports it; 1 for one that no surface
+// can have (0, negative, not finite).
+[[nodiscard]] inline float usable_scale(float scale) {
+  return std::isfinite(scale) && scale > 0 ? scale : 1;
+}
+
 // Shows the \a dirty areas of \a surface in \a window, in device pixels
 // rounded outwards.
 inline void present(platform::extension::PlatformWindow& window,

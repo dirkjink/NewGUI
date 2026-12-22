@@ -701,8 +701,10 @@ class LIBNGUI_EXPORT View : public Handler {
   /// message; then the view under the mouse gets it, was_dropped(),
   /// drop_point() on the screen with the offset of the mouse in the image.
   /// Replies go to \a reply_to (this view if nullptr). NewGUI: Haiku showed the
-  /// rectangle's outline, NewGUI shows its contents. On the window's thread;
-  /// nothing without a window.
+  /// rectangle's outline, NewGUI shows its contents. That picture is taken
+  /// after the pending layout and drawing, as by snapshot(); if one of their
+  /// hooks takes the view out of the window, nothing is dragged. On the
+  /// window's thread; nothing without a window.
   /// \param message The message to drag; a copy is taken.
   /// \param drag_rect The part of the view shown under the mouse, in its
   /// coordinates.

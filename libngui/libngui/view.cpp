@@ -172,7 +172,11 @@ View* View::attach_child(std::unique_ptr<View> child, View* before) {
   View* added = child.get();
   added->parent_ = this;
   children_.insert(position, std::move(child));
-  if (window_ != nullptr) {
+  if (added->detaching_) {
+    // NewGUI: added by one of its own detach hooks: it still is a handler
+    // of the window it leaves. detach() attaches it once it is done.
+    damage(convert_to_parent(added->frame()));
+  } else if (window_ != nullptr) {
     // NewGUI: the attach hooks of the new child and of its children may take
     // it out of this view again and destroy it, or this view with it. A
     // view that is gone is not touched, and a child that left is not added:
@@ -214,9 +218,13 @@ std::unique_ptr<View> View::remove_child(View* child) {
     // A detach hook may also take this view out of its own parent and
     // destroy it, and the child with it: nothing is left to hand back then,
     // and this view is not touched.
+    // One may also take the child out and add it anew, here or elsewhere: it
+    // is where that hook put it then. The watch tells, not the address,
+    // which a view the hook made may have got (ADR-150).
     const details::ViewWatch watch(this);
+    const details::ViewWatch child_watch(child);
     child->detach();
-    if (watch.destroyed()) {
+    if (watch.destroyed() || child_watch.left_parent()) {
       return nullptr;
     }
   }
@@ -230,9 +238,13 @@ std::unique_ptr<View> View::remove_child(View* child) {
   details::ViewWatch::view_left_parent(removed.get());
   // Invariant: the parent is cleared before the items go. Without a parent,
   // the removal of its last item does not take the view out once more
-  // (Layout::remove_item()).
+  // (Layout::remove_item()). NewGUI: that invalidates the layout, and
+  // layout_invalidated() of this view is a hook that may destroy it.
+  const details::ViewWatch watch(this);
   removed->remove_layout_items_from_layout();
-  invalidate_layout();
+  if (!watch.destroyed()) {
+    invalidate_layout();
+  }
   return removed;
 }
 
@@ -605,6 +617,12 @@ void View::detach() {
   (void)window_->remove_handler(this);
   window_ = nullptr;
   detaching_ = false;
+  // A detach hook moved the view to another parent (attach_child()): it is
+  // attached there now, unless that parent is leaving the window itself.
+  if (watch.left_parent() && parent_ != nullptr &&
+      parent_->window_ != nullptr && !parent_->detaching_) {
+    attach(parent_->window_);
+  }
 }
 
 void View::forget_window() {

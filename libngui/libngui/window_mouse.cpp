@@ -25,6 +25,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/cursor_state.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_popups.hpp>
@@ -474,12 +475,21 @@ void Window::mouse_event(Message* message, View* root) {
 // Opens the context menu of the focus view or of a parent: false if none
 // opened one.
 bool Window::focus_context_menu() {
-  for (View* view = focus_; view != nullptr; view = view->parent()) {
+  View* view = focus_;
+  while (view != nullptr) {
     const gfx::Rect bounds = view->bounds();
+    // NewGUI: the hook may destroy its view and decline: the parent it had
+    // is asked next, if it still is in the window (ADR-150)
+    View* const parent = view->parent();
+    const details::ViewWatch watch(parent);
     if (view->context_menu_requested(
             {(bounds.x0 + bounds.x1) / 2, (bounds.y0 + bounds.y1) / 2})) {
       return true;
     }
+    if (watch.left_window()) {
+      return false;
+    }
+    view = parent;
   }
   return false;
 }

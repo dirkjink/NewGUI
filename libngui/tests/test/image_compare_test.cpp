@@ -18,9 +18,13 @@ using namespace ngui::test;
 // 10 × 10 white with \a count pixels of the first row changed by \a delta.
 Image with_changes(int count, int delta) {
   Image image(10, 10, {.r = 255, .g = 255, .b = 255, .a = 255});
+  // drawn from edge to edge, so that the drawn area is the whole image
+  image.set(5, 0, {.r = 0, .g = 0, .b = 0, .a = 255});
+  image.set(9, 9, {.r = 0, .g = 0, .b = 0, .a = 255});
+  image.set(0, 9, {.r = 0, .g = 0, .b = 0, .a = 255});
   for (int x = 0; x < count; x++) {
     const auto value = static_cast<std::uint8_t>(255 - delta);
-    image.set(x, 0, {.r = value, .g = 255, .b = 255, .a = 255});
+    image.set(x, 1, {.r = value, .g = 255, .b = 255, .a = 255});
   }
   return image;
 }
@@ -83,6 +87,49 @@ TEST(ImageCompareTest, TolerancesAreThoseOfTheSpecification) {
   EXPECT_EQ(noisy.describe(),
             "10 of 100 pixels differ (10.000 %), 10 of them within the noise "
             "floor, largest component difference 3");
+}
+
+TEST(ImageCompareTest, TheTextToleranceMeasuresTheDrawnArea) {
+  // What is tested: compare_images() of a white 100 × 100 reference with a
+  // black box of 20 × 10 and a line of 10 pixels below it against a copy
+  // without the line, under the text tolerance and one without its
+  // of_drawn_area; and of two white images under the text tolerance.
+  // Success criteria: The text tolerance measures the 10 pixels by the box
+  // around both (20 × 12) and fails; by the whole image they are 0.1 % and
+  // pass. Two empty images are alike.
+  // Why it matters: A line of text that was not drawn at all, for want of a
+  // font say, stayed within 3 % of a canvas that is mostly empty (defect
+  // analysis 2026-12-21T19-13-29, finding 1).
+  //
+  // Given
+  constexpr Rgba8 black = {.r = 0, .g = 0, .b = 0, .a = 255};
+  const Image white(100, 100, {.r = 255, .g = 255, .b = 255, .a = 255});
+  Image without_line = white;
+  for (int y = 0; y < 10; y++) {
+    for (int x = 0; x < 20; x++) {
+      without_line.set(40 + x, 40 + y, black);
+    }
+  }
+  Image reference = without_line;
+  for (int x = 0; x < 10; x++) {
+    reference.set(40 + x, 51, black);
+  }
+  Tolerance whole = Tolerance::text();
+  whole.of_drawn_area = false;
+
+  // When
+  const ImageComparison text =
+      compare_images(reference, without_line, Tolerance::text());
+  const ImageComparison canvas = compare_images(reference, without_line, whole);
+  const ImageComparison empty = compare_images(white, white, Tolerance::text());
+
+  // Then
+  EXPECT_EQ(text.pixel_count, 240);
+  EXPECT_EQ(text.differing_pixels, 10);
+  EXPECT_FALSE(text.passed);
+  EXPECT_EQ(canvas.pixel_count, 10000);
+  EXPECT_TRUE(canvas.passed);
+  EXPECT_TRUE(empty.passed);
 }
 
 TEST(ImageCompareTest, DifferenceImageMarksThePixels) {

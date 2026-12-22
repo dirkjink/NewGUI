@@ -886,7 +886,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// coordinates; the look may change it.
   /// \param base The base color the look derives its shades from, usually the
   /// panel background.
-  /// \param count The number of marks.
+  /// \param count The number of marks; at least the two at the ends and at most
+  /// one for each pixel along \a rect are drawn.
   /// \param location On which sides of the bar the marks go.
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.

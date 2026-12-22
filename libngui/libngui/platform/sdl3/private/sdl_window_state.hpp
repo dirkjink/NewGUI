@@ -41,10 +41,11 @@ namespace ngui::platform::details {
 //   only the main thread writes (window, gl, the geometry) it writes under
 //   the lock and may read without it; other threads read it under the lock.
 // - A third kind is set before register_window() publishes the window and
-//   not changed while its SdlWindow lives (id, parent, native, x11_drops,
-//   cocoa, the accessibility pointer): any thread may read it without the
-//   lock through the SdlWindow. Only the task of ~SdlWindow resets one of
-//   them, when no member of the SdlWindow runs any more.
+//   not changed while its SdlWindow lives (id, parent, the kind, display and
+//   window of native, the accessibility pointer): any thread may read it
+//   without the lock through the SdlWindow. native's size and scale are
+//   geometry, written with every change of it. Only the task of ~SdlWindow
+//   resets one of them, when no member of the SdlWindow runs any more.
 // - Only the main thread holds two of these locks at once. Any other thread
 //   takes one at a time: present() and present_list() leave the window's
 //   lock before they queue work, which takes PlatformState::lock.

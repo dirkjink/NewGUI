@@ -260,6 +260,9 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   View* target_{nullptr};
   std::vector<std::unique_ptr<LayoutItem>> items_;
   std::vector<Layout*> nested_layouts_;
+  // Expires with the layout: tells code that goes on after an invalidation,
+  // which reaches hooks of the owner, that a hook destroyed the layout.
+  std::shared_ptr<const bool> alive_{std::make_shared<const bool>(true)};
 };
 
 }  // namespace ngui::layout

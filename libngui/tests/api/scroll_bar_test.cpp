@@ -11,6 +11,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -542,6 +543,42 @@ TEST(ScrollBarTest, AssistiveTechnologyStepsTheValue) {
   EXPECT_EQ(stepped_down, 40);
   EXPECT_FALSE(click.has_value());
   EXPECT_EQ(bar.value(), 40);
+}
+
+TEST(ScrollBarTest, ABarFromAnInactiveWindowWorksInAnActiveOne) {
+  // What is tested: A bar told that its window became inactive, taken out of
+  // it and added to an active window; the area below its thumb pressed.
+  // Success criteria: In the inactive window the press does nothing; in the
+  // active one it scrolls down by the large step, 10.
+  // Why it matters: A window tells its views only when its activation changes:
+  // the bar went on ignoring the mouse (defect analysis 2026-12-21T19-00-10,
+  // finding 11).
+  //
+  // Given
+  Window inactive({0, 0, 200, 200}, "inactive");
+  Window active({0, 0, 200, 200}, "active");
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  active.dispatch_message(&activated, &active);
+  auto* bar = dynamic_cast<widgets::ScrollBar*>(
+      inactive.add_child(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
+          layout::Orientation::vertical)));
+  bar->set_steps(1.0F, 10.0F);
+  bar->set_proportion(0.25F);
+  bar->window_activated(false);
+
+  // When
+  bar->mouse_down({7, 150});
+  bar->mouse_up({7, 150});
+  const float ignored = bar->value();
+  (void)active.add_child(bar->remove_self());
+  bar->mouse_down({7, 150});
+  bar->mouse_up({7, 150});
+
+  // Then
+  EXPECT_EQ(ignored, 0);
+  EXPECT_EQ(bar->value(), 10);
 }
 
 }  // namespace

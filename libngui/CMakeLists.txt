@@ -954,6 +954,22 @@ if(LIBNGUI_WITH_SDL3)
                 libngui/platform/sdl3/null_accent.cpp)
         endif()
     endif()
+    # The stand-ins above are chosen where a header is missing, which no CI
+    # job lacks: compiled here where they are not, so that they keep up with
+    # their interfaces. No program links them.
+    if(UNIX AND NOT APPLE AND BUILD_TESTING)
+        add_library(libngui_sdl3_stand_ins OBJECT
+            libngui/platform/sdl3/null_accent.cpp
+            libngui/platform/sdl3/null_drag_drop.cpp
+            libngui/platform/sdl3/null_input_shape.cpp
+            libngui/platform/sdl3/null_notifications.cpp
+            libngui/platform/sdl3/null_stacking.cpp)
+        target_link_libraries(libngui_sdl3_stand_ins PRIVATE ngui::ngui)
+        # SDL's headers alone: only libngui_sdl3_exposed links SDL (ADR-072)
+        target_include_directories(libngui_sdl3_stand_ins SYSTEM PRIVATE
+            "$<TARGET_PROPERTY:SDL3::SDL3,INTERFACE_INCLUDE_DIRECTORIES>")
+        ngui_configure_target(libngui_sdl3_stand_ins)
+    endif()
     # The application's menu bar, drag & drop with other programs, the
     # notifications, the accent color, the windows' order
     # (Window::send_behind()) and where

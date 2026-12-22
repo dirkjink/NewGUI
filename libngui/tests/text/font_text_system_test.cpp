@@ -147,6 +147,16 @@ TEST(FontTextSystemTest, TruncationUsesTheCharactersAdvances) {
   EXPECT_EQ(text->truncate("OK", 20, text::TruncationMode::end,
                            text::FontRole::plain),
             "OK");
+  // Three stray continuation bytes, each a U+FFFD of its own, belong to the
+  // character before them. They do not take the place of the characters
+  // after them: a text a little too wide is cut (defect analysis
+  // 2026-12-21T19-00-10, finding 14).
+  const std::string_view stray = "iii\x80\x80\x80OOO";
+  const float almost = text->string_width(stray, text::FontRole::plain) - 5;
+  const std::string cut = text->truncate(
+      stray, almost, text::TruncationMode::end, text::FontRole::plain);
+  EXPECT_TRUE(cut.ends_with("…")) << cut;
+  EXPECT_LE(text->string_width(cut, text::FontRole::plain), almost);
   const auto fonts = text->fonts();
   ASSERT_EQ(fonts.size(), 6U);
   EXPECT_EQ(fonts[0].id, 1U);

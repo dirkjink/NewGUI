@@ -30,6 +30,12 @@ struct Tolerance {
   /// towards max_differing_fraction: the noise of gradients and blending
   /// that differs by a step or two between platforms.
   int noise_floor = 0;
+  /// max_differing_fraction is a share of the bounding box of what is drawn
+  /// instead of the whole image: of the pixels that differ by more than
+  /// noise_floor from the reference's top left one, in either image. Without
+  /// it, a line of text in a large empty image may be missing within the
+  /// tolerance.
+  bool of_drawn_area = false;
 
   /// Pixel-identical: axis-parallel primitives (A1/A3).
   /// \return No deviating pixel and no component difference.
@@ -40,12 +46,11 @@ struct Tolerance {
   /// Any number of pixels, ≤ 3/255: gradients.
   /// \return Any share of deviating pixels, components at most 3 apart.
   [[nodiscard]] static constexpr Tolerance gradient();
-  /// ≤ 3 % of the pixels, any difference: text; meant for an image cut to the
-  /// text's bounding box. A pixel deviates only by more than 3/255: the
-  /// gradients of the controls around the text differ by a step or two
-  /// between platforms.
-  /// \return At most 3 % pixels deviating by more than 3, components any
-  /// distance apart.
+  /// ≤ 3 % of the pixels of the drawn area, any difference: text. A pixel
+  /// deviates only by more than 3/255: the gradients of the controls around the
+  /// text differ by a step or two between platforms.
+  /// \return At most 3 % pixels of the drawn area (of_drawn_area) deviating by
+  /// more than 3, components any distance apart.
   [[nodiscard]] static constexpr Tolerance text();
 
   /// Same limits.
@@ -60,7 +65,8 @@ struct LIBNGUI_TESTKIT_EXPORT ImageComparison {
   bool passed = false;
   /// Reference and result have the same size.
   bool sizes_match = false;
-  /// Pixels compared.
+  /// Pixels the share of differing ones is measured by: all, or those of the
+  /// drawn area (Tolerance::of_drawn_area).
   std::int64_t pixel_count = 0;
   /// Pixels with any difference.
   std::int64_t differing_pixels = 0;
@@ -134,7 +140,8 @@ constexpr Tolerance Tolerance::gradient() {
 constexpr Tolerance Tolerance::text() {
   return {.max_differing_fraction = 0.03,
           .max_channel_difference = 255,
-          .noise_floor = 3};
+          .noise_floor = 3,
+          .of_drawn_area = true};
 }
 
 }  // namespace ngui::test

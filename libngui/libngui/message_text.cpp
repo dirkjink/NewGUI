@@ -68,12 +68,10 @@ void append_nested_text(std::string& text, const Message& message) {
   text.pop_back();
 }
 
-// Appends the text of the item value \a value to \a text (to_string()).
-// \a value in double quotes, as C writes a string: a quote, a backslash and
-// the control characters escaped, so that a value with a quote or a line
-// break cannot be taken for the next item or field. UTF-8 stays as it is.
-void append_quoted_text(std::string& text, std::string_view value) {
-  text += " \"";
+// Appends \a value to \a text as C writes a string: a quote, a backslash and
+// the control characters escaped, so that a value or a name with a quote or a
+// line break cannot be taken for the next item or field. UTF-8 stays as it is.
+void append_escaped_text(std::string& text, std::string_view value) {
   for (const char c : value) {
     switch (c) {
       case '"':
@@ -101,9 +99,16 @@ void append_quoted_text(std::string& text, std::string_view value) {
         break;
     }
   }
+}
+
+// append_escaped_text() in double quotes.
+void append_quoted_text(std::string& text, std::string_view value) {
+  text += " \"";
+  append_escaped_text(text, value);
   text += '"';
 }
 
+// Appends the text of the item value \a value to \a text (to_string()).
 template <typename T>
 void append_value_text(std::string& text, const T& value) {
   if constexpr (std::is_same_v<T, bool>) {
@@ -138,7 +143,8 @@ void append_value_text(std::string& text, const T& value) {
 }  // namespace
 
 void Message::print_to_stream() const {
-  std::fputs(to_string().c_str(), stdout);
+  const std::string text = to_string();
+  std::fwrite(text.data(), 1, text.size(), stdout);
   std::fflush(stdout);
 }
 
@@ -146,7 +152,9 @@ std::string Message::to_string() const {
   std::string text =
       "BMessage(" + details::code_text(static_cast<TypeCode>(what)) + ") {\n";
   for (const Field& field : fields_) {
-    text += "  " + field.name + " " + details::code_text(field.type) + ":";
+    text += "  ";
+    append_escaped_text(text, field.name);
+    text += " " + details::code_text(field.type) + ":";
     for (const Item& item : field.items) {
       std::visit([&](const auto& value) { append_value_text(text, value); },
                  item);

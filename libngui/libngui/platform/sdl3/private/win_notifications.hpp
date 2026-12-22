@@ -64,6 +64,8 @@ class WinNotifications final : public SystemNotifications {
   [[nodiscard]] std::expected<void, Error> notify(
       const extension::NotificationSpec& spec,
       std::string_view app_id) override;
+  /// False once the window is gone, which a WM_CLOSE of another program ends.
+  [[nodiscard]] bool is_connected() const override;
 
   /// The hidden window (HWND) the icon's events go to, for tests.
   void* window() const;

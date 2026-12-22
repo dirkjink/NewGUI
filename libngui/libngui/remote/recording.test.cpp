@@ -6,6 +6,7 @@
 
 #include <libngui/remote/recording.hpp>
 
+#include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/recording_login.hpp"
 #include "support/scoped_environment.hpp"
@@ -256,7 +257,7 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   EXPECT_TRUE(recording);
   EXPECT_TRUE(stopped.has_value());
   EXPECT_FALSE(app.is_recording());
-  EXPECT_EQ(again.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(again), ErrorCode::invalid_argument);
   EXPECT_EQ(filled.size, "Large");
   ASSERT_EQ(loaded->start.windows.size(), 1U);
   EXPECT_EQ(loaded->start.windows[0].title, "Login");
@@ -371,14 +372,14 @@ TEST(RecordingTest, WriteErrorsAreReported) {
 
   // Then
   ASSERT_FALSE(stopped.has_value());
-  EXPECT_EQ(stopped.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(stopped), ErrorCode::io_error);
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_FALSE(std::ranges::any_of(loaded->events,
                                    [](const remote::RecordedEvent& event) {
                                      return event.message.what == msg_key_down;
                                    }));
   ASSERT_FALSE(save.has_value());
-  EXPECT_EQ(save.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(save), ErrorCode::io_error);
   EXPECT_TRUE(contains(after, "an old file"));
   EXPECT_EQ(after.size(), 11U);
   EXPECT_FALSE(partial_left);
@@ -428,11 +429,11 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(without_clock.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(start_missing.error().code, ErrorCode::not_found);
-  EXPECT_EQ(window_missing.error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(without_clock), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(start_missing), ErrorCode::not_found);
+  EXPECT_EQ(code_of(window_missing), ErrorCode::not_found);
   EXPECT_NE(window_missing.error().message.find("event 0"), std::string::npos);
-  EXPECT_EQ(popup_missing.error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(popup_missing), ErrorCode::not_found);
 }
 
 TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
@@ -506,12 +507,12 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   EXPECT_EQ(loaded->events.size(), 3U);
   ASSERT_TRUE(cut.has_value());
   EXPECT_EQ(cut->events.size(), 2U);
-  EXPECT_EQ(broken.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(without_start.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(empty.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(missing.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(broken), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(without_start), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(empty), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(missing), ErrorCode::io_error);
   ASSERT_FALSE(directory.has_value());
-  EXPECT_EQ(directory.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(directory), ErrorCode::io_error);
 }
 
 TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
@@ -559,6 +560,7 @@ TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
 
   // When
   const auto large = remote::Recording::read(too_large);
+  const auto large_later = remote::Recording::read(joined(start, too_large));
   const auto broken = remote::Recording::read(damaged);
   const auto format = remote::Recording::read(frame_of(other_format));
   const auto no_event = remote::Recording::read(
@@ -575,12 +577,13 @@ TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
   const Message masked_mouse = remote::details::mask_typing(mouse);
 
   // Then
-  EXPECT_EQ(large.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(broken.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(format.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(no_event.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(empty_event.error().code, ErrorCode::bad_data);
-  EXPECT_EQ(saved.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(large), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(large_later), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(broken), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(format), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(no_event), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(empty_event), ErrorCode::bad_data);
+  EXPECT_EQ(code_of(saved), ErrorCode::io_error);
   EXPECT_TRUE(stopped.has_value());
   EXPECT_FALSE(recording);
   EXPECT_EQ(erase.get_string("bytes", ""), "\x7f");
@@ -664,7 +667,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   // Then
   ASSERT_FALSE(stopped.has_value())
       << "the recording went on without the event";
-  EXPECT_EQ(stopped.error().code, ErrorCode::io_error);
+  EXPECT_EQ(code_of(stopped), ErrorCode::io_error);
   ASSERT_TRUE(loaded.has_value()) << loaded.error().message;
   EXPECT_TRUE(loaded->events.empty());
 }

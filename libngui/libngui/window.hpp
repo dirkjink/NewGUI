@@ -54,6 +54,7 @@ class ToolTipPopup;
 }  // namespace ngui::widgets::details
 
 namespace ngui::details {
+class DispatchedMessage;
 class ExternalDrop;
 struct FrameMouse;
 struct FrameTracking;
@@ -999,7 +1000,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   void on_window_resized(const Message& message);
   void on_colors_updated(Message* message, Handler* handler);
   void on_look_changed(Message* message, Handler* handler);
-  bool tell_views(Message* message);
+  bool tell_views(Message* message, Message copy,
+                  const details::DispatchedMessage& dispatched);
   void on_system_menu_invoked(const Message& message);
   void on_window_activated(const Message& message);
   [[nodiscard]] std::expected<void, Error> script_active(const Message& message,

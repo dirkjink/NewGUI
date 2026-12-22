@@ -5,6 +5,7 @@
  */
 
 #include "api/view_probe.hpp"
+#include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -37,6 +38,8 @@
 #include <vector>
 
 namespace {
+
+using ngui::test::code_of;
 
 using namespace ngui;
 using ngui::test::FixedTextSystem;
@@ -512,8 +515,8 @@ TEST(ViewTest, AccessibleTextCursorAndLayoutItemsHaveDefaults) {
   EXPECT_EQ(with_description.name, "Name");
   EXPECT_EQ(with_description.description, "Description");
   EXPECT_EQ(with_description.live, accessibility::AccessibleLive::polite);
-  EXPECT_EQ(focus.error().code, ErrorCode::not_supported);
-  EXPECT_EQ(item.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(code_of(focus), ErrorCode::not_supported);
+  EXPECT_EQ(code_of(item), ErrorCode::not_supported);
   EXPECT_TRUE(had_cursor);
   EXPECT_EQ(view.view_cursor(), nullptr);
   EXPECT_EQ(taken, nullptr);

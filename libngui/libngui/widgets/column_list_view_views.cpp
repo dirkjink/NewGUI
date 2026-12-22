@@ -570,6 +570,10 @@ void details::ColumnRowView::mouse_down(gfx::Point where) {
       return;
     }
     set_mouse_event_mask(EventMask::pointer);
+    // or have hidden it
+    if (master_->visible_index_of(row) < 0) {
+      return;
+    }
   }
 
   const Clock::Time now = Clock::get_default().now();

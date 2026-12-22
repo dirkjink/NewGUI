@@ -5,6 +5,7 @@
  */
 
 #include "api/message_fields.hpp"
+#include "support/code_of.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -28,6 +29,8 @@
 #include <vector>
 
 namespace {
+
+using ngui::test::code_of;
 
 using namespace ngui;
 using namespace ngui::test::message;
@@ -84,20 +87,16 @@ TEST(MessageTest, ErrorsMatchHaikusStatusCodes) {
   (void)message.add_int32("value", 1);
 
   // When / Then
-  EXPECT_EQ(message.find_int32("missing").error().code, ErrorCode::not_found);
-  EXPECT_EQ(message.find_int32("value", 1).error().code,
+  EXPECT_EQ(code_of(message.find_int32("missing")), ErrorCode::not_found);
+  EXPECT_EQ(code_of(message.find_int32("value", 1)), ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(message.find_int32("value", -1)), ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(message.find_string("value")), ErrorCode::bad_type);
+  EXPECT_EQ(code_of(message.add_string("value", "x")), ErrorCode::bad_type);
+  EXPECT_EQ(code_of(message.add_int32("", 1)), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(message.replace_int32("missing", 1)), ErrorCode::not_found);
+  EXPECT_EQ(code_of(message.replace_int32("value", 1, 5)),
             ErrorCode::out_of_range);
-  EXPECT_EQ(message.find_int32("value", -1).error().code,
-            ErrorCode::out_of_range);
-  EXPECT_EQ(message.find_string("value").error().code, ErrorCode::bad_type);
-  EXPECT_EQ(message.add_string("value", "x").error().code, ErrorCode::bad_type);
-  EXPECT_EQ(message.add_int32("", 1).error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(message.replace_int32("missing", 1).error().code,
-            ErrorCode::not_found);
-  EXPECT_EQ(message.replace_int32("value", 1, 5).error().code,
-            ErrorCode::out_of_range);
-  EXPECT_EQ(message.replace_float("value", 1.0F).error().code,
-            ErrorCode::bad_type);
+  EXPECT_EQ(code_of(message.replace_float("value", 1.0F)), ErrorCode::bad_type);
   EXPECT_EQ(message.get_info("value")->count, 1);
 }
 
@@ -125,20 +124,18 @@ TEST(MessageTest, FieldsCanBeListedRenamedAndRemoved) {
             (std::vector<FieldInfo>{{"a", TypeCode::int32, 1},
                                     {"c", TypeCode::int32, 2}}));
   EXPECT_EQ(*message.get_info("b"), (FieldInfo{"b", TypeCode::string, 1}));
-  EXPECT_EQ(message.get_info("z").error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(message.get_info("z")), ErrorCode::not_found);
 
   EXPECT_TRUE(message.rename("a", "first").has_value());
-  EXPECT_EQ(message.rename("first", "b").error().code,
-            ErrorCode::already_exists);
-  EXPECT_EQ(message.rename("first", "").error().code,
-            ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(message.rename("first", "b")), ErrorCode::already_exists);
+  EXPECT_EQ(code_of(message.rename("first", "")), ErrorCode::invalid_argument);
   EXPECT_EQ(message.fields().front().name, "first");
 
   EXPECT_TRUE(message.remove_data("c", 0).has_value());
   EXPECT_EQ(*message.find_int32("c"), 3);
   EXPECT_TRUE(message.remove_data("c").has_value());
   EXPECT_FALSE(message.has_data("c"));
-  EXPECT_EQ(message.remove_data("c").error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(message.remove_data("c")), ErrorCode::not_found);
   EXPECT_TRUE(message.remove_name("b").has_value());
   EXPECT_EQ(message.count_names(), 1);
 
@@ -185,48 +182,45 @@ TEST(MessageTest, NestedMessagesAndRawDataAreValues) {
             std::vector<std::byte>(bytes.begin(), bytes.end()));
   EXPECT_TRUE(outer.replace_data("raw", own_type, 0, other).has_value());
   EXPECT_EQ(outer.find_data("raw", TypeCode::any)->size(), 1U);
-  EXPECT_EQ(outer.add_data("n", TypeCode::int32, bytes).error().code,
+  EXPECT_EQ(code_of(outer.add_data("n", TypeCode::int32, bytes)),
             ErrorCode::bad_type);
-  EXPECT_EQ(outer.add_data("n", TypeCode::any, bytes).error().code,
+  EXPECT_EQ(code_of(outer.add_data("n", TypeCode::any, bytes)),
             ErrorCode::bad_type);
-  EXPECT_EQ(outer.find_data("number", TypeCode::any).error().code,
+  EXPECT_EQ(code_of(outer.find_data("number", TypeCode::any)),
             ErrorCode::bad_type);
 }
 
 // Every method of one type family on a field "f" with two items, \a first
 // and \a second, next to a field "raw" of raw data.
-#define LIBNGUI_CHECK_FAMILY(Name, first, second)                            \
-  {                                                                          \
-    SCOPED_TRACE(#Name);                                                     \
-    Message message(test_what);                                              \
-    EXPECT_TRUE(message.add_##Name("f", first).has_value());                 \
-    EXPECT_TRUE(message.add_##Name("f", second).has_value());                \
-    EXPECT_EQ(message.find_##Name("f", 1), (second));                        \
-    EXPECT_TRUE(message.replace_##Name("f", 1, first).has_value());          \
-    EXPECT_TRUE(message.replace_##Name("f", second).has_value());            \
-    EXPECT_EQ(message.find_##Name("f"), (second));                           \
-    EXPECT_EQ(message.find_##Name("f", 1), (first));                         \
-    EXPECT_TRUE(message.has_##Name("f", 1));                                 \
-    EXPECT_FALSE(message.has_##Name("f", 2));                                \
-    EXPECT_EQ(message.find_##Name("f", 2).error().code,                      \
-              ErrorCode::out_of_range);                                      \
-    EXPECT_EQ(message.find_##Name("missing").error().code,                   \
-              ErrorCode::not_found);                                         \
-    EXPECT_EQ(message.replace_##Name("missing", first).error().code,         \
-              ErrorCode::not_found);                                         \
-    EXPECT_EQ(message.replace_##Name("f", 5, first).error().code,            \
-              ErrorCode::out_of_range);                                      \
-    (void)message.add_data("raw", TypeCode::raw, raw_bytes);                 \
-    EXPECT_EQ(message.find_##Name("raw").error().code, ErrorCode::bad_type); \
-    EXPECT_FALSE(message.has_##Name("raw"));                                 \
-    EXPECT_EQ(message.add_##Name("raw", first).error().code,                 \
-              ErrorCode::bad_type);                                          \
-    EXPECT_EQ(message.replace_##Name("raw", first).error().code,             \
-              ErrorCode::bad_type);                                          \
-    Message copy = message;                                                  \
-    EXPECT_EQ(copy, message);                                                \
-    (void)copy.replace_##Name("f", first);                                   \
-    EXPECT_FALSE(copy == message);                                           \
+#define LIBNGUI_CHECK_FAMILY(Name, first, second)                              \
+  {                                                                            \
+    SCOPED_TRACE(#Name);                                                       \
+    Message message(test_what);                                                \
+    EXPECT_TRUE(message.add_##Name("f", first).has_value());                   \
+    EXPECT_TRUE(message.add_##Name("f", second).has_value());                  \
+    EXPECT_EQ(message.find_##Name("f", 1), (second));                          \
+    EXPECT_TRUE(message.replace_##Name("f", 1, first).has_value());            \
+    EXPECT_TRUE(message.replace_##Name("f", second).has_value());              \
+    EXPECT_EQ(message.find_##Name("f"), (second));                             \
+    EXPECT_EQ(message.find_##Name("f", 1), (first));                           \
+    EXPECT_TRUE(message.has_##Name("f", 1));                                   \
+    EXPECT_FALSE(message.has_##Name("f", 2));                                  \
+    EXPECT_EQ(code_of(message.find_##Name("f", 2)), ErrorCode::out_of_range);  \
+    EXPECT_EQ(code_of(message.find_##Name("missing")), ErrorCode::not_found);  \
+    EXPECT_EQ(code_of(message.replace_##Name("missing", first)),               \
+              ErrorCode::not_found);                                           \
+    EXPECT_EQ(code_of(message.replace_##Name("f", 5, first)),                  \
+              ErrorCode::out_of_range);                                        \
+    (void)message.add_data("raw", TypeCode::raw, raw_bytes);                   \
+    EXPECT_EQ(code_of(message.find_##Name("raw")), ErrorCode::bad_type);       \
+    EXPECT_FALSE(message.has_##Name("raw"));                                   \
+    EXPECT_EQ(code_of(message.add_##Name("raw", first)), ErrorCode::bad_type); \
+    EXPECT_EQ(code_of(message.replace_##Name("raw", first)),                   \
+              ErrorCode::bad_type);                                            \
+    Message copy = message;                                                    \
+    EXPECT_EQ(copy, message);                                                  \
+    (void)copy.replace_##Name("f", first);                                     \
+    EXPECT_FALSE(copy == message);                                             \
   }
 
 // get_##Name with a missing field and with an item.
@@ -347,7 +341,7 @@ TEST(MessageTest, SetReplacesTheFirstItemOrAdds) {
   ASSERT_TRUE(message.find_data("raw", own).has_value());
   EXPECT_EQ(message.find_data("raw", own)->size(), 1U);
   ASSERT_FALSE(wrong.has_value());
-  EXPECT_EQ(wrong.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(wrong), ErrorCode::bad_type);
   EXPECT_EQ(message.get_string("name", ""), "b");
 }
 
@@ -397,15 +391,15 @@ TEST(MessageTest, AlignmentsFlattenMessengersDoNot) {
   ASSERT_TRUE(back.has_value()) << back.error().message;
   EXPECT_EQ(*back, message);
   ASSERT_FALSE(refused.has_value());
-  EXPECT_EQ(refused.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(code_of(refused), ErrorCode::bad_data);
   EXPECT_EQ(refused.error().message, "an alignment out of range");
   EXPECT_TRUE(has);
   EXPECT_EQ(found, none);
   EXPECT_FALSE(with_messenger.has_alignment("reply"));
   ASSERT_FALSE(flattened.has_value());
-  EXPECT_EQ(flattened.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(code_of(flattened), ErrorCode::not_supported);
   ASSERT_FALSE(forged_back.has_value());
-  EXPECT_EQ(forged_back.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(code_of(forged_back), ErrorCode::bad_data);
   EXPECT_EQ(forged_back.error().message, "a field of type 'MSNG'");
 }
 
@@ -460,7 +454,7 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   ASSERT_TRUE(strings.has_value());
   EXPECT_EQ(*strings, names);
   ASSERT_FALSE(wrong_type.has_value());
-  EXPECT_EQ(wrong_type.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(wrong_type), ErrorCode::bad_type);
   EXPECT_TRUE(ab.has_same_data(ba));
   EXPECT_FALSE(ab.has_same_data(ba, false));
   EXPECT_FALSE(ab == ba);
@@ -473,7 +467,7 @@ TEST(MessageTest, StringListsComparingAndAppending) {
   EXPECT_EQ(doubled.find_int32("a", 1).value_or(-1), 1);
   EXPECT_TRUE(doubled.find_string("b", 1).has_value());
   ASSERT_FALSE(clashed.has_value());
-  EXPECT_EQ(clashed.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(clashed), ErrorCode::bad_type);
   EXPECT_EQ(printed, ab.to_string());
 }
 
@@ -502,29 +496,27 @@ TEST(MessageTest, AFailedAppendAddsNothing) {
 
   // Then
   ASSERT_FALSE(appended.has_value());
-  EXPECT_EQ(appended.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(appended), ErrorCode::bad_type);
   EXPECT_EQ(target, before);
   EXPECT_FALSE(target.find_int32("a", 1).has_value());
   EXPECT_FALSE(target.has_int32("c"));
 }
 
 // set_##Name on a missing field, on the field and on a field of raw data.
-#define LIBNGUI_CHECK_SET(Name, first, second)                \
-  {                                                           \
-    SCOPED_TRACE(#Name);                                      \
-    Message message(test_what);                               \
-    EXPECT_TRUE(message.set_##Name("f", first).has_value());  \
-    EXPECT_TRUE(message.add_##Name("f", first).has_value());  \
-    EXPECT_TRUE(message.set_##Name("f", second).has_value()); \
-    EXPECT_EQ(message.find_##Name("f", 0), (second));         \
-    EXPECT_EQ(message.find_##Name("f", 1), (first));          \
-    (void)message.add_data("raw", TypeCode::raw, raw_bytes);  \
-    EXPECT_EQ(message.set_##Name("raw", first).error().code,  \
-              ErrorCode::bad_type);                           \
-    EXPECT_EQ(message.find_##Name("f", -1).error().code,      \
-              ErrorCode::out_of_range);                       \
-    EXPECT_EQ(message.add_##Name("", first).error().code,     \
-              ErrorCode::invalid_argument);                   \
+#define LIBNGUI_CHECK_SET(Name, first, second)                                 \
+  {                                                                            \
+    SCOPED_TRACE(#Name);                                                       \
+    Message message(test_what);                                                \
+    EXPECT_TRUE(message.set_##Name("f", first).has_value());                   \
+    EXPECT_TRUE(message.add_##Name("f", first).has_value());                   \
+    EXPECT_TRUE(message.set_##Name("f", second).has_value());                  \
+    EXPECT_EQ(message.find_##Name("f", 0), (second));                          \
+    EXPECT_EQ(message.find_##Name("f", 1), (first));                           \
+    (void)message.add_data("raw", TypeCode::raw, raw_bytes);                   \
+    EXPECT_EQ(code_of(message.set_##Name("raw", first)), ErrorCode::bad_type); \
+    EXPECT_EQ(code_of(message.find_##Name("f", -1)), ErrorCode::out_of_range); \
+    EXPECT_EQ(code_of(message.add_##Name("", first)),                          \
+              ErrorCode::invalid_argument);                                    \
   }
 
 TEST(MessageTest, SetWorksForEveryType) {
@@ -628,7 +620,7 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   EXPECT_EQ(message.find_messenger("m"), second);
   EXPECT_FALSE(message.has_messenger("m", 1));
   ASSERT_FALSE(messenger_wrong.has_value());
-  EXPECT_EQ(messenger_wrong.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(messenger_wrong), ErrorCode::bad_type);
   EXPECT_EQ(no_message.what, four_char_code("FALL"));
   EXPECT_TRUE(message_added.has_value());
   EXPECT_TRUE(message_replaced.has_value());
@@ -642,7 +634,7 @@ TEST(MessageTest, MessengersMessagesAndStringsCanBeSet) {
   EXPECT_EQ(missing_default, defaults);
   EXPECT_EQ(wrong_default, defaults);
   ASSERT_FALSE(strings_wrong.has_value());
-  EXPECT_EQ(strings_wrong.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(strings_wrong), ErrorCode::bad_type);
   EXPECT_EQ(message.get_int32("number", 0), 1);
   EXPECT_TRUE(strings_none.has_value());
   EXPECT_FALSE(message.has_string("s"));
@@ -843,10 +835,10 @@ TEST(MessageTest, ListsComparisonsAndSpecifiersRefuseWhatDoesNotFit) {
   const auto out_of_range = specifiers.set_current_specifier(0);
 
   // Then
-  EXPECT_EQ(into_numbers.error().code, ErrorCode::bad_type);
-  EXPECT_EQ(numbers.find_int32("n", 1).error().code, ErrorCode::out_of_range);
-  EXPECT_EQ(missing_strings.error().code, ErrorCode::not_found);
-  EXPECT_EQ(renamed.error().code, ErrorCode::not_found);
+  EXPECT_EQ(code_of(into_numbers), ErrorCode::bad_type);
+  EXPECT_EQ(code_of(numbers.find_int32("n", 1)), ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(missing_strings), ErrorCode::not_found);
+  EXPECT_EQ(code_of(renamed), ErrorCode::not_found);
   EXPECT_TRUE(numbers.has_same_data(numbers));
   EXPECT_FALSE(numbers.has_same_data(two_fields));
   EXPECT_FALSE(numbers.has_same_data(other_name, true));
@@ -858,12 +850,12 @@ TEST(MessageTest, ListsComparisonsAndSpecifiersRefuseWhatDoesNotFit) {
   ASSERT_TRUE(with_fake.has_value());
   EXPECT_EQ(with_fake->current_specifier_index(), -1);
   EXPECT_FALSE(with_fake->has_message("specifiers"));
-  EXPECT_EQ(empty_index.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(empty_range.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(empty_name.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(onto_strings.error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(empty_index), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(empty_range), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(empty_name), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(onto_strings), ErrorCode::bad_type);
   EXPECT_EQ(taken.current_specifier_index(), -1);
-  EXPECT_EQ(out_of_range.error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(out_of_range), ErrorCode::out_of_range);
 }
 
 TEST(MessageTest, GeometryComparesByEachComponentAndPrintsInItsForm) {
@@ -1097,7 +1089,7 @@ TEST(MessageTest, NoOperationLeavesAFieldWithoutItems) {
 
   const auto unflattened = message.unflatten(no_items);
   ASSERT_FALSE(unflattened.has_value());
-  EXPECT_EQ(unflattened.error().code, ErrorCode::bad_data);
+  EXPECT_EQ(code_of(unflattened), ErrorCode::bad_data);
   EXPECT_EQ(message.fields(),
             (std::vector<FieldInfo>{{"kept", TypeCode::boolean, 1}}));
 }
@@ -1161,6 +1153,32 @@ TEST(MessageTest, TheMouseButtonsOfAnEventComeBackAsAdded) {
   EXPECT_EQ(side.get_int32("buttons", 0), 24);
   EXPECT_TRUE(mouse_buttons_of(none).is_empty());
   EXPECT_EQ(mouse_buttons_of(none, MouseButton::primary), MouseButton::primary);
+}
+
+TEST(MessageTest, AFieldsNameCannotForgeALine) {
+  // What is tested: to_string() and print_to_stream() of a message with a
+  // field whose name has a newline and a NUL.
+  // Success criteria: The name is on one line, escaped; the text printed is
+  // the whole of to_string().
+  // Why it matters: Messages come from other processes. A newline in a name
+  // looked like a field of its own, and a NUL cut the printed text off (defect
+  // analysis 2026-12-21T19-00-10, finding 9).
+  //
+  // Given
+  Message message(test_what);
+  (void)message.add_int32(std::string("a\n  forged") + '\0' + "end", 1);
+
+  // When
+  const std::string text = message.to_string();
+  testing::internal::CaptureStdout();
+  message.print_to_stream();
+  const std::string printed = testing::internal::GetCapturedStdout();
+
+  // Then
+  EXPECT_EQ(text.find("\n  forged"), std::string::npos) << text;
+  EXPECT_NE(text.find("forged"), std::string::npos) << text;
+  EXPECT_NE(text.find("end"), std::string::npos) << text;
+  EXPECT_EQ(printed, text);
 }
 
 }  // namespace

@@ -36,6 +36,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
@@ -125,8 +126,8 @@ AbstractSpinner::AbstractSpinner(std::string_view name, std::string_view label,
 }
 
 AbstractSpinner::~AbstractSpinner() {
-  // NewGUI: the items stay in their layouts until BView's destructor
-  // takes them out, but must not reach this spinner any more.
+  // NewGUI: an item the caller holds outlives this view and must not reach
+  // it any more
   if (layout_data_.label_layout_item != nullptr) {
     layout_data_.label_layout_item->parent_gone();
   }
@@ -174,8 +175,9 @@ void AbstractSpinner::attached_to_window() {
   Control::attached_to_window();
 
   // NewGUI: the window's look may have a stepper (18.14, L18)
-  invalidate_layout();
-  layout_text_view();
+  if (ngui::details::invalidate_layout_of(*this)) {
+    layout_text_view();
+  }
 }
 
 void AbstractSpinner::draw(look::DrawContext& context) {
@@ -370,9 +372,9 @@ void AbstractSpinner::set_enabled(bool enable) {
 }
 
 void AbstractSpinner::set_label(std::string_view label) {
+  // NewGUI: no update_if_needed(); the layout data follows the label, whose
+  // change invalidates the layout
   Control::set_label(label);
-  // NewGUI: no update_if_needed(); the layout data follows the label
-  invalidate_layout();
 }
 
 bool AbstractSpinner::is_decrement_enabled() const {
@@ -731,17 +733,7 @@ void AbstractSpinner::update_frame() {
                            std::min(text_view_frame.y0, label_frame.y0),
                            std::max(text_view_frame.x1, label_frame.x1),
                            std::max(text_view_frame.y1, label_frame.y1)};
-  move_to({frame.x0, frame.y0});
-  const gfx::Rect old_bounds = bounds();
-  resize_to(frame.width(), frame.height());
-  const gfx::Rect new_bounds = bounds();
-
-  // If the size changes, resize_to() will trigger a relayout, otherwise
-  // we need to do that explicitly.
-  if (new_bounds.width() == old_bounds.width() &&
-      new_bounds.height() == old_bounds.height()) {
-    relayout();
-  }
+  ngui::details::place_by_items(*this, frame);
 }
 
 void AbstractSpinner::update_text_view_colors(bool enable) {

@@ -759,9 +759,10 @@ TEST(TextViewUndoTest, AHookMayReplaceTheTextWhileAStepIsUndone) {
   EXPECT_FALSE(is_redo);
 }
 
-// An input method's message with the text it composes, or the one that
-// stops the composition for no text.
-Message composition(std::string_view text) {
+// An input method's message with the text it composes and the start of the
+// selection in it, without its end, or the one that stops the composition for
+// no text.
+Message composition_without_end(std::string_view text) {
   Message message(msg_input_method_event);
   if (text.empty()) {
     (void)message.add_int32("be:opcode", input_method_stopped);
@@ -794,10 +795,10 @@ TEST(TextViewUndoTest, AHookMayReplaceTheTextWhileAnInputMethodComposes) {
   changed.set_text("ab");
   Replacing typed({0, 0, 200, 100}, "typed", {0, 0, 200, 100});
   typed.set_text("ab");
-  Message composing = composition("xy");
-  Message longer = composition("xyz");
-  Message next = composition("q");
-  Message stopped = composition("");
+  Message composing = composition_without_end("xy");
+  Message longer = composition_without_end("xyz");
+  Message next = composition_without_end("q");
+  Message stopped = composition_without_end("");
 
   // When
   changed.message_received(&composing);

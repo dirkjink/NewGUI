@@ -404,7 +404,12 @@ void View::drag_message(const Message& message, gfx::Rect drag_rect,
   if (window == nullptr) {
     return;
   }
-  // NewGUI: the part of the view itself under the mouse, at scale 1
+  // Made before the snapshot, whose hooks may destroy the handler.
+  Messenger replies(reply_to != nullptr ? reply_to : this, window);
+  // NewGUI: the part of the view itself under the mouse, at scale 1. The
+  // snapshot draws the pending frame first, and a hook of it may take this
+  // view out of the window or destroy it: nothing is dragged then.
+  const details::ViewWatch watch(this);
   std::unique_ptr<gfx::Bitmap> image;
   SnapshotOptions options;
   options.area = drag_rect;
@@ -412,10 +417,14 @@ void View::drag_message(const Message& message, gfx::Rect drag_rect,
   if (auto shot = snapshot(options); shot.has_value()) {
     image = std::make_unique<gfx::Bitmap>(std::move(*shot));
   }
+  if (watch.left_window()) {
+    return;
+  }
   const gfx::Point corner = convert_to_screen({drag_rect.x0, drag_rect.y0});
   const gfx::Point mouse = window->last_mouse_.value_or(corner);
-  drag_message(message, std::move(image),
-               {mouse.x - corner.x, mouse.y - corner.y}, reply_to);
+  window->start_drag(message, std::move(image),
+                     {mouse.x - corner.x, mouse.y - corner.y},
+                     std::move(replies));
 }
 
 void View::drag_message(const Message& message,

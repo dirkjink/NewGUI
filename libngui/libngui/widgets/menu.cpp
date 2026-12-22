@@ -45,6 +45,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/font.hpp>
@@ -174,8 +175,8 @@ void Menu::set_font(const text::Font& font, text::FontModeFlags mode) {
   View::set_font(font, mode);
   // the items' sizes follow the font (Haiku: InvalidateLayout())
   use_cached_menu_layout_ = false;
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
 }
 
 void Menu::get_preferred_size(float* width, float* height) {
@@ -222,11 +223,7 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
     return false;
   }
 
-  invalidate_layout();
-  if (window() != nullptr && !window()->is_hidden()) {
-    layout_items(index);
-    invalidate();
-  }
+  lay_out_changed_items(index);
 
   return true;
 }
@@ -248,10 +245,7 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame) {
     return false;
   }
 
-  if (window() != nullptr && !window()->is_hidden()) {
-    layout_items(index);
-    invalidate();
-  }
+  lay_out_shown_items(index);
 
   return true;
 }
@@ -322,11 +316,9 @@ std::unique_ptr<MenuItem> Menu::replace_item(std::int32_t index,
   // cannot fail: the index is within the items
   (void)insert_item(std::move(item), at);
   if (layout_ != MenuLayout::in_matrix) {
-    invalidate_layout();
-  }
-  if (window() != nullptr && !window()->is_hidden()) {
-    layout_items(at);
-    invalidate();
+    lay_out_changed_items(at);
+  } else {
+    lay_out_shown_items(at);
   }
   return old;
 }
@@ -652,11 +644,7 @@ void Menu::sort_items(const MenuItemCompare& compare) {
                              return compare(a.get(), b.get()) < 0;
                            });
 
-  invalidate_layout();
-  if (window() != nullptr && !window()->is_hidden()) {
-    layout_items(0);
-    invalidate();
-  }
+  lay_out_changed_items(0);
 }
 
 bool Menu::swap_items(std::int32_t index_a, std::int32_t index_b) {
@@ -667,11 +655,7 @@ bool Menu::swap_items(std::int32_t index_a, std::int32_t index_b) {
   std::swap(items_[static_cast<std::size_t>(index_a)],
             items_[static_cast<std::size_t>(index_b)]);
 
-  invalidate_layout();
-  if (window() != nullptr && !window()->is_hidden()) {
-    layout_items(std::min(index_a, index_b));
-    invalidate();
-  }
+  lay_out_changed_items(std::min(index_a, index_b));
 
   return true;
 }
@@ -686,11 +670,7 @@ bool Menu::move_item(std::int32_t index_from, std::int32_t index_to) {
   items_.erase(items_.begin() + index_from);
   items_.insert(items_.begin() + index_to, std::move(item));
 
-  invalidate_layout();
-  if (window() != nullptr && !window()->is_hidden()) {
-    layout_items(std::min(index_from, index_to));
-    invalidate();
-  }
+  lay_out_changed_items(std::min(index_from, index_to));
 
   return true;
 }
@@ -780,13 +760,27 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index) {
   item->uninstall();
   item->set_super(nullptr);
 
-  invalidate_layout();
-  if (window() != nullptr) {
-    layout_items(0);
+  if (ngui::details::invalidate_layout_of(*this) && window() != nullptr) {
     invalidate();
+    layout_items(0);
   }
 
   return item;
+}
+
+// After items came, went or moved, from \a index on: the layout hooks may
+// destroy the menu (ADR-150), so the caller must not use it afterwards.
+void Menu::lay_out_changed_items(std::int32_t index) {
+  if (ngui::details::invalidate_layout_of(*this)) {
+    lay_out_shown_items(index);
+  }
+}
+
+void Menu::lay_out_shown_items(std::int32_t index) {
+  if (window() != nullptr && !window()->is_hidden()) {
+    invalidate();
+    layout_items(index);
+  }
 }
 
 bool Menu::relayout_if_needed() {

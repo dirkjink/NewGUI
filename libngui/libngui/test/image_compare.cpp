@@ -17,6 +17,43 @@
 
 namespace ngui::test {
 
+namespace {
+
+// The largest difference of a component of \a a and \a b.
+int difference_of(const Rgba8& a, const Rgba8& b) {
+  return std::max({std::abs(a.r - b.r), std::abs(a.g - b.g),
+                   std::abs(a.b - b.b), std::abs(a.a - b.a)});
+}
+
+// The number of pixels of the box around those that differ by more than
+// \a noise_floor from the top left pixel of \a reference, in it or in
+// \a actual, which has its size; 0 if none does.
+std::int64_t drawn_area(const Image& reference, const Image& actual,
+                        int noise_floor) {
+  if (reference.is_empty()) {
+    return 0;
+  }
+  const Rgba8 background = reference.at(0, 0);
+  std::int32_t x0 = reference.width();
+  std::int32_t y0 = reference.height();
+  std::int32_t x1 = 0;
+  std::int32_t y1 = 0;
+  for (std::int32_t y = 0; y < reference.height(); y++) {
+    for (std::int32_t x = 0; x < reference.width(); x++) {
+      if (difference_of(reference.at(x, y), background) > noise_floor ||
+          difference_of(actual.at(x, y), background) > noise_floor) {
+        x0 = std::min(x0, x);
+        y0 = std::min(y0, y);
+        x1 = std::max(x1, x + 1);
+        y1 = std::max(y1, y + 1);
+      }
+    }
+  }
+  return x1 > x0 ? static_cast<std::int64_t>(x1 - x0) * (y1 - y0) : 0;
+}
+
+}  // namespace
+
 std::string ImageComparison::describe() const {
   if (!sizes_match) {
     return "the sizes differ";
@@ -44,15 +81,15 @@ ImageComparison compare_images(const Image& reference, const Image& actual,
   }
 
   result.pixel_count =
-      static_cast<std::int64_t>(reference.width()) * reference.height();
+      tolerance.of_drawn_area
+          ? drawn_area(reference, actual, tolerance.noise_floor)
+          : static_cast<std::int64_t>(reference.width()) * reference.height();
   result.difference = Image(reference.width(), reference.height());
   for (std::int32_t y = 0; y < reference.height(); y++) {
     for (std::int32_t x = 0; x < reference.width(); x++) {
       const Rgba8 a = reference.at(x, y);
       const Rgba8 b = actual.at(x, y);
-      const int difference =
-          std::max({std::abs(a.r - b.r), std::abs(a.g - b.g),
-                    std::abs(a.b - b.b), std::abs(a.a - b.a)});
+      const int difference = difference_of(a, b);
       if (difference == 0) {
         // Faded: light enough that every marked pixel stands out.
         const int luma = (a.r * 3 + a.g * 6 + a.b + 5) / 10;
@@ -104,9 +141,7 @@ RasterizerComparison compare_rasterizers(const Image& reference,
     for (std::int32_t x = 0; x < reference.width(); x++) {
       const Rgba8 p = reference.at(x, y);
       const Rgba8 q = actual.at(x, y);
-      const int difference =
-          std::max({std::abs(p.r - q.r), std::abs(p.g - q.g),
-                    std::abs(p.b - q.b), std::abs(p.a - q.a)});
+      const int difference = difference_of(p, q);
       sum += difference;
       result.strong_pixels += difference > 64 ? 1 : 0;
       result.max_channel_difference =

@@ -32,6 +32,7 @@
 #include <libngui/message_runner.hpp>  // IWYU pragma: keep, destroys a MessageRunner
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/view.hpp>
@@ -166,6 +167,8 @@ void TextView::key_down(std::string_view bytes) {
     return;
   }
 
+  // NewGUI: an edit lays the text out, whose hooks may destroy the view
+  const ngui::details::ViewWatch watch(this);
   if (is_composing()) {
     // NewGUI: the input method's own keys; typed text ends the
     // composition
@@ -173,6 +176,9 @@ void TextView::key_down(std::string_view bytes) {
       return;
     }
     remove_inline_input();
+    if (watch.destroyed()) {
+      return;
+    }
     inline_.reset();
   }
 
@@ -228,7 +234,7 @@ void TextView::key_down(std::string_view bytes) {
   }
 
   // draw the caret
-  if (sel_start_ == sel_end_) {
+  if (!watch.destroyed() && sel_start_ == sel_end_) {
     show_caret();
   }
 }

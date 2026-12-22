@@ -40,6 +40,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -347,15 +348,14 @@ void Slider::set_limit_labels(std::string_view min_label,
   min_limit_label_ = std::move(new_min_label);
   max_limit_label_ = std::move(new_max_label);
 
-  invalidate_layout();
+  invalidate();
 
   // Haiku: a slider that is in no layout takes its preferred size when its
   // limit labels change.
-  if (!flags().has(ViewFlag::supports_layout)) {
+  if (ngui::details::invalidate_layout_of(*this) &&
+      !flags().has(ViewFlag::supports_layout)) {
     resize_to_preferred();
   }
-
-  invalidate();
 }
 
 const std::string& Slider::min_limit_label() const { return min_limit_label_; }
@@ -857,8 +857,8 @@ HashMarkLocation Slider::hash_marks() const { return hash_marks_; }
 
 void Slider::set_style(ThumbStyle style) {
   style_ = style;
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
 }
 
 ThumbStyle Slider::style() const { return style_; }
@@ -907,8 +907,8 @@ void Slider::set_orientation(layout::Orientation posture) {
   }
 
   orientation_ = posture;
-  invalidate_layout();
   invalidate();
+  invalidate_layout();
 }
 
 float Slider::bar_thickness() const { return bar_thickness_; }

@@ -767,7 +767,7 @@ TEST(ColumnListViewInputTest, ALatchActsOnlyWhereItIsReleased) {
   list.click(0);
   list.click(4, Modifier::shift);
   list.click(0);
-  list.click(20, Modifier::shift);
+  list.click(9, Modifier::shift);
   const std::vector<std::string> received = list.received();
 
   // Then
@@ -841,13 +841,12 @@ TEST(ColumnListViewInputTest, ColumnsRemovedWhilePressedAreForgotten) {
   // When
   const std::string empty = recorded(*rows);
   titles->mouse_down({150, y});
-  const std::unique_ptr<widgets::Column> size =
-      list.remove_column(fixture.size());
+  // destroyed at once, so that the address sanitizer tells a later use
+  const bool size_removed = list.remove_column(fixture.size()) != nullptr;
   titles->mouse_up({150, y});
   const std::int32_t sorted_after_size = list.count_sort_columns();
   titles->mouse_down({115, y});
-  const std::unique_ptr<widgets::Column> name =
-      list.remove_column(fixture.name());
+  const bool name_removed = list.remove_column(fixture.name()) != nullptr;
   titles->mouse_moved({200, y}, MouseTransit::inside, nullptr);
   titles->mouse_up({200, y});
   titles->message_received(&colors);
@@ -855,8 +854,8 @@ TEST(ColumnListViewInputTest, ColumnsRemovedWhilePressedAreForgotten) {
 
   // Then
   EXPECT_EQ(empty.find("glyphs="), std::string::npos);
-  EXPECT_NE(size, nullptr);
-  EXPECT_NE(name, nullptr);
+  EXPECT_TRUE(size_removed);
+  EXPECT_TRUE(name_removed);
   EXPECT_EQ(sorted_after_size, 0);
   EXPECT_EQ(list.count_sort_columns(), 0);
   EXPECT_EQ(list.count_columns(), 1);

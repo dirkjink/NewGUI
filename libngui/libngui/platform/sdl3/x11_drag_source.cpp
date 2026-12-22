@@ -240,6 +240,13 @@ void end_drag(const Xlib& x, bool window_gone) {
   if (!window_gone) {
     restore_cursor(drag);
   }
+  // transfers in pieces that end here: no more property events of their
+  // windows
+  for (const Drag::Transfer& transfer : drag.transfers) {
+    if (transfer.selected) {
+      deselect_property_changes(x, drag.display, transfer.requestor);
+    }
+  }
   for (const Cursor cursor : {drag.copy_cursor, drag.no_drop_cursor}) {
     if (cursor != 0) {
       (void)x.free_cursor(drag.display, cursor);

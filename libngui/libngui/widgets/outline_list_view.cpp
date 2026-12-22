@@ -1071,11 +1071,28 @@ std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
   // NewGUI: the items leave deselected, so that no selection_changed()
   // runs while the subtree is half removed (the hook may change the
   // outline); it runs once at the end.
+  // The selection range follows before the first item leaves: the hooks of
+  // fixup_scroll_bar() (below) may read the selection.
   bool selection_changed = false;
-  const auto take = [this, &selection_changed](ListItem* leaving) {
+  const auto deselect = [&selection_changed](ListItem* leaving) {
     if (leaving->is_selected()) {
       leaving->deselect();
       selection_changed = true;
+      return true;
+    }
+    return false;
+  };
+  (void)deselect(item);
+  for (ListItem* leaving : sub_items) {
+    (void)deselect(leaving);
+  }
+  if (selection_changed) {
+    update_selection_range();
+  }
+  const auto take = [this, &deselect](ListItem* leaving) {
+    // selected again by such a hook
+    if (deselect(leaving)) {
+      update_selection_range();
     }
     return leaving->is_item_visible() ? ListView::remove_item(leaving)
                                       : take_hidden(leaving);

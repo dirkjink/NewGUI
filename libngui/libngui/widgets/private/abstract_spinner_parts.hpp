@@ -74,6 +74,8 @@ class AbstractSpinner::Button : public View {
   details::SpinnerDirection spinner_direction_;
   AbstractSpinner* parent_ = nullptr;
   bool is_enabled_ = true;
+  void end_press();
+
   bool is_mouse_down_ = false;
   bool is_mouse_over_ = false;
   std::unique_ptr<MessageRunner> repeater_;

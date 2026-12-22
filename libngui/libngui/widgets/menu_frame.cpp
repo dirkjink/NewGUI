@@ -64,13 +64,13 @@ void move_onto_screen(compat::Rect& frame, const compat::Rect& screen_frame) {
   if (frame.bottom > screen_frame.bottom) {
     frame.offset_by(0, screen_frame.bottom - frame.bottom);
   } else if (frame.top < screen_frame.top) {
-    frame.offset_by(0, -frame.top);
+    frame.offset_by(0, screen_frame.top - frame.top);
   }
 
   if (frame.right > screen_frame.right) {
     frame.offset_by(screen_frame.right - frame.right, 0);
   } else if (frame.left < screen_frame.left) {
-    frame.offset_by(-frame.left, 0);
+    frame.offset_by(screen_frame.left - frame.left, 0);
   }
 }
 
@@ -82,8 +82,9 @@ void place_beside_item(compat::Rect& frame, const compat::Rect& screen_frame,
     frame.offset_by(-(item_frame.width() - 1) - frame.width() - 2, 0);
   }
 
-  if (frame.left < 0) {
-    frame.offset_by(-frame.left + 6, 0);
+  // NewGUI: the edge of the screen the menu is on (Haiku: 0, its one screen's)
+  if (frame.left < screen_frame.left) {
+    frame.offset_by(screen_frame.left - frame.left + 6, 0);
   }
 
   if (frame.bottom > screen_frame.bottom) {
@@ -622,7 +623,10 @@ void details::MenuScroller::draw(look::DrawContext& context) {
   const float middle = frame.right / 2;
 
   if (is_enabled()) {
-    view.set_high_color(0, 0, 0);
+    // NewGUI: the color of the items' text, black on a light menu; Haiku's
+    // black arrow cannot be seen on a dark one
+    view.set_high_color(compat::to_rgb_color(
+        context.palette.get(look::ColorRole::menu_item_text)));
   } else {
     view.set_high_color(compat::tint_color(background, look::darken2_tint));
   }

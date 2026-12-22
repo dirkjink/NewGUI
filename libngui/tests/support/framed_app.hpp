@@ -48,8 +48,7 @@ class LookFrames {
 };
 
 // A window "Frames" of 200 × 100 at (100, 100) with \a flags, drawing into
-// pixel buffers, with an empty view "probe"; it counts its quit requests
-// that were granted.
+// pixel buffers, with an empty view "probe".
 class FramedWindow : public Window {
  public:
   explicit FramedWindow(WindowFlags flags = {},
@@ -167,8 +166,6 @@ class FramedApp {
     return reply;
   }
 
- public:
- private:
   TestEnvironment environment_;
   FixedTextSystem text_;
   Application app_;

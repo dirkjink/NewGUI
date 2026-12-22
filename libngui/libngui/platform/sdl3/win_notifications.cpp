@@ -163,6 +163,8 @@ struct WinNotifications::Impl {
   std::mutex lock;
   std::deque<extension::NotificationSpec> queue;
   std::atomic<std::size_t> shown = 0;
+  // the window is gone: nothing is shown any more
+  std::atomic<bool> ended = false;
   // on the thread only: the balloon shown and what a click on it sends
   HICON balloon_icon = nullptr;
   std::optional<std::pair<Messenger, Message>> click;
@@ -253,6 +255,7 @@ struct WinNotifications::Impl {
       return 0;
     }
     if (message == WM_DESTROY) {
+      ended = true;
       PostQuitMessage(0);
       return 0;
     }
@@ -363,6 +366,8 @@ void WinNotifications::show(const extension::NotificationSpec& spec) {
   }
   (void)PostMessageW(impl_->window, show_message, 0, 0);
 }
+
+bool WinNotifications::is_connected() const { return !impl_->ended; }
 
 void* WinNotifications::window() const { return impl_->window; }
 

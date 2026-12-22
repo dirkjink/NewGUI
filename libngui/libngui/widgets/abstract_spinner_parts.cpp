@@ -24,7 +24,6 @@
 #include <libngui/widgets/private/abstract_spinner_parts.hpp>
 
 #include <libngui/accessibility/accessibility.hpp>
-#include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -38,6 +37,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/current_event.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -78,7 +78,8 @@ void AbstractSpinner::Button::attached_to_window() {
 
 void AbstractSpinner::Button::detached_from_window() {
   parent_ = nullptr;
-  repeater_.reset();
+  // the press ends: no release comes to a view that left its window
+  end_press();
   View::detached_from_window();
 }
 
@@ -211,10 +212,7 @@ void AbstractSpinner::Button::mouse_moved(gfx::Point where,
     case MouseTransit::inside: {
       // NewGUI: the buttons of the message being handled (Haiku:
       // mouse())
-      MouseButtons buttons;
-      if (window() != nullptr && window()->current_message() != nullptr) {
-        buttons = mouse_buttons_of(*window()->current_message());
-      }
+      const MouseButtons buttons = ngui::details::current_mouse_buttons(*this);
       const bool over = bounds().contains(where) && buttons.is_empty();
       if (over != is_mouse_over_) {
         is_mouse_over_ = over;
@@ -234,11 +232,15 @@ void AbstractSpinner::Button::mouse_moved(gfx::Point where,
 }
 
 void AbstractSpinner::Button::mouse_up(gfx::Point where) {
-  is_mouse_down_ = false;
-  repeater_.reset();
+  end_press();
   invalidate();
 
   View::mouse_up(where);
+}
+
+void AbstractSpinner::Button::end_press() {
+  is_mouse_down_ = false;
+  repeater_.reset();
 }
 
 void AbstractSpinner::Button::message_received(Message* message) {
@@ -261,7 +263,13 @@ void AbstractSpinner::Button::message_received(Message* message) {
 
 bool AbstractSpinner::Button::is_enabled() const { return is_enabled_; }
 
-void AbstractSpinner::Button::set_enabled(bool enable) { is_enabled_ = enable; }
+void AbstractSpinner::Button::set_enabled(bool enable) {
+  is_enabled_ = enable;
+  // NewGUI: a held button stops stepping (Haiku's went on to the release)
+  if (!enable) {
+    end_press();
+  }
+}
 
 void AbstractSpinner::Button::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
@@ -353,10 +361,7 @@ void AbstractSpinner::Field::key_down(std::string_view bytes) {
 
   // NewGUI: the modifiers of the message being handled (Haiku:
   // modifiers())
-  ModifierFlags modifiers;
-  if (window() != nullptr && window()->current_message() != nullptr) {
-    modifiers = modifiers_of(*window()->current_message());
-  }
+  const ModifierFlags modifiers = ngui::details::current_modifiers(*this);
   const bool control = modifiers.has(Modifier::control);
 
   // Every case ends with its call: a step or the text may change the

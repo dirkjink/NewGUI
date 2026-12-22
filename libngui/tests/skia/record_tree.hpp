@@ -24,9 +24,13 @@ namespace ngui::test::text_skia {
 
 using namespace ngui::gfx;
 
-// \a view and its children as the window records them (BView::
-// record_tree()): the view color, draw() in its bounds, then each child
-// clipped to its frame, scrolled by its bounds' origin.
+// \a view and its children much as the window records them
+// (View::record_tree(), which needs a window and is private): the view color,
+// draw() in its bounds with its font, then each child that is not hidden,
+// clipped to its frame, scrolled by its bounds' origin. What it leaves out:
+// the view's bitmap, the palette of a surface (View::child_surface()),
+// draw_after_children() and views without ViewFlag::will_draw, whose draw()
+// it calls. A test of one of those takes the picture of a window.
 inline DisplayListRef record_tree(View& view, const text::TextSystem& text) {
   const gfx::Rect bounds = view.bounds();
   const gfx::extension::Caps caps;
@@ -42,6 +46,9 @@ inline DisplayListRef record_tree(View& view, const text::TextSystem& text) {
   view.draw(context);
   for (std::int32_t i = 0; i < view.count_children(); i++) {
     View* child = view.child_at(i);
+    if (child->is_hidden()) {
+      continue;
+    }
     const gfx::Rect frame = child->frame();
     const gfx::Rect child_bounds = child->bounds();
     canvas.save();

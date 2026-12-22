@@ -22,6 +22,11 @@
  * - be_plain_font is the plain font of the TextSystem given to the
  *   constructor, _UiColor() reads the palette, and ComposeSpacing() uses
  *   this look instead of be_control_look.
+ * - Two helpers are virtual, hooks of the flat look; the slider bar and the
+ *   splitter share their code with the port of BeControlLook
+ *   (compat/private/control_look.hpp).
+ * - The numbers of hash marks and of separator lines are limited to the pixels
+ *   they are drawn on.
  *
  * Authors (Haiku):
  *      Stephan Aßmus, superstippi@gmx.de

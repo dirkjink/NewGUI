@@ -716,12 +716,13 @@ TEST(ScrollBarLookTest, DoubleArrowsStepBothWaysAtEachEnd) {
   // What is tested: In the window "Bars" with double arrows: on each bar
   //   the four arrows clicked, from the outer one at the start to the outer
   //   one at the end; each arrow pressed, the mouse moved off it and back
-  //   while held, then released; the vertical thumb at 0 dragged by 50
-  //   pixels.
+  //   while held for a second, then released, each from the value 50; the
+  //   vertical thumb at 0 dragged by 50 pixels.
   // Success criteria: The outer arrows step as single arrows do; the inner
   //   arrow at the start steps forward and the inner one at the end back:
-  //   0 → 0 → 1 → 0 → 1 on both bars. Pressing each arrow steps once; the
-  //   arrow is found again under the mouse after it moved off. The thumb
+  //   0 → 0 → 1 → 0 → 1 on both bars. An arrow is found again under the
+  //   mouse after it moved off: held, it goes on repeating its way, below or
+  //   above 49 and 51, where the press alone steps to. The thumb
   //   moves between the inner arrows (49, the thumb moving 109 pixels).
   // Why it matters: Haiku's double arrows put a forward and a back arrow at
   //   both ends.
@@ -744,19 +745,25 @@ TEST(ScrollBarLookTest, DoubleArrowsStepBothWaysAtEachEnd) {
     bars.click(where);
     horizontal_values.push_back(bars.value("h"));
   }
-  bars.set_value("v", 50.0F);
-  bars.set_value("h", 50.0F);
+  std::vector<float> vertical_held;
   for (const gfx::Point where : vertical) {
+    bars.set_value("v", 50.0F);
     bars.press(where);
     bars.move({where.x, 100});
     bars.move(where);
+    bars.tick(40);
     bars.release(where);
+    vertical_held.push_back(bars.value("v"));
   }
+  std::vector<float> horizontal_held;
   for (const gfx::Point where : horizontal) {
+    bars.set_value("h", 50.0F);
     bars.press(where);
     bars.move({120, where.y});
     bars.move(where);
+    bars.tick(40);
     bars.release(where);
+    horizontal_held.push_back(bars.value("h"));
   }
   bars.set_value("v", 0.0F);
   bars.press({7, 40});
@@ -767,7 +774,13 @@ TEST(ScrollBarLookTest, DoubleArrowsStepBothWaysAtEachEnd) {
   // Then
   EXPECT_EQ(vertical_values, (std::vector<float>{0, 1, 0, 1}));
   EXPECT_EQ(horizontal_values, (std::vector<float>{0, 1, 0, 1}));
-  EXPECT_EQ(bars.value("h"), 50);
+  for (const std::vector<float>& held : {vertical_held, horizontal_held}) {
+    ASSERT_EQ(held.size(), 4U);
+    EXPECT_LT(held[0], 49);
+    EXPECT_GT(held[1], 51);
+    EXPECT_LT(held[2], 49);
+    EXPECT_GT(held[3], 51);
+  }
   EXPECT_EQ(dragged, 49);
 }
 
@@ -776,7 +789,8 @@ TEST(ScrollBarLookTest, TheWheelScrollsAndAnInactiveBarIgnoresTheMouse) {
   //   vertical bar by 2 down, by 1 sideways only, by 2 sideways and 1 down
   //   and by nothing; its "Frame" asked by scripting; the window
   //   deactivated and the lower arrow clicked; activated again, the bar's
-  //   range made 0 .. 0 and the arrow clicked.
+  //   range made 0 .. 0, the arrow pressed and held for a second in which
+  //   the range is 0 .. 100 again.
   // Success criteria: The wheel scrolls three small steps per notch (6),
   //   sideways only as down (9), down when both turn (12), nothing for
   //   nothing. Scripting reaches the view's properties. An inactive window's
@@ -814,7 +828,14 @@ TEST(ScrollBarLookTest, TheWheelScrollsAndAnInactiveBarIgnoresTheMouse) {
     bar.set_range(0.0F, 0.0F);
     return true;
   });
-  bars.click({7, 190});
+  bars.press({7, 190});
+  // a press that was taken would repeat in the range given meanwhile
+  (void)vertical.with<widgets::ScrollBar>([](widgets::ScrollBar& bar) {
+    bar.set_range(0.0F, 100.0F);
+    return true;
+  });
+  bars.tick(40);
+  bars.release({7, 190});
   const float without_range = bars.value("v");
 
   // Then
@@ -977,8 +998,8 @@ TEST(ScrollBarLookTest, ABarOutsideAWindowStepsWithoutRepeating) {
   //   its thumb pressed and dragged; steps of 0 and the arrow pressed; the
   //   steps changed while a proportion is set. A bar made with a thumb that
   //   does not show the proportion (ScrollBarInfo::proportional false), drawn.
-  // Success criteria: Each press steps once (2); without a window there is
-  //   no repeat, and the mouse moving over or dragging on a bar that cannot
+  // Success criteria: Each press steps once (2); the mouse moving over or
+  // dragging on a bar that cannot
   //   scroll changes nothing. With steps of 0 the arrow does nothing. Changing
   //   the steps keeps a set proportion. The thumb of the other bar has the
   //   smallest size (15 pixels) whatever the proportion.
@@ -1102,6 +1123,37 @@ TEST(ScrollBarLookTest, AnOverlayBarShowsWhileItIsUsed) {
   EXPECT_EQ(while_pressed, 1);
   EXPECT_EQ(beyond, 0);
   EXPECT_EQ(on_it, 1);
+}
+
+TEST(ScrollBarLookTest, TheFirstRowOfTheSecondArrowIsItsOwn) {
+  // What is tested: With double arrows, the vertical bar 15 wide at 50: a
+  //   press on the last row of the first arrow (13) and on the first row of
+  //   the second one (14), and the same columns of the horizontal bar.
+  // Success criteria: The first arrow steps back (49), the second one
+  //   forward (51).
+  // Why it matters: Haiku's rectangles overlap by one pixel, so that the
+  //   first row of the second arrow scrolled the wrong way (defect analysis
+  //   2026-12-21T19-00-10, finding 12).
+  //
+  // Given
+  RunningBars bars(true);
+  const auto click_from_50 = [&bars](const char* name, gfx::Point where) {
+    bars.set_value(name, 50.0F);
+    bars.click(where);
+    return bars.value(name);
+  };
+
+  // When
+  const float up = click_from_50("v", {7, 13});
+  const float down = click_from_50("v", {7, 14});
+  const float left = click_from_50("h", {20 + 13, 7});
+  const float right = click_from_50("h", {20 + 14, 7});
+
+  // Then
+  EXPECT_EQ(up, 49);
+  EXPECT_EQ(down, 51);
+  EXPECT_EQ(left, 49);
+  EXPECT_EQ(right, 51);
 }
 
 }  // namespace

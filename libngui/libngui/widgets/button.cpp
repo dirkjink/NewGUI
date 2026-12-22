@@ -36,6 +36,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -216,6 +217,22 @@ void Button::key_down(std::string_view bytes) {
   }
 }
 
+// The frame of the default button is \a grown larger than before, on all
+// sides alike. False if a frame or layout hook destroyed the button
+// (ADR-150).
+bool Button::grow_frame(float grown) {
+  const ngui::details::ViewWatch watch(this);
+  if (flags().has(ViewFlag::supports_layout)) {
+    invalidate_layout();
+    return !watch.destroyed();
+  }
+  resize_by(grown, grown);
+  if (!watch.destroyed()) {
+    move_by(-grown / 2, -grown / 2);
+  }
+  return !watch.destroyed();
+}
+
 void Button::make_default(bool flag) {
   Button* old_default = nullptr;
   Window* window = this->window();
@@ -228,28 +245,16 @@ void Button::make_default(bool flag) {
       return;
     }
 
-    if (set_flag(Flag::is_default, true)) {
-      if (flags().has(ViewFlag::supports_layout)) {
-        invalidate_layout();
-      } else {
-        resize_by(6.0F, 6.0F);
-        move_by(-3.0F, -3.0F);
-      }
+    if (set_flag(Flag::is_default, true) && !grow_frame(6.0F)) {
+      return;
     }
 
     if ((window != nullptr) && old_default != this) {
       window->set_default_button(this);
     }
   } else {
-    if (!set_flag(Flag::is_default, false)) {
+    if (!set_flag(Flag::is_default, false) || !grow_frame(-6.0F)) {
       return;
-    }
-
-    if (flags().has(ViewFlag::supports_layout)) {
-      invalidate_layout();
-    } else {
-      resize_by(-6.0F, -6.0F);
-      move_by(3.0F, 3.0F);
     }
 
     if ((window != nullptr) && old_default == this) {
@@ -275,8 +280,8 @@ Button::Behavior Button::behavior() const { return behavior_; }
 void Button::set_behavior(Behavior behavior) {
   if (behavior != behavior_) {
     behavior_ = behavior;
-    invalidate_layout();
     invalidate();
+    invalidate_layout();
   }
 }
 

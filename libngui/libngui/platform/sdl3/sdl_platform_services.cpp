@@ -148,8 +148,9 @@ namespace {
 
 // SDL's names of plain text, besides Haiku's "text/plain".
 bool is_text_mime_type(std::string_view mime) {
-  return mime.starts_with("text/plain") || mime == "UTF8_STRING" ||
-         mime == "TEXT" || mime == "STRING";
+  // with parameters or without; "text/plain-x" is another type
+  return mime == "text/plain" || mime.starts_with("text/plain;") ||
+         mime == "UTF8_STRING" || mime == "TEXT" || mime == "STRING";
 }
 
 // What SDL_SetClipboardData() serves: the data, and the MIME types in the

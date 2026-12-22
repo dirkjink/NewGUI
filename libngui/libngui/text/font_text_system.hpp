@@ -63,8 +63,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   static constexpr float default_size = 12;
 
   /// The text system with the bundled fonts at \a size, without fonts of the
-  /// system; invalid_argument for a size that is not positive, bad_data if a
-  /// font cannot be read.
+  /// system; invalid_argument for a size that is not positive and finite,
+  /// bad_data if a font cannot be read.
   /// \param size The size of all roles, in logical pixels.
   /// \return The text system, owned by the caller; ErrorCode::invalid_argument
   /// or ErrorCode::bad_data as above.
@@ -75,8 +75,8 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// none.
   /// \param size The size of all roles, in logical pixels.
   /// \return The text system, owned by the caller; ErrorCode::invalid_argument
-  /// for a size that is not positive, ErrorCode::bad_data if a bundled font
-  /// cannot be read.
+  /// for a size that is not positive and finite, ErrorCode::bad_data if a
+  /// bundled font cannot be read.
   [[nodiscard]] static std::expected<std::unique_ptr<FontTextSystem>, Error>
   create(std::unique_ptr<FontSource> fonts, float size = default_size);
   /// Frees the fonts.

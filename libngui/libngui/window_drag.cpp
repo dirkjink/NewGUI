@@ -271,6 +271,11 @@ void Window::start_drag(const Message& message,
                         Messenger reply_to) {
   // a drag that is running ends first, without a drop
   end_drag();
+  // NewGUI: the view it was over hears that, and its hook may start a drag
+  // of its own: that one, started last, goes on
+  if (drag_ != nullptr) {
+    return;
+  }
   drag_ = std::make_unique<Drag>();
   drag_->message = message;
   drag_->reply_to = std::move(reply_to);

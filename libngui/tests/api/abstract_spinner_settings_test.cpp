@@ -9,6 +9,7 @@
 // assistive technology, and the ranges of Spinner and DecimalSpinner.
 
 #include "api/abstract_spinner_looks.hpp"
+#include "support/code_of.hpp"
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_environment.hpp"
@@ -245,15 +246,15 @@ TEST(AbstractSpinnerSettingsTest, ScriptingCoversEveryProperty) {
   EXPECT_EQ(divider.get_float("result", -1), 70);
   EXPECT_EQ(min.get_int32("result", -1), 4);
   EXPECT_EQ(value.get_int32("result", -1), 4);
-  EXPECT_EQ(scripting_result(bad_min).error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(scripting_result(bad_min)), ErrorCode::bad_type);
   EXPECT_EQ(suites.get_string("suites", ""),
             "suite/vnd.Haiku-intenger-spinner");
   EXPECT_DOUBLE_EQ(zoom_max.get_double("result", -1), 50);
   EXPECT_DOUBLE_EQ(zoom_min.get_double("result", -1), 1.5);
   EXPECT_DOUBLE_EQ(zoom_step.get_double("result", -1), 0.5);
   EXPECT_DOUBLE_EQ(zoom_value.get_double("result", -1), 1.5);
-  EXPECT_EQ(scripting_result(bad_value).error().code, ErrorCode::bad_type);
-  EXPECT_EQ(scripting_result(bad_precision).error().code, ErrorCode::bad_type);
+  EXPECT_EQ(code_of(scripting_result(bad_value)), ErrorCode::bad_type);
+  EXPECT_EQ(code_of(scripting_result(bad_precision)), ErrorCode::bad_type);
 }
 
 TEST(AbstractSpinnerSettingsTest,
@@ -289,8 +290,8 @@ TEST(AbstractSpinnerSettingsTest,
 
   // Then
   EXPECT_TRUE(scripting_result(right).has_value());
-  EXPECT_EQ(scripting_result(beyond).error().code, ErrorCode::out_of_range);
-  EXPECT_EQ(scripting_result(negative).error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(scripting_result(beyond)), ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(scripting_result(negative)), ErrorCode::out_of_range);
   EXPECT_EQ(align.get_int32("result", -1), 1);
 }
 
@@ -389,9 +390,9 @@ TEST(AbstractSpinnerSettingsTest, SuitesNeedAMessage) {
   text::TextSystem::set_default(nullptr);
 
   // Then
-  EXPECT_EQ(spinner_none.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(decimal_none.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(base_none.error().code, ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(spinner_none), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(decimal_none), ErrorCode::invalid_argument);
+  EXPECT_EQ(code_of(base_none), ErrorCode::invalid_argument);
   EXPECT_TRUE(decimal_suites.has_value());
   EXPECT_EQ(suites.get_string("suites", ""), "suite/vnd.Haiku-decimal-spinner");
 }
@@ -444,7 +445,7 @@ TEST(AbstractSpinnerSettingsTest, AssistiveTechnologySeesOneNode) {
             0);
   EXPECT_TRUE(focus.has_value());
   EXPECT_TRUE(focused);
-  EXPECT_EQ(down.error().code, ErrorCode::out_of_range);
+  EXPECT_EQ(code_of(down), ErrorCode::out_of_range);
   EXPECT_FALSE(expand.has_value());
 }
 
