@@ -41,7 +41,6 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/clock.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
@@ -52,6 +51,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/current_event.hpp>
@@ -773,15 +773,11 @@ void ListView::draw_item(ListItem* item, look::DrawContext& context,
                          gfx::Rect item_rect, bool complete) {
   gfx::Color text_color{};
   if (!item->is_enabled()) {
-    const compat::RgbColor text = compat::to_rgb_color(
-        context.palette.get(look::ColorRole::list_item_text));
-    compat::RgbColor disabled_color{};
-    if (text.red + text.green + text.blue > 128 * 3) {
-      disabled_color = compat::tint_color(text, look::darken2_tint);
-    } else {
-      disabled_color = compat::tint_color(text, look::lighten2_tint);
-    }
-    text_color = compat::to_color(disabled_color);
+    const gfx::Color text =
+        context.palette.get(look::ColorRole::list_item_text);
+    text_color = look::tint_color(text, look::details::is_light_by_sum(text)
+                                            ? look::darken2_tint
+                                            : look::lighten2_tint);
   } else {
     // NewGUI (18.17): as the look has it, selected or not, focused or not
     text_color = look().list_item_text_color(context.palette, row_flags(item),

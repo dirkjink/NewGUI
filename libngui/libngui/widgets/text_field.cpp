@@ -29,7 +29,6 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
@@ -39,6 +38,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_private.hpp>
@@ -514,10 +514,8 @@ void TextField::update_text_view_colors(bool enable) {
       palette.get(look::ColorRole::panel_background));
 
   if (!enable) {
-    text_color = compat::to_color(compat::disable_color(
-        compat::to_rgb_color(text_color), compat::to_rgb_color(panel)));
-    view_color = compat::to_color(compat::disable_color(
-        compat::to_rgb_color(panel), compat::to_rgb_color(view_color)));
+    text_color = look::details::disable_color(text_color, panel);
+    view_color = look::details::disable_color(panel, view_color);
   } else if (look_.has(look::ControlState::invalid)) {
     view_color =
         with_lightness(palette.get(look::ColorRole::failure), view_color);

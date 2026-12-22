@@ -172,23 +172,10 @@ COMPAT_USERS = frozenset((
     "look/private/decorator.hpp",
     "look/private/drawing_engine.hpp",
     "look/private/ported_look.hpp",
-    "private/screen_frame.hpp",
-    "widgets/abstract_spinner.cpp",
-    "widgets/alert.cpp",
-    "widgets/group_box.cpp",
-    "widgets/list_view.cpp",
-    "widgets/menu_frame.cpp",
-    "widgets/menu_item.cpp",
-    "widgets/menu_tracker.cpp",
-    "widgets/private/menu_tracker.hpp",
     "widgets/scroll_bar.cpp",
     "widgets/scroll_view.cpp",
     "widgets/slider.cpp",
-    "widgets/status_bar.cpp",
     "widgets/tab_view.cpp",
-    "widgets/text_field.cpp",
-    "widgets/text_view_run_array.cpp",
-    "widgets/tool_tip.cpp",
 ))
 
 

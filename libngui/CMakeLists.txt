@@ -615,6 +615,7 @@ target_sources(libngui
         libngui/gfx/private/dump_number.hpp
         libngui/gfx/private/png_writer.hpp
         libngui/gfx/private/axis_line.hpp
+        libngui/gfx/private/pixel_line.hpp
         libngui/gfx/private/region_support.hpp
         libngui/layout/private/collapsing_layouter.hpp
         libngui/layout/private/complex_layouter.hpp

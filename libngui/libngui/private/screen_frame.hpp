@@ -5,7 +5,6 @@
  */
 #pragma once
 
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -18,7 +17,7 @@ namespace ngui::details {
 // The screen \a where is on, as Haiku's inclusive BScreen::Frame(): the
 // first screen if none contains it; without a platform a very large one.
 // Used to place menus and tooltips.
-inline compat::Rect screen_frame_at(gfx::Point where) {
+inline gfx::Rect screen_frame_at(gfx::Point where) {
   gfx::Rect frame{0, 0, 65536, 65536};
   const details::PlatformUse use;
   if (platform::extension::Platform* platform = use.get()) {
@@ -34,7 +33,7 @@ inline compat::Rect screen_frame_at(gfx::Point where) {
       }
     }
   }
-  return {frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1};
+  return frame;
 }
 
 }  // namespace ngui::details
