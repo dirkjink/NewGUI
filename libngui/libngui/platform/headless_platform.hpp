@@ -35,6 +35,10 @@ class HeadlessPlatform;
 /// A window of the HeadlessPlatform: no window system behind it. It keeps what
 /// is done to it and the last frame shown, and sends events to its Window the
 /// way a window system does (send()). Thread-safe.
+///
+/// What overrides nothing of extension::PlatformWindow inspects or simulates
+/// for the test kit of the same version and may change with any minor version
+/// (ADR-087); an application tests through ngui::test.
 class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
  public:
   /// The last frame shown, as the window's CPU surface had it.
@@ -306,6 +310,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
 ///
 /// post() runs work on the main thread, as the events of a window system come
 /// there; HeadlessWindow::send() delivers events to a window. Thread-safe.
+///
+/// What overrides nothing of extension::Platform inspects or simulates for the
+/// test kit of the same version and may change with any minor version
+/// (ADR-087).
 class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
  public:
   /// The virtual screen.
