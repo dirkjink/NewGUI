@@ -203,8 +203,8 @@ matter. No such program is known today.
 
 ## 5. Direction of the dependencies
 
-**Decided:** the areas get a fixed order, and a script checks it. Where the code runs against the order, the direction is
-turned round or the exception is justified. [ADR-152](adr/152-order-of-the-areas.md) holds the order and the rule; this
+**Decided:** the areas get a fixed order, and a script checks it. Where the code runs against the order, the direction
+is turned round or the exception is justified. [ADR-152](adr/152-order-of-the-areas.md) holds the order and the rule; this
 section applies them to the code of today.
 
 An earlier version of this document proposed messaging as the lowest layer. That does not fit: a `Message` can carry a
@@ -290,7 +290,8 @@ Each step is one or more pull requests, is useful by itself, and can be reverted
 1. **Includes that are left over**, without any change in behavior.
 2. **The hook** for the recorder (option B). Proof: the recorder's tests pass unchanged, and a new test links a program
    with only a `Message` and checks that it contains no `Window`.
-3. **The script** with the order and the exceptions that are left, in the Build workflow. From here on nothing gets worse.
+3. **The script** with the order and the exceptions that are left, in the Build workflow. From then on nothing gets worse
+   unnoticed.
 4. **The compatibility layer**, steps 1 to 3 of section 6.
 5. **The other directions** of section 5, one by one. Each removes an exception.
 6. **The compatibility layer**, steps 4 to 6.
