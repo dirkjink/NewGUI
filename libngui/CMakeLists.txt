@@ -370,15 +370,18 @@ target_sources(libngui
         libngui/look/flat/flat_control_look_tab.cpp
         libngui/look/flat/flat_decorator.cpp
         libngui/look/flat/flat_look.cpp
+        libngui/look/flat/flat_surfaces.cpp
         libngui/look/haiku/haiku_control_look.cpp
         libngui/look/haiku/haiku_control_look_button.cpp
         libngui/look/haiku/haiku_control_look_menu.cpp
         libngui/look/haiku/haiku_control_look_scroll_bar.cpp
-        libngui/look/haiku/haiku_control_look_shapes.cpp
         libngui/look/haiku/haiku_control_look_slider.cpp
         libngui/look/haiku/haiku_control_look_tab.cpp
         libngui/look/haiku/haiku_decorator.cpp
         libngui/look/haiku/haiku_look.cpp
+        libngui/look/haiku/haiku_parts.cpp
+        libngui/look/haiku/haiku_shapes.cpp
+        libngui/look/haiku/haiku_surfaces.cpp
         libngui/platform/cpu_presenter.cpp
         libngui/platform/extension/platform.cpp
         libngui/platform/headless_platform.cpp
@@ -634,11 +637,13 @@ target_sources(libngui
         libngui/look/be/private/be_control_look.hpp
         libngui/look/be/private/be_decorator.hpp
         libngui/look/flat/private/flat_control_look.hpp
-        libngui/look/flat/private/flat_control_look_constants.hpp
         libngui/look/flat/private/flat_decorator.hpp
+        libngui/look/flat/private/flat_surfaces.hpp
         libngui/look/haiku/private/haiku_control_look.hpp
-        libngui/look/haiku/private/haiku_control_look_constants.hpp
         libngui/look/haiku/private/haiku_decorator.hpp
+        libngui/look/haiku/private/haiku_parts.hpp
+        libngui/look/haiku/private/haiku_shapes.hpp
+        libngui/look/haiku/private/haiku_surfaces.hpp
         libngui/platform/sdl3/private/accesskit.hpp
         libngui/platform/sdl3/private/accesskit_bridge.hpp
         libngui/platform/sdl3/private/accesskit_tree.hpp

@@ -19,8 +19,10 @@
 #include <libngui/gfx/private/pixel_line.hpp>
 #include <libngui/gfx/rect.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -30,6 +32,13 @@ namespace ngui::look::details {
 inline void stroke_line(gfx::Canvas& canvas, gfx::Point first, gfx::Point last,
                         const gfx::Color& color) {
   gfx::details::draw_pixel_line(canvas, first, last, color);
+}
+
+// The same with a pen of \a pen_size pixels.
+inline void stroke_line(gfx::Canvas& canvas, gfx::Point first, gfx::Point last,
+                        const gfx::Color& color, float pen_size) {
+  const gfx::Line line = gfx::details::pixel_line(first, last, color);
+  canvas.draw_lines({&line, 1}, pen_size, gfx::Paint::Cap::square);
 }
 
 // The outermost pixels of \a rect.
@@ -50,6 +59,27 @@ inline void fill_pixel(gfx::Canvas& canvas, gfx::Point point,
   fill_rect(canvas, {point.x, point.y, point.x + 1, point.y + 1}, color);
 }
 
+// Paint with the gradient from \a first to \a last, or with its color if it has
+// only one; nullopt for one that cannot be drawn.
+[[nodiscard]] inline std::optional<gfx::Paint> gradient_paint(
+    gfx::Point first, gfx::Point last,
+    std::span<const gfx::GradientStop> stops) {
+  if (stops.empty()) {
+    return std::nullopt;
+  }
+  const gfx::Color& color = stops.front().color;
+  if (std::ranges::all_of(stops, [&color](const gfx::GradientStop& stop) {
+        return stop.color == color;
+      })) {
+    return gfx::Paint{.color = color};
+  }
+  const auto gradient = gfx::LinearGradient::create(first, last, stops);
+  if (!gradient.has_value()) {
+    return std::nullopt;
+  }
+  return gfx::Paint{.gradient = *gradient};
+}
+
 // Fills \a rect with a gradient from the pixel \a first to the pixel \a last.
 // Straight down, every row has one color, the first row that of the first stop
 // and the last row that of the last (Haiku's
@@ -63,9 +93,34 @@ inline void fill_gradient(gfx::Canvas& canvas, const gfx::Rect& rect,
     first.y = std::trunc(first.y) - 0.5F;
     last.y = std::trunc(last.y) + 0.5F;
   }
-  if (const auto gradient = gfx::LinearGradient::create(first, last, stops)) {
-    canvas.fill_rect(gfx::details::pixel_rect(rect),
-                     gfx::Paint{.gradient = *gradient});
+  if (const auto paint = gradient_paint(first, last, stops)) {
+    canvas.fill_rect(gfx::details::pixel_rect(rect), *paint);
+  }
+}
+
+// A gradient from the pixel \a first to the pixel \a last.
+struct PixelGradient {
+  gfx::Point first;
+  gfx::Point last;
+  std::vector<gfx::GradientStop> stops;
+};
+
+// See the other fill_gradient() for a gradient straight down.
+inline void fill_gradient(gfx::Canvas& canvas, const gfx::Rect& rect,
+                          const PixelGradient& gradient) {
+  fill_gradient(canvas, rect, gradient.first, gradient.last, gradient.stops);
+}
+
+inline void fill_oval(gfx::Canvas& canvas, const gfx::Rect& oval,
+                      const gfx::Color& color) {
+  canvas.fill_ellipse(oval, gfx::Paint{.color = color});
+}
+
+inline void fill_oval(gfx::Canvas& canvas, const gfx::Rect& oval,
+                      const PixelGradient& gradient) {
+  if (const auto paint =
+          gradient_paint(gradient.first, gradient.last, gradient.stops)) {
+    canvas.fill_ellipse(oval, *paint);
   }
 }
 

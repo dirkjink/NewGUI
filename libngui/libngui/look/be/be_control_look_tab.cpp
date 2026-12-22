@@ -225,7 +225,9 @@ void BeControlLook::draw_splitter(DrawContext& context, gfx::Rect& rect,
                                   layout::Orientation orientation,
                                   ControlStateFlags flags,
                                   BorderFlags borders) const {
-  draw_dotted_splitter(*this, context, rect, base, orientation, flags, borders);
+  const gfx::Color background = splitter_background(base, flags);
+  draw_dotted_splitter(*this, context, rect, background,
+                       sunken_dots(background), orientation, flags, borders);
 }
 
 }  // namespace ngui::look::details
