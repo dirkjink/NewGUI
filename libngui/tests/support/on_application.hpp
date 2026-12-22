@@ -29,7 +29,7 @@ auto on_application(Application& app, Work work) {
   Result result;
   const auto ran = ngui::details::run_on_looper(
       Messenger(&app),
-      [&work, &result](Looper& /*app*/) {
+      [&](Looper& /*app*/) {
         if constexpr (std::is_void_v<Returned>) {
           work();
         } else {
