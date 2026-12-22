@@ -758,15 +758,14 @@ class CountingOutline : public widgets::OutlineListView {
   std::vector<std::pair<std::int32_t, std::int32_t>> counts;
 };
 
-TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
+TEST(OutlineListViewTest, MakeEmptyNotifiesWhenBothListsAreEmpty) {
   // What is tested: An outline of Kits with the subitem Interface and of
   //   Apps, Apps selected, then emptied.
-  // Success criteria: The selection is notified once, while the full list
-  //   holds its 3 items and the visible list its 3; afterwards both are
-  //   empty.
-  // Why it matters: make_empty() cleared the full list before the base
-  //   notified, so the hook saw 0 items in the full list and 3 visible
-  //   ones (API consistency analysis 2026-12-16T15-02-14, finding 34).
+  // Success criteria: The selection is notified once, when the full list
+  //   and the visible one are both empty.
+  // Why it matters: A change of the selection is notified last (ADR-140),
+  //   and never while only one of the two lists is cleared (API consistency
+  //   analysis 2026-12-16T15-02-14, finding 34).
   //
   // Given
   test::FixedTextSystem text;
@@ -782,7 +781,7 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
 
   // Then
   EXPECT_EQ(list.counts,
-            (std::vector<std::pair<std::int32_t, std::int32_t>>{{3, 3}}));
+            (std::vector<std::pair<std::int32_t, std::int32_t>>{{0, 0}}));
   EXPECT_EQ(list.full_list_count_items(), 0);
   EXPECT_EQ(list.count_items(), 0);
 }
@@ -919,13 +918,11 @@ TEST(OutlineListViewTest,
   // What is tested: An outline of Kits with the subitem Interface and of
   //   Apps, Apps selected, whose selection_changed() selects the first item
   //   while nothing is selected; then emptied.
-  // Success criteria: The hook sees the deselection and its own selection
-  //   of Kits with 3 items in both lists, and is called once more when
-  //   both lists are empty.
-  // Why it matters: The item the hook selected was deselected again, and
-  //   notified, after the full list was cleared and before the visible one
-  //   was: the hook saw 3 visible items of an outline with no item, and an
-  //   item it added then stayed in the full list after it was destroyed.
+  // Success criteria: The hook is called once, when both lists are empty,
+  //   and finds nothing to select.
+  // Why it matters: Called while the outline emptied, it saw 3 visible items
+  //   of an outline with no item, and an item it added then stayed in the
+  //   full list after it was destroyed.
   //
   // Given
   test::FixedTextSystem text;
@@ -940,8 +937,8 @@ TEST(OutlineListViewTest,
   list.make_empty();
 
   // Then
-  EXPECT_EQ(list.counts, (std::vector<std::pair<std::int32_t, std::int32_t>>{
-                             {3, 3}, {3, 3}, {0, 0}}));
+  EXPECT_EQ(list.counts,
+            (std::vector<std::pair<std::int32_t, std::int32_t>>{{0, 0}}));
   EXPECT_EQ(list.full_list_count_items(), 0);
   EXPECT_EQ(list.count_items(), 0);
 }

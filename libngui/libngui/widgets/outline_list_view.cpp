@@ -369,18 +369,13 @@ std::int32_t OutlineListView::full_list_current_selection(
 }
 
 void OutlineListView::make_empty() {
-  // NewGUI: the selection is notified first, while the full list and the
-  // visible one still agree (API consistency analysis 2026-12-16T15-02-14,
-  // finding 34); emptied, nothing is selected and nothing more is notified
-  ListView::deselect_all();
-  // unless the hook selected again: those items leave deselected, without a
-  // word while only one of the lists is cleared, and the hook learns of it
-  // last, when both are empty
-  const bool selected_again = deselect_all_except(-1, -1);
+  // NewGUI: the selection is notified last (ADR-140), when both the full list
+  // and the visible one are empty; without a selection the base says nothing
+  const bool deselected = deselect_all_except(-1, -1);
   full_list_.clear();
   hidden_.clear();
   ListView::make_empty();
-  if (selected_again) {
+  if (deselected) {
     notify_selection();
   }
 }

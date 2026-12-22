@@ -20,6 +20,8 @@ under `SameMajorVersion` expresses nothing.
   declares `SameMinorVersion`, and the shared libraries have `SOVERSION 0.<minor>` (`libngui.so.0.1`).
 - **From 1.0**, `SameMajorVersion` and `SOVERSION <major>` again: a source or ABI change needs a new major version,
   a behavior change a release note, a new warning (ADR-137) a note for callers that build with `-Werror`.
+- Test support is outside this promise: the inspection and simulation calls of the headless platform and what
+  `private/` headers export for the test kit (ADR-087, 2026-12-22).
 - The switch is one CMake expression on `PROJECT_VERSION_MAJOR`, so 1.0 needs no edit.
 
 ## Consequences

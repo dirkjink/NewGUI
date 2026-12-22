@@ -169,13 +169,21 @@ std::int32_t Column::logical_field_num() const { return field_id_; }
 
 bool Column::accepts_field(const Field* /* field*/) const { return true; }
 
+namespace {
+
+// The pixels a scroll bar takes across, as in a ScrollView: one more than
+// the look's scroll_bar_width(), which counts as Haiku.
+float bar_size(const look::ControlLook& look, layout::Orientation orientation) {
+  return look.scroll_bar_width(text::TextSystem::get_default(), orientation) +
+         1;
+}
+
+}  // namespace
+
 gfx::Size ColumnListView::min_size() {
   const float border = border_size_of(border_style_);
-  const text::TextSystem& text = text::TextSystem::get_default();
   const float scroll_bar =
-      bars_overlay()
-          ? 0.0F
-          : look().scroll_bar_width(text, layout::Orientation::vertical);
+      bars_overlay() ? 0.0F : bar_size(look(), layout::Orientation::vertical);
   const float horizontal = bottom_row_height();
   const float status =
       status_view_ != nullptr ? status_view_->frame().width() : 0.0F;
@@ -188,11 +196,8 @@ gfx::Size ColumnListView::min_size() {
 
 gfx::Size ColumnListView::preferred_size() {
   const float border = border_size_of(border_style_);
-  const text::TextSystem& text = text::TextSystem::get_default();
   const float scroll_bar =
-      bars_overlay()
-          ? 0.0F
-          : look().scroll_bar_width(text, layout::Orientation::vertical);
+      bars_overlay() ? 0.0F : bar_size(look(), layout::Orientation::vertical);
   const float horizontal = bottom_row_height();
   return layout::LayoutUtils::compose_size(
       explicit_preferred_size(),
@@ -234,12 +239,10 @@ void ColumnListView::init(BorderStyle border, bool show_horizontal_scroll_bar) {
 void ColumnListView::layout_children() {
   const gfx::Rect bounds = this->bounds();
   const float border = border_size_of(border_style_);
-  const text::TextSystem& text = text::TextSystem::get_default();
-  const float scroll_bar =
-      look().scroll_bar_width(text, layout::Orientation::vertical);
+  const float scroll_bar = bar_size(look(), layout::Orientation::vertical);
   const float horizontal =
       horizontal_scroll_bar_ != nullptr
-          ? look().scroll_bar_width(text, layout::Orientation::horizontal)
+          ? bar_size(look(), layout::Orientation::horizontal)
           : 0.0F;
   const float title_height = this->title_height();
   const float left = border;
@@ -291,8 +294,7 @@ float ColumnListView::bottom_row_height() const {
       (bars_overlay() && status_view_ == nullptr)) {
     return 0;
   }
-  return look().scroll_bar_width(text::TextSystem::get_default(),
-                                 layout::Orientation::horizontal);
+  return bar_size(look(), layout::Orientation::horizontal);
 }
 
 void ColumnListView::fix_scroll_bars() {

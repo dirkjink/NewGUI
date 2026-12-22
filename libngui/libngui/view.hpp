@@ -900,9 +900,9 @@ class LIBNGUI_EXPORT View : public Handler {
   // Layout
 
   /// Gives the view \a layout, which places its children (all of them are added
-  /// to it). Returns the new layout, not the old one: unlike the other setters
-  /// of an owned object (\ref ownership), it does not hand the old layout
-  /// back. The old layout is destroyed with its items; the views stay
+  /// to it). Returns the new layout, not the old one: the exception of ADR-138
+  /// from the setters of an owned object (\ref ownership), which hand the old
+  /// one back. The old layout is destroyed with its items; the views stay
   /// children. A pointer to the old layout (get_layout()) or to one of its
   /// items is dangling afterwards. The view's flags get
   /// ViewFlag::supports_layout, for nullptr too, and keep it, as in Haiku: its

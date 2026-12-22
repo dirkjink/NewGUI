@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-17  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-015 (`std::expected` errors and `unique_ptr` ownership, refined here), ADR-019 (the thread that
 owns a looper), ADR-137 (the attribute on the results), ADR-139 (the index type), ADR-141 (reversed ranges)
@@ -44,7 +45,9 @@ about 30 `void` functions.
 
 - **An index out of range is refused**, with the result the function has (`false`, `nullptr`, `out_of_range`).
   `index == count` appends, wherever an index places something. No function clamps an index silently, and an
-  override keeps its base's contract.
+  override keeps its base's contract. A clamp or wrap that the documentation of the function states is allowed
+  (amended 2026-12-22): `ListView::scroll_to(index)` and `ListView::select(start, finish)` clamp to the list,
+  `TabView::set_focus_tab()` wraps.
 - **A batch is all or nothing.** It checks every element first and adds none if one fails; an empty batch
   succeeds.
 
@@ -52,7 +55,10 @@ about 30 `void` functions.
 
 - **An object handed in is destroyed when the call fails**, as `View::add_child()` does; the call does not hand it
   back. The one exception is `LayoutItem::take_view()`, which gives the view back because it never took it.
-- **A setter that replaces an owned object returns the old one** (`std::unique_ptr`), so the caller decides.
+- **A setter that replaces an owned object returns the old one** (`std::unique_ptr`), so the caller decides. The
+  exception is `View::set_layout()` with its overrides and `Window::set_layout()` (amended 2026-12-22): they return
+  the new layout, which layout builders go on with, and destroy the old one, whose items refer to the view's
+  children.
 - Removing a node of a tree returns the whole subtree.
 
 ## Consequences

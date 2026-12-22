@@ -148,16 +148,7 @@ void ListView::make_empty() {
     return;
   }
 
-  if (deselect_all_except(-1, -1)) {
-    notify_selection();
-  }
-
-  // an item the hook selected again leaves like the others, and the hook
-  // learns of it last
-  const bool selected_again =
-      std::ranges::any_of(list_, [](const std::unique_ptr<ListItem>& item) {
-        return item->is_selected();
-      });
+  const bool deselected = deselect_all_except(-1, -1);
   list_.clear();
   // NewGUI: also when nothing in the range was selected
   first_selected_ = last_selected_ = -1;
@@ -168,7 +159,8 @@ void ListView::make_empty() {
     invalidate();
   }
 
-  if (selected_again) {
+  // NewGUI: last (ADR-140); Haiku notifies before the items leave
+  if (deselected) {
     notify_selection();
   }
 }
@@ -330,9 +322,7 @@ void ListView::sort_items(const ListItemCompare& compare) {
     return;
   }
 
-  if (deselect_all_except(-1, -1)) {
-    notify_selection();
-  }
+  const bool deselected = deselect_all_except(-1, -1);
 
   std::ranges::stable_sort(list_,
                            [compare](const std::unique_ptr<ListItem>& a,
@@ -340,13 +330,17 @@ void ListView::sort_items(const ListItemCompare& compare) {
                              return compare(a.get(), b.get()) < 0;
                            });
 
-  // selection_changed() may have selected items, which the sort has moved:
-  // the range and the anchor are taken from the items
+  // it may be stale: nothing in it was selected
   update_selection_range();
-  anchor_index_ = first_selected_;
+  anchor_index_ = -1;
 
   recalc_item_tops(0);
   invalidate();
+
+  // NewGUI: last (ADR-140); Haiku notifies before it sorts
+  if (deselected) {
+    notify_selection();
+  }
 }
 
 bool ListView::swap_items(std::int32_t a, std::int32_t b) {

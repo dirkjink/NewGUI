@@ -2,10 +2,10 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-01  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-088 (the controllable clock), ADR-072 (the SDL platform it stands in for), ADR-084 (replay),
-ADR-089 (snapshot references), ADR-090 (snapshot API and layout checks)
+ADR-089 (snapshot references), ADR-090 (snapshot API and layout checks), ADR-142 (versions)
 
 ## Context
 
@@ -46,6 +46,14 @@ The sources record no alternatives.
 
 CMake option `NGUI_BUILD_TESTKIT` builds `ngui::testkit` and `ngui::testkit_main` alone, defaulting to
 `NGUI_BUILD_TESTS`; an application using `add_subdirectory()` no longer has to build NewGUI's whole test suite.
+
+### What is promised (2026-12-22)
+
+- `ngui::test` (`Driver`, its references, the snapshot macros) is API like the rest: ADR-142 applies.
+- The calls of `HeadlessPlatform` and `HeadlessWindow` that inspect or simulate (those that override nothing of
+  `platform::extension`) and the declarations of `private/` headers exported for the test kit are for the test kit
+  of the same version. They may change with any minor version, also after 1.0. An application tests through
+  `ngui::test`.
 
 ## Consequences
 

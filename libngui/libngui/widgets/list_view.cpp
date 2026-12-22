@@ -20,7 +20,9 @@
  *   selecting a range and after moving, swapping and replacing items
  *   (update_selection_range()); Haiku's bookkeeping lost track there (a
  *   disabled end of the range, selected items shifted by a move). The
- *   anchor follows a move like any index. remove_items() deselects first.
+ *   anchor follows a move like any index. remove_items() deselects all.
+ * - remove_item(), remove_items(), make_empty() and sort_items() notify the
+ *   selection when they are done (ADR-140); Haiku notifies first.
  * - The selection that follows the pressed mouse is notified with each
  *   change, as every change of the selection (ADR-140); Haiku moved it
  *   silently and notified once, at the release.
@@ -674,36 +676,18 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items) {
 }
 
 std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
-  ListItem* item = item_at(index);
-  if (item == nullptr) {
+  if (item_at(index) == nullptr) {
     return nullptr;
-  }
-
-  if (item->is_selected()) {
-    const std::uint64_t removing = item->serial_;
-    deselect(index);
-    // selection_changed() may have changed the list: the item is looked
-    // up again (Haiku: by its pointer), by its serial, as a new item
-    // may have the address of one the hook destroyed
-    const auto found = std::ranges::find_if(
-        list_, [removing](const std::unique_ptr<ListItem>& candidate) {
-          return candidate->serial_ == removing;
-        });
-    if (found == list_.end()) {
-      return nullptr;
-    }
-    index = static_cast<std::int32_t>(found - list_.begin());
   }
 
   std::unique_ptr<ListItem> removed =
       std::move(list_[static_cast<std::size_t>(index)]);
   list_.erase(list_.begin() + index);
 
-  // NewGUI: the hook may have selected the item again; it leaves
-  // deselected, the range is taken from the items left, and the hook
-  // learns of it last
-  const bool selected_again = removed->is_selected();
-  if (selected_again) {
+  // NewGUI: notified last (ADR-140); Haiku deselects the item in the list and
+  // notifies before it leaves
+  const bool was_selected = removed->is_selected();
+  if (was_selected) {
     removed->deselect();
     update_selection_range();
   } else {
@@ -728,7 +712,7 @@ std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
   invalidate_from(index);
   fixup_scroll_bar();
 
-  if (selected_again) {
+  if (was_selected) {
     notify_selection();
   }
 
@@ -752,25 +736,14 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
     anchor_index_ = index;
   }
 
-  // NewGUI: the selection is deselected first (Haiku kept stale indices)
-  if (deselect_all_except(-1, -1)) {
-    notify_selection();
-  }
+  // NewGUI: all are deselected (Haiku kept stale indices); notified last
+  // (ADR-140)
+  const bool deselected = deselect_all_except(-1, -1);
 
-  // selection_changed() may have changed the list
-  index = std::min(index, count_items());
   count = std::min(count, count_items() - index);
   const auto first = list_.begin() + index;
-  const auto last = first + count;
-  // an item the hook selected again leaves like the others, and the hook
-  // learns of it last
-  const bool selected_again = std::ranges::any_of(
-      first, last, [](const std::unique_ptr<ListItem>& item) {
-        return item->is_selected();
-      });
-  list_.erase(first, last);
-  // the selection range from the items: it may be stale (nothing in it
-  // was selected), or the hook may have selected items
+  list_.erase(first, first + count);
+  // it may be stale: nothing in it was selected
   update_selection_range();
   if (anchor_index_ >= count_items()) {
     anchor_index_ = -1;
@@ -782,7 +755,7 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
   invalidate();
   fixup_scroll_bar();
 
-  if (selected_again) {
+  if (deselected) {
     notify_selection();
   }
 

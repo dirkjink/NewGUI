@@ -78,9 +78,10 @@ class LIBNGUI_SKIA_EXPORT SkiaPrintService final : public PrintService {
   [[nodiscard]] std::vector<PrinterInfo> printers() const override;
   /// invalid_argument for the PDF printer without a file or for a page without
   /// a size; not_found for an unknown printer; io_error if CUPS, GDI or the
-  /// file fail. Copies count for the system's printers. The PDF printer's file
-  /// is opened once every page is drawn: a job refused before that leaves a
-  /// file of that name as it was.
+  /// file fail. Copies count for the system's printers. The PDF printer
+  /// writes a new file beside the one named, which then takes its place: a job
+  /// that fails leaves an earlier file as it was. Where that is not possible
+  /// (a device, a directory that takes no new file) it writes the file itself.
   /// \param job_name The job's name, for the printer's queue and as the PDF's
   /// title unless SkiaPrintOptions::pdf names one.
   /// \param pages The pages, in order; must not be empty.
