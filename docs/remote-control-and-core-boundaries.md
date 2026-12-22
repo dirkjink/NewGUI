@@ -1,20 +1,23 @@
 # Concept: taking remote control out of the core
 
-**Status:** Draft, not decided  
+**Status:** Sections 5 and 6 decided on 2026-12-22 (ADR-152, ADR-153); sections 2 to 4 not decided  
 **Date:** 2026-12-22  
 **Scope:** where remote control and Record & Replay live, and two questions tied to it: the compatibility layer and the
 direction of the dependencies inside the core  
 **Related:** findings 2, 3 and 7 of the
 [architecture review of 2026-12-19](assessment/ARCHITECTURE_REVIEW-2026-12-19T15-25-23.md);
 [ADR-011](adr/011-compatibility-layer.md) (compatibility layer), [ADR-016](adr/016-no-global-objects.md) (replaceable
-defaults), [ADR-082](adr/082-scripting.md) (scripting), [ADR-083](adr/083-remote-control.md) (remote control),
+defaults), [ADR-152](adr/152-order-of-the-areas.md) (order of the areas),
+[ADR-153](adr/153-end-of-the-compatibility-layer.md) (end of the compatibility layer),
+[ADR-082](adr/082-scripting.md) (scripting), [ADR-083](adr/083-remote-control.md) (remote control),
 [ADR-084](adr/084-record-and-replay.md) (Record & Replay), [ADR-094](adr/094-core-without-dependencies.md) (core
-without dependencies), [ADR-135](adr/135-compatibility-layer-under-the-same-rules.md) (rules for the compatibility layer)
+without dependencies), [ADR-135](adr/135-compatibility-layer-under-the-same-rules.md) (rules for the layer)
 
 The lowest layer of NewGUI, the message loop, calls the recorder directly, and the recorder knows windows. As a result,
 a program that only creates a `Message` links the whole toolkit: 3,070 KiB instead of 330 KiB. This document explains
 the cause, what a separation has to preserve, and which ways there are. It recommends replacing that one call with a
-hook first, and deciding separately whether remote control becomes a library of its own.
+hook first, and deciding separately whether remote control becomes a library of its own. It also plans two things that
+are decided: a fixed order of the areas and the end of the compatibility layer.
 
 Statements about the code refer to commit `dde8818e`. Sizes are measured as described in
 [Measurements](#measurements).
@@ -200,105 +203,105 @@ matter. No such program is known today.
 
 ## 5. Direction of the dependencies
 
-The core consists of areas such as `gfx`, `text`, `look`, `layout`, `widgets` and `remote`. They are namespaces and
-directories, but no rule says which may use which. Remote control is the clearest case, not the only one.
+**Decided:** the areas get a fixed order, and a script checks it. Where the code runs against the order, the direction is
+turned round or the exception is justified. [ADR-152](adr/152-order-of-the-areas.md) holds the order and the rule; this
+section applies them to the code of today.
 
-These includes run against the direction one would expect:
+An earlier version of this document proposed messaging as the lowest layer. That does not fit: a `Message` can carry a
+rectangle or a color, so `gfx` comes before it.
 
-| From | To | Reason |
-|---|---|---|
-| `Window`, `View` | `widgets` | default button, menu bar and scroll bars are part of Haiku's window API ([ADR-074](adr/074-windows-without-app-server.md)); in addition, the code asks for concrete widget types |
-| `Looper`, `Window` | `remote` | recording, see [section 2](#2-the-problem-remote-control-in-the-core) |
-| `layout/layout_builder.hpp` | `widgets` | the builder offers menus and text fields |
-| `look/control_look.cpp` | `widgets` | reads the state of a `Control` |
-| `text/font_text_system.cpp` | `look` | uses the default look |
-| `gfx/svg_export_backend.cpp`, `gfx/skia/pdf_document.cpp` | `text` | exported documents contain text |
+Of about 2,150 includes between the areas, 123 run against the order. Unit tests are not counted, nor is the
+compatibility layer, which goes ([section 6](#6-the-compatibility-layer)). By reason:
 
-Not all of it is wrong. A window with a menu bar has to know menu bars. The type queries are another matter: at these
-places `Window` or `View` asks "are you a …?" although the view could answer a general question itself:
+| From | To | Includes | Why it is there | Intended answer |
+|---|---|---|---|---|
+| foundation | `gfx` | 3 | parses a color from the environment; icon of a file type | turn round: parse the color where it is used, move the file type to the toolkit |
+| foundation | messaging | 2 | `Locker` serves the platform's work while it waits; `app_defs.hpp` names message codes | move both files to messaging, where they belong |
+| `gfx` | `text` | 2 | the exporters to SVG and PDF draw text | move the exporters behind `text` |
+| messaging | toolkit | 2 | `private/current_event.hpp` knows the view and the window of an event | move the file to the toolkit |
+| messaging | `remote` | 1 | the message loop calls the recorder | turn round with the hook of [section 4](#4-options) |
+| `text` | `look` | 2 | the text system asks the current look for its fonts | turn round: the look tells the text system |
+| `look` | toolkit | 8 | a changed look or palette is posted to all windows; decorators and `ControlLook` include `window.hpp` | turn round with a listener; remove includes that are not needed |
+| `look` | `widgets` | 1 | `ControlLook::flags()` reads a `Control` | turn round: the control gives its state |
+| `platform` | toolkit | 9 | events go to the application through `app_messenger()`; settings are read from `Application` | turn round: the platform gets the messenger and the settings when it starts |
+| toolkit | `widgets` | 77 | see below | mixed |
+| toolkit | `remote` | 16 | 12 in the sources of `Window`, only one of them used; 4 in `application.cpp` | hook for the window; justified for `Application`, whose functions and environment variables start both features |
 
-| Place | Asks for | Possible general question |
-|---|---|---|
-| `window_registry.cpp:55` | `TextView` with hidden typing | does this view keep its input private? |
-| `window_popup.cpp:125`, `:198`, `:200` | `MenuFrame`, `Menu` | is this popup a menu? |
-| `window_accessibility.cpp:220` | `Menu` | the same |
-| `window_keyboard.cpp:86` | `SeparatorItem` | can this item be chosen? |
-| `view.cpp:679`, `:708` | `TextToolTip` | what is the text of this tip? |
+The includes from the toolkit to the widgets have several causes:
 
-**What this costs:** nobody can say whether a new include is right, so no check can reject a wrong one. The recorder's
-call in the message loop is an example of what then happens unnoticed.
+- **Left over.** By a text search, 41 of the 65 in the sources of `Window` and `View` name no type the file uses. They
+  come from splitting `window.cpp`.
+- **Haiku's API.** The default button, the menu bar and the scroll bars are part of the window's and the view's public
+  functions ([ADR-074](adr/074-windows-without-app-server.md)). These exceptions are justified.
+- **Questions about a type.** The window asks a view "are you a …?" although the view could answer a general question.
+  They are turned round:
 
-**Proposal:** write the intended direction down in an ADR, and let a script check the includes, as
-`check-sdl-boundary.py` does for SDL. A possible order, from bottom to top; each layer uses only those above it in this
-list:
+  | Place | Asks for | General question instead |
+  |---|---|---|
+  | `window_registry.cpp:55` | `TextView` with hidden typing | does this view keep its input private? |
+  | `window_popup.cpp:125`, `:198`, `:200` | `MenuFrame`, `Menu` | is this popup a menu? |
+  | `window_accessibility.cpp:220` | `Menu` | the same |
+  | `window_keyboard.cpp:86` | `SeparatorItem` | can this item be chosen? |
+  | `view.cpp:679`, `:708` | `TextToolTip` | what is the text of this tip? |
 
-1. messaging: `Message`, `Messenger`, `Handler`, `Looper`, `Clock`
-2. `gfx`
-3. `text`
-4. `look` with `compat`
-5. `View`, `Window`, `layout`, `accessibility`, the platform interface
-6. `widgets`
-7. `Application`, `remote`, `print`, `test`
+- **The layout builder** offers menus and text fields (4 includes). It moves to the widgets, or those functions do.
 
-The known exceptions go on a list with their reason, and the list may only shrink. The script reads the sources and
-costs no build time. The order is a proposal: the includes have not been checked against it file by file.
+The answers are intentions from reading the places, not tried changes. Where one turns out to be wrong, the exception
+is justified instead.
 
 ## 6. The compatibility layer
 
+**Decided:** the layer is dissolved completely, in the looks as well
+([ADR-153](adr/153-end-of-the-compatibility-layer.md)). An earlier version of this document recommended keeping it for
+the looks.
+
 Haiku draws with other rules than NewGUI. Its rectangles include their last pixel, its colors have 8 bits per
 component, and its views remember pen and color. The layer in `compat/` (about 2,150 lines) offers these rules on top of
-NewGUI's canvas, so that Haiku's looks could be ported line by line.
+NewGUI's canvas, so that Haiku's looks could be ported line by line. Its reasons no longer hold: a diff against Haiku
+does not line up since ADR-135, and 17 files outside the looks use it.
 
-ADR-011 gave two reasons and one condition. All three have been overtaken:
+The work, from easy to hard:
 
-| ADR-011 | Today |
-|---|---|
-| Haiku's fixes can be applied by diff | Since ADR-135 names and structure differ; no later fix was taken over |
-| The layer is internal to the looks | 17 files outside `look/` and `compat/` use it |
-| It is temporary, as long as a look is a 1:1 port | The ported looks are the standard looks, about 12,900 lines; no rewrite is planned |
-
-What still holds is another reason: the looks and their snapshots depend on the rounding rules of the layer. A rewrite
-would change pixels or take great effort to avoid it, for no visible gain.
-
-**What it costs:** two kinds of rectangles exist side by side, one with and one without its last pixel. That is a
-typical source of errors of one pixel. In the looks this is confined; in the widgets it is not.
-
-The 17 files fall into three groups:
-
-| Group | Files | What removing it means |
+| Step | Files | What it means |
 |---|---|---|
-| Only color helpers | `abstract_spinner.cpp`, `alert.cpp`, `list_view.cpp`, `text_field.cpp`, `text_view_run_array.cpp` | move the helpers out of the layer; no pixel changes |
-| Only rectangles and points | `private/screen_frame.hpp`, `menu_tracker.cpp`, `private/menu_tracker.hpp` | convert the arithmetic; careful with ±1, tests exist |
-| Drawing | `group_box.cpp`, `menu_frame.cpp`, `menu_item.cpp`, `scroll_bar.cpp`, `scroll_view.cpp`, `slider.cpp`, `status_bar.cpp`, `tab_view.cpp`, `tool_tip.cpp` | rewrite against the canvas; the snapshots show every difference |
+| 1. Color helpers | `abstract_spinner.cpp`, `alert.cpp`, `list_view.cpp`, `text_field.cpp`, `text_view_run_array.cpp` | move the helpers to `look` or `gfx` |
+| 2. Rectangles and points | `private/screen_frame.hpp`, `menu_tracker.cpp`, `private/menu_tracker.hpp` | convert the arithmetic to half-open rectangles |
+| 3. Drawing widgets | `group_box.cpp`, `menu_frame.cpp`, `menu_item.cpp`, `scroll_bar.cpp`, `scroll_view.cpp`, `slider.cpp`, `status_bar.cpp`, `tab_view.cpp`, `tool_tip.cpp` | draw with the canvas |
+| 4. Window frames | `look/decorator.cpp` and the decorators of the three looks | the same |
+| 5. Looks | Be, Haiku, Flat (`*_control_look*`), one look at a time | draw with the canvas, implement `look::ControlLook` directly |
+| 6. Removal | `compat/`, `look/private/ported_look.hpp` | delete; update section 17 of the specification |
 
-**Recommendation:** declare the layer permanent, but only for the looks. Convert the first two groups soon. Convert a
-file of the third group when it is changed anyway, with unchanged snapshots. Then ADR-011 again describes what is
-true, and the script of [section 5](#5-direction-of-the-dependencies) can check the boundary.
+Step 5 is by far the largest. About 340 of its calls draw single lines, with coordinates that mean pixels and not edges;
+each has to move by half a pixel or become a filled rectangle.
 
-This question is independent of remote control. It is in this document because both are answered by the same rule: which
-area may use which.
+**What guards the result:** the snapshots of the three looks in light and dark, at one and two pixels per unit. Every
+step has to leave them unchanged. Three traps are known:
+
+- **Colors.** Haiku computes tints with 8 bits and rounds after every step. With NewGUI's floating-point colors a shade
+  can differ by one. The tint functions must keep the rounding, or the snapshots change.
+- **Gradients.** The layer has its own rule for where a gradient ends.
+- **Gaps in the snapshots.** What no snapshot shows can change unnoticed. Before a look is converted, the coverage of
+  its files is checked and missing states get a snapshot.
 
 ## 7. Recommended order
 
-Each step is a pull request of its own, is useful by itself, and can be reverted alone.
+Each step is one or more pull requests, is useful by itself, and can be reverted alone.
 
-1. **The hook** (option B), with the unused includes of `recorder.hpp` removed. Proof: the recorder's tests pass
-   unchanged, and a new test links a program with only a `Message` and checks that it contains no `Window`.
-2. **The direction** as an ADR, with the script and its list of exceptions.
-3. **The type queries** of section 5, one by one. Each removes an exception from the list.
-4. **The compatibility layer:** the first two groups, then ADR-011.
-5. **A library of its own** (option C), only if a program needs it.
-
-Steps 1 to 4 change no public function of the library, except where a type query becomes a new virtual function of
-`View`.
+1. **Includes that are left over**, without any change in behavior.
+2. **The hook** for the recorder (option B). Proof: the recorder's tests pass unchanged, and a new test links a program
+   with only a `Message` and checks that it contains no `Window`.
+3. **The script** with the order and the exceptions that are left, in the Build workflow. From here on nothing gets worse.
+4. **The compatibility layer**, steps 1 to 3 of section 6.
+5. **The other directions** of section 5, one by one. Each removes an exception.
+6. **The compatibility layer**, steps 4 to 6.
+7. **A library of its own** for remote control (option C), only if a program needs it.
 
 ## 8. Open decisions
 
-1. **Remote control and recording:** option A, B, C or D? Recommended: B now, C only when needed.
+1. **Remote control and recording:** option A, B, C or D? Recommended: B now, C only when needed. ADR-152 requires at
+   least B, since a call from the message loop to the recorder cannot be justified.
 2. **`NGUI_RECORD` in every program:** is it a promise of the library? If so, option C is ruled out for the recorder,
    and could apply to remote control only.
-3. **Direction of the dependencies:** shall a rule and a check exist, and is the order of section 5 the right one?
-4. **Compatibility layer:** permanent for the looks and removed from the widgets?
 
 ## Measurements
 
@@ -309,6 +312,8 @@ segment as `size` prints it, which includes read-only data. The share of remote 
 For the column "with a hook", a copy of `looper.cpp` called a function pointer instead of `record_platform_event()`;
 nothing else was changed. That shows the effect on the linker. It is not a finished implementation, and the recorder
 was not tested with it.
+
+The includes of section 5 were counted by a script that reads the tracked sources; it is not part of the repository yet.
 
 The sizes apply to static linking. A shared library contains everything in any case, so there the hook changes only
 the structure of the code. Sizes on Windows and macOS were not measured.

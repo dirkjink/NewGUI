@@ -1,8 +1,8 @@
 # ADR-011: Internal compatibility layer for 1:1 ports of Haiku code
 
-**Status:** Accepted  
+**Status:** Superseded by ADR-153 (2026-12-22)  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-009 (no compatibility in the public API), ADR-012 (how deviations in the ports are marked),
 ADR-030 (the half-open rectangles the layer converts to), ADR-039 (the one drawing mode it does not support),
@@ -74,5 +74,4 @@ NewGUI has an **internal compatibility layer** (option 2; specification section 
   "Haiku's fixes can be applied by diff" no longer holds; no later Haiku revision was taken over. What still
   rests on the layer are the three ported looks and their snapshots (its rounding and gradient rules). Outside
   `look/` and `compat/`, 17 files include its headers, so the exit condition K3 cannot occur while they do.
-  Whether the layer becomes the permanent internal drawing API of the ported looks, confined to `look/`, or
-  gets an exit condition that can occur, is not decided.
+- Since 2026-12-22 it is decided that the layer is dissolved (ADR-153). This record describes it until then.
