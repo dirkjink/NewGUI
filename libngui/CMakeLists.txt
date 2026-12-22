@@ -505,7 +505,7 @@ target_sources(libngui
         libngui/gfx/display_list.hpp
         libngui/gfx/dump.hpp
         libngui/gfx/dump_backend.hpp
-        libngui/gfx/export_backend.hpp
+        libngui/gfx/export_options.hpp
         libngui/gfx/glyph_run.hpp
         libngui/gfx/image_registry.hpp
         libngui/gfx/insets.hpp

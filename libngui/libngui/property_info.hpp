@@ -37,33 +37,13 @@ struct PropertyInfoEntry {
   std::vector<TypeCode> types;  ///< The types of its values.
 };
 
-/// What a PropertyValue names (Haiku's value_kind).
-enum class PropertyValueKind : std::uint8_t {
-  command,   ///< B_COMMAND_KIND: a command, e.g. msg_get_property.
-  type_code  ///< B_TYPE_CODE_KIND: a type code.
-};
-
-/// A named value of a handler's scripting suite (Haiku's value_info): a command
-/// or type it understands besides its properties, for humans (hey's help).
-struct PropertyValue {
-  std::string_view name;    ///< E.g. "Invoke".
-  std::uint32_t value = 0;  ///< The command or type code.
-  /// What #value is.
-  PropertyValueKind kind = PropertyValueKind::command;
-  std::string_view usage;  ///< What it does.
-  /// A value of the handler's.
-  std::uint32_t extra_data = 0;
-};
-
 /// A table of properties (Haiku's BPropertyInfo): what a handler understands,
 /// for resolve_specifier() to match and get_supported_suites() to report.
 class LIBNGUI_EXPORT PropertyInfo {
  public:
-  /// Over \a properties and \a values, which must outlive it.
+  /// Over \a properties, which must outlive it.
   /// \param properties The table of properties; not copied.
-  /// \param values The named values; not copied, may be empty.
-  explicit PropertyInfo(std::span<const PropertyInfoEntry> properties,
-                        std::span<const PropertyValue> values = {});
+  explicit PropertyInfo(std::span<const PropertyInfoEntry> properties);
 
   /// The first entry for \a property whose specifiers take \a form and whose
   /// commands take message's `what`: an entry without commands at any
@@ -87,23 +67,15 @@ class LIBNGUI_EXPORT PropertyInfo {
   /// Its entries (Haiku's CountProperties()).
   /// \return The number of entries.
   [[nodiscard]] std::int32_t count_properties() const;
-  /// The named values (Haiku's Values()).
-  /// \return The named values given to the constructor; empty if none.
-  [[nodiscard]] std::span<const PropertyValue> values() const;
-  /// How many there are (Haiku's CountValues()).
-  /// \return The number of named values.
-  [[nodiscard]] std::int32_t count_values() const;
   /// The table as a message, one message "property" per entry with "name",
-  /// "commands", "specifiers", "usage" and "types", and one message "value" per
-  /// named value with "name", "value", "kind" (0 command, 1 type code), "usage"
-  /// and "extra"; what msg_get_supported_suites replies in "messages" (Haiku
-  /// flattens the PropertyInfo).
+  /// "commands", "specifiers", "usage" and "types"; what
+  /// msg_get_supported_suites replies in "messages" (Haiku flattens the
+  /// PropertyInfo).
   /// \return The new message, as described above.
   [[nodiscard]] Message to_message() const;
 
  private:
   std::span<const PropertyInfoEntry> properties_;
-  std::span<const PropertyValue> values_;
 };
 
 /// The int32 "error" of a scripting reply: 0 for success, otherwise the error's

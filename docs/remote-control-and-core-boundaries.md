@@ -214,7 +214,7 @@ Of about 2,150 includes between the areas, 123 ran against the order on 2026-12-
 the compatibility layer, which goes ([section 6](#6-the-compatibility-layer)). Since then the includes left over from
 splitting `window.cpp` are gone, and files that stood in the wrong area are assigned to the right one: `Locker` and
 `app_defs.hpp` to messaging, the file types to `gfx`, `current_event.hpp` to the toolkit, the exporters behind `text`.
-56 includes are left:
+57 includes are left:
 
 | From | To | Includes | Why it is there | Intended answer |
 |---|---|---|---|---|

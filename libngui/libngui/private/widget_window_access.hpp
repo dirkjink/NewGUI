@@ -29,7 +29,7 @@ class MenuItem;
 }  // namespace ngui::widgets
 
 namespace ngui::widgets::details {
-class MenuTracking;
+class MenuTracker;
 }  // namespace ngui::widgets::details
 
 namespace ngui::details {
@@ -71,12 +71,12 @@ struct WidgetWindowAccess {
     return window.close_popup_surface(view);
   }
   // The menu tracking that gets the events, nullptr while none runs.
-  [[nodiscard]] static widgets::details::MenuTracking* menu_tracking(
+  [[nodiscard]] static widgets::details::MenuTracker* menu_tracking(
       const Window& window) {
     return window.menu_tracking_;
   }
   static void set_menu_tracking(Window& window,
-                                widgets::details::MenuTracking* tracking) {
+                                widgets::details::MenuTracker* tracking) {
     window.menu_tracking_ = tracking;
   }
   // The tooltip the window shows, nullptr before the first one.

@@ -38,15 +38,8 @@ bool is_compatible(const LookInfo& info, const gfx::extension::Caps& caps) {
     return !needed || offered;
   };
   return covered(need.gpu_surfaces, caps.gpu_surfaces) &&
-         covered(need.affine_transform, caps.affine_transform) &&
-         covered(need.path_clip, caps.path_clip) &&
          covered(need.bezier_paths, caps.bezier_paths) &&
          covered(need.concave_polygons, caps.concave_polygons) &&
-         covered(need.radial_gradient, caps.radial_gradient) &&
-         covered(need.conic_gradient, caps.conic_gradient) &&
-         covered(need.blend_modes, caps.blend_modes) &&
-         covered(need.offscreen_targets, caps.offscreen_targets) &&
-         covered(need.blur_filter, caps.blur_filter) &&
          covered(need.linear_blending, caps.linear_blending);
 }
 

@@ -31,7 +31,7 @@
 #include <libngui/private/window_popups.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/private/menu_private.hpp>
+#include <libngui/widgets/private/menu_tracker.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>

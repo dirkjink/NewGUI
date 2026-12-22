@@ -93,15 +93,19 @@ EXCEPTIONS = (
     ("window.cpp", ("remote/private/recorder.hpp",)),
     # Goes: Window drives the open menus and asks views for their type; hooks and
     # virtual functions of View replace that.
-    ("window.cpp", ("widgets/menu_item.hpp", "widgets/private/menu_private.hpp")),
+    ("window.cpp", ("widgets/menu_item.hpp", "widgets/private/menu_tracker.hpp")),
     ("window_accessibility.cpp", ("widgets/menu.hpp",)),
     ("window_keyboard.cpp", (
         "widgets/menu_item.hpp",
-        "widgets/private/menu_private.hpp",
+        "widgets/private/menu_tracker.hpp",
         "widgets/separator_item.hpp",
     )),
-    ("window_mouse.cpp", ("widgets/private/menu_private.hpp",)),
-    ("window_popup.cpp", ("widgets/menu.hpp", "widgets/private/menu_private.hpp")),
+    ("window_mouse.cpp", ("widgets/private/menu_tracker.hpp",)),
+    ("window_popup.cpp", (
+        "widgets/menu.hpp",
+        "widgets/private/menu_private.hpp",
+        "widgets/private/menu_tracker.hpp",
+    )),
     ("window_registry.cpp", ("widgets/text_view.hpp",)),
     # Goes: the layout builder offers menus and text fields; it moves to the
     # widgets, or those functions do.

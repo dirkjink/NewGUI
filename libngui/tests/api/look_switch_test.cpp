@@ -166,20 +166,20 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   // against that.
   //
   // Given
-  class RadialLook : public StubLook {
+  class ConcaveLook : public StubLook {
    public:
     look::LookInfo info() const override {
       gfx::extension::Caps needs;
-      needs.radial_gradient = true;
-      return {.id = "test-radial",
-              .display_name = "Radial",
+      needs.concave_polygons = true;
+      return {.id = "test-concave",
+              .display_name = "Concave",
               .version = 1,
               .required = look::ConformanceLevel::extended,
               .extended_caps = needs};
     }
   };
   (void)look::LookRegistry::get_default().add(
-      "test-radial", [] { return std::make_shared<const RadialLook>(); });
+      "test-concave", [] { return std::make_shared<const ConcaveLook>(); });
   const TestEnvironment environment;
   FixedTextSystem text;
   const ScopedDefault<text::TextSystem> scoped_text(&text);
@@ -192,8 +192,8 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
 
   // When
   const auto current =
-      look::LookRegistry::get_default().set_current("test-radial");
-  const auto own = set_own_look(fit, "test-radial");
+      look::LookRegistry::get_default().set_current("test-concave");
+  const auto own = set_own_look(fit, "test-concave");
   const std::string look = look_of(fit);
   close(window);
 

@@ -46,14 +46,14 @@ class TestLook : public test::StubLook {
   gfx::extension::Caps needs_;
 };
 
-gfx::extension::Caps with_radial_gradients() {
+gfx::extension::Caps with_concave_polygons() {
   gfx::extension::Caps caps;
-  caps.radial_gradient = true;
+  caps.concave_polygons = true;
   return caps;
 }
 
-// A registry with "be", "plain" (C2) and "fancy" (Extended, radial
-// gradients), on a backend with the core profile only.
+// A registry with "be", "plain" (C2) and "fancy" (Extended, concave
+// polygons), on a backend with the core profile only.
 void fill(look::LookRegistry& registry) {
   (void)registry.add("be", look::create_be_look);
   (void)registry.add("plain", [] {
@@ -62,7 +62,7 @@ void fill(look::LookRegistry& registry) {
   });
   (void)registry.add("fancy", [] {
     return std::make_shared<const TestLook>(
-        "fancy", look::ConformanceLevel::extended, with_radial_gradients());
+        "fancy", look::ConformanceLevel::extended, with_concave_polygons());
   });
 }
 
@@ -77,7 +77,7 @@ TEST(LookRegistryTest, CompatibilityFollowsRuleL9) {
   //
   // Given
   const gfx::extension::Caps core;
-  const gfx::extension::Caps radial = with_radial_gradients();
+  const gfx::extension::Caps concave = with_concave_polygons();
   gfx::extension::Caps broken;
   broken.core = false;
   const look::LookInfo c1 = {.id = "a",
@@ -94,13 +94,13 @@ TEST(LookRegistryTest, CompatibilityFollowsRuleL9) {
                                    .display_name = "C",
                                    .version = 1,
                                    .required = look::ConformanceLevel::extended,
-                                   .extended_caps = radial};
+                                   .extended_caps = concave};
 
   // When / Then
   EXPECT_TRUE(look::is_compatible(c1, core));
   EXPECT_TRUE(look::is_compatible(c2, core));
   EXPECT_FALSE(look::is_compatible(extended, core));
-  EXPECT_TRUE(look::is_compatible(extended, radial));
+  EXPECT_TRUE(look::is_compatible(extended, concave));
   EXPECT_FALSE(look::is_compatible(c1, broken));
 }
 
@@ -134,10 +134,10 @@ TEST(LookRegistryTest, RegistrationKeepsOrderAndRejectsDuplicates) {
 
 TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   // What is tested: set_current() and available() on a backend with the
-  // core profile only, then with radial gradients; an unknown id; looks
+  // core profile only, then with concave polygons; an unknown id; looks
   // whose factory fails or reports another id.
   // Success criteria: "fancy" is refused with not_supported and missing
-  // from available() until the backend reports radial gradients; an
+  // from available() until the backend reports concave gradients; an
   // unknown id gives not_found; a failing factory and a wrong id give
   // not_supported; on every failure the current look stays; each factory
   // runs once, its look is kept.
@@ -177,8 +177,8 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   }
   EXPECT_EQ(ids, (std::vector<std::string>{"be", "plain", "counted"}));
 
-  // When / Then: with radial gradients.
-  registry.set_backend_caps(with_radial_gradients());
+  // When / Then: with concave polygons.
+  registry.set_backend_caps(with_concave_polygons());
   EXPECT_TRUE(registry.set_current("fancy").has_value());
   EXPECT_EQ(registry.current()->info().id, "fancy");
   EXPECT_EQ(registry.available().size(), 4U);

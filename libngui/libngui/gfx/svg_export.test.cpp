@@ -9,7 +9,7 @@
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/export_options.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>

@@ -77,40 +77,10 @@ TEST(DumpTest, TextIsReadableAndDeterministic) {
             "join=Miter aa=1\n");
 }
 
-TEST(DumpTest, JsonResolvesClipsAndNests) {
-  // What is tested: dump_json() of the same list.
-  // Success criteria: Exactly the expected JSON: every operation carries
-  // its clip rectangles, the nested list appears inline under "list".
-  // Why it matters: Tools and the test kit read the JSON form
-  // (specification 15); resolved clips make each operation self-contained.
-  //
-  // When
-  const std::string json = dump_json(*make_sample());
-
-  // Then
-  EXPECT_EQ(
-      json,
-      "{\"bounds\":[0,0,100,50],\"ops\":["
-      "{\"op\":\"FillRect\",\"clip\":[[0,0,100,50]],\"rect\":[0.123,0,10,10],"
-      "\"paint\":{\"color\":[1,0,0,1],\"width\":1,\"cap\":\"Butt\",\"join\":"
-      "\"Miter\","
-      "\"antialias\":true}},"
-      "{\"op\":\"DrawLines\",\"clip\":[[0,0,50,50]],\"width\":1,\"cap\":"
-      "\"Square\","
-      "\"lines\":[{\"p0\":[0,0.5],\"p1\":[10,0.5],\"color\":[1,0,0,1]},"
-      "{\"p0\":[0,1.5],\"p1\":[10,1.5],\"color\":[0,1,0,1]}]},"
-      "{\"op\":\"DrawList\",\"clip\":[[0,0,50,50]],\"offset\":[20,20],\"list\":"
-      "{\"bounds\":[0,0,4,4],\"ops\":[{\"op\":\"FillEllipse\",\"clip\":[[0,0,4,"
-      "4]],"
-      "\"rect\":[0,0,4,4],\"paint\":{\"color\":[0,0,1,0.5],\"width\":1,\"cap\":"
-      "\"Butt\","
-      "\"join\":\"Miter\",\"antialias\":true}}]}}]}");
-}
-
 TEST(DumpTest, TurnedTextShowsItsTurn) {
-  // What is tested: dump_text() and dump_json() of a glyph run turned
+  // What is tested: dump_text() of a glyph run turned
   // clockwise and one upright.
-  // Success criteria: The turned run has "turn=90" (JSON "turn":90)
+  // Success criteria: The turned run has "turn=90"
   // before its glyphs; the upright one has no turn at all, so dumps of
   // lists without turns stay as they were.
   // Why it matters: Snapshot tests of side tabs compare dumps; the turn
@@ -140,7 +110,6 @@ TEST(DumpTest, TurnedTextShowsItsTurn) {
 
   // When
   const std::string text = dump_text(*list);
-  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_NE(text.find("color=(1 0 0 1) turn=90 glyphs=7@(0 0)\n"),
@@ -149,17 +118,15 @@ TEST(DumpTest, TurnedTextShowsItsTurn) {
   EXPECT_NE(text.find("color=(1 0 0 1) glyphs=7@(0 0)\n"), std::string::npos)
       << text;
   EXPECT_EQ(text.find("turn=0"), std::string::npos);
-  EXPECT_NE(json.find(",\"turn\":90,\"glyphs\":["), std::string::npos) << json;
-  EXPECT_EQ(json.find("\"turn\":0"), std::string::npos);
 }
 
 TEST(DumpTest, GlyphTextIsEscaped) {
   // What is tested: The text of a glyph run with a quote, a newline and an
-  // invalid UTF-8 byte, in both forms.
+  // invalid UTF-8 byte.
   // Success criteria: Quote and newline are escaped, the invalid byte
   // becomes U+FFFD, the rest is kept.
   // Why it matters: The text of a run is not checked for valid UTF-8 when
-  // recorded; the JSON form must stay valid JSON regardless.
+  // recorded; the dump must stay valid UTF-8 regardless.
   //
   // Given
   const std::array<std::uint32_t, 1> glyph = {5};
@@ -177,22 +144,18 @@ TEST(DumpTest, GlyphTextIsEscaped) {
 
   // When
   const std::string dumped = dump_text(*list);
-  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_NE(dumped.find("text=\"a\\\"\\u000a\xef\xbf\xbd\xc3\xa4\""),
             std::string::npos)
       << dumped;
-  EXPECT_NE(json.find("\"text\":\"a\\\"\\u000a\xef\xbf\xbd\xc3\xa4\""),
-            std::string::npos)
-      << json;
   EXPECT_NE(dumped.find("glyphs=5@(0 0)"), std::string::npos) << dumped;
 }
 
 TEST(DumpTest, FalseBoldShowsItsWidth) {
-  // What is tested: dump_text() and dump_json() of a glyph run with a false
+  // What is tested: dump_text() of a glyph run with a false
   // bold width of 1.25 pixels.
-  // Success criteria: "bold=1.25" (JSON "bold":1.25) before its glyphs.
+  // Success criteria: "bold=1.25" before its glyphs.
   // Why it matters: Snapshot tests compare dumps; false bold (Haiku's
   // SetFalseBoldWidth(), specification 16) must show.
   //
@@ -212,25 +175,22 @@ TEST(DumpTest, FalseBoldShowsItsWidth) {
 
   // When
   const std::string text = dump_text(*list);
-  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_NE(text.find("color=(1 0 0 1) bold=1.25 glyphs=7@(0 0)\n"),
             std::string::npos)
       << text;
-  EXPECT_NE(json.find(",\"bold\":1.25,\"glyphs\":["), std::string::npos)
-      << json;
 }
 
 TEST(DumpTest, TheDeepestListIsWrittenToItsInnermostLevel) {
-  // What is tested: dump_text() and dump_json() of lists nested in each
+  // What is tested: dump_text() of lists nested in each
   // other with the Canvas DisplayList::max_depth levels deep, the
   // innermost filling a rectangle.
   // Success criteria: The Canvas dropped nothing; every level is written:
-  // the text has max_depth + 1 "DisplayList" lines, the JSON as many
-  // "bounds", both have the rectangle of the innermost list once, and
-  // neither has the marker of a list that is nested too deeply.
-  // Why it matters: The writers recurse for each level. The Canvas nests
+  // the text has max_depth + 1 "DisplayList" lines, the rectangle of the
+  // innermost list once, and not the marker of a list that is nested too
+  // deeply.
+  // Why it matters: The writer recurses for each level. The Canvas nests
   // lists no deeper than max_depth, and whatever it records has to be
   // written completely without overflowing the stack.
   //
@@ -257,16 +217,12 @@ TEST(DumpTest, TheDeepestListIsWrittenToItsInnermostLevel) {
 
   // When
   const std::string text = dump_text(*list);
-  const std::string json = dump_json(*list);
 
   // Then
   EXPECT_EQ(dropped, 0U);
   EXPECT_EQ(count(text, "DisplayList bounds="), levels);
   EXPECT_EQ(count(text, "nested too deeply, not written"), 0U);
   EXPECT_EQ(count(text, "FillRect"), 1U);
-  EXPECT_EQ(count(json, "\"bounds\""), levels);
-  EXPECT_EQ(count(json, "\"list\":null"), 0U);
-  EXPECT_EQ(count(json, "FillRect"), 1U);
 }
 
 // A list with every operation the Canvas records that make_sample() lacks:
@@ -333,10 +289,10 @@ DisplayListRef make_every_operation() {
 }
 
 TEST(DumpTest, EveryOperationIsWrittenInFull) {
-  // What is tested: dump_text() and dump_json() of a list with every kind
+  // What is tested: dump_text() of a list with every kind
   // of operation the Canvas records, rounded clips, a gradient, every cap
   // and join, both fill rules, both kinds of polyline.
-  // Success criteria: Both forms equal the expected text, which names each
+  // Success criteria: The dump equals the expected text, which names each
   // operation with all its fields.
   // Why it matters: Snapshot tests compare these dumps (specification 15);
   // an operation or option the writer drops would let a drawing change
@@ -345,7 +301,6 @@ TEST(DumpTest, EveryOperationIsWrittenInFull) {
   // When
   const DisplayListRef list = make_every_operation();
   const std::string text = dump_text(*list);
-  const std::string json = dump_json(*list);
 
   // Then
   const std::string paint = "color=(1 0 0 1) width=1 cap=Butt join=Miter aa=1";
@@ -389,46 +344,6 @@ TEST(DumpTest, EveryOperationIsWrittenInFull) {
           "clip [0 0 100 10] [0 10 10 20] [20 10 100 20] [0 20 100 50]\n"
           "FillRect rect=[0 0 5 5] " +
           paint + "\n");
-  const auto has = [&json](const std::string& part) {
-    return json.find(part) != std::string::npos;
-  };
-  EXPECT_TRUE(has(R"({"op":"FillRRect","clip":[[2,2,60,30]],"clipShapes":)"
-                  R"([{"rect":[0,0,80,40],"radii":[4,4,4,4]},)"
-                  R"({"rect":[2,2,60,30],"radii":[1,2,3,4]}],)"
-                  R"("rrect":{"rect":[0,0,30,20],"radii":[4,4,4,4]},)"
-                  R"("paint":{"color":[0,0,0,1],"width":1,"cap":"Round",)"
-                  R"("join":"Bevel","antialias":false,"gradient":{"p0":[0,0],)"
-                  R"("p1":[0,10],"stops":[{"offset":0,"color":[1,0,0,1]},)"
-                  R"({"offset":0.5,"color":[0,1,0,1]},)"
-                  R"({"offset":1,"color":[0,0,1,1]}]}}})"))
-      << json;
-  EXPECT_TRUE(has(R"("width":2,"cap":"Butt","join":"Round")")) << json;
-  EXPECT_TRUE(has(R"("outer":{"rect":[0,0,30,20],"radii":[4,4,4,4]},)"
-                  R"("inner":{"rect":[2,2,28,18],"radii":[2,2,2,2]})"))
-      << json;
-  EXPECT_TRUE(has(R"("op":"StrokeRect")")) << json;
-  EXPECT_TRUE(has(R"("op":"FillConvexPolygon")"
-                  R"(,"clip":[[2,2,60,30]],"clipShapes":)"))
-      << json;
-  EXPECT_TRUE(has(R"("points":[[0,0],[10,0],[5,8]],"paint")")) << json;
-  EXPECT_TRUE(has(R"("points":[[0,0],[10,0],[5,8]],"closed":true)")) << json;
-  EXPECT_TRUE(has(R"("points":[[0,0],[10,0],[5,8]],"closed":false)")) << json;
-  EXPECT_TRUE(has(R"("oval":[0,0,10,10],"start":45,"sweep":-90)")) << json;
-  EXPECT_TRUE(has(R"("image":3,"src":[0,0,4,4],"dst":[10,10,18,18],)"
-                  R"("alpha":0.5})"))
-      << json;
-  EXPECT_TRUE(has(R"("glyphs":[{"glyph":36,"at":[0,0]},)"
-                  R"({"glyph":72,"at":[7,0]}],"text":"ab","clusters":[0,1]})"))
-      << json;
-  EXPECT_TRUE(has(R"("path":[["M",[0,0]],["L",[10,0]],)"
-                  R"(["C",[10,5],[5,10],[0,10]],["Z"]],"rule":"nonzero")"))
-      << json;
-  EXPECT_TRUE(has(R"(["Z"]],"rule":"evenodd")")) << json;
-  EXPECT_TRUE(has(R"({"op":"StrokePath","clip":[[2,2,60,30]])")) << json;
-  EXPECT_TRUE(has(R"(["Z"]],"paint":)")) << json;
-  EXPECT_TRUE(has(R"({"op":"FillRect","clip":[[0,0,100,10],[0,10,10,20],)"
-                  R"([20,10,100,20],[0,20,100,50]],"rect":[0,0,5,5])"))
-      << json;
 }
 
 TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
@@ -436,11 +351,11 @@ TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
   // and four bytes, a backslash, and broken sequences: a lone continuation
   // byte, a sequence cut short at the end, a lead byte followed by a
   // non-continuation byte, an overlong form, a surrogate and a value above
-  // U+10FFFF; in dump_text() and dump_json().
+  // U+10FFFF; in dump_text().
   // Success criteria: Valid code points are kept byte for byte, the
   // backslash is escaped, each broken byte becomes U+FFFD and the bytes
   // after it are read again.
-  // Why it matters: The dumps must stay valid UTF-8 and JSON whatever bytes
+  // Why it matters: The dumps must stay valid UTF-8 whatever bytes
   // a caller recorded as text (specification 15).
   //
   // Given
@@ -457,15 +372,8 @@ TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
                           {1, 9}, Paint{.color = red_color});
     const DisplayListRef list = canvas.finish();
     const std::string dumped = dump_text(*list);
-    const std::string json = dump_json(*list);
     const std::size_t start = dumped.find(R"(text=")") + 6;
-    const std::string from_text =
-        dumped.substr(start, dumped.rfind('"') - start);
-    const std::size_t json_start = json.find(R"("text":")") + 8;
-    const std::string from_json =
-        json.substr(json_start, json.find(R"(","clusters")") - json_start);
-    EXPECT_EQ(from_text, from_json);
-    return from_text;
+    return dumped.substr(start, dumped.rfind('"') - start);
   };
   const std::string replacement = "\xef\xbf\xbd";
   const auto bytes = [](std::initializer_list<unsigned char> values) {
@@ -491,10 +399,9 @@ TEST(DumpTest, TextOfEveryLengthIsValidUtf8) {
 }
 
 TEST(DumpTest, UnknownOperationsShowTheirCodeAndSize) {
-  // What is tested: dump_text() and dump_json() of a deserialized list
+  // What is tested: dump_text() of a deserialized list
   // whose only operation has an opcode this version does not know.
   // Success criteria: The text writes "Unknown code=999 flags=0 bytes=N"
-  // and the JSON {"op":"Unknown",...,"code":999,"flags":0,"bytes":N}
   // with N the size of the payload.
   // Why it matters: deserialize() keeps operations of newer versions
   // (specification 11.2); a dump of such a list must still be complete and
@@ -514,18 +421,12 @@ TEST(DumpTest, UnknownOperationsShowTheirCodeAndSize) {
 
   // When
   const std::string text = dump_text(**list);
-  const std::string json = dump_json(**list);
 
   // Then
   EXPECT_EQ(text, std::format("DisplayList bounds=[0 0 10 10] ops=1\n"
                               "clip [0 0 10 10]\n"
                               "Unknown code=999 flags=0 bytes={}\n",
                               size));
-  EXPECT_EQ(json,
-            std::format(R"({{"bounds":[0,0,10,10],"ops":[{{"op":"Unknown",)"
-                        R"("clip":[[0,0,10,10]],"code":999,"flags":0,)"
-                        R"("bytes":{}}}]}})",
-                        size));
 }
 
 }  // namespace

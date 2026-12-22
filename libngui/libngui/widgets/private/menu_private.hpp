@@ -5,8 +5,7 @@
  */
 #pragma once
 
-// Internal parts of the menus: the frame a shown menu sits in, and
-// the interface through which a window hands its events to menu tracking.
+// Internal parts of the menus: the frame a shown menu sits in.
 
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
@@ -83,43 +82,6 @@ class MenuFrame : public View {
   float scroll_step_ = 19.0F;
   float value_ = 0;
   float limit_ = 0;
-};
-
-// The what of the tick that re-evaluates the mouse while it stands still
-// (the navigation area's timeout); the window passes it to its tracking.
-inline constexpr std::uint32_t menu_tracker_tick = four_char_code("_MTT");
-// The poll of a menu's tracking hook (Menu::set_tracking_hook()) to the window.
-inline constexpr std::uint32_t menu_tracker_hook_tick = four_char_code("_MTH");
-
-// What a window gives to the menu tracking while it runs: all mouse events
-// on the screen, from every surface, and the keys.
-class MenuTracking {
- public:
-  MenuTracking() = default;
-  virtual ~MenuTracking() = default;
-  MenuTracking(const MenuTracking&) = delete;
-  MenuTracking& operator=(const MenuTracking&) = delete;
-  MenuTracking(MenuTracking&&) = delete;
-  MenuTracking& operator=(MenuTracking&&) = delete;
-
-  virtual void track_mouse(std::uint32_t what, gfx::Point screen,
-                           MouseButtons buttons) = 0;
-  // True if the key was used.
-  virtual bool track_key(std::uint32_t what, std::string_view bytes) = 0;
-  // The window was deactivated or a popup closed by the window system.
-  virtual void cancel_tracking() = 0;
-  // \a view leaves the window.
-  virtual void view_detached(View* view) = 0;
-  // The tick the tracking asked for (menu_tracker_tick to the window).
-  virtual void tick() = 0;
-  // The poll of a tracking hook (menu_tracker_hook_tick to the window).
-  virtual void poll_hook() = 0;
-  // The mouse wheel turned by \a delta_y (msg_mouse_wheel_changed).
-  virtual void track_wheel(float delta_y, bool shift) = 0;
-  // Assistive technology chose \a item of an open menu: a submenu opens,
-  // any other item is invoked, as with Enter. False, and nothing happens,
-  // if the item is in no menu that this tracking has open.
-  virtual bool choose(widgets::MenuItem* item) = 0;
 };
 
 }  // namespace ngui::widgets::details

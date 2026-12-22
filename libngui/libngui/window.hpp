@@ -49,7 +49,7 @@ class MenuItem;
 }  // namespace ngui::widgets
 
 namespace ngui::widgets::details {
-class MenuTracking;
+class MenuTracker;
 class ToolTipPopup;
 }  // namespace ngui::widgets::details
 
@@ -1155,7 +1155,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   bool active_ = false;
   std::unique_ptr<details::PopupSurfaces> popups_;
   // the menu tracking that gets the events, while it runs
-  widgets::details::MenuTracking* menu_tracking_ = nullptr;
+  widgets::details::MenuTracker* menu_tracking_ = nullptr;
   std::unique_ptr<details::ShortcutTable> shortcuts_;
   widgets::MenuBar* key_menu_bar_ = nullptr;
   // on the screen, from the last mouse event

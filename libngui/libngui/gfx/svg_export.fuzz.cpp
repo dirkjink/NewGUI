@@ -6,7 +6,7 @@
 
 #include "fuzz_target.hpp"
 #include <libngui/gfx/display_list.hpp>
-#include <libngui/gfx/export_backend.hpp>
+#include <libngui/gfx/export_options.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/svg_export_backend.hpp>
 

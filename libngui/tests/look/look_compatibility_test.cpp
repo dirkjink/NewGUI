@@ -33,27 +33,20 @@ std::vector<std::pair<std::string, bool gfx::extension::Caps::*>>
 extended_caps() {
   using Caps = gfx::extension::Caps;
   return {{"gpu_surfaces", &Caps::gpu_surfaces},
-          {"affine_transform", &Caps::affine_transform},
-          {"path_clip", &Caps::path_clip},
           {"bezier_paths", &Caps::bezier_paths},
           {"concave_polygons", &Caps::concave_polygons},
-          {"radial_gradient", &Caps::radial_gradient},
-          {"conic_gradient", &Caps::conic_gradient},
-          {"blend_modes", &Caps::blend_modes},
-          {"offscreen_targets", &Caps::offscreen_targets},
-          {"blur_filter", &Caps::blur_filter},
           {"linear_blending", &Caps::linear_blending}};
 }
 
 TEST(LookCompatibilityTest, EachExtendedCapabilityIsChecked) {
   // What is tested: is_compatible() of an Extended look that needs one
-  // capability, for each of the eleven capabilities of the extended
+  // capability, for each of the four capabilities of the extended
   // profile, on a backend that has every capability but that one and on
   // one that has them all.
   // Success criteria: Incompatible where the one capability is missing,
   // compatible where all are there.
   // Why it matters: Rule L9 (specification 18.4): a look that needs, say,
-  // a blur filter must not be activated on a backend without it, whatever
+  // linear blending must not be activated on a backend without it, whatever
   // else the backend offers.
   //
   // Given
