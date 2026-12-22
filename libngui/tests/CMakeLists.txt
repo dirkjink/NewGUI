@@ -78,6 +78,12 @@ foreach(variant IN ITEMS "0;test_look_plugin" "1;test_look_plugin_old"
     list(APPEND lookPlugins ${name})
 endforeach()
 
+# The module of ThreadModuleTest, apart from the look plugins, whose directory
+# LookPluginTest loads as a whole.
+add_library(test_thread_module MODULE plugin/test_thread_module.cpp)
+target_link_libraries(test_thread_module PRIVATE ngui::ngui)
+set_target_properties(test_thread_module PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden)
+
 # libngui_tests_add(<group> SOURCES <source>... [LIBRARIES <lib>...]
 #                   [ENVIRONMENT <var=value>...] [RESOURCE_LOCK <name>]): the executable
 # libngui-tests.<group> with the test kit's main, the shared helpers of
@@ -100,8 +106,9 @@ function(libngui_tests_add group)
             LIBNGUI_BUNDLED_FONTS_DIR="${LIBNGUI_DATA_DIR}/fonts"
             LIBNGUI_HAIKU_ICONS_DIR="${LIBNGUI_DATA_DIR}/icons/haiku/svg"
             LIBNGUI_TEST_LOOK_PLUGIN_DIR="${lookPluginDir}"
+            LIBNGUI_TEST_THREAD_MODULE="$<TARGET_FILE:test_thread_module>"
             LIBNGUI_TEST_LOOK_PLUGIN_SUFFIX="${CMAKE_SHARED_MODULE_SUFFIX}")
-    add_dependencies(${target} ${lookPlugins})
+    add_dependencies(${target} ${lookPlugins} test_thread_module)
     foreach(source IN LISTS arg_SOURCES)
         if(source MATCHES "\\.mm$")
             set_source_files_properties(${source} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")

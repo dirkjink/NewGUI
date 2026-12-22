@@ -87,7 +87,10 @@ that fires in between sends to a looper that is gone, which fails with `not_foun
   thread orders the destructors of all modules (the Itanium C++ ABI: Linux, macOS), that holds for every module.
   Where each module runs the destructors of its own `thread_local` objects, as MSVC's runtime does, the guard is
   last only within libngui: with a shared libngui, the `thread_local` objects of the program and of a look plugin
-  are not ordered against the end of the count. No test covers that configuration (2026-12-19).
+  are not ordered against the end of the count by this mechanism. Two tests check it on every platform, with MSVC also
+  as DLLs (preset `shared-msvc`): `ApplicationTest.ItsEndWaitsForTheThreadsOfLoopers` for objects of the program and
+  `ThreadModuleTest.TheObjectsOfAModuleAreGoneWhenTheApplicationEnds` for those of a module loaded at run time
+  (2026-12-22).
 
 **Neutral:**
 
