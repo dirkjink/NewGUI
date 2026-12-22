@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-050 (the interface the ports implement), ADR-011 (the compatibility layer they run on),
 ADR-012 (how deviations are marked), ADR-039 (the pressed button without invert), ADR-055 (no Haiku pixel
@@ -59,3 +59,5 @@ the fallback for an unknown or incompatible look (L9). Until settings exist, `NG
 
 - Recorded in PR #23, PR #96, PR #98, PR #116, PR #117, specification sections 1 and 18.4, and the overview
   section 11.2.
+- Since 2026-12-22 the looks draw on the canvas and implement `ControlLook` directly; the compatibility layer and
+  `PortedLook` are gone (ADR-153). The drawing is the same.

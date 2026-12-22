@@ -321,9 +321,6 @@ target_sources(libngui
         libngui/window_scripting.cpp
         libngui/window_surface.cpp
         libngui/look/window_decorator.cpp
-        libngui/compat/compat_view.cpp
-        libngui/compat/point.cpp
-        libngui/compat/rect.cpp
         libngui/look/decorator.cpp
         libngui/look/shared_parts.cpp
         libngui/gfx/extension/backend.cpp
@@ -601,19 +598,6 @@ target_sources(libngui
         libngui/private/window_pictures.hpp
         libngui/private/window_popups.hpp
         libngui/private/window_shortcuts.hpp
-        libngui/compat/private/bitmap.hpp
-        libngui/compat/private/compat_view.hpp
-        libngui/compat/private/control_look.hpp
-        libngui/compat/private/font.hpp
-        libngui/compat/private/gradient.hpp
-        libngui/compat/private/interface_defs.hpp
-        libngui/compat/private/layout_utils.hpp
-        libngui/compat/private/point.hpp
-        libngui/compat/private/rect.hpp
-        libngui/compat/private/region.hpp
-        libngui/compat/private/shape.hpp
-        libngui/compat/private/size.hpp
-        libngui/compat/private/string.hpp
         libngui/look/private/decorator.hpp
         libngui/look/private/pixel_drawing.hpp
         libngui/look/private/shared_parts.hpp
@@ -633,7 +617,6 @@ target_sources(libngui
         libngui/locale/private/languages.hpp
         libngui/locale/private/number_grouping.hpp
         libngui/locale/private/plural_forms.hpp
-        libngui/look/private/ported_look.hpp
         libngui/look/be/private/be_control_look.hpp
         libngui/look/be/private/be_decorator.hpp
         libngui/look/flat/private/flat_control_look.hpp

@@ -43,8 +43,7 @@ Convenience is no justification. "It is Haiku's public API" and "the user must b
 
 `.github/scripts/check-area-order.py` checks the includes of the tracked sources, as `check-sdl-boundary.py` does for
 SDL, and runs in the Build workflow. It holds which file belongs to which area and the list of exceptions; an
-exception that no include needs any more is an error, so the list only shrinks. It also holds the files that still
-include the compatibility layer (ADR-153). Unit tests are not checked.
+exception that no include needs any more is an error, so the list only shrinks. Unit tests are not checked.
 
 ## Consequences
 
@@ -62,6 +61,6 @@ include the compatibility layer (ADR-153). Unit tests are not checked.
 
 - The order is about includes. A shared library contains all areas in any case.
 - State on 2026-12-22: 123 of about 2,150 includes between the areas ran against the order when this was decided; 57
-  were left with the first version of the script, 55 since the message loop does not call the recorder any more. The
+  were left with the first version of the script, 54 are now. The
   concept gives the intended answer for each group.
-  The compatibility layer is not counted, since it goes (ADR-153); 180 more includes lead into it.
+  The compatibility layer was not counted; it is gone (ADR-153), and with it one exception.

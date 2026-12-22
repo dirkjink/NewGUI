@@ -10,11 +10,13 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/paint.hpp>
 
 #include <gtest/gtest.h>
 
 #include <array>
 #include <string>
+#include <vector>
 
 using namespace ngui;
 
@@ -70,4 +72,37 @@ TEST(PixelDrawingTest, AGradientStraightDownGivesEveryRowOneColor) {
   EXPECT_NE(drawn.find("gradient=(1 1.5)->(1 6.5)"), std::string::npos)
       << drawn;
   EXPECT_NE(drawn.find("gradient=(1 2)->(5 6)"), std::string::npos) << drawn;
+}
+
+TEST(PixelDrawingTest, AGradientOfOneColorIsThatColor) {
+  // What is tested: gradient_paint() with two stops of one color, with two
+  // colors, without stops and with stops out of order.
+  // Success criteria: One color gives a paint of that color without a
+  // gradient, two give a gradient; the two that cannot be drawn give nullopt.
+  // Why it matters: Many surfaces of the look Flat go from a color to the same
+  // color. As a gradient they cost a shader each in the backend.
+  //
+  // Given
+  const gfx::Color red = gfx::Color::from_rgba8(255, 0, 0);
+  const gfx::Color blue = gfx::Color::from_rgba8(0, 0, 255);
+  const auto paint_of = [](const std::vector<gfx::GradientStop>& stops) {
+    return look::details::gradient_paint({0, 0}, {0, 9}, stops);
+  };
+
+  // When
+  const auto solid =
+      paint_of({{.offset = 0, .color = red}, {.offset = 1, .color = red}});
+  const auto gradient =
+      paint_of({{.offset = 0, .color = red}, {.offset = 1, .color = blue}});
+  const auto none = paint_of({});
+  const auto reversed =
+      paint_of({{.offset = 1, .color = red}, {.offset = 0, .color = blue}});
+
+  // Then
+  EXPECT_TRUE(solid.has_value());
+  EXPECT_EQ(solid.value_or(gfx::Paint{}).color, red);
+  EXPECT_FALSE(solid.value_or(gfx::Paint{}).gradient.has_value());
+  EXPECT_TRUE(gradient.value_or(gfx::Paint{}).gradient.has_value());
+  EXPECT_FALSE(none.has_value());
+  EXPECT_FALSE(reversed.has_value());
 }

@@ -74,4 +74,4 @@ NewGUI has an **internal compatibility layer** (option 2; specification section 
   "Haiku's fixes can be applied by diff" no longer holds; no later Haiku revision was taken over. What still
   rests on the layer are the three ported looks and their snapshots (its rounding and gradient rules). Outside
   `look/` and `compat/`, 17 files include its headers, so the exit condition K3 cannot occur while they do.
-- Since 2026-12-22 it is decided that the layer is dissolved (ADR-153). This record describes it until then.
+- Since 2026-12-22 the layer is gone (ADR-153). This record describes what it was.

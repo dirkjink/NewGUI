@@ -21,8 +21,8 @@ namespace ngui::gfx {
 /// `y1 <= y0` is empty, and so is one with a NaN edge.
 ///
 /// Replaces Haiku's BRect, which is inclusive: `BRect(0, 0, 9, 9)` covers 10 ×
-/// 10 pixels and corresponds to `Rect{0, 0, 10, 10}`. The conversion happens in
-/// the internal compatibility layer only (specification 17.1).
+/// 10 pixels and corresponds to `Rect{0, 0, 10, 10}`. Code ported
+/// from Haiku is converted (specification 17).
 ///
 /// The set operations treat a rectangle as the set of points it covers:
 /// rectangles that only touch do not intersect, an empty rectangle is contained

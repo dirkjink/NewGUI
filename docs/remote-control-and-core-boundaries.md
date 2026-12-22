@@ -259,11 +259,11 @@ is justified instead.
 the looks.
 
 Haiku draws with other rules than NewGUI. Its rectangles include their last pixel, its colors have 8 bits per
-component, and its views remember pen and color. The layer in `compat/` (about 2,150 lines) offers these rules on top of
-NewGUI's canvas, so that Haiku's looks could be ported line by line. Its reasons no longer hold: a diff against Haiku
+component, and its views remember pen and color. The layer in `compat/` (about 2,150 lines) offered these rules on top
+of NewGUI's canvas, so that Haiku's looks could be ported line by line. Its reasons no longer hold: a diff against Haiku
 does not line up since ADR-135, and 17 files outside the looks used it.
 
-The work, from easy to hard. Steps 1 to 4 are done, of step 5 the look Be:
+The work, from easy to hard. All steps are done:
 
 | Step | Files | What it means |
 |---|---|---|
@@ -277,8 +277,9 @@ The work, from easy to hard. Steps 1 to 4 are done, of step 5 the look Be:
 Step 5 is by far the largest. About 340 of its calls draw single lines, with coordinates that mean pixels and not edges;
 each has to move by half a pixel or become a filled rectangle.
 
-**What guards the result:** the snapshots of the three looks in light and dark, at one and two pixels per unit. Every
-step has to leave them unchanged. Three traps are known:
+**What guarded the result:** the snapshots of the three looks in light and dark, at one and two pixels per unit. Every
+step had to leave them unchanged. For the looks a program also compared 16,800 recorded drawing calls per look before and
+after. Three traps were known:
 
 - **Colors.** Haiku computes tints with 8 bits and rounds after every step. With NewGUI's floating-point colors a shade
   can differ by one. The tint functions must keep the rounding, or the snapshots change.
@@ -295,9 +296,9 @@ Each step is one or more pull requests, is useful by itself, and can be reverted
    with only a `Message` and checks that it contains no `Window`. Done.
 3. **The script** with the order and the exceptions that are left, in the Build workflow. From then on nothing gets
    worse unnoticed. Done, before step 2.
-4. **The compatibility layer**, steps 1 to 3 of section 6.
+4. **The compatibility layer**, steps 1 to 3 of section 6. Done.
 5. **The other directions** of section 5, one by one. Each removes an exception.
-6. **The compatibility layer**, steps 4 to 6.
+6. **The compatibility layer**, steps 4 to 6. Done, before step 5.
 7. **A library of its own** for remote control (option C), only if a program needs it.
 
 ## 8. Open decisions

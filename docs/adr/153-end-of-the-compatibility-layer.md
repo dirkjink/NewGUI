@@ -3,9 +3,8 @@
 **Status:** Accepted  
 **Date:** 2026-12-22  
 **Deciders:** Maintainer  
-**Supersedes:** ADR-011  
-**Related:** ADR-030 (half-open rectangles), ADR-051 and ADR-053 (the ported looks and window frames),
-ADR-135 (the rules for the layer's files while they exist), ADR-152 (the order of the areas)
+**Supersedes:** ADR-011, ADR-135  
+**Related:** ADR-030 (half-open rectangles), ADR-051 and ADR-053 (the ported looks and window frames), ADR-152 (the order of the areas)
 
 ## Context
 
@@ -50,9 +49,10 @@ not exist.
 **Neutral:**
 
 - Looks outside the repository are not affected: the layer was never installed.
-- Until the work is done, ADR-135 applies to the files that are left, and section 17 of the canvas specification
-  describes the layer.
-- State on 2026-12-22: 16 of 46 files still use the layer, those of the looks Haiku and Flat. No widget, no window frame
-  and not the look Be does. Lines that are named by their pixels are drawn with `gfx/private/pixel_line.hpp`, the looks
-  draw with `look/private/pixel_drawing.hpp` and `look/private/shared_parts.hpp`, Haiku's color for disabled controls
-  comes from `look/private/brightness.hpp`.
+- State on 2026-12-22: done, `compat/` and the adapter are gone. What the looks need of Haiku's rules is in small
+  helpers: lines that are named by their pixels in `gfx/private/pixel_line.hpp`, gradients and clipping in
+  `look/private/pixel_drawing.hpp`, parts that several looks draw alike in `look/private/shared_parts.hpp`, Haiku's color
+  for disabled controls in `look/private/brightness.hpp`. Section 17 of the canvas specification keeps the rules for
+  converting Haiku's drawing code.
+- No image of a snapshot changed. Two text references of the Flat button did: a gradient from a color to the same color
+  is recorded as that color.
