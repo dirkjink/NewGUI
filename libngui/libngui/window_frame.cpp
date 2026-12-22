@@ -30,12 +30,8 @@
 #include <libngui/private/window_frame_mouse.hpp>  // IWYU pragma: keep, resets Window::frame_tracking_
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
-#include <libngui/remote/private/recorder.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/private/tool_tip_popup.hpp>
-#include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
 #include <cassert>

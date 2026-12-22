@@ -19,12 +19,8 @@
 #include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_popups.hpp>
-#include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/text_view.hpp>
-#include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>

@@ -16,7 +16,6 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/window.hpp>
 
@@ -24,6 +23,10 @@
 #include <memory>
 #include <optional>
 #include <utility>
+
+namespace ngui::widgets {
+class MenuItem;
+}  // namespace ngui::widgets
 
 namespace ngui::widgets::details {
 class MenuTracking;

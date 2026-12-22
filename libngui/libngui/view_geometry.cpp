@@ -17,10 +17,8 @@
 #include <libngui/message.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/range.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
-#include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>

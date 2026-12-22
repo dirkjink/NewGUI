@@ -19,7 +19,6 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <array>

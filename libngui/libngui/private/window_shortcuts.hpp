@@ -13,12 +13,15 @@
 #include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
-#include <libngui/widgets/menu_item.hpp>
 
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <vector>
+
+namespace ngui::widgets {
+class MenuItem;
+}  // namespace ngui::widgets
 
 namespace ngui::details {
 

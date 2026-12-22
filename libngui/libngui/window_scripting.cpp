@@ -18,11 +18,7 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/property_info.hpp>
-#include <libngui/remote/private/recorder.hpp>
 #include <libngui/view.hpp>
-#include <libngui/widgets/menu_item.hpp>
-#include <libngui/widgets/private/tool_tip_popup.hpp>
-#include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
 #include <cassert>
