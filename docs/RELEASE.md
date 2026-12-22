@@ -1,7 +1,7 @@
 # Releases
 
 A release is the whole workspace at a tag `vX.Y.Z`. The workflow
-`.github/workflows/release.yml` attaches three assets to the GitHub release:
+`.github/workflows/release.yml` drafts the GitHub release with three assets:
 the source archive, the SBOM and a signed SLSA provenance. The SBOM lists
 the shipped dependencies: the vcpkg manifest with the features `text`,
 `svg`, `skia`, `blend2d`, `sdl3` and `accessibility`, without `tests` and
@@ -22,8 +22,9 @@ package build downloads it.
    `SameMinorVersion` and the shared libraries have the soname
    `libngui.so.0.<minor>`; from 1.0 `SameMajorVersion` and the major
    version alone (ADR-142).
-2. **Release** on GitHub with the tag `vX.Y.Z` on the merged commit in `main`.
-   The workflow builds from the tag:
+2. **Tag** the merged commit in `main`:
+   `git tag vX.Y.Z <commit> && git push origin vX.Y.Z`. The workflow builds
+   from the tag and creates a **draft** of the release with:
    - `newgui-X.Y.Z.tar.gz`, the source archive: `git archive` of the
      workspace (NewGUI has no submodules),
    - `newgui-X.Y.Z.spdx.json`, the SBOM ([VCPKG.md](VCPKG.md#sbom-and-vulnerability-scan)),
@@ -36,9 +37,13 @@ package build downloads it.
 
    The names carry the full version of the tag without `v`, for a
    pre-release e.g. `newgui-0.1.0-rc.1.tar.gz`; so does the prefix
-   inside the archive. A failed or missing upload is repeated with the
-   workflow's manual run (input: the existing tag); it replaces the assets
-   with identical bytes.
+   inside the archive. A failed run is repeated on the tag
+   (`gh workflow run release.yml --ref vX.Y.Z`); it replaces the draft's
+   assets with identical bytes.
+3. **Publish the draft** once its files and notes are right:
+   `gh release edit vX.Y.Z --draft=false`. Releases are immutable in this
+   repository: from then on GitHub accepts no more files, and the tag's name
+   is used up, even if the release is deleted.
 
 ## Reproducibility
 
