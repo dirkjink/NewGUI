@@ -324,7 +324,7 @@ void Window::update_popup(details::PopupSurface& popup,
   // open another one at its address: it is found again by its handler token,
   // which no other handler of the process gets. A draw() that resizes the
   // popup's view drops the surface; the update it asks for draws the popup.
-  const std::int32_t token = details::handler_token(popup);
+  const std::int64_t token = details::handler_token(popup);
   const gfx::DisplayListRef recorded = popup.root->record_tree(environment);
   const bool still_open = std::ranges::any_of(
       popups_->list(),
@@ -416,9 +416,9 @@ bool PopupSurfaces::has_view(const View* view) const {
 // behind one that closed. The popups are told apart by their handler
 // tokens, which no other handler of the process gets, not by their
 // addresses, which a new popup may get again.
-PopupSurface* PopupSurfaces::next(std::vector<std::int32_t>& visited) const {
+PopupSurface* PopupSurfaces::next(std::vector<std::int64_t>& visited) const {
   for (const std::unique_ptr<PopupSurface>& popup : list_) {
-    const std::int32_t token = handler_token(*popup);
+    const std::int64_t token = handler_token(*popup);
     if (std::ranges::find(visited, token) == visited.end()) {
       visited.push_back(token);
       return popup.get();
@@ -429,7 +429,7 @@ PopupSurface* PopupSurfaces::next(std::vector<std::int32_t>& visited) const {
 
 void PopupSurfaces::for_each(
     const std::function<void(PopupSurface&)>& visit) const {
-  std::vector<std::int32_t> visited;
+  std::vector<std::int64_t> visited;
   while (PopupSurface* popup = next(visited)) {
     visit(*popup);
   }

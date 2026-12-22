@@ -34,7 +34,7 @@ struct Shortcut {
   // the target is looked up by when the key comes. The pointer is only
   // compared, never followed: a handler that is no view may be destroyed
   // while its shortcut stays.
-  std::int32_t target_token = 0;
+  std::int64_t target_token = 0;
 
   static ModifierFlags allowed_modifiers() {
     // NewGUI: no Menu key

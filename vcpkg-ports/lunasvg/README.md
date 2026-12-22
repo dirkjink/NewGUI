@@ -4,7 +4,7 @@ The `lunasvg` port of the vcpkg baseline (`builtin-baseline` in
 `vcpkg.json`; lunasvg 3.5.0), unchanged except for the patches below.
 `vcpkg-configuration.json` puts `vcpkg-ports/` before the baseline, so every
 preset, the CI and the fuzz workflow build lunasvg from this port. The port
-version is 1, so the build can tell it apart from the baseline's.
+version is 2, so the build can tell it apart from the baseline's.
 
 `portfile.cmake` is the baseline's, plus the `PATCHES` list of
 `vcpkg_from_github()`. Drop the overlay once lunasvg releases fixes for all
@@ -51,3 +51,26 @@ in every test run. Without the patch the test hangs until its timeout.
 `master` as of 2026-12-07 (470e78e, `removeStyleComments()` unchanged).
 Reported as [sammycage/lunasvg#288](https://github.com/sammycage/lunasvg/issues/288)
 (2026-12-07, open), with this patch as the suggested fix.
+
+### `bounded-use.patch`
+
+**Problem:** Loading and drawing an SVG of a few hundred bytes takes minutes
+and gigabytes if groups of `<use>` elements refer to each other:
+
+```svg
+<g id="a"><rect width="1" height="1"/></g>
+<g id="b"><use href="#a"/><use href="#a"/><!-- eight more --></g>
+<g id="c"><use href="#b"/><use href="#b"/><!-- eight more --></g>
+```
+
+**Cause:** `SVGUseElement::build()` copies the element it refers to, and the
+`<use>` elements in the copy copy theirs. With ten in a group, every level
+multiplies the elements by ten. Only a `<use>` inside the element it refers to
+is refused.
+
+**Fix:** All `<use>` elements of a document together copy at most 100,000
+elements. A `<use>` beyond that draws nothing.
+
+**Regression test:** `SvgCursorTest.UseElementsThatMultiplyAreLimited`.
+
+**Upstream:** Not fixed in lunasvg 3.5.0; not reported yet.

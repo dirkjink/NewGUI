@@ -690,8 +690,9 @@ No finding met the Critical criteria. No undefined behavior on a path that every
 
 ### ❔ Open questions
 
-- [ ] Q1. [./src/LookPlugins.cpp:162-167] {potential Low} {Open question} {lifetime & memory}. Base Q2, unchanged.
+- [x] Q1. [./src/LookPlugins.cpp:162-167] {potential Low} {Open question} {lifetime & memory}. Base Q2, unchanged.
   - **Status:** PR #331 (`fix/layout-controls-2`): premise confirmed with an ASan program: glibc runs the plugin's static destructors before the registry deletes the look. No look in the repository uses statics in its destructor. Needs a plugin-contract decision; recommended: document in `LookPlugin.h`/ADR-052 that a look's destructor must not use the plugin's statics. No code change.
+  - **Fix:** PR #486: the contract is documented in `look_plugin.hpp` and ADR-052: a look's destructor must not use the plugin's static objects.
   - Missing premise: whether a plugin look's destructor uses the plugin's own static objects. Those are destroyed before the registry (a function-local static, `./src/LookRegistry.cpp:51`, `:156`) deletes the look at exit.
   - Missing evidence: a plugin contract, or an ASan run of `./tests/plugin` with a look that owns a static.
   - Potential impact if confirmed: use after destruction at exit.
@@ -722,8 +723,9 @@ No finding met the Critical criteria. No undefined behavior on a path that every
   - Missing premise: whether overrides of `DetachedFromWindow` must chain to the base. The `fPicker->Forget()` in `~BColorWell` is dead code, because `ClosePicker` (`:239-250`) always clears `fPicker`. A subclass that overrides `DetachedFromWindow` without chaining (`:388-392`) leaves the picker popup alive, and `_PickerGone` then writes to the freed well when the window closes.
   - Missing evidence: a convention or ADR on chaining hook overrides. `./tests/ColorWellTest.cpp:178-383` does not cover subclassing.
   - Potential impact if confirmed: use-after-free.
-- [ ] Q7. [./src/svg/LunaSvgRenderer.cpp:149-207 via ./src/Cursor.cpp:99, :112, :115] {potential Medium} {Open question} {robustness}
+- [x] Q7. [./src/svg/LunaSvgRenderer.cpp:149-207 via ./src/Cursor.cpp:99, :112, :115] {potential Medium} {Open question} {robustness}
   - **Fix (partly):** PR #338 (`fix/gfx-2`): the SvgCursor timeout came from nightly run 46732235885 (2026-12-01), not 47008813363. Its input took 110 s: lunasvg sizes the viewport of a nested `<svg>` without viewBox separately for width and height, doubling the work per level. `LunaSvgRenderer` now refuses SVGs with more than 8 `<svg>` elements (BadData); the input is in the corpus. Test `SvgCursorTest.NestedSvgElementsAreLimited`. Still open: lunasvg's `<use>` expansion is exponential too (8 chained groups: 32 s); recommended: cap the expansion in the overlay port `./ports/lunasvg`.
+  - **Fix:** PR #486: the `lunasvg` port limits the copies of all `<use>` elements of a document to 100,000 elements (test `SvgCursorTest.UseElementsThatMultiplyAreLimited`).
   - Missing premise: which path made `Fuzz (SvgCursor)` time out (run 47008813363). NewGUI's own preprocessing is linear. The candidates are:
     - exponential `<use>` expansion in lunasvg (only a cycle check, and no element budget set by NewGUI);
     - compositing layers sized at up to 512×512 for cursors (`./include/ngui/Cursor.h:109`), 64 times the VectorIcon maximum;
@@ -772,8 +774,9 @@ No finding met the Critical criteria. No undefined behavior on a path that every
   - Missing premise: whether `Recording::Save` must keep the file private. It writes `.part` with default permissions and renames it over the target. Saving over a recording that `StartRecording` made 0600 (`:134-138`) turns it into a file that others can read, and it contains typed text.
   - Missing evidence: a documented contract for the file mode of `Save`.
   - Potential impact if confirmed: typed text is disclosed (to be assessed by the security audit).
-- [ ] Q16. [./src/print/CupsPrinters.cpp:159-169] {potential Low} {Open question} {correctness}
+- [x] Q16. [./src/print/CupsPrinters.cpp:159-169] {potential Low} {Open question} {correctness}
   - **Status:** PR #332 (`fix/io-remote-2`): needs a decision; no code change. Options: apply the instance's options from `cupsGetNamedDest` as `lp` does (recommended), stop listing instances, or document that an instance prints as its base printer.
+  - **Fix:** PR #486: a job has the options saved for the printer or its instance, as with `lp` (test `SkiaPrintTest.CupsGetsTheDocument`). Not tried on a real printer.
   - Missing premise: whether printing to a CUPS instance ("Lab/duplex") must apply the instance's options. The code strips the instance and sends only `copies`, although the comment at `:139` says "an instance is a set of options". This is a business question.
   - Missing evidence: the intended behaviour. `./tests/skia/SkiaPrintTest.cpp:247-248` uses an instance without options.
   - Potential impact if confirmed: "duplex" prints simplex.

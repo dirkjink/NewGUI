@@ -53,6 +53,7 @@ constexpr int ipp_status_ok_last = 0x00ff;  // the successful IPP statuses
 struct Cups {
   void* library = nullptr;
   int (*get_dests)(cups_dest_t**) = nullptr;
+  cups_dest_t* (*get_named_dest)(http_t*, const char*, const char*) = nullptr;
   void (*free_dests)(int, cups_dest_t*) = nullptr;
   const char* (*get_option)(const char*, int, cups_option_t*) = nullptr;
   int (*add_option)(const char*, const char*, int, cups_option_t**) = nullptr;
@@ -74,6 +75,7 @@ struct Cups {
     }
     ngui::details::SymbolBinder bind(library);
     bind(get_dests, "cupsGetDests");
+    bind(get_named_dest, "cupsGetNamedDest");
     bind(free_dests, "cupsFreeDests");
     bind(get_option, "cupsGetOption");
     bind(add_option, "cupsAddOption");
@@ -182,13 +184,28 @@ std::expected<void, Error> details::cups_print(const std::string& library,
   const std::string job_title(title);
   cups_option_t* options = nullptr;
   int option_count = 0;
-  if (copies > 1) {
-    // at most what CUPS takes by default: beyond its MaxCopies it refuses
-    // the job
-    option_count = cups->add_option(
-        "copies", std::to_string(std::min(copies, max_copies)).c_str(),
-        option_count, &options);
+  // the options the user saved for the printer or its instance (lpoptions),
+  // as lp takes them
+  const std::size_t slash = printer.find('/');
+  const std::string instance(
+      slash != std::string_view::npos ? printer.substr(slash + 1) : "");
+  if (cups_dest_t* dest = cups->get_named_dest(
+          nullptr, name.c_str(), instance.empty() ? nullptr : instance.c_str());
+      dest != nullptr) {
+    if (dest->num_options > 0) {
+      for (const cups_option_t& option : std::span(
+               dest->options, static_cast<std::size_t>(dest->num_options))) {
+        option_count =
+            cups->add_option(option.name, option.value, option_count, &options);
+      }
+    }
+    cups->free_dests(1, dest);
   }
+  // The job's copies, whatever the saved ones: at most what CUPS takes by
+  // default; beyond its MaxCopies it refuses the job.
+  option_count = cups->add_option(
+      "copies", std::to_string(std::clamp(copies, 1, max_copies)).c_str(),
+      option_count, &options);
   const int job = cups->create_job(nullptr, name.c_str(), job_title.c_str(),
                                    option_count, options);
   cups->free_options(option_count, options);

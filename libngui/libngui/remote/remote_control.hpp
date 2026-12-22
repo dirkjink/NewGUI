@@ -67,7 +67,8 @@
 /// - **One connection at a time:** remote control is a person's tool or a
 ///   test's, not a server for many. While one client is connected, the
 ///   Client::connect() of another waits and ends ErrorCode::timed_out unless
-///   the first one goes in time.
+///   the first one goes in time. When more wait than the system queues (about
+///   four), a further one ends ErrorCode::not_found at once except on Linux.
 /// - **60 seconds of silence:** the application closes a connection on which
 ///   no request came for that long. The next Client::send() fails then
 ///   (ErrorCode::not_found or ErrorCode::io_error); connect again.

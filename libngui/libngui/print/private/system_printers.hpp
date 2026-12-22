@@ -43,8 +43,9 @@ using PageRasterizer = std::function<std::expected<RasterPage, Error>(
 std::vector<print::PrinterInfo> cups_printers(const std::string& library);
 
 /// Sends \a pdf to the CUPS destination \a printer as the job \a title, in
-/// \a copies copies, at most max_copies. not_supported without the library,
-/// io_error if CUPS refuses it.
+/// \a copies copies, at most max_copies, with the options the user saved for
+/// the printer or its instance ("printer/instance"). not_supported without the
+/// library, io_error if CUPS refuses it.
 [[nodiscard]] std::expected<void, Error> cups_print(
     const std::string& library, std::string_view printer,
     std::string_view title, std::span<const std::byte> pdf,

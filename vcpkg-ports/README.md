@@ -12,7 +12,7 @@ in the vulnerability scan (ADR-099), and the CI's binary cache applies (ADR-102)
 | Port | Version | Reason | Patches | ADR |
 |---|---|---|---|---|
 | [`plutovg`](plutovg/README.md) | 1.3.3, port version 3 | bug fixes, still open upstream | 3 | ADR-001 |
-| [`lunasvg`](lunasvg/README.md) | 3.5.0, port version 1 | bug fix, still open upstream | 1 | ADR-069 |
+| [`lunasvg`](lunasvg/README.md) | 3.5.0, port version 2 | bug fixes, still open upstream | 2 | ADR-069 |
 | [`accesskit-c`](accesskit-c/portfile.cmake) | 0.23.2, port version 1 | no port in the registry | none | ADR-081 |
 | [`libunibreak`](libunibreak/libunibreak-config.cmake.in) | 7.0, port version 1 | CMake configuration fixed, still open upstream | none | ADR-132 |
 | [`skia`](skia/portfile.cmake) | 148, port version 2 | built without expat | none of its own | ADR-136 |
@@ -62,6 +62,9 @@ hang with Haiku's icons as the seed corpus. The port is the registry's, extended
 - **`unclosed-style-comment.patch`:** an unclosed CSS comment at the second character of a style made
   `Document::loadFromData()` never return. An icon file of 30 bytes thus blocks the thread that draws it. The patch
   lets an open comment run to the end of the text, as in CSS.
+
+A second patch, `bounded-use.patch`, limits what `<use>` elements copy: groups of them that refer to each other
+multiplied the elements with every level. It is not reported upstream yet.
 
 **Upstream:** not fixed in lunasvg 3.5.0 and in `master` (as of 2026-12-07). Reported as
 [sammycage/lunasvg#288](https://github.com/sammycage/lunasvg/issues/288) (2026-12-07, open), with the patch as a

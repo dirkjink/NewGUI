@@ -1,8 +1,8 @@
 {
   "name": "lunasvg",
   "version": "3.5.0",
-  "port-version": 1,
-  "description": "lunasvg is a standalone SVG rendering library in C++; with NewGUI's patch for an unclosed style comment that hung the parser.",
+  "port-version": 2,
+  "description": "lunasvg is a standalone SVG rendering library in C++; with NewGUI's patches for an unclosed style comment that hung the parser and for <use> elements that multiply.",
   "homepage": "https://github.com/sammycage/lunasvg",
   "license": "MIT",
   "dependencies": [

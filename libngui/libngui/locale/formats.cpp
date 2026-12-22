@@ -37,6 +37,7 @@
 #include <ctime>
 #include <expected>
 #include <format>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -60,7 +61,8 @@
 #include <langinfo.h>
 #include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
 #include <nl_types.h>
-#include <time.h>  // NOLINT(modernize-deprecated-headers): strftime_l()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): strtod_l()
+#include <time.h>    // NOLINT(modernize-deprecated-headers): strftime_l()
 #ifdef __APPLE__
 #include <xlocale.h>  // nl_langinfo_l(), strftime_l()
 #endif
@@ -429,15 +431,6 @@ std::string NumberFormat::format(std::int64_t value) const {
 
 namespace {
 
-// The digits of a number as an integer and a power of ten: exact up to 19
-// digits.
-struct DecimalDigits {
-  std::uint64_t mantissa = 0;
-  int exponent = 0;
-  int significant = 0;
-  bool digits = false;
-};
-
 // \a text without the blanks (spaces and tabs) around it.
 std::string_view without_blanks(std::string_view text) {
   while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
@@ -465,37 +458,25 @@ bool take_sign(std::string_view* text,
   return negative;
 }
 
-// Adds the digit \a c to \a number, in its fraction or not.
-void add_digit(DecimalDigits* number, char c, bool fraction) {
-  if (number->significant < 19) {
-    number->mantissa =
-        number->mantissa * 10 + static_cast<std::uint64_t>(c - '0');
-    if (number->mantissa != 0) {
-      number->significant++;
-    }
-    if (fraction) {
-      number->exponent--;
-    }
-  } else if (!fraction) {
-    number->exponent++;
-  }
-  number->digits = true;
-}
-
-// The digits of \a text with its decimal and grouping separators; nullopt
-// if anything else is in it.
-std::optional<DecimalDigits> read_digits(
+// The digits of \a text, whose separators are \a conventions', with "." as
+// the decimal separator and no grouping; nullopt if anything else is in it or
+// it has no digit.
+std::optional<std::string> read_digits(
     std::string_view text, const details::NumberConventions& conventions) {
-  DecimalDigits number;
+  std::string number;
+  number.reserve(text.size() + 1);
+  bool digits = false;
   bool fraction = false;
   bool last_was_digit = false;
   while (!text.empty()) {
     const char c = text.front();
     if (c >= '0' && c <= '9') {
-      add_digit(&number, c, fraction);
+      number += c;
+      digits = true;
       last_was_digit = true;
       text.remove_prefix(1);
     } else if (!fraction && text.starts_with(conventions.decimal)) {
+      number += '.';
       fraction = true;
       last_was_digit = false;
       text.remove_prefix(conventions.decimal.size());
@@ -511,35 +492,36 @@ std::optional<DecimalDigits> read_digits(
       return std::nullopt;
     }
   }
-  return number;
+  return digits ? std::optional(std::move(number)) : std::nullopt;
 }
 
-// \a mantissa times ten to the power of \a exponent.
-double scaled(std::uint64_t mantissa, int exponent) {
-  // scaled in steps of at most 10^300: a single power of ten beyond
-  // 10^308 would be infinite (and the number 0 or infinite with it)
-  auto value = static_cast<double>(mantissa);
-  while (exponent < 0 && value != 0) {
-    const int step = std::min(-exponent, 300);
-    value /= std::pow(10.0, step);
-    exponent += step;
-  }
-  while (exponent > 0 && std::isfinite(value)) {
-    const int step = std::min(exponent, 300);
-    value *= std::pow(10.0, step);
-    exponent -= step;
+// The double nearest to \a digits (digits, at most one "."); infinite beyond
+// the largest and 0 below the smallest.
+double nearest_double(const std::string& digits) {
+#ifdef __cpp_lib_to_chars
+  double value = 0;
+  const auto result = std::from_chars(std::to_address(digits.begin()),
+                                      std::to_address(digits.end()), value);
+  if (result.ec == std::errc::result_out_of_range) {
+    // too large if a digit before the decimal point counts
+    return digits.find_first_of("123456789") < digits.find('.')
+               ? std::numeric_limits<double>::infinity()
+               : 0.0;
   }
   return value;
+#else
+  // Workaround (libc++, checked with LLVM 20): it does not claim from_chars()
+  // for floating point. It can go with the last libc++ of the matrix without
+  // __cpp_lib_to_chars (CONVENTION.md, N1). In the "C" locale, not in the
+  // program's.
+  static const locale_t c_locale = newlocale(LC_ALL_MASK, "C", nullptr);
+  return strtod_l(digits.c_str(), nullptr, c_locale);
+#endif
 }
 
 }  // namespace
 
 std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
-  // Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
-  // from_chars() for floating point, and strtod() follows the C library's
-  // locale, not this one. The cost: the result is not always correctly
-  // rounded (scaled()). It can go with the lower bound of Xcode, once every
-  // libc++ of the matrix has from_chars() for double (CONVENTION.md, N1).
   const details::NumberConventions& conventions = data_->conventions;
   const auto bad = [] {
     return failure(ErrorCode::bad_data, "not a number in this locale");
@@ -548,13 +530,11 @@ std::expected<double, Error> NumberFormat::parse(std::string_view text) const {
 
   const bool negative = take_sign(&text, conventions);
 
-  // the digits as an integer and a power of ten: exact up to 19 digits
-  const std::optional<DecimalDigits> number = read_digits(text, conventions);
-  if (!number.has_value() || !number->digits) {
+  const std::optional<std::string> digits = read_digits(text, conventions);
+  if (!digits.has_value()) {
     return bad();
   }
-
-  const double value = scaled(number->mantissa, number->exponent);
+  const double value = nearest_double(*digits);
   return negative ? -value : value;
 }
 

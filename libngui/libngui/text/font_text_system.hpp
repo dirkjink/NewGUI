@@ -159,6 +159,11 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   /// \return The style; std::nullopt if it has no font for it.
   [[nodiscard]] std::optional<FontFamilyStyle> style(
       std::string_view family, std::string_view style) const override;
+  /// The style from styles() with \a font, found without copying the list.
+  /// \param font The font's id.
+  /// \return Its entry in styles(); std::nullopt if it has none.
+  [[nodiscard]] std::optional<FontFamilyStyle> style_of(
+      gfx::FontId font) const override;
   /// The current look's font of \a role if it names a bundled one
   /// (LookInfo::fonts; the BeOS look's are Liberation Sans, Bold and Mono,
   /// fonts 4 to 6), else font 1, 2 or 3 (Noto); at the size of the text system.

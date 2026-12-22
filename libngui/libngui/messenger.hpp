@@ -227,7 +227,7 @@ class LIBNGUI_EXPORT Messenger {
   // the port's LooperPort::serial(), for hash_value(): copied, since the
   // port goes with its looper while the messenger stays
   std::uint64_t port_serial_ = 0;
-  std::int32_t token_ = 0;
+  std::int64_t token_ = 0;
 };
 
 }  // namespace ngui

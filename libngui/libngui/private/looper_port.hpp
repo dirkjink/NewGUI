@@ -200,7 +200,7 @@ class ReplyToken {
 
 // What a message carries on its way: Message::delivery_.
 struct MessageDelivery {
-  std::int32_t handler_token = 0;  // 0: the preferred handler
+  std::int64_t handler_token = 0;  // 0: the preferred handler
   std::unique_ptr<ReplyToken> reply;
   bool is_reply = false;
   bool delivered = false;
