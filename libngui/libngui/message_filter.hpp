@@ -64,6 +64,10 @@ enum class MessageSource : std::uint8_t {
 /// filters of that handler do not run then, and the message is dropped unless
 /// the filter chose another target: a handler that left the looper gets no
 /// message.
+///
+/// The filters of a new target run as well, and may choose another one again.
+/// A message that is still handed on after 64 targets is dropped, as one that
+/// a filter skips: the filters of the handlers hand it round in a circle.
 class LIBNGUI_EXPORT MessageFilter {
  public:
   /// The hook form of filter().

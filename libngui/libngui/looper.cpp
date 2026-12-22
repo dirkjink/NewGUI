@@ -43,6 +43,11 @@ constexpr std::uint32_t handler_by_index = 2;
 // message_received() answers: it has to follow the order of the table.
 constexpr std::int32_t count_handlers_entry = 1;
 
+// How many targets in a row may hand a message on with their filters before
+// it is dropped (filtered_target()): far more than a program chains on
+// purpose.
+constexpr int max_filter_rounds = 64;
+
 // The properties of every looper (Haiku's sLooperPropInfo, without
 // "Handlers": its messengers cannot be flattened for remote control).
 const std::vector<PropertyInfoEntry> looper_properties = {
@@ -306,13 +311,13 @@ Handler* Looper::filtered_target(Message* message, Handler* target) {
   // another looper drops the message. NewGUI: so does one that a filter
   // removed from this looper or destroyed, which is why a target is looked
   // up among the handlers by its address and not asked for its looper.
-  // NewGUI: at most 64 rounds, which Haiku does not bound: the filters of two
-  // handlers that hand a message to each other would go round without end.
-  // After the last round the message goes to the target the last filter
-  // chose, without that target's own filters.
+  // NewGUI: at most max_filter_rounds, which Haiku does not bound: the
+  // filters of two handlers that hand a message to each other would go round
+  // without end. After the last round the message is dropped: no handler
+  // gets a message that its own filters have not seen.
   target = apply_filters(common_filters_, message, target, nullptr);
-  for (int round = 0; target != nullptr && round < 64; round++) {
-    if (!has_handler(target)) {
+  for (int round = 0; round < max_filter_rounds; round++) {
+    if (target == nullptr || !has_handler(target)) {
       return nullptr;
     }
     Handler* next = apply_filters(target->filters_, message, target, target);
@@ -321,7 +326,7 @@ Handler* Looper::filtered_target(Message* message, Handler* target) {
     }
     target = next;
   }
-  return target != nullptr && has_handler(target) ? target : nullptr;
+  return nullptr;
 }
 
 void Looper::dispatch_nested(std::unique_ptr<Message> message,
