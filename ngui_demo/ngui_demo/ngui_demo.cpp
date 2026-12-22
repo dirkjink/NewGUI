@@ -48,6 +48,7 @@
 #include <libngui/notification.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/remote/install.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_source.hpp>
@@ -1152,6 +1153,9 @@ int run(int argc, char** argv) {
   // SDL3, or the platform NGUI_PLATFORM names (headless for tests)
   (void)platform::SdlPlatform::add_to_registry(
       platform::PlatformRegistry::get_default());
+  // Remote control and recording, where the user asks for them
+  // (NGUI_REMOTE_CONTROL, NGUI_RECORD)
+  remote::install();
   DemoApp app(argc, argv);
   if (auto used = app.use_platform(std::string_view()); !used.has_value()) {
     std::fputs(std::format("{}\n", used.error().message).c_str(), stderr);

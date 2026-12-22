@@ -29,6 +29,7 @@ add_executable(ngui_demo ngui_demo/ngui_demo.cpp)
 set_target_properties(ngui_demo PROPERTIES OUTPUT_NAME ngui-demo)
 target_link_libraries(ngui_demo
     PRIVATE
+        ngui::remote
         ngui::sdl3
         ngui::skia
         ngui::svg

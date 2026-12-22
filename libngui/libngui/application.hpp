@@ -32,9 +32,9 @@ namespace ngui {
 
 class Cursor;
 
-namespace remote::details {
-class RemoteServer;
-}
+namespace details {
+class RemoteListener;
+}  // namespace details
 
 /// Which colors the application shows (Haiku's light or dark ui colors).
 enum class ColorScheme : std::uint8_t {
@@ -472,7 +472,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   [[nodiscard]] std::expected<void, Error> get_supported_suites(
       Message* data) override;
 
-  // Remote control (specification 20.7, rule T4)
+  // Remote control (specification 20.7, rule T4) and recording are in the
+  // library ngui::remote; without it, or before remote::install()
+  // (libngui/remote/install.hpp), they are ErrorCode::not_supported.
 
   /// Lets other processes of the user send scripting messages
   /// (libngui/remote/remote_control.hpp): listens at remote::endpoint_path() in
@@ -483,8 +485,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// previous socket listening.
   /// \param directory The directory of the socket; empty for
   /// remote::default_directory().
-  /// \return The path of the socket; the error of remote::default_directory()
-  /// or of starting to listen otherwise.
+  /// \return The path of the socket; ErrorCode::not_supported before
+  /// remote::install(); the error of remote::default_directory() or of starting
+  /// to listen otherwise.
   [[nodiscard]] std::expected<std::filesystem::path, Error>
   enable_remote_control(const std::filesystem::path& directory = {});
   /// Stops listening and removes the socket.
@@ -509,9 +512,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// test::Driver::replay() plays it back.
   /// \param file The file to record into; replaced if it exists, readable only
   /// by the user.
-  /// \return Nothing once the recording runs; ErrorCode::invalid_argument while
-  /// a recording runs, ErrorCode::io_error if \a file cannot be removed or
-  /// written.
+  /// \return Nothing once the recording runs; ErrorCode::not_supported before
+  /// remote::install(), ErrorCode::invalid_argument while a recording runs,
+  /// ErrorCode::io_error if \a file cannot be removed or written.
   [[nodiscard]] std::expected<void, Error> start_recording(
       const std::filesystem::path& file);
   /// Ends the recording and closes its file (also when the application goes,
@@ -541,7 +544,7 @@ class LIBNGUI_EXPORT Application : public Looper {
   bool launching_ = true;
   bool registered_ = false;
   bool valid_signature_;
-  std::unique_ptr<remote::details::RemoteServer> remote_;
+  std::unique_ptr<details::RemoteListener> remote_;
   bool recording_ = false;
   // the files of a drop without a window, until it completes
   // (msg_refs_received)

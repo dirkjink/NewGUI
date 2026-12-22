@@ -2,10 +2,10 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-11-28  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-082 (the scripting protocol it carries), ADR-008 (the size limits of its frames),
-ADR-084 (the same consent pattern for recording)
+ADR-084 (the same consent pattern for recording), ADR-154 (the library it is in)
 
 ## Context
 
@@ -63,7 +63,8 @@ itself.
 
 - Processes of the same user can read the token and control the application. This is intended: on Haiku every
   process may.
-- One connection at a time; Windows needs 10 version 1803 or later; `ngui` links `bcrypt` and `advapi32` there.
+- One connection at a time; Windows needs 10 version 1803 or later; `ngui::remote` links `ws2_32`, `bcrypt` and
+  `advapi32` there (until ADR-154 the core did).
 
 **Neutral:**
 

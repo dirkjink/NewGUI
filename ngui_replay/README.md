@@ -6,7 +6,8 @@ to a bug report.
 
 A recording holds a user's input: mouse movements, clicks and key presses, with their times. NewGUI records only on
 explicit request: when the application calls `Application::start_recording(file)` after the user has agreed, or when
-it is started with `NGUI_RECORD=<file>`. Typing into password fields and into views marked with
+it is started with `NGUI_RECORD=<file>`. The application needs the library `ngui::remote` for it and calls
+`ngui::remote::install()`. Typing into password fields and into views marked with
 `View::set_input_private()` is stored masked.
 
 `ngui-replay` does not play a recording back. Tests do that, headless and with a virtual clock, with

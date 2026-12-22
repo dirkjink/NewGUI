@@ -25,7 +25,7 @@
 // field; an "of" at the end is an error.
 
 #include <libngui/error.hpp>
-#include <libngui/export.hpp>
+#include <libngui/export_remote.hpp>
 #include <libngui/message.hpp>
 
 #include <cstdint>
@@ -39,30 +39,30 @@ namespace ngui::remote::details {
 // The scripting message of the command \a words (after the application);
 // bad_script_syntax with what is wrong, also for a value its message cannot
 // take (a field named twice with two types).
-[[nodiscard]] LIBNGUI_EXPORT std::expected<Message, Error> parse_hey_command(
-    std::span<const std::string> words);
+[[nodiscard]] LIBNGUI_REMOTE_EXPORT std::expected<Message, Error>
+parse_hey_command(std::span<const std::string> words);
 
 // A value as hey's add_data() adds it, to \a message under "data" or the
 // name before "=".
-[[nodiscard]] LIBNGUI_EXPORT std::expected<void, Error> add_hey_value(
+[[nodiscard]] LIBNGUI_REMOTE_EXPORT std::expected<void, Error> add_hey_value(
     Message& message, const std::string& value);
 
 // \a reply as hey prints it: "Reply BMessage(B_REPLY):" and a line per item;
 // property tables of msg_get_supported_suites as a table.
-LIBNGUI_EXPORT
+LIBNGUI_REMOTE_EXPORT
 std::string describe_reply(const Message& reply);
 
 // The items of "result", one per line (hey -o).
-LIBNGUI_EXPORT
+LIBNGUI_REMOTE_EXPORT
 std::string result_text(const Message& reply);
 
 // The name of \a what as hey prints it ("B_KEY_DOWN", or 'abcd').
-LIBNGUI_EXPORT
+LIBNGUI_REMOTE_EXPORT
 std::string message_name(std::uint32_t what);
 
 // A line per item of \a reply, each after \a indent, as describe_reply()
 // prints them.
-LIBNGUI_EXPORT
+LIBNGUI_REMOTE_EXPORT
 std::string describe_fields(const Message& reply, std::string_view indent);
 
 }  // namespace ngui::remote::details

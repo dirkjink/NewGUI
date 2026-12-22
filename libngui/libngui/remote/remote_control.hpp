@@ -12,7 +12,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
-#include <libngui/export.hpp>
+#include <libngui/export_remote.hpp>
 #include <libngui/message.hpp>
 
 #include <chrono>
@@ -99,7 +99,7 @@ namespace ngui::remote {
 /// \return The directory; ErrorCode::invalid_argument, on every system but
 /// Windows, if it is not private to the user; ErrorCode::io_error if it cannot
 /// be made; on Windows ErrorCode::not_found without %LOCALAPPDATA%.
-[[nodiscard]] LIBNGUI_EXPORT std::expected<std::filesystem::path, Error>
+[[nodiscard]] LIBNGUI_REMOTE_EXPORT std::expected<std::filesystem::path, Error>
 default_directory();
 
 /// The first request on a connection: its string "token" is the application's,
@@ -115,7 +115,7 @@ inline constexpr std::uint32_t remote_welcome = four_char_code("_RWL");
 /// list with only the user, not inherited). It goes with the socket.
 /// \param socket The path of an application's socket, ending in ".sock".
 /// \return The path of its token file, beside the socket.
-[[nodiscard]] LIBNGUI_EXPORT std::filesystem::path token_path(
+[[nodiscard]] LIBNGUI_REMOTE_EXPORT std::filesystem::path token_path(
     const std::filesystem::path& socket);
 
 /// A running application that has remote control enabled.
@@ -131,7 +131,7 @@ struct Endpoint {
 /// \param signature The application's MIME signature.
 /// \param process The application's process id.
 /// \return The path of the socket; whether it exists is not checked.
-[[nodiscard]] LIBNGUI_EXPORT std::filesystem::path endpoint_path(
+[[nodiscard]] LIBNGUI_REMOTE_EXPORT std::filesystem::path endpoint_path(
     const std::filesystem::path& directory, std::string_view signature,
     std::int64_t process);
 
@@ -140,11 +140,11 @@ struct Endpoint {
 /// \param directory The socket directory; empty for default_directory().
 /// \return The running applications; empty if there are none or the
 /// directory cannot be read.
-[[nodiscard]] LIBNGUI_EXPORT std::vector<Endpoint> list_applications(
+[[nodiscard]] LIBNGUI_REMOTE_EXPORT std::vector<Endpoint> list_applications(
     const std::filesystem::path& directory = {});
 
 /// A connection to an application's remote control.
-class LIBNGUI_EXPORT Client {
+class LIBNGUI_REMOTE_EXPORT Client {
  public:
   ~Client();
   /// Takes the connection.

@@ -5,7 +5,8 @@ reads and sets the properties of applications, windows and views: a window's tit
 text, a list's selection. Shell scripts can drive an application with it, for demonstrations, workflows or tests from
 outside.
 
-The application must allow it: remote control is off unless the application calls
+The application must contain the library `ngui::remote` and call `ngui::remote::install()`, and it must allow remote
+control, which is off unless the application calls
 `Application::enable_remote_control()` or is started with `NGUI_REMOTE_CONTROL=1`. Only processes of the same user
 can connect, over a local socket; each connection sends a random token that the application writes to a file only the
 user can read. `ngui-hey` finds and sends it by itself.

@@ -215,7 +215,8 @@
 /// \brief Remote control and recordings: scripting messages from another
 /// process of the same user (Client, Endpoint;
 /// Application::enable_remote_control()), and what an application did,
-/// recorded to be replayed in tests (Recording).
+/// recorded to be replayed in tests (Recording). Library ngui_remote; an
+/// application makes both available with install().
 
 
 /// \namespace ngui::accessibility

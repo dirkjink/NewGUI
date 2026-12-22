@@ -39,7 +39,7 @@ and no check could reject a wrong one. The worst result: the message loop calls 
 - **the direction is turned round**, by a hook, a virtual function or by moving the file, or
 - **the exception is justified**, in one sentence on the list of exceptions.
 
-Convenience is no justification. "It is Haiku's public API" and "the user must be able to start it without code" are.
+Convenience is no justification. "It is Haiku's public API" is.
 
 `.github/scripts/check-area-order.py` checks the includes of the tracked sources, as `check-sdl-boundary.py` does for
 SDL, and runs in the Build workflow. It holds which file belongs to which area and the list of exceptions; an
@@ -61,5 +61,6 @@ exception that no include needs any more is an error, so the list only shrinks. 
 
 - The order is about includes. A shared library contains all areas in any case.
 - State on 2026-12-22: 123 of about 2,150 includes between the areas ran against the order when this was decided; 57
-  were left with the first version of the script, 24 are now. All of them are justified.
+  were left with the first version of the script, 24 after the directions were turned round. 20 are
+  now, since remote control is a library of its own (ADR-154). All of them are justified.
   The compatibility layer was not counted; it is gone (ADR-153), and with it one exception.

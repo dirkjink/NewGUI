@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
 #include <future>
 #include <memory>
 #include <optional>
@@ -627,6 +628,47 @@ TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
   EXPECT_EQ(kept_in_app, "1.3");
   EXPECT_TRUE(empty.has_value());
   EXPECT_EQ(headless->app_metadata().id, "");
+}
+
+TEST(ApplicationTest, RemoteControlAndRecordingNeedTheirLibrary) {
+  // What is tested: enable_remote_control(), start_recording(),
+  // stop_recording() and disable_remote_control() in a program that does not
+  // call remote::install(), started with NGUI_REMOTE_CONTROL=1 and
+  // NGUI_RECORD naming a file.
+  // Success criteria: The application starts, and neither remote control nor a
+  // recording runs. The first two are not_supported and name the call that is
+  // missing, the others do nothing. The file does not exist.
+  // Why it matters: The library ngui::remote is optional (ADR-154): a program
+  // without it must not crash, and who sets the variables has to learn why
+  // nothing happens.
+  //
+  // Given
+  const std::filesystem::path file =
+      std::filesystem::temp_directory_path() / "ngui-no-remote-library-test";
+  const ScopedEnvironment control("NGUI_REMOTE_CONTROL", "1");
+  const ScopedEnvironment record("NGUI_RECORD", file.string().c_str());
+
+  // When
+  testing::internal::CaptureStderr();
+  Application app("application/x-vnd.ngui-no-remote-test");
+  const std::string printed = testing::internal::GetCapturedStderr();
+  const auto endpoint = app.enable_remote_control();
+  const auto started = app.start_recording(file);
+  const auto stopped = app.stop_recording();
+  app.disable_remote_control();
+
+  // Then
+  ASSERT_FALSE(endpoint.has_value());
+  ASSERT_FALSE(started.has_value());
+  EXPECT_EQ(endpoint.error().code, ErrorCode::not_supported);
+  EXPECT_EQ(started.error().code, ErrorCode::not_supported);
+  EXPECT_TRUE(started.error().message.contains("ngui::remote::install()"));
+  EXPECT_TRUE(printed.contains("ngui: remote control: "));
+  EXPECT_TRUE(printed.contains("ngui: recording: "));
+  EXPECT_TRUE(stopped.has_value());
+  EXPECT_TRUE(app.remote_control_path().empty());
+  EXPECT_FALSE(app.is_recording());
+  EXPECT_FALSE(std::filesystem::exists(file));
 }
 
 }  // namespace

@@ -19,6 +19,7 @@
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/remote/install.hpp>
 #include <libngui/remote/recording.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
@@ -48,7 +49,16 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 using namespace ngui::test::recording;
 
-TEST(RecordingFilesTest, ASaveWritesAFileOfItsOwn) {
+namespace {
+
+class RecordingFilesTest : public testing::Test {
+ protected:
+  static void SetUpTestSuite() { remote::install(); }
+};
+
+}  // namespace
+
+TEST_F(RecordingFilesTest, ASaveWritesAFileOfItsOwn) {
   // What is tested: Recording::save() over an old file while its ".part"
   // name exists already as another name of the old file (a hard link).
   // Success criteria: The save succeeds and the file loads as the
@@ -100,7 +110,7 @@ TEST(RecordingFilesTest, ASaveWritesAFileOfItsOwn) {
 }
 
 #ifndef _WIN32
-TEST(RecordingFilesTest, ASaveReplacesASymbolicLinkAtItsPartName) {
+TEST_F(RecordingFilesTest, ASaveReplacesASymbolicLinkAtItsPartName) {
   // What is tested: Recording::save() over an old file while its ".part"
   // name is a symbolic link to another file.
   // Success criteria: The save succeeds and the file loads as the
@@ -157,7 +167,7 @@ TEST(RecordingFilesTest, ASaveReplacesASymbolicLinkAtItsPartName) {
 #endif
 
 #ifndef _WIN32
-TEST(RecordingFilesTest, WhatIsNoRegularFileIsNoRecording) {
+TEST_F(RecordingFilesTest, WhatIsNoRegularFileIsNoRecording) {
   // What is tested: Recording::load() of the device /dev/zero and of a
   // FIFO nobody writes to.
   // Success criteria: io_error for both, and both calls return: the device
@@ -186,7 +196,7 @@ TEST(RecordingFilesTest, WhatIsNoRegularFileIsNoRecording) {
 }
 #endif
 
-TEST(RecordingFilesTest, ARecordingMayHaveAnyName) {
+TEST_F(RecordingFilesTest, ARecordingMayHaveAnyName) {
   // What is tested: start_recording() into a file named with CJK
   // characters ("記録.ngrec"), then stop_recording() and load(); save()
   // and load() of the recording under another such name; start_recording()
@@ -240,7 +250,7 @@ TEST(RecordingFilesTest, ARecordingMayHaveAnyName) {
       << refused.error().message;
 }
 
-TEST(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
+TEST_F(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
   // What is tested: start_recording() into a path that is the second name
   // of a file of 11 bytes (a hard link), and on POSIX into a path that is a
   // symbolic link to another such file; both files of mode 0644 on POSIX;
@@ -337,7 +347,7 @@ TEST(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
 }
 
 #ifndef _WIN32
-TEST(RecordingFilesTest, ASavedRecordingIsPrivate) {
+TEST_F(RecordingFilesTest, ASavedRecordingIsPrivate) {
   // What is tested: Recording::save() of a recording with typed text over
   // a file of mode 0600, and into a new file, while the process's file
   // mode mask is 022.

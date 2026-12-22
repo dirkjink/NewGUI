@@ -81,7 +81,7 @@ All presets build the text subsystem (`ngui::text`, feature `text`: HarfBuzz, li
 
 ### Using NewGUI in an application
 
-After installation, another application includes NewGUI with `find_package(libngui CONFIG)` and links `ngui::ngui` and the libraries it needs. An application registers the text system and the icon renderer, with `TextSystem::set_default()` and `VectorIconRenderer::set_default()`; without an icon renderer `Alert` shows no type icon.
+After installation, another application includes NewGUI with `find_package(libngui CONFIG)` and links `ngui::ngui` and the libraries it needs. An application registers the text system and the icon renderer, with `TextSystem::set_default()` and `VectorIconRenderer::set_default()`; without an icon renderer `Alert` shows no type icon. For remote control and recording it links `ngui::remote` and calls `ngui::remote::install()` before it makes its `Application`; that turns neither of them on.
 
 ## Features
 
@@ -113,11 +113,11 @@ Blend2D is a second, independent backend (vcpkg feature `blend2d`, `LIBNGUI_WITH
 
 As in Haiku, applications can be controlled with scripting messages (`msg_get_property`, `msg_set_property`, `msg_count_properties`, `msg_execute_property` with specifiers, e.g. “`Value` of View `check` of Window `Settings`”): the application, windows, views, controls, text fields and lists have Haiku's standard properties; custom classes add theirs with `PropertyInfo` and `resolve_specifier()`.
 
-From another process of the same user this works over a local socket (`<libngui/remote/remote_control.hpp>`) if the application allows it: `Application::enable_remote_control()` or `NGUI_REMOTE_CONTROL=1`; otherwise remote control is off. Every connection identifies itself with a random token that the application, when remote control starts, writes to a file next to the socket that only the user can read (`remote::token_path()`); `remote::Client::connect()`, and with it `ngui-hey`, sends it along by itself. The tool `ngui-hey` speaks the language of Haiku's `hey`, for example `ngui-hey ngui-demo set Value of View slider of Window NewGUI to 30` for the demo's slider; `ngui-hey -l` lists the applications that allow it.
+From another process of the same user this works over a local socket (`<libngui/remote/remote_control.hpp>`) if the application contains the library `ngui::remote` ([ADR-154](docs/adr/154-remote-control-as-a-library.md)) and allows it: `Application::enable_remote_control()` or `NGUI_REMOTE_CONTROL=1`; otherwise remote control is off. Every connection identifies itself with a random token that the application, when remote control starts, writes to a file next to the socket that only the user can read (`remote::token_path()`); `remote::Client::connect()`, and with it `ngui-hey`, sends it along by itself. The tool `ngui-hey` speaks the language of Haiku's `hey`, for example `ngui-hey ngui-demo set Value of View slider of Window NewGUI to 30` for the demo's slider; `ngui-hey -l` lists the applications that allow it.
 
 ### Recording and replay
 
-Input can be recorded and replayed in a test (`<libngui/remote/recording.hpp>`). Recording happens only on explicit request: `Application::start_recording(file)` after the user has consented, or a start with `NGUI_RECORD=file`. Typing into password fields and into views marked private with `View::set_input_private()` appears in the file only masked. `ngui-replay --dump file` shows what was recorded. `test::Driver::replay()` plays the recording back headless with a virtual clock; this turns a bug from the field into a regression test.
+Input can be recorded and replayed in a test (`<libngui/remote/recording.hpp>`). This too is in `ngui::remote`. Recording happens only on explicit request: `Application::start_recording(file)` after the user has consented, or a start with `NGUI_RECORD=file`. Typing into password fields and into views marked private with `View::set_input_private()` appears in the file only masked. `ngui-replay --dump file` shows what was recorded. `test::Driver::replay()` plays the recording back headless with a virtual clock; this turns a bug from the field into a regression test.
 
 ### Accessibility
 

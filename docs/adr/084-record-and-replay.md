@@ -2,10 +2,10 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-19  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-087 (the driver that replays), ADR-088 (the clock behind the timestamps), ADR-067 (password fields),
-ADR-083 (the same consent pattern for remote control)
+ADR-083 (the same consent pattern for remote control), ADR-154 (the library it is in)
 
 ## Context
 
@@ -22,7 +22,8 @@ further; everything else is recorded in plain text so that a replay types real t
 ### Consent
 
 Recording starts only through `BApplication::StartRecording(file)`, which the application calls after the user
-agreed, or at start with `NGUI_RECORD=<file>`: whoever sets the variable consents. The file is created with mode
+agreed, or at start with `NGUI_RECORD=<file>`: whoever sets the variable consents. Since ADR-154 both need a program that
+links `ngui::remote` and calls `remote::install()`. The file is created with mode
 0600; `ngui-replay --dump <file>` shows its content before anyone passes it on. On Windows, since 2026-12-19, the
 file gets an access list that grants only the user and inherits nothing, as the token file of remote control has;
 a recording whose list cannot be set is refused. Since 2026-12-20 the file is always a new one: a file or a link of

@@ -10,7 +10,7 @@
 
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
-#include <libngui/export.hpp>
+#include <libngui/export_remote.hpp>
 #include <libngui/message.hpp>
 
 #include <cstddef>
@@ -77,7 +77,7 @@ struct RecordedEvent {
 /// writing it); a damaged frame before that is bad_data. Typed text is in it,
 /// but never into password fields or views marked private
 /// (View::set_input_private(); rule T5).
-struct LIBNGUI_EXPORT Recording {
+struct LIBNGUI_REMOTE_EXPORT Recording {
   RecordingStart start;  ///< The state at the start.
   /// The events, in the order they were dispatched. The windows dispatch on
   /// their own threads: events of several windows are in the order in which
