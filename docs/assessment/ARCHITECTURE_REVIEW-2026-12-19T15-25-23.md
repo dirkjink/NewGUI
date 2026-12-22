@@ -248,9 +248,10 @@ None. No structure was found that obstructs the core task or breaks a promise a 
     - Cost: a list the canvas records and the backends render can be refused by serialization round trip and by SVG export; every rule change has five places.
     - Proportionate alternative: one set of limit constants next to the format definition, used by canvas, deserialization and every backend; correct the ADR. Reversibility: good.
 
-- [ ] 12. [Backend replay rules — `./libngui/libngui/gfx/skia/skia_backend.cpp:672-773`, `./libngui/libngui/gfx/blend2d/blend2d_backend.cpp:668-746`] {Low} {Confidence: medium} {Under-engineering} {Coupling & Cohesion}
+- [x] 12. [Backend replay rules — `./libngui/libngui/gfx/skia/skia_backend.cpp:672-773`, `./libngui/libngui/gfx/blend2d/blend2d_backend.cpp:668-746`] {Low} {Confidence: medium} {Under-engineering} {Coupling & Cohesion}
   - **Status:** PR #463 (`fix/assessments-2026-12-19`): Not changed in this PR. Recommendation: move the rules that use no backend type (rectangles of axis-parallel lines and frames, device rounding, damage rounding, the path verb walk) into core helpers next to the display list, guarded by the cross-backend test (ADR-029), in a PR of its own.
   - **Status (2026-12-22):** Partly done (PR #475): the rectangle of an axis-parallel line is shared (`gfx/private/axis_line.hpp`). The other rules are still written per backend.
+  - **Fix:** PR #489: the device rounding, the boxes of a frame and the inset of a rounded frame are shared (`gfx/private/device_box.hpp`). What is left per backend calls the drawing library in each line (path verbs) or differs on purpose (damage as a region in Skia, as one rectangle in Blend2D).
   - Library-independent pixel rules are written once per backend.
     - Evidence: `draw_lines` is the same code in both backends up to the final fill call (compared line by line); by the reading of both files the same holds for the device rounding transform, the clip replay loop, `stroke_rect` as four rectangles, the rounded-rectangle inset, the path verb walk and the partial-frame damage rounding, about 250 to 300 lines per backend, with a partial third copy in the SVG export. The Blend2D file says "as in the Skia backend" five times.
     - Justifying force: none for the duplication; ADR-025 states the opposite intent for corner radii ("so that no backend has to implement the radius rule itself"). Equality is enforced by the cross-backend test (ADR-029), which is why the cost is limited to double edits.
@@ -313,8 +314,9 @@ None. No structure was found that obstructs the core task or breaks a promise a 
 
 ### ❔ Open Questions
 
-- [ ] 21. [Text layout — `./libngui/libngui/text/text_layout.cpp:1058-1092`, `./libngui/libngui/text/text_system.cpp:189-197`] {Potential severity: Medium} {Open question}
+- [x] 21. [Text layout — `./libngui/libngui/text/text_layout.cpp:1058-1092`, `./libngui/libngui/text/text_system.cpp:189-197`] {Potential severity: Medium} {Open question}
   - **Status:** PR #463 (`fix/assessments-2026-12-19`): Not changed. Confirmed that `TextLayout::measure_text()` shapes a piece in `caret_positions()` and again in `shape_run()` when segments are requested, and that neither `TextLayout` nor `FontTextSystem` caches shaping. Whether it matters needs `ngui-bench` frame costs for a long text view while typing, with and without the second shaping; no code changed.
+  - **Fix:** PR #489: each piece is shaped once. The layout of 200 KB takes 15.7 ms instead of 23.1 ms without wrapping and 63.2 ms instead of 70.4 ms with it. No cache is added.
   - Affected unit/scope: `TextLayout::measure_text` and its callers (`TextView`, text style buffer).
   - Unresolved premise: whether shaping cost matters. `measure_text` calls `caret_positions`, which shapes the piece, and then `shape_run` for the same piece when segments are requested; no shaping or measurement cache was found.
   - Needed evidence: frame-cost numbers from `ngui-bench` for a long text view while typing, with and without the second shaping.
