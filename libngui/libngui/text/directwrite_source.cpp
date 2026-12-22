@@ -197,12 +197,12 @@ std::optional<FontLocation> location_of(IDWriteFont* font,
   FontLocation location{to_utf8(path), face->GetIndex()};
   const std::vector<details::AxisValue> values = axis_values(face);
   if (!values.empty()) {
-    const std::pair key(location.path, location.face_index);
-    auto known = cache.find(key);
+    const std::pair font_key(location.path, location.face_index);
+    auto known = cache.find(font_key);
     if (known == cache.end()) {
       known = cache
-                  .emplace(key, details::read_named_instances(
-                                    location.path, location.face_index))
+                  .emplace(font_key, details::read_named_instances(
+                                         location.path, location.face_index))
                   .first;
     }
     // without such an instance the default one
