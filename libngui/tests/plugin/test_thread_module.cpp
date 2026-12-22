@@ -39,6 +39,6 @@ class LateFarewell {
 // the thread ends.
 LIBNGUI_LOOK_PLUGIN_EXPORT void ngui_test_say_late_farewell(
     std::atomic<int>* count) {
-  thread_local LateFarewell farewell;
+  static thread_local LateFarewell farewell;
   farewell.count = count;
 }

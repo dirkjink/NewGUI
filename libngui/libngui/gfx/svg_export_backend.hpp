@@ -59,7 +59,7 @@ class LIBNGUI_EXPORT SvgExportBackend final {
 
   /// The core profile, Bézier paths and concave polygons.
   /// \return The capabilities: core, `bezier_paths` and `concave_polygons`.
-  [[nodiscard]] extension::Caps capabilities() const;
+  [[nodiscard]] static extension::Caps capabilities();
   /// Writes \a list as SVG.
   /// \param list The list to write.
   /// \param bounds The area to export, in logical pixels; becomes the viewBox.

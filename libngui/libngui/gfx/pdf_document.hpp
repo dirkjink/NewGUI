@@ -165,7 +165,7 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final {
 
   /// What the Skia backend draws: the core profile, paths and concave polygons.
   /// \return Caps with bezier_paths and concave_polygons set.
-  [[nodiscard]] extension::Caps capabilities() const;
+  [[nodiscard]] static extension::Caps capabilities();
   /// Writes \a list, cut to \a bounds, as a PDF page. invalid_argument for
   /// empty or not finite bounds, a scale that is not positive or a page larger
   /// than pdf_max_page_size, io_error if \a out fails. Nothing is written to

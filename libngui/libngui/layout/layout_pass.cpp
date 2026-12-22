@@ -11,7 +11,6 @@
 #include <libngui/view.hpp>
 
 #include <algorithm>
-#include <cstddef>
 #include <utility>
 #include <vector>
 
@@ -20,7 +19,10 @@ namespace ngui::layout::details {
 namespace {
 
 // The innermost pass of this thread.
-thread_local LayoutPass* innermost_pass = nullptr;
+LayoutPass*& innermost_pass() {
+  thread_local LayoutPass* pass = nullptr;
+  return pass;
+}
 
 template <typename T>
 void remember(std::vector<T*>& dropped, T* one) {
@@ -32,12 +34,12 @@ void remember(std::vector<T*>& dropped, T* one) {
 }  // namespace
 
 LayoutPass::LayoutPass(bool remembers)
-    : outer_(std::exchange(innermost_pass, this)), remembers_(remembers) {}
+    : outer_(std::exchange(innermost_pass(), this)), remembers_(remembers) {}
 
-LayoutPass::~LayoutPass() { innermost_pass = outer_; }
+LayoutPass::~LayoutPass() { innermost_pass() = outer_; }
 
 LayoutPass* LayoutPass::running(const LayoutContext* context) {
-  LayoutPass* pass = innermost_pass;
+  LayoutPass* pass = innermost_pass();
   while (pass != nullptr && &pass->context_ != context) {
     pass = pass->outer_;
   }
@@ -52,7 +54,7 @@ const LayoutContext* LayoutPass::context_of(const View* view) {
 }
 
 void LayoutPass::dropped(View& view) {
-  if (innermost_pass == nullptr) {
+  if (innermost_pass() == nullptr) {
     return;
   }
   LayoutPass* pass = running(context_of(&view));
@@ -62,7 +64,7 @@ void LayoutPass::dropped(View& view) {
 }
 
 void LayoutPass::dropped(Layout& layout) {
-  if (innermost_pass == nullptr) {
+  if (innermost_pass() == nullptr) {
     return;
   }
   const Layout* nested = &layout;
@@ -78,14 +80,14 @@ void LayoutPass::dropped(Layout& layout) {
 }
 
 void LayoutPass::forget(const View* view) {
-  for (LayoutPass* pass = innermost_pass; pass != nullptr;
+  for (LayoutPass* pass = innermost_pass(); pass != nullptr;
        pass = pass->outer_) {
     std::ranges::replace(pass->views_, view, nullptr);
   }
 }
 
 void LayoutPass::forget(const Layout* layout) {
-  for (LayoutPass* pass = innermost_pass; pass != nullptr;
+  for (LayoutPass* pass = innermost_pass(); pass != nullptr;
        pass = pass->outer_) {
     std::ranges::replace(pass->layouts_, layout, nullptr);
   }
@@ -95,14 +97,14 @@ bool LayoutPass::invalidate_dropped() {
   // layout_invalidated() is a hook: it may destroy others of them, which are
   // forgotten then; no pass has this context any more, so nothing is added
   bool any = false;
-  for (std::size_t i = 0; i < layouts_.size(); i++) {
-    if (Layout* const layout = layouts_[i]) {
+  for (Layout* const layout : layouts_) {
+    if (layout != nullptr) {
       any = true;
       layout->invalidate_layout();
     }
   }
-  for (std::size_t i = 0; i < views_.size(); i++) {
-    if (View* const view = views_[i]) {
+  for (View* const view : views_) {
+    if (view != nullptr) {
       any = true;
       view->invalidate_layout();
     }

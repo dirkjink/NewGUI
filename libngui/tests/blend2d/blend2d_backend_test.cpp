@@ -440,7 +440,8 @@ TEST(Blend2DBackendTest, PartsOfAnImageMayBeginBetweenPixels) {
 
   // Then
   const auto is_gray = [&rendered](int x, int y, std::uint8_t gray) {
-    return near(rendered.at(x, y), {gray, gray, gray, 255}, 2);
+    return near(rendered.at(x, y), {.r = gray, .g = gray, .b = gray, .a = 255},
+                2);
   };
   const std::array<std::uint8_t, 6> between = {30, 50, 70, 90, 110, 130};
   for (int x = 0; x < 6; x++) {

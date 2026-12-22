@@ -18,7 +18,6 @@
 #include <gtest/gtest.h>
 
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -40,7 +39,6 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using namespace std::chrono_literals;
 
 constexpr std::uint32_t msg_marker = four_char_code("MARK");
 

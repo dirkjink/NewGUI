@@ -186,7 +186,7 @@ PdfExportBackend::PdfExportBackend(const text::TextSystem* text,
 
 PdfExportBackend::~PdfExportBackend() = default;
 
-extension::Caps PdfExportBackend::capabilities() const {
+extension::Caps PdfExportBackend::capabilities() {
   extension::Caps caps;
   caps.bezier_paths = true;
   caps.concave_polygons = true;

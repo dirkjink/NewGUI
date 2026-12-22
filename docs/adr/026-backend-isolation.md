@@ -31,8 +31,8 @@ Two profiles:
   `B_OP_INVERT` (ADR-039). A backend MUST skip opcodes it does not know, by their `size`, without crashing.
 - **Extended:** optional features reported through `gfx::Caps` (`gpuSurfaces`, `affineTransform`, `pathClip`,
   `bezierPaths`, `concavePolygons`, `radialGradient`, `conicGradient`, `blendModes`, `offscreenTargets`,
-  `blurFilter`, later `linearBlending`). An example of R3 is `Path::Flatten(tolerance)`, the frontend fallback for
-  backends without `bezierPaths` (PR #79).
+  `blurFilter`, later `linearBlending`; the seven flags that no backend ever reported were removed on 2026-12-22).
+  An example of R3 is `Path::Flatten(tolerance)`, the frontend fallback for backends without `bezierPaths` (PR #79).
 
 Each backend is its own library: `ngui_skia` with a public `SkiaBackend.h` that includes no Skia header (PR #20),
 `ngui_blend2d` for Blend2D (PR #101). Where a backend lacks a capability, NewGUI falls back silently to what it can

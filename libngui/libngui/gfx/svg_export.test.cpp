@@ -412,7 +412,7 @@ TEST(SvgExportTest, BadArgumentsAndAFailingStreamAreErrors) {
   extension::Caps expected;
   expected.bezier_paths = true;
   expected.concave_polygons = true;
-  EXPECT_EQ(backend.capabilities(), expected);
+  EXPECT_EQ(SvgExportBackend::capabilities(), expected);
 }
 
 // A stream buffer that fails every write.

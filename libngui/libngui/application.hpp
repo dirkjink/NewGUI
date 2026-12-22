@@ -539,7 +539,7 @@ class LIBNGUI_EXPORT Application : public Looper {
 
   // stop_recording() for the destructor, which ends the recording on any
   // thread
-  std::expected<void, Error> end_recording();
+  [[nodiscard]] std::expected<void, Error> end_recording();
 
   std::string signature_;
   platform::extension::AppMetadata app_metadata_;

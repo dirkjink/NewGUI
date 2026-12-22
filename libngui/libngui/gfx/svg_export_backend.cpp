@@ -931,7 +931,7 @@ std::string Writer::document(const Rect& bounds) const {
 SvgExportBackend::SvgExportBackend(const text::TextSystem* text)
     : text_(text) {}
 
-extension::Caps SvgExportBackend::capabilities() const {
+extension::Caps SvgExportBackend::capabilities() {
   extension::Caps caps;
   caps.bezier_paths = true;
   caps.concave_polygons = true;

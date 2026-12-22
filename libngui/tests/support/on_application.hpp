@@ -23,21 +23,18 @@ namespace ngui::test {
 // one of void), or why it did not run.
 template <typename Work>
 auto on_application(Application& app, Work work) {
+  const auto run = [&app](auto on_looper) {
+    return ngui::details::run_on_looper(Messenger(&app), on_looper,
+                                        std::chrono::seconds(10));
+  };
   using Returned = std::invoke_result_t<Work>;
-  using Result = std::conditional_t<std::is_void_v<Returned>,
-                                    std::expected<void, Error>, Returned>;
-  Result result;
-  const auto ran = ngui::details::run_on_looper(
-      Messenger(&app),
-      [&](Looper& /*app*/) {
-        if constexpr (std::is_void_v<Returned>) {
-          work();
-        } else {
-          result = work();
-        }
-      },
-      std::chrono::seconds(10));
-  return ran.has_value() ? result : Result(std::unexpected(ran.error()));
+  if constexpr (std::is_void_v<Returned>) {
+    return run([&work](Looper& /*app*/) { work(); });
+  } else {
+    Returned result;
+    const auto ran = run([&](Looper& /*app*/) { result = work(); });
+    return ran.has_value() ? result : Returned(std::unexpected(ran.error()));
+  }
 }
 
 }  // namespace ngui::test

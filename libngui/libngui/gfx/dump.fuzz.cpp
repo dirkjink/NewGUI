@@ -10,7 +10,6 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/private/utf8_text.hpp>
 
-#include <cstddef>
 #include <span>
 #include <string>
 
