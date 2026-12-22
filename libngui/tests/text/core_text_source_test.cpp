@@ -22,6 +22,11 @@
 #include <utility>
 #include <vector>
 
+#ifdef __APPLE__
+#include <CoreFoundation/CoreFoundation.h>
+#include <CoreText/CoreText.h>
+#endif
+
 namespace {
 
 using namespace ngui;
@@ -112,6 +117,54 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
   EXPECT_FALSE(none.has_value()) << none->path;
 }
+
+#ifdef __APPLE__
+
+TEST(CoreTextSourceTest, TheInstancesOfAVariableFontAreFontsOfTheirOwn) {
+  // What is tested: list() with the variable test font of nine named instances
+  // registered for this process.
+  // Success criteria: Regular is the file's default (index 0) and Bold its
+  // seventh instance, in the same file and with the Bold face.
+  // Why it matters: Every style of a variable font was drawn as its regular
+  // one.
+  //
+  // Given
+  const std::string file =
+      std::string(LIBNGUI_TEST_FONTS_DIR) + "/VariableTest-Subset.ttf";
+  const std::string family = "NGUI Variable Test";
+  const CFStringRef path = CFStringCreateWithCString(
+      kCFAllocatorDefault, file.c_str(), kCFStringEncodingUTF8);
+  const CFURLRef url = CFURLCreateWithFileSystemPath(
+      kCFAllocatorDefault, path, kCFURLPOSIXPathStyle, false);
+  const bool registered = CTFontManagerRegisterFontsForURL(
+      url, kCTFontManagerScopeProcess, nullptr);
+  auto source = create_core_text_source();
+
+  // When
+  std::vector<SourceFont> fonts;
+  if (source.has_value()) {
+    fonts = (*source)->list();
+  }
+  (void)CTFontManagerUnregisterFontsForURL(url, kCTFontManagerScopeProcess,
+                                           nullptr);
+  CFRelease(url);
+  CFRelease(path);
+
+  // Then
+  ASSERT_TRUE(registered);
+  const SourceFont* regular = find(fonts, family, "Regular");
+  const SourceFont* bold = find(fonts, family, "Bold");
+  ASSERT_NE(regular, nullptr);
+  ASSERT_NE(bold, nullptr);
+  EXPECT_TRUE(regular->location.path.ends_with("/VariableTest-Subset.ttf"))
+      << regular->location.path;
+  EXPECT_EQ(bold->location.path, regular->location.path);
+  EXPECT_EQ(regular->location.face_index, 0U);
+  EXPECT_EQ(bold->location.face_index, 7U << 16U);
+  EXPECT_TRUE(bold->face.has(text::FontFace::bold));
+}
+
+#endif
 
 TEST(CoreTextSourceTest, ATextSystemUsesTheSystemsFonts) {
   // What is tested: A FontTextSystem over the CoreText source: "a日" in

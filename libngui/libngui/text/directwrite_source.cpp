@@ -24,10 +24,13 @@
 #define NOMINMAX
 #endif
 #include <libngui/private/wide_text.hpp>
+#include <libngui/text/private/named_instances.hpp>
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
+#include <map>
 #include <mutex>
 #include <set>
 #include <string>
@@ -36,7 +39,7 @@
 #include <vector>
 
 #include <windows.h>
-#include <dwrite_2.h>
+#include <dwrite_3.h>
 
 #endif
 
@@ -128,8 +131,35 @@ std::string english_name(IDWriteLocalizedStrings* names) {
   return to_utf8(name);
 }
 
-// The file and face of \a font, if it is a single local file.
-std::optional<FontLocation> location_of(IDWriteFont* font) {
+// The values of \a face's axes if its font is variable, else none; none either
+// before Windows 10 1803, which has no such interface.
+std::vector<details::AxisValue> axis_values(const Com<IDWriteFontFace>& face) {
+  const Com<IDWriteFontFace5> variable = face.as<IDWriteFontFace5>();
+  if (variable.get() == nullptr || variable->HasVariations() == FALSE) {
+    return {};
+  }
+  std::vector<DWRITE_FONT_AXIS_VALUE> given(variable->GetFontAxisValueCount());
+  if (FAILED(variable->GetFontAxisValues(given.data(),
+                                         static_cast<UINT32>(given.size())))) {
+    return {};
+  }
+  std::vector<details::AxisValue> values;
+  for (const DWRITE_FONT_AXIS_VALUE& axis : given) {
+    // DirectWrite has the first letter of the tag in the lowest byte
+    values.push_back(
+        {.tag = std::byteswap(static_cast<std::uint32_t>(axis.axisTag)),
+         .value = axis.value});
+  }
+  return values;
+}
+
+// The named instances of the variable fonts met so far, by file and face.
+using InstanceCache =
+    std::map<std::pair<std::string, std::uint32_t>, details::NamedInstances>;
+
+// The file, face and named instance of \a font, if it is a single local file.
+std::optional<FontLocation> location_of(IDWriteFont* font,
+                                        InstanceCache& cache) {
   Com<IDWriteFontFace> face;
   if (FAILED(font->CreateFontFace(face.out()))) {
     return std::nullopt;
@@ -164,7 +194,23 @@ std::optional<FontLocation> location_of(IDWriteFont* font) {
     return std::nullopt;
   }
   path.resize(length);
-  return FontLocation{to_utf8(path), face->GetIndex()};
+  FontLocation location{to_utf8(path), face->GetIndex()};
+  const std::vector<details::AxisValue> values = axis_values(face);
+  if (!values.empty()) {
+    const std::pair key(location.path, location.face_index);
+    auto known = cache.find(key);
+    if (known == cache.end()) {
+      known = cache
+                  .emplace(key, details::read_named_instances(
+                                    location.path, location.face_index))
+                  .first;
+    }
+    // without such an instance the default one
+    const std::uint32_t instance =
+        details::find_named_instance(known->second, values).value_or(0);
+    location.face_index |= instance << 16U;
+  }
+  return location;
 }
 
 // One character for IDWriteFontFallback::MapCharacters(): the text it
@@ -294,7 +340,7 @@ class DirectWriteSource final : public FontSource {
         font.get() == nullptr) {
       return std::nullopt;
     }
-    return location_of(font.get());
+    return location_of(font.get(), instances_);
   }
 
   [[nodiscard]] std::vector<SourceFont> list() const override {
@@ -324,7 +370,8 @@ class DirectWriteSource final : public FontSource {
             seen.contains({family_name, style})) {
           continue;
         }
-        std::optional<FontLocation> location = location_of(font.get());
+        std::optional<FontLocation> location =
+            location_of(font.get(), instances_);
         if (!location.has_value()) {
           continue;
         }
@@ -359,6 +406,7 @@ class DirectWriteSource final : public FontSource {
 
  private:
   mutable std::mutex lock_;
+  mutable InstanceCache instances_;
   Com<IDWriteFactory2> factory_;
   Com<IDWriteFontFallback> fallback_;
   Com<IDWriteFontCollection> fonts_;

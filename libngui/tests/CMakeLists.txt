@@ -184,7 +184,12 @@ endforeach()
 # --- The text subsystem with its bundled fonts (vcpkg feature text) ------------
 if(TARGET ngui::text)
     file(GLOB sources RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS text/*_test.cpp)
-    libngui_tests_add(text SOURCES ${sources})
+    set(libraries)
+    if(APPLE)
+        # core_text_source_test.cpp registers a font itself
+        list(APPEND libraries "-framework CoreText" "-framework CoreFoundation")
+    endif()
+    libngui_tests_add(text SOURCES ${sources} LIBRARIES ${libraries})
 endif()
 
 # --- Skia (vcpkg feature skia): the backend and a smoke test of the port --------

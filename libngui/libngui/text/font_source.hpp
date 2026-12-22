@@ -111,8 +111,9 @@ create_fontconfig_source(std::string_view config_file = {});
 /// font Windows itself would take for the character after the family, weight
 /// and slant of the font to resemble. list() lists the fonts of the system's
 /// collection, without the faces DirectWrite only simulates (an emboldened or
-/// slanted regular face) and fonts that are not local files. A variable font
-/// stands for its default instance.
+/// slanted regular face) and fonts that are not local files. Of a variable
+/// font each named instance is a font of its own (Windows 10 1803 and later;
+/// before, all stand for the default one).
 /// \return The source; ErrorCode::not_supported on other systems,
 /// ErrorCode::io_error if DirectWrite cannot be started.
 LIBNGUI_TEXT_EXPORT
@@ -134,7 +135,8 @@ create_directwrite_source();
 /// character. A character macOS has no font for finds none at once, without
 /// that search. list() lists the available fonts, without the system's own
 /// (their family starts with "."). The face of a collection (.ttc) is found by
-/// its PostScript name. A variable font stands for its default instance.
+/// its PostScript name. Of a variable font each named
+/// instance is a font of its own.
 /// \return The source; ErrorCode::not_supported on other systems.
 LIBNGUI_TEXT_EXPORT
 [[nodiscard]] std::expected<std::unique_ptr<FontSource>, Error>

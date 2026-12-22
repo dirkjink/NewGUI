@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <memory>
 #include <optional>
 #include <set>
@@ -106,6 +107,49 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   ASSERT_TRUE(han.has_value());
   EXPECT_FALSE(han->path.empty());
   // NOLINTEND(bugprone-unchecked-optional-access)
+}
+
+TEST(DirectWriteSourceTest, TheInstancesOfAVariableFontAreFontsOfTheirOwn) {
+  // What is tested: Bahnschrift, the variable font Windows 10 brings: Regular
+  // and Bold in list(), and both in a FontTextSystem. Skipped on other systems
+  // and without that font.
+  // Success criteria: Both are in the same file, with different instances. The
+  // text system has them as different fonts, and a text is as wide as the
+  // instance makes it: not the same in both.
+  // Why it matters: Every style of a variable font was drawn as its regular
+  // one.
+  //
+  // Given
+  auto source = create_directwrite_source();
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
+    GTEST_SKIP() << source.error().message;
+  }
+  ASSERT_TRUE(source.has_value()) << source.error().message;
+  const std::vector<SourceFont> fonts = (*source)->list();
+  const SourceFont* regular = find(fonts, "Bahnschrift", "Regular");
+  const SourceFont* bold = find(fonts, "Bahnschrift", "Bold");
+  if (regular == nullptr || bold == nullptr) {
+    GTEST_SKIP() << "no Bahnschrift on this system";
+  }
+
+  // When
+  const auto text = std::move(*FontTextSystem::create(std::move(*source)));
+  const auto regular_style = text->style("Bahnschrift", "Regular");
+  const auto bold_style = text->style("Bahnschrift", "Bold");
+  ASSERT_TRUE(regular_style.has_value());
+  ASSERT_TRUE(bold_style.has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
+  // above
+  const float regular_width = text->string_width(
+      "Hamburg", FontSpec{.font = regular_style->font, .size = 100});
+  const float bold_width = text->string_width(
+      "Hamburg", FontSpec{.font = bold_style->font, .size = 100});
+  // NOLINTEND(bugprone-unchecked-optional-access)
+
+  // Then
+  EXPECT_EQ(regular->location.path, bold->location.path);
+  EXPECT_NE(regular->location.face_index, bold->location.face_index);
+  EXPECT_GT(std::abs(bold_width - regular_width), 1.0F);
 }
 
 TEST(DirectWriteSourceTest, ATextSystemUsesTheSystemsFonts) {
