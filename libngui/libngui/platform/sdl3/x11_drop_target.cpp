@@ -12,11 +12,12 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/platform/sdl3/private/xdnd_data.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -35,11 +36,6 @@ namespace ngui::platform::details {
 
 namespace {
 
-// The most data of one type a drop takes, in one piece or in pieces; a
-// type with more is left out of the drop (another program must not make
-// the application allocate what it likes).
-constexpr std::size_t max_drop_data = std::size_t{64} * 1024 * 1024;
-
 std::uint32_t& drop_event() {
   static std::uint32_t value = 0;
   return value;
@@ -56,19 +52,6 @@ std::string name_of(const Xlib& x, Display* display, Atom atom) {
     x.free(name);
   }
   return result;
-}
-
-// The MIME type of an offered type, empty for one without.
-std::string mime_of(const std::string& name) {
-  // with parameters or without; "text/plain-x" is another type
-  if (name == "UTF8_STRING" || name == "text/plain" ||
-      name.starts_with("text/plain;")) {
-    return "text/plain";
-  }
-  if (name.find('/') != std::string::npos) {
-    return name.substr(0, name.find(';'));
-  }
-  return {};
 }
 
 void push(std::uint32_t type, const Target& target) {
@@ -121,9 +104,55 @@ void forget_data(Target& target) {
   target.items.clear();
   target.pending.clear();
   target.incremental = false;
-  target.refused = false;
-  std::vector<std::byte>().swap(target.incoming);
+  target.incoming.clear();
 }
+
+// The property for the next request of \a target (Target::properties).
+Atom next_property(const Xlib& x, Target& target) {
+  if (target.next_property == target.properties.size()) {
+    const std::string name =
+        "NGUI_XDND_" + std::to_string(target.next_property);
+    target.properties.push_back(
+        x.intern_atom(target.display, name.c_str(), False));
+  }
+  const Atom property = target.properties[target.next_property];
+  target.next_property = (target.next_property + 1) % Target::max_properties;
+  return property;
+}
+
+// The property \a property of the window \a ours, up to max_drop_data; read,
+// it is deleted, which tells the source that its data arrived and asks for the
+// next piece. The value's data is Xlib's, to be freed; none if it could not be
+// read.
+std::optional<PropertyValue> take_property(const Xlib& x, const Target& target,
+                                           ::Window ours, Atom property) {
+  PropertyValue value;
+  unsigned long after = 0;
+  unsigned char* data = nullptr;
+  if (x.get_window_property(target.display, ours, property, 0,
+                            max_drop_data / 4, True, AnyPropertyType,
+                            &value.type, &value.format, &value.count, &after,
+                            &data) != Success) {
+    return std::nullopt;
+  }
+  value.data = data;
+  value.more = after > 0;
+  // the read deletes the property only when it took all of it
+  if (value.more) {
+    (void)x.delete_property(target.display, ours, property);
+    (void)x.flush(target.display);
+  }
+  return value;
+}
+
+// Frees the data of a property, which is Xlib's.
+struct FreeData {
+  const Xlib* x;
+  void operator()(const unsigned char* data) const {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): XFree()'s
+    (void)x->free(const_cast<unsigned char*>(data));
+  }
+};
 
 // Asks the source for the next type, or finishes. The type's atom is one
 // the server named (on_drop()), the window and the property are NewGUI's:
@@ -136,8 +165,9 @@ void request_next(const Xlib& x, ::Window ours, Target& target) {
   const Atoms& atoms = target.atoms;
   target.heard = SDL_GetTicks();
   watch_peers();
+  target.property = next_property(x, target);
   (void)x.convert_selection(target.display, atoms.selection,
-                            target.pending.front().first, atoms.property, ours,
+                            target.pending.front().first, target.property, ours,
                             target.time);
   (void)x.flush(target.display);
 }
@@ -159,8 +189,9 @@ void read_type_list(const Xlib& x, Target& target) {
   if (x.get_window_property(target.display, target.source, atoms.type_list, 0,
                             1024, False, XA_ATOM, &type, &format, &count,
                             &after, &data) == Success &&
-      data != nullptr && type == XA_ATOM && format == 32) {
-    const std::span<const Atom> list(property_values<Atom>(data), count);
+      type == XA_ATOM) {
+    const std::span<const unsigned long> list = longs_of(
+        {.type = type, .format = format, .count = count, .data = data});
     target.offered.assign(list.begin(), list.end());
   }
   if (data != nullptr) {
@@ -239,38 +270,16 @@ void on_leave(Target& target) {
 // XdndDrop: the drag ends here; its data is asked for type by type.
 void on_drop(const Xlib& x, const XClientMessageEvent& message,
              Target& target) {
-  const Atoms& atoms = target.atoms;
   const ::Window ours = message.window;
   target.time = static_cast<Time>(client_longs(message)[2]);
   forget_data(target);
-  // each MIME type once, in the source's order; text as UTF-8 where
-  // the source offers it
   {
     // the types are numbers the source sent: one that is no atom has no
     // name (BadAtom, absorbed) and is left out like a type without a MIME
     // type
     const PeerErrorTrap trap(x, target.display);
     for (const Atom atom : target.offered) {
-      const std::string name = name_of(x, target.display, atom);
-      const std::string mime = mime_of(name);
-      if (mime.empty()) {
-        continue;
-      }
-      const bool utf8 =
-          atom == atoms.utf8_string || name.find("utf-8") != std::string::npos;
-      bool known = false;
-      for (auto& [other, other_mime] : target.pending) {
-        if (other_mime != mime) {
-          continue;
-        }
-        known = true;
-        if (utf8) {
-          other = atom;
-        }
-      }
-      if (!known) {
-        target.pending.emplace_back(atom, mime);
-      }
+      want_type(target.pending, atom, name_of(x, target.display, atom));
     }
   }
   request_next(x, ours, target);
@@ -303,103 +312,62 @@ void client_message_of(const Xlib& x, const XClientMessageEvent& message,
 
 void selection_of(const Xlib& x, const XSelectionEvent& selection,
                   Target& target) {
-  if (target.source == 0 || target.pending.empty()) {
-    return;
-  }
-  const Atoms& atoms = target.atoms;
+  const ::Window ours = selection.requestor;
   if (selection.property != None) {
-    Atom type = None;
-    int format = 0;
-    unsigned long count = 0;
-    unsigned long after = 0;
-    unsigned char* data = nullptr;
-    const bool read = x.get_window_property(
-                          target.display, selection.requestor, atoms.property,
-                          0, max_drop_data / 4, True, AnyPropertyType, &type,
-                          &format, &count, &after, &data) == Success;
-    if (read && type == atoms.incr) {
-      // the data comes in pieces: deleting the property (done by the
-      // read) asks for each, an empty one ends it (piece_of())
-      if (data != nullptr) {
-        x.free(data);
+    const std::optional<PropertyValue> value =
+        take_property(x, target, ours, target.property);
+    if (value.has_value()) {
+      const std::unique_ptr<const unsigned char, FreeData> data(value->data,
+                                                                FreeData{&x});
+      if (value->type == target.atoms.incr) {
+        // the data comes in pieces: taking the property asks for each, an
+        // empty one ends it (piece_of())
+        target.incremental = true;
+        target.heard = SDL_GetTicks();
+        target.incoming.clear();
+        return;
       }
-      target.incremental = true;
-      target.heard = SDL_GetTicks();
-      target.refused = false;
-      target.incoming.clear();
-      return;
-    }
-    // more than max_drop_data: the type is left out, not cut short (the
-    // read deletes the property only when it took all of it)
-    if (read && after > 0) {
-      (void)x.delete_property(target.display, selection.requestor,
-                              atoms.property);
-    }
-    if (read && data != nullptr && format == 8 && after == 0) {
-      const std::span<const std::byte> bytes(
-          ngui::details::byte_pointer<std::byte>(data), count);
-      target.items.push_back(
-          {target.pending.front().second,
-           std::vector<std::byte>(bytes.begin(), bytes.end())});
-    }
-    if (data != nullptr) {
-      x.free(data);
+      // more than max_drop_data: the type is left out, not cut short
+      if (value->data != nullptr && value->format == 8 && !value->more) {
+        const std::span<const std::byte> bytes = bytes_of(*value);
+        target.items.push_back(
+            {target.pending.front().second,
+             std::vector<std::byte>(bytes.begin(), bytes.end())});
+      }
     }
   }
   target.pending.pop_front();
-  request_next(x, selection.requestor, target);
+  request_next(x, ours, target);
 }
 
-// A piece of data coming in pieces (INCR): appended, or with an empty one
-// the type done and the next asked for. Beyond max_drop_data in all, the
-// pieces so far are freed and the rest is taken without keeping it, so
-// that the source still ends the transfer; the type is left out.
+// A piece of data coming in pieces (INCR): kept, or with an empty one the
+// type done and the next asked for. A type with more than max_drop_data in
+// all is left out (IncomingPieces).
 void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target) {
-  const Atoms& atoms = target.atoms;
-  Atom type = None;
-  int format = 0;
-  unsigned long count = 0;
-  unsigned long after = 0;
-  unsigned char* data = nullptr;
-  if (x.get_window_property(target.display, property.window, atoms.property, 0,
-                            max_drop_data / 4, True, AnyPropertyType, &type,
-                            &format, &count, &after, &data) != Success) {
+  const std::optional<PropertyValue> value =
+      take_property(x, target, property.window, target.property);
+  if (!value.has_value()) {
     return;
   }
+  const std::unique_ptr<const unsigned char, FreeData> data(value->data,
+                                                            FreeData{&x});
   target.heard = SDL_GetTicks();
-  if (count > 0 && data != nullptr && format == 8 && !target.refused) {
-    if (after > 0 || count > max_drop_data - target.incoming.size()) {
-      target.refused = true;
-      std::vector<std::byte>().swap(target.incoming);
-    } else {
-      const std::span<const std::byte> bytes(
-          ngui::details::byte_pointer<std::byte>(data), count);
-      target.incoming.insert(target.incoming.end(), bytes.begin(), bytes.end());
-    }
-  }
-  if (data != nullptr) {
-    x.free(data);
-  }
-  // the read deletes the property, which asks for the next piece, only
-  // when it took all of it
-  if (after > 0) {
-    (void)x.delete_property(target.display, property.window, atoms.property);
-    (void)x.flush(target.display);
-  }
-  if (count > 0 || after > 0) {
+  if (!target.incoming.take(*value)) {
     return;
   }
   target.incremental = false;
-  if (!target.pending.empty()) {
-    if (!target.refused) {
-      target.items.push_back(
-          {target.pending.front().second, std::move(target.incoming)});
-    }
-    target.pending.pop_front();
+  if (std::optional<std::vector<std::byte>> all = target.incoming.release();
+      all.has_value()) {
+    target.items.push_back({target.pending.front().second, *std::move(all)});
   }
-  target.refused = false;
-  target.incoming.clear();
+  target.pending.pop_front();
   request_next(x, property.window, target);
+}
+
+void drop_late_data(const Xlib& x, const Target& target, ::Window ours,
+                    Atom property) {
+  (void)x.delete_property(target.display, ours, property);
+  (void)x.flush(target.display);
 }
 
 void give_up_drop(const Xlib& x, ::Window ours, Target& target) {

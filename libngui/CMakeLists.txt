@@ -661,6 +661,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/window_stacking.hpp
         libngui/platform/sdl3/private/x11_drag_drop.hpp
         libngui/platform/sdl3/private/x11_drag_drop_state.hpp
+        libngui/platform/sdl3/private/xdnd_data.hpp
         libngui/print/private/system_printers.hpp
         libngui/remote/private/recorder.hpp
         libngui/remote/private/local_socket.hpp
