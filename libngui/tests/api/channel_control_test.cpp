@@ -12,6 +12,7 @@
 #include "look/stub_look.hpp"
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -84,7 +85,7 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   std::array<std::int32_t, 3> read{-7, -7, -7};
   const std::array<std::int32_t, 1> one{5};
@@ -130,7 +131,6 @@ TEST(ChannelControlTest, ChannelsAndLimitsOutOfRangeAreRefused) {
   slider.set_value(30);
   const std::int32_t channel_less = slider.value();
   slider.set_limit_labels_for(1, 2, "lo", "hi");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(negative.error().code, ErrorCode::out_of_range);
@@ -179,7 +179,7 @@ TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   (void)slider.set_all_value(50);
   (void)slider.set_current_channel(1);
@@ -193,7 +193,6 @@ TEST(ChannelControlTest, NewLimitsMoveTheControlsValue) {
   const std::int32_t raised = slider.value();
   const auto refused = slider.set_range_for(0, minima, maxima);
   const auto first = slider.range_for(0);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(lowered, 30);
@@ -215,7 +214,7 @@ TEST(ChannelControlTest, TheValueFollowsTheChannelsThroughNone) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   ASSERT_TRUE(slider.set_current_channel(2).has_value());
   slider.set_value(55);
@@ -227,7 +226,6 @@ TEST(ChannelControlTest, TheValueFollowsTheChannelsThroughNone) {
   const std::int32_t current = slider.current_channel();
   const std::int32_t regrown = slider.value();
   slider.set_value(30);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(none.has_value());
@@ -255,7 +253,7 @@ TEST(ChannelControlTest, LimitLabelsStayWithinTheChannelsItCanHave) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
 
   // When
@@ -264,7 +262,6 @@ TEST(ChannelControlTest, LimitLabelsStayWithinTheChannelsItCanHave) {
   slider.set_limit_labels_for(-5, 10, "from", "to");
   slider.set_limit_labels_for(32, "beyond", "beyond");
   slider.set_limit_labels_for(-1, "before", "before");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(slider.min_limit_label_for(30), "lo");
@@ -290,7 +287,7 @@ TEST(ChannelControlTest, ItsOwnLimitLabelsCanBeSwapped) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   slider.set_limit_labels("Low", "High");
   slider.set_limit_labels_for(1, "Soft", "Loud");
@@ -299,7 +296,6 @@ TEST(ChannelControlTest, ItsOwnLimitLabelsCanBeSwapped) {
   slider.set_limit_labels(slider.max_limit_label(), slider.min_limit_label());
   slider.set_limit_labels_for(1, slider.max_limit_label_for(1),
                               slider.min_limit_label_for(1));
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(slider.min_limit_label(), "High");
@@ -352,7 +348,7 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   auto received = std::make_shared<Received>();
   const Messenger inbox = *Looper::run(std::make_unique<Inbox>(received));
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix",
@@ -385,7 +381,6 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   }
   (void)inbox.send_message(msg_quit_requested);
   EXPECT_TRUE(inbox.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(plain.has_value());
@@ -516,7 +511,7 @@ TEST(ChannelSliderTest, VerticalAndTinySlidersFollowTheMouse) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider tall({0, 0, 70, 200}, "tall", "Mix", nullptr, 3);
   widgets::ChannelSlider tiny({0, 0, 10, 10}, "tiny", "", nullptr, 1);
   (void)tiny.set_range(5, 10);
@@ -549,7 +544,6 @@ TEST(ChannelSliderTest, VerticalAndTinySlidersFollowTheMouse) {
   tiny.mouse_down(
       {tiny_thumb.x0 + 1, tiny_thumb.y0 + (tiny_thumb.height() / 2)});
   tiny.mouse_up({0, 0});
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(pressed, (std::array<std::int32_t, 3>{50, 50, 50}));
@@ -619,7 +613,7 @@ TEST(ChannelSliderTest, ConstructorsOrientationsAndDisabledDrawing) {
           .has_value();
   (void)registered;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "channels");
   ASSERT_TRUE(window.set_control_look("channel recording").has_value());
   auto* upright = dynamic_cast<widgets::ChannelSlider*>(
@@ -645,7 +639,6 @@ TEST(ChannelSliderTest, ConstructorsOrientationsAndDisabledDrawing) {
   const ChannelSeen enabled = record(*upright);
   upright->set_enabled(false);
   const ChannelSeen disabled = record(*upright);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(upright->orientation(), layout::Orientation::vertical);
@@ -671,7 +664,7 @@ TEST(ChannelSliderTest, AssistiveTechnologyAtTheEdges) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider sliders({0, 0, 70, 200}, "tall", "Mix", nullptr, 2);
 
   // When
@@ -685,7 +678,6 @@ TEST(ChannelSliderTest, AssistiveTechnologyAtTheEdges) {
       0, accessibility::AccessibleAction::focus, Message());
   const auto no_number = sliders.perform_accessible_item_action(
       1, accessibility::AccessibleAction::set_value, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::group);

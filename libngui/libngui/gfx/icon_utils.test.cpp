@@ -6,6 +6,7 @@
 
 #include <libngui/gfx/icon_utils.hpp>
 
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
@@ -801,7 +802,7 @@ TEST(IconUtilsTest, ARendererNeedsOnlyToDraw) {
   //
   // Given
   const GreenRenderer green;
-  gfx::VectorIconRenderer::set_default(&green);
+  const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&green);
   gfx::Bitmap gray({0, 0, 4, 4}, gfx::ColorSpace::gray8);
   gfx::Bitmap refused({0, 0, 4, 4}, gfx::ColorSpace::gray8);
 
@@ -810,7 +811,6 @@ TEST(IconUtilsTest, ARendererNeedsOnlyToDraw) {
   const auto center = green.circle_center(bytes(red_square), "dot", {4, 4});
   const auto drawn = gfx::IconUtils::get_vector_icon(bytes(red_square), gray);
   const auto refusal = gfx::IconUtils::get_vector_icon({}, refused);
-  gfx::VectorIconRenderer::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(size.has_value());

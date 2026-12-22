@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/text/font.hpp>
@@ -29,6 +30,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::text;
 using ngui::test::FixedTextSystem;
+using ngui::test::ScopedDefault;
 
 // tests/data/fonts/README.md: a Hebrew font none of the bundled ones is, and
 // a collection of two faces (0: Noto Sans CJK JP, 1: Noto Sans CJK KR).
@@ -75,7 +77,7 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   //
   // Given
   const auto text = std::move(*FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   text::Font font;
   font.set_size(20);
 
@@ -98,7 +100,6 @@ TEST(FontLoadTest, AFontFileIsLoadedAndUnloaded) {
   text::Font plain = text::Font::plain();
   plain.set_size(20);
   const gfx::FontId plain_id = text::Font::plain().spec().font;
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(loaded.has_value());
@@ -128,7 +129,7 @@ TEST(FontLoadTest, AFaceOfACollectionIsLoadedFromItsBytes) {
   //
   // Given
   const auto text = std::move(*FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   std::vector<std::byte> data = read_file(collection);
   text::Font font;
 
@@ -141,7 +142,6 @@ TEST(FontLoadTest, AFaceOfACollectionIsLoadedFromItsBytes) {
   family = font.family();
   const std::vector<bool> hangul = font.get_has_glyphs("한", false);
   const auto style = text->style(family, "Regular");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(loaded.has_value());
@@ -170,7 +170,7 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
   //
   // Given
   const auto text = std::move(*FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
   text::Font font;
   font.set_size(15);
   text::Font loaded;
@@ -194,7 +194,6 @@ TEST(FontLoadTest, FontsThatCannotBeLoadedLeaveTheFont) {
   text::Font plain = text::Font::plain();
   plain.set_size(15);
   const bool unchanged = after == plain;
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(bundled.has_value());

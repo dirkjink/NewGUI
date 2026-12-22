@@ -8,6 +8,7 @@
 // bundled fonts, whose families differ between the looks.
 
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -86,7 +87,7 @@ TEST(LookSwitchLayoutTest, ARunningWindowPrefersWhatANewOneDoes) {
   // Given
   const test::TestEnvironment environment;
   const auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   gfx::Size be_size{};
   gfx::Size switched_size{};
   gfx::Size new_size{};
@@ -108,7 +109,6 @@ TEST(LookSwitchLayoutTest, ARunningWindowPrefersWhatANewOneDoes) {
     close(running);
     close(fresh);
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_NE(be_size.w, new_size.w);

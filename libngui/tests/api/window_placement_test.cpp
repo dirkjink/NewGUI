@@ -11,6 +11,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -713,7 +714,7 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-window-placement-test");
   Driver driver(app);
   std::atomic<int> pulses = 0;
@@ -741,7 +742,6 @@ TEST(WindowPlacementTest, TextViewsNeedNoPulse) {
   const int with_flag = pulses - without_flag;
   (void)messenger.send_message(msg_quit_requested);
   EXPECT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(flags, ViewFlags(ViewFlag::will_draw));

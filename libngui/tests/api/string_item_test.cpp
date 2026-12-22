@@ -7,6 +7,7 @@
 // StringItem drawn by itself: no text, a complete row and the baseline.
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
@@ -48,7 +49,7 @@ TEST(StringItemTest, AnEmptyItemDrawsNothingAndACompleteRowItsOwnersColor) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   View owner("owner");
   const gfx::Color red{1, 0, 0, 1};
   owner.set_view_color(red);
@@ -72,7 +73,6 @@ TEST(StringItemTest, AnEmptyItemDrawsNothingAndACompleteRowItsOwnersColor) {
   apple.update(&owner, text, nullptr);
   const std::string apple_drawn = draw(apple);
   const float baseline = apple.baseline_offset();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(empty_drawn.find("Fill"), std::string::npos);

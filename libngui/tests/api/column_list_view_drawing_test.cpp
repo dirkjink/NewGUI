@@ -10,6 +10,7 @@
 
 #include "api/column_list_rows.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -65,7 +66,7 @@ TEST(ColumnListViewDrawingTest, ScrollBarsFollowRowsAndColumns) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 400, 300}, "columns");
   auto& list = dynamic_cast<widgets::ColumnListView&>(
       *window.add_child(std::make_unique<widgets::ColumnListView>(
@@ -108,7 +109,6 @@ TEST(ColumnListViewDrawingTest, ScrollBarsFollowRowsAndColumns) {
   EXPECT_EQ(removed.size(), 9U);
   EXPECT_EQ(vertical_after, 0);
   EXPECT_EQ(rows->bounds().y0, 0);
-  text::TextSystem::set_default(nullptr);
 }
 
 // A column list that records each call of draw_row_background() as "name
@@ -184,7 +184,7 @@ TEST(ColumnListViewDrawingTest, ASubclassDrawsTheBackgroundOfEachRow) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "striped");
   auto* list = dynamic_cast<StripedList*>(
       window.add_child(std::make_unique<StripedList>()));
@@ -223,8 +223,6 @@ TEST(ColumnListViewDrawingTest, ASubclassDrawsTheBackgroundOfEachRow) {
   EXPECT_EQ(fills(dump, list->frames[2], red), 1) << dump;
   EXPECT_EQ(fills(dump, list->frames[0], StripedList::stripe), 0) << dump;
   EXPECT_EQ(fills(dump, list->frames[2], StripedList::stripe), 0) << dump;
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewDrawingTest,
@@ -241,7 +239,7 @@ TEST(ColumnListViewDrawingTest,
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "plain");
   auto* list = dynamic_cast<widgets::ColumnListView*>(
       window.add_child(std::make_unique<widgets::ColumnListView>(
@@ -279,8 +277,6 @@ TEST(ColumnListViewDrawingTest,
   EXPECT_EQ(fills(focused, b_rect, blue), 0) << focused;
   EXPECT_EQ(fills(focused, a_rect, red) + fills(focused, a_rect, blue), 0)
       << focused;
-
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewDrawingTest, ChangesToRowsAndColumnsNotOfTheListAreRefused) {

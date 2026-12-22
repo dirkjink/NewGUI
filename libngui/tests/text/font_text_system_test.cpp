@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -349,7 +350,7 @@ TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
   const auto text = bundled();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   text::Font font;
   ASSERT_TRUE(font.set_family_and_style("Noto Sans", "Bold").has_value());
   const float width12 = font.string_width("Haiku");
@@ -388,7 +389,6 @@ TEST(FontTextSystemTest, FontsOfAnySizeAndTheirStyles) {
             text->truncate("Haiku is here", 50, text::TruncationMode::end,
                            text::FontRole::bold));
   EXPECT_NE(truncated, "Haiku is here");
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(FontTextSystemTest, GlyphOutlinesComeFromTheFont) {
@@ -487,7 +487,7 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation) {
   // Given
   const test::ScopedLook be("be");
   const auto text = bundled();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   const auto run_fonts = [](const text::ShapedText& shaped) {
     std::vector<gfx::FontId> fonts;
     fonts.reserve(shaped.font_runs.size());
@@ -534,7 +534,6 @@ TEST(FontTextSystemTest, TheBeOSLookDrawsInLiberation) {
   EXPECT_EQ(run_fonts(bold_sign), (std::vector<gfx::FontId>{5, 2}));
   EXPECT_EQ(run_fonts(line), (std::vector<gfx::FontId>{4, 3}));
   EXPECT_EQ(haiku_plain.font, 1U);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(FontTextSystemTest, ALabelMeasuresItselfAnewInANewLooksFont) {
@@ -553,7 +552,7 @@ TEST(FontTextSystemTest, ALabelMeasuresItselfAnewInANewLooksFont) {
   //
   // Given
   const auto text = bundled();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   constexpr std::string_view label_text = "Preferences of the application";
   float be_width = 0;
   float switched_width = 0;
@@ -570,7 +569,6 @@ TEST(FontTextSystemTest, ALabelMeasuresItselfAnewInANewLooksFont) {
     widgets::Label fresh("fresh", label_text);
     fresh_width = fresh.preferred_size().w;
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_NE(be_width, fresh_width);
@@ -596,7 +594,7 @@ TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont) {
   // Given
   const test::ScopedLook noto("haiku");
   const auto text = bundled(12);
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   text::Font font = text::Font::plain();
   font.set_size(12);
   const text::EscapementDelta delta{.nonspace = 1.2F, .space = 2.4F};
@@ -614,7 +612,6 @@ TEST(FontTextSystemTest, CharactersAreMeasuredFromTheFont) {
   const auto shapes = font.get_glyph_shapes("O");
   const std::vector<bool> has = font.get_has_glyphs("O\ue000");
   const std::vector<bool> has_here = font.get_has_glyphs("O\ue000", false);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   constexpr float unit = 0.012F;
@@ -671,7 +668,7 @@ TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont) {
   // Given
   const test::ScopedLook noto("haiku");
   const auto text = bundled(12);
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   text::Font font = text::Font::plain();
   font.set_size(12);
   const auto width_in = [&font](text::FontSpacing spacing,
@@ -703,7 +700,6 @@ TEST(FontTextSystemTest, SpacingAndFalseBoldFollowTheFont) {
   gfx::Canvas canvas({0, 0, 50, 20});
   shaped.draw(canvas, {0, 15}, gfx::Paint{.color = {0, 0, 0, 1}});
   const gfx::DisplayListRef list = canvas.finish();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(font.spacing(), text::FontSpacing::string);

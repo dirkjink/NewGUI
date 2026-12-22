@@ -5,6 +5,7 @@
  */
 
 #include "support/bytes.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/cursor.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/icon_utils.hpp>
@@ -397,7 +398,7 @@ TEST(SvgCursorTest, NestedSvgElementsAreLimited) {
                 R"svg(<circle id="ngui.hotspot" cx="2" cy="2" r="0"/>)svg");
   // for the life of the program: a thread left running still draws with it
   static const svg::LunaSvgRenderer renderer;
-  gfx::VectorIconRenderer::set_default(&renderer);
+  const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
 
   // When
   auto refused = std::make_shared<std::promise<std::optional<ErrorCode>>>();
@@ -410,7 +411,6 @@ TEST(SvgCursorTest, NestedSvgElementsAreLimited) {
   const bool deep_done = deep_result.wait_for(std::chrono::seconds(10)) ==
                          std::future_status::ready;
   const auto cursor = Cursor::from_svg(bytes(allowed));
-  gfx::VectorIconRenderer::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(deep_done)

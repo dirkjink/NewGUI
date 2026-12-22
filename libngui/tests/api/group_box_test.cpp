@@ -10,6 +10,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -210,7 +211,7 @@ TEST(GroupBoxTest, ALayoutOfItsOwnDecidesTheSizes) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "boxes");
   auto* box = dynamic_cast<widgets::GroupBox*>(
       window.add_child(std::make_unique<widgets::GroupBox>("box")));
@@ -236,7 +237,6 @@ TEST(GroupBoxTest, ALayoutOfItsOwnDecidesTheSizes) {
   View* label = box->label_view();
   const gfx::Size label_size = label->preferred_size();
   const gfx::Rect second = box->find_view("second")->frame();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(min.h, layout_min.h);
@@ -265,7 +265,7 @@ TEST(GroupBoxTest, ResizingToThePreferredSizeOnlyGrows) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 400}, "boxes");
   auto* small = dynamic_cast<widgets::GroupBox*>(window.add_child(
       std::make_unique<widgets::GroupBox>(gfx::Rect{0, 0, 10, 10}, "small")));
@@ -288,7 +288,6 @@ TEST(GroupBoxTest, ResizingToThePreferredSizeOnlyGrows) {
   large->resize_to_preferred();
   auto* inner = dynamic_cast<widgets::GroupBox*>(colored->add_child(
       std::make_unique<widgets::GroupBox>(gfx::Rect{0, 0, 50, 50}, "inner")));
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(width, 14 + (7 * 7) + 1 + 3);
@@ -313,7 +312,7 @@ TEST(GroupBoxTest, ALabelMayBeSetFromItselfOrFromTheLabelViewsText) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::GroupBox box(gfx::Rect{0, 0, 200, 100}, "box");
   box.set_label("Options");
   widgets::GroupBox with_view(gfx::Rect{0, 0, 200, 100}, "with view");
@@ -327,7 +326,6 @@ TEST(GroupBoxTest, ALabelMayBeSetFromItselfOrFromTheLabelViewsText) {
   box.set_label(std::string_view(box.label()).substr(2, 4));
   const std::string from_a_part = box.label();
   with_view.set_label(label_text);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(from_itself, "Options");
@@ -351,7 +349,7 @@ TEST(GroupBoxTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "boxes");
   auto* box = dynamic_cast<widgets::GroupBox*>(
       window.add_child(std::make_unique<widgets::GroupBox>(
@@ -375,7 +373,6 @@ TEST(GroupBoxTest, ALabelViewTakenOutAsAChildIsNoLongerTheLabel) {
   box->layout(true);
   const View* label_view_after_add = box->label_view();
   box->set_label("Options");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(label_view, nullptr);

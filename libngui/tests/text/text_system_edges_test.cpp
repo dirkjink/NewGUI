@@ -9,6 +9,7 @@
 // and fonts a source lists that are used before they are loaded.
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
@@ -598,14 +599,13 @@ TEST(TextSystemEdgesTest, FontsCopeWithOddStyles) {
   //
   // Given
   const OddStyles odd;
-  TextSystem::set_default(&odd);
+  const test::ScopedDefault<TextSystem> scoped_text(&odd);
 
   // When
   Font plain = Font::plain();
   const std::string family = plain.family();
   const auto set = plain.set_family_and_style("Only Bold", "");
   const std::string style = plain.style();
-  TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(family, "");

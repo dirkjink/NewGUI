@@ -9,6 +9,7 @@
 #include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/remote_directory.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -225,7 +226,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const TemporaryDirectory directory;
   Application app(signature);
   Driver driver(app);
@@ -269,7 +270,6 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   app.disable_remote_control();
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(title_reply.has_value()) << title_reply.error().message;
@@ -382,7 +382,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const TemporaryDirectory directory;
   SourceApp app;
   Driver driver(app);
@@ -400,7 +400,6 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   const auto local = app_messenger().send_message(count, &local_reply, 5s);
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   app.disable_remote_control();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(remote_reply.has_value()) << remote_reply.error().message;
@@ -802,7 +801,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const TemporaryDirectory directory;
   SourceApp app;
   std::atomic<int> remote_seen = 0;
@@ -836,7 +835,6 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   const auto local = app_messenger().send_message(count, &local_reply, 5s);
   client = std::unexpected(Error{.code = ErrorCode::not_found, .message = ""});
   app.disable_remote_control();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(remote_reply.has_value()) << remote_reply.error().message;

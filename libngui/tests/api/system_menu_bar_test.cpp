@@ -8,6 +8,7 @@
 // headless platform acting as one that has it (Options::system_menu_bar).
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/interface_defs.hpp>
@@ -138,7 +139,7 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-system-menu-test");
   ASSERT_TRUE(
       app.use_platform(std::make_unique<HeadlessPlatform>(
@@ -178,7 +179,6 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
       platform->system_menu_bar();
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(menus.size(), 2U);
@@ -220,7 +220,7 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-no-system-menu-test");
   Driver driver(app);
   std::atomic<int> opened = 0;
@@ -238,7 +238,6 @@ TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {
       window.platform_window()->count_system_menu_bar_updates();
   ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(visible);

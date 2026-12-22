@@ -13,6 +13,7 @@
 #include "look/stub_look.hpp"
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -218,7 +219,7 @@ TEST(TabViewTest, TabFramesFollowTheSideAndTheWidthSetting) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 200}, "tabs");
   ASSERT_TRUE(window.set_control_look("tab view recording").has_value());
   widgets::TabView* tabs = add_tabs(window, {0, 0, 300, 150});
@@ -242,7 +243,6 @@ TEST(TabViewTest, TabFramesFollowTheSideAndTheWidthSetting) {
   }
   const gfx::Rect before = tabs->tab_frame(-1);
   const gfx::Rect after = tabs->tab_frame(3);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const float s = start;
@@ -298,7 +298,7 @@ TEST(TabViewTest, TheContainerLiesInsideTheBorderBesideTheTabs) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 200}, "tabs");
   ASSERT_TRUE(window.set_control_look("tab view recording").has_value());
   widgets::TabView* tabs = add_tabs(window, {0, 0, 300, 150});
@@ -331,7 +331,6 @@ TEST(TabViewTest, TheContainerLiesInsideTheBorderBesideTheTabs) {
   const float kept_height = tabs->tab_height();
   tabs->set_tab_height(-5);
   const float negative_height = tabs->tab_height();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::vector<gfx::Rect> expected = {
@@ -363,7 +362,7 @@ TEST(TabViewTest, TheLookDrawsTheBoxTabsAndLabelsOnEverySide) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 200}, "tabs");
   ASSERT_TRUE(window.set_control_look("tab view recording").has_value());
   widgets::TabView* tabs = add_tabs(window, {0, 0, 300, 150});
@@ -394,7 +393,6 @@ TEST(TabViewTest, TheLookDrawsTheBoxTabsAndLabelsOnEverySide) {
   seen() = {};
   (void)record(*tabs);
   const Seen none = seen();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const look::BorderFlags all = look::all_borders;
@@ -442,7 +440,7 @@ TEST(TabViewTest, CenteredTabsTouchingTheEdgesGetTheirEndBorders) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 300}, "tabs");
   ASSERT_TRUE(window.set_control_look("tab view centered tall").has_value());
   widgets::TabView* tabs = add_tabs(window, {0, 0, 256, 256});
@@ -458,7 +456,6 @@ TEST(TabViewTest, CenteredTabsTouchingTheEdgesGetTheirEndBorders) {
     drawn.push_back(seen());
   }
   const float height = tabs->tab_height();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(height, 30);
@@ -493,7 +490,7 @@ TEST(TabViewTest, TheFocusMarkUnderlinesTheFocusedTabsLabel) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 200}, "tabs");
   ASSERT_TRUE(window.set_control_look("tab view recording").has_value());
   widgets::TabView* tabs = add_tabs(window, {0, 0, 300, 150});
@@ -520,7 +517,6 @@ TEST(TabViewTest, TheFocusMarkUnderlinesTheFocusedTabsLabel) {
   tabs->make_focus(false);
   const std::int32_t unfocused = tabs->focus_tab();
   const std::optional<gfx::Rect> no_line = first_line(*record(*tabs));
-  text::TextSystem::set_default(nullptr);
 
   // Then (the line through pixel centers, inclusive frames: x1 - 1)
   ASSERT_EQ(lines.size(), 4U);
@@ -568,7 +564,7 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::TabView tabs({0, 0, 300, 150}, "tabs");
   for (const char* label : {"One", "Two", "Three"}) {
     tabs.add_tab(std::make_unique<View>(label, ViewFlag::will_draw));
@@ -625,7 +621,6 @@ TEST(TabViewTest, TabsAreAddedRemovedAndReplaced) {
   bare.set_enabled(false);
   bare.make_focus(true);
   bare.deselect();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(focus_after_bad, focus_before_bad);
@@ -682,7 +677,7 @@ TEST(TabViewTest, RemovingTheSelectedFirstTabSelectsTheNextOne) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 150}, "window");
   auto* tabs = dynamic_cast<widgets::TabView*>(window.add_child(
       std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 300, 150}, "tabs")));
@@ -694,7 +689,6 @@ TEST(TabViewTest, RemovingTheSelectedFirstTabSelectsTheNextOne) {
 
   // When
   const std::unique_ptr<widgets::Tab> removed = tabs->remove_tab(0);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(tabs->selection(), 0);
@@ -718,7 +712,7 @@ TEST(TabViewTest, ALayoutedTabViewShowsItsPagesAsCards) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::TabView tabs("tabs");
   tabs.add_tab(std::make_unique<View>("One", ViewFlag::will_draw));
   tabs.add_tab(std::make_unique<View>("Two", ViewFlag::will_draw));
@@ -766,7 +760,6 @@ TEST(TabViewTest, ALayoutedTabViewShowsItsPagesAsCards) {
   const gfx::Size layout_min = group->min_size();
   const gfx::Size layout_max = group->max_size();
   const gfx::Size layout_preferred = group->preferred_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::vector<gfx::Rect> expected = {{3, 3 + h - 1, 3, 3},
@@ -803,7 +796,7 @@ TEST(TabViewTest, ALayoutedTabWithoutAViewHasACardOfItsOwn) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::TabView tabs("tabs");
   auto* cards =
       dynamic_cast<layout::CardLayout*>(tabs.container_view()->get_layout());
@@ -846,7 +839,6 @@ TEST(TabViewTest, ALayoutedTabWithoutAViewHasACardOfItsOwn) {
       first->view() != nullptr && first->view()->parent() == nullptr;
   tabs.select(1);
   const std::string last = shown();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(three_cards, 3);
@@ -878,7 +870,7 @@ TEST(TabViewTest, WithoutALayoutTheSizesAddTheTabsAndTheBorder) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 200}, "tabs");
   ASSERT_TRUE(window.set_control_look("tab view recording").has_value());
   widgets::TabView* tabs = add_tabs(window, {0, 0, 300, 150});
@@ -891,7 +883,6 @@ TEST(TabViewTest, WithoutALayoutTheSizesAddTheTabsAndTheBorder) {
   const gfx::Size preferred = tabs->preferred_size();
   const gfx::Size container_min = container->min_size();
   const gfx::Size container_preferred = container->preferred_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(min.w, std::max(85.0F + 85.0F, container_min.w - 1 + 6) + 1);
@@ -1130,7 +1121,7 @@ TEST(TabViewTest, AssistiveTechnologyListsAndSelectsTheTabs) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 200}, "tabs");
   widgets::TabView* tabs = add_tabs(window, {0, 0, 300, 150});
   tabs->tab_at(2)->set_enabled(false);
@@ -1152,7 +1143,6 @@ TEST(TabViewTest, AssistiveTechnologyListsAndSelectsTheTabs) {
       5, accessibility::AccessibleAction::click, Message());
   const auto focus = tabs->perform_accessible_item_action(
       1, accessibility::AccessibleAction::focus, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::tab_list);
@@ -1192,7 +1182,7 @@ TEST(TabViewTest, AnEmptyFocusedTabViewDrawsOnlyItsBox) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 320, 200}, "tabs");
   ASSERT_TRUE(window.set_control_look("tab view recording").has_value());
   auto empty =
@@ -1208,7 +1198,6 @@ TEST(TabViewTest, AnEmptyFocusedTabViewDrawsOnlyItsBox) {
   tabs->make_focus(true);
   seen() = {};
   const gfx::DisplayListRef list = record(*tabs);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(tabs->selection(), -1);

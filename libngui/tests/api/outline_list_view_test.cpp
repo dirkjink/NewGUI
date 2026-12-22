@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -95,7 +96,7 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 200}, "outline");
   auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
@@ -143,7 +144,6 @@ TEST(OutlineListViewTest, SubitemsAreShownAndHidden) {
             (std::vector<std::string>{"Kits", "Support", "Storage", "Apps"}));
   EXPECT_EQ(visible(list), full(list));
   EXPECT_EQ(list.count_items_under(kits, false), 2);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
@@ -167,7 +167,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 200}, "outline");
   auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
@@ -227,7 +227,6 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   EXPECT_FALSE(past_the_end);
   EXPECT_EQ(list.full_list_count_items(), 0);
   EXPECT_EQ(list.count_items(), 0);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(OutlineListViewTest, ASubtreeComesBackWhole) {
@@ -300,7 +299,7 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 200}, "outline");
   auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
@@ -331,7 +330,6 @@ TEST(OutlineListViewTest, CollapsingPassesTheSelectionUp) {
                                       "Storage", "Apps"}));
   EXPECT_EQ(list.superitem(list.full_list_item_at(4)),
             list.full_list_item_at(3));
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
@@ -348,7 +346,7 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 200, 200}, "outline");
   auto& list = dynamic_cast<widgets::OutlineListView&>(
       *window.add_child(std::make_unique<widgets::OutlineListView>(
@@ -377,7 +375,6 @@ TEST(OutlineListViewTest, SortingAndSwappingKeepTheSubitems) {
                                       "Storage", "Support", "Apps"}));
   EXPECT_EQ(visible(list), full(list));
   EXPECT_EQ(list.item_frame(6).y0, 6 * 17);
-  text::TextSystem::set_default(nullptr);
 }
 
 // An outline whose selection_changed() records the full list.
@@ -634,7 +631,7 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Messenger window = *Looper::run(std::make_unique<OutlineWindow>());
   Message activated(msg_window_activated);
   (void)activated.add_bool("active", true);
@@ -697,7 +694,6 @@ TEST(OutlineListViewTest, LatchesAndArrowsExpandAndCollapse) {
 
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 }
 
 // An outline of 150 × 150 in a window, with the fixed text system for the
@@ -774,7 +770,7 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   CountingOutline list;
   (void)list.add_list(items_of({"Kits", "Apps"}));
   (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
@@ -783,7 +779,6 @@ TEST(OutlineListViewTest, MakeEmptyNotifiesWhileBothListsAgree) {
 
   // When
   list.make_empty();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(list.counts,
@@ -827,7 +822,7 @@ TEST(OutlineListViewTest, ASwapThatMovesTheSelectionNotifiesOnce) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   NotifyingOutline list;
   (void)list.add_list(items_of({"Kits", "Apps", "Docs"}));
   (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
@@ -847,7 +842,6 @@ TEST(OutlineListViewTest, ASwapThatMovesTheSelectionNotifiesOnce) {
   list.deselect_all();
   list.events.clear();
   (void)list.swap_items(0, 2);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(moved, once);
@@ -875,7 +869,7 @@ TEST(OutlineListViewTest, ASortThatMovesTheSelectionNotifiesOnce) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   NotifyingOutline list;
   (void)list.add_list(items_of({"Kits", "Apps", "Docs"}));
   (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
@@ -893,7 +887,6 @@ TEST(OutlineListViewTest, ASortThatMovesTheSelectionNotifiesOnce) {
   list.sort_items(by_name);
   const bool same_in_range = list.swap_items(1, 1);
   const bool same_out_of_range = list.swap_items(7, 7);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(sorted, (std::vector<std::string>{"hook", "message"}));
@@ -936,7 +929,7 @@ TEST(OutlineListViewTest,
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   ReselectingOutline list;
   (void)list.add_list(items_of({"Kits", "Apps"}));
   (void)list.add_item(std::make_unique<widgets::StringItem>("Interface", 1), 1);
@@ -945,7 +938,6 @@ TEST(OutlineListViewTest,
 
   // When
   list.make_empty();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(list.counts, (std::vector<std::pair<std::int32_t, std::int32_t>>{

@@ -9,6 +9,7 @@
 
 #include "api/text_view_fixed.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -336,7 +337,7 @@ TEST(TextViewApiTest, ARunArrayIsReadBackWithoutOverrunningItsFields) {
   //
   // Given
   LongFamilyTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::TextRun run;
   run.offset = 3;
   run.color = gfx::Color::from_rgba8(10, 20, 30, 255);
@@ -360,7 +361,6 @@ TEST(TextViewApiTest, ARunArrayIsReadBackWithoutOverrunningItsFields) {
   view.set_run_array(0, 3, {});
   text::Font after;
   view.get_font_and_color(0, &after, nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_TRUE(runs.has_value());
@@ -642,7 +642,7 @@ TEST(TextViewApiTest, ACharacterOfManyBytesIsReportedInPieces) {
   //
   // Given
   CombiningText combining;
-  text::TextSystem::set_default(&combining);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&combining);
   std::string text = "e";
   for (int i = 0; i < 200; i++) {
     text += "\xCC\x81";
@@ -660,7 +660,6 @@ TEST(TextViewApiTest, ACharacterOfManyBytesIsReportedInPieces) {
     offsets.push_back(
         view.accessible_text_offset({.item = 0, .character = character}));
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_EQ(runs.size(), 1U);

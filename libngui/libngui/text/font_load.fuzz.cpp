@@ -5,6 +5,7 @@
  */
 
 #include "fuzz_target.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/shape.hpp>  // IWYU pragma: keep, deletes a Shape
@@ -42,7 +43,8 @@ LIBNGUI_FUZZ_TARGET(FontLoad) {
     return;
   }
   const auto text = std::move(*ngui::text::FontTextSystem::create_bundled());
-  ngui::text::TextSystem::set_default(text.get());
+  const ngui::test::ScopedDefault<ngui::text::TextSystem> scoped_text(
+      text.get());
   const auto bytes = std::as_bytes(data.subspan(1));
   ngui::text::Font font;
   const std::string_view sample = "Aא한\U0001f600 ";
@@ -51,7 +53,6 @@ LIBNGUI_FUZZ_TARGET(FontLoad) {
   const auto loaded = font.load_font(bytes, data[0] % 4);
   if (!loaded) {
     const bool plain = font == ngui::text::Font::plain();
-    ngui::text::TextSystem::set_default(nullptr);
     LIBNGUI_FUZZ_CHECK(plain);
     return;
   }
@@ -77,7 +78,6 @@ LIBNGUI_FUZZ_TARGET(FontLoad) {
   const auto unloaded = font.unload_font();
   const bool plain = font == ngui::text::Font::plain();
   const auto again = font.unload_font();
-  ngui::text::TextSystem::set_default(nullptr);
 
   // Then
   LIBNGUI_FUZZ_CHECK(!family.empty() && !style.empty() && listed);

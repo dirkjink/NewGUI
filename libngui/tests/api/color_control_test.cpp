@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -191,7 +192,7 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
 
@@ -207,7 +208,6 @@ TEST(ColorControlTest, TheValueIsThePackedColor) {
   }
   control.set_value(packed_color(4, 5, 6) | 0x7F);
   const std::int32_t masked = control.value();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(masked, packed_color(4, 5, 6));
@@ -229,7 +229,7 @@ TEST(ColorControlTest, ALayoutAndFlagsCanBeGiven) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl framed({0, 0}, widgets::ColorControlLayout::cells32x8,
                                8.0F, "framed");
   widgets::ColorControl layouted("layouted",
@@ -241,7 +241,6 @@ TEST(ColorControlTest, ALayoutAndFlagsCanBeGiven) {
   // When
   const gfx::Size framed_size = framed.preferred_size();
   const gfx::Size layouted_size = layouted.preferred_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(layouted_size, framed_size);
@@ -266,7 +265,7 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
   const View* red = control.find_view("_red");
@@ -283,7 +282,6 @@ TEST(ColorControlTest, CellsAndFieldsMakeItsSize) {
   control.set_layout(widgets::ColorControlLayout::cells32x8);
   control.set_palette_mode(true);
   const gfx::Rect palette = control.bounds();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(bounds.width(), 261 - 1 + 6 + field_width);
@@ -309,7 +307,7 @@ TEST(ColorControlTest, ACellSizeHasAnUpperLimitAndNotANumberKeepsIt) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
   const widgets::ColorControl made(
@@ -323,7 +321,6 @@ TEST(ColorControlTest, ACellSizeHasAnUpperLimitAndNotANumberKeepsIt) {
   const float largest = control.cell_size();
   const gfx::Size preferred = control.preferred_size();
   control.set_cell_size(10);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(after_nan, 8);
@@ -347,7 +344,7 @@ TEST(ColorControlTest, ALayoutOutsideTheEnumerationIsRefused) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
   // NOLINTBEGIN(clang-analyzer-optin.core.EnumCastOutOfRange): on purpose
@@ -368,7 +365,6 @@ TEST(ColorControlTest, ALayoutOutsideTheEnumerationIsRefused) {
   EXPECT_DEATH(widgets::ColorControl({0, 0}, none, 8.0F, "made"),
                "layout outside");
 #endif
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColorControlTest, TheMouseSetsAComponent) {
@@ -493,7 +489,7 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
   auto* green = dynamic_cast<widgets::TextField*>(control.find_view("_green"));
@@ -506,7 +502,6 @@ TEST(ColorControlTest, TheFieldsTakeNumbers) {
   control.message_received(&entered);
   const std::int32_t value = control.value();
   const std::string blue_text(blue->text());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(value, packed_color(0, 200, 255));
@@ -524,7 +519,7 @@ TEST(ColorControlTest, TheFieldsTakeDigitsOnly) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const widgets::ColorControl control(
       {0, 0}, widgets::ColorControlLayout::cells32x8, 8.0F, "color");
   auto* red = dynamic_cast<widgets::TextField*>(control.find_view("_red"));
@@ -537,7 +532,6 @@ TEST(ColorControlTest, TheFieldsTakeDigitsOnly) {
     red->text_view()->key_down(key);
   }
   const std::string red_text(red->text());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(red_text, "12");
@@ -638,7 +632,7 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
   control.set_color(gfx::Color::from_rgba8(40, 80, 120));
@@ -658,7 +652,6 @@ TEST(ColorControlTest, AssistiveTechnologyReadsAndSetsIt) {
   control.set_enabled(false);
   const auto disabled = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, hex);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::color_well);
@@ -706,7 +699,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-color-drop-test");
   Driver driver(app);
   auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 600, 300}, "Colors",
@@ -734,7 +727,6 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   const std::int32_t disabled = value_of(ref);
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(dropped, packed_color(40, 80, 120));
@@ -789,7 +781,7 @@ TEST(ColorControlTest, TheMouseOnEveryRampAndThePalette) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
   const float middle = 2 + 128;
@@ -823,7 +815,6 @@ TEST(ColorControlTest, TheMouseOnEveryRampAndThePalette) {
   const std::int32_t out_of_palette = control.value();
   control.mouse_up({600, 6});
   control.mouse_moved({6, 6}, MouseTransit::inside, nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(disabled, 0);
@@ -850,7 +841,7 @@ TEST(ColorControlTest, AssistiveTechnologyFocusesAndRefusesBadDigits) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ColorControl control({0, 0}, widgets::ColorControlLayout::cells32x8,
                                 8.0F, "color");
   control.set_color(gfx::Color::from_rgba8(40, 80, 120));
@@ -865,7 +856,6 @@ TEST(ColorControlTest, AssistiveTechnologyFocusesAndRefusesBadDigits) {
       accessibility::AccessibleAction::click, Message());
   const auto bad = control.perform_accessible_action(
       accessibility::AccessibleAction::set_value, letters);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(focus.has_value());

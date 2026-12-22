@@ -10,6 +10,7 @@
 
 #include "api/column_list_rows.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/gfx/color.hpp>
@@ -677,7 +678,7 @@ TEST(ColumnListViewColumnsTest, StateOfUnknownColumnsIsSkipped) {
   //
   // Given
   const test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "columns");
   auto made = std::make_unique<widgets::ColumnListView>(
       "list", ViewFlag::navigable, BorderStyle::plain, false);
@@ -726,7 +727,6 @@ TEST(ColumnListViewColumnsTest, StateOfUnknownColumnsIsSkipped) {
   EXPECT_EQ(names(*list), (std::vector<std::string>{"a", "b"}));
   EXPECT_EQ(list->count_children(), 3);
   EXPECT_EQ(max.w, layout::size_unlimited);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewColumnsTest, TitlesWithoutAColumnOrFlagsChangeNothing) {

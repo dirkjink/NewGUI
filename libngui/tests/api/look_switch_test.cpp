@@ -7,6 +7,7 @@
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/error.hpp>
@@ -104,7 +105,7 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const BackToBe back_to_be;
   Application app("application/x-vnd.ngui-look-switch-test");
   Driver driver(app);
@@ -139,7 +140,6 @@ TEST(LookSwitchTest, TheLookChangesInRunningWindows) {
 
   close(window_a);
   close(window_b);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(both_a, "haiku");
@@ -182,7 +182,7 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
       "test-radial", [] { return std::make_shared<const RadialLook>(); });
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const BackToBe back_to_be;
   Application app("application/x-vnd.ngui-look-fit-test");
   Driver driver(app);
@@ -196,7 +196,6 @@ TEST(LookSwitchTest, ALookMustFitTheBackend) {
   const auto own = set_own_look(fit, "test-radial");
   const std::string look = look_of(fit);
   close(window);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(current.has_value());
@@ -220,7 +219,7 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const BackToBe back_to_be;
   Application app("application/x-vnd.ngui-look-stress-test");
   Driver driver(app);
@@ -244,7 +243,6 @@ TEST(LookSwitchTest, SwitchingWhileWindowsDrawIsSafe) {
   for (const Messenger& window : windows) {
     close(window);
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(looks, (std::vector<std::string>{"be", "be", "be"}));

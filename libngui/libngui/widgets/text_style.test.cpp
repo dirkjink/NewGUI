@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/clipboard.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
@@ -70,7 +71,7 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::details::TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
   buffer.set_style_range(0, 10, 10, text::font_all, nullptr, nullptr);
   const text::Font bold = text::Font::bold();
@@ -106,7 +107,6 @@ TEST(TextStyleBufferTest, RangesSplitAndMerge) {
   EXPECT_FALSE(same_color);
   EXPECT_EQ(buffer.num_runs(), 1);
   EXPECT_EQ(buffer.run_at(0).style.font, text::Font::plain());
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
@@ -126,7 +126,7 @@ TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::details::TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
   text::Font big_bold = text::Font::bold();
   big_bold.set_size(20);
@@ -147,7 +147,6 @@ TEST(TextStyleBufferTest, WhatTheFirstRunsDoNotShareStaysCleared) {
   bool plain_same_color = true;
   buffer.continuous_get_style(&common, &plain_mode, &color, &plain_same_color,
                               3, 9);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(buffer.num_runs(), 3);
@@ -183,7 +182,7 @@ TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::details::TextStyleBuffer buffer(text::Font::plain(), std::nullopt);
   const text::Font bold = text::Font::bold();
   const text::Font plain = text::Font::plain();
@@ -224,7 +223,6 @@ TEST(TextStyleBufferTest, AnEmptyBufferAnswersWithItsNullStyle) {
   const std::int32_t split_runs = between.num_runs();
   between.set_style_range(2, 4, 6, text::font_all, &plain, &no_color);
   const std::int32_t joined_runs = between.num_runs();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(empty_style.font, text::Font::plain());
@@ -266,7 +264,7 @@ TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
   view.set_stylable(true);
   view.set_text("Hello World");
@@ -308,7 +306,6 @@ TEST(TextStyleTest, RunsHaveTheirFontsAndColors) {
   EXPECT_EQ(view.line_height(0), 27);
   EXPECT_EQ(runs_text(plain, 0, 3),
             (std::vector<std::string>{"0 Default/Bold 12*"}));
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
@@ -324,7 +321,7 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
   view.set_stylable(true);
   view.set_text("ab");
@@ -354,7 +351,6 @@ TEST(TextStyleTest, TypedTextTakesTheNullStyle) {
   EXPECT_EQ(
       runs_text(view, 0, 3),
       (std::vector<std::string>{"0 Default/Regular 12", "2 Default/Bold 12*"}));
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, TheCaretsStyleOutlivesMakingTheViewEditable) {
@@ -371,7 +367,7 @@ TEST(TextStyleTest, TheCaretsStyleOutlivesMakingTheViewEditable) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
   view.set_stylable(true);
   view.set_text("ab");
@@ -389,7 +385,6 @@ TEST(TextStyleTest, TheCaretsStyleOutlivesMakingTheViewEditable) {
   EXPECT_EQ(
       runs_text(view, 0, 3),
       (std::vector<std::string>{"0 Default/Regular 12", "2 Default/Bold 12*"}));
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
@@ -406,7 +401,7 @@ TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   widgets::TextView view({0, 0, 300, 100}, "view", {0, 0, 300, 100});
   view.set_stylable(true);
   view.set_text("Hello");
@@ -422,7 +417,6 @@ TEST(TextStyleTest, RunsBeyondTheInsertedTextStyleNothingElse) {
   // When
   view.insert(5, "XY", &runs);
   const std::vector<std::string> styled = runs_text(view, 0, 7);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(view.text(), "HelloXY");
@@ -448,7 +442,7 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Clipboard clipboard("styles");
   const text::Font bold = text::Font::bold();
   widgets::TextView source({0, 0, 300, 100}, "source", {0, 0, 300, 100});
@@ -508,7 +502,6 @@ TEST(TextStyleTest, TheClipboardAndUndoKeepTheRuns) {
   EXPECT_EQ(cut, "");
   EXPECT_EQ(source.text(), "Hello World");
   EXPECT_EQ(runs_text(source, 0, 11), original);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
@@ -524,7 +517,7 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   text::Font bold = text::Font::bold();
   bold.set_size(18);
   const widgets::TextRunArray runs = {
@@ -569,7 +562,6 @@ TEST(TextStyleTest, RunArraysFlattenAsInHaiku) {
             ErrorCode::bad_data);
   EXPECT_EQ(widgets::TextView::unflatten_run_array(cut_short).error().code,
             ErrorCode::bad_data);
-  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

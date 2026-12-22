@@ -10,6 +10,7 @@
 
 #include "api/column_list_rows.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/gfx/point.hpp>
@@ -535,7 +536,7 @@ TEST(ColumnListViewInputTest, ColumnsThatWantEventsGetTheMouse) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Messenger window = *Looper::run(std::make_unique<EventWindow>());
   // a point of the rows in window coordinates
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
@@ -568,7 +569,6 @@ TEST(ColumnListViewInputTest, ColumnsThatWantEventsGetTheMouse) {
             (std::vector<std::string>{"down b 115.000000 1", "moved b 160 1",
                                       "up b", "moved a 171 0"}));
   EXPECT_EQ(reply.get_string("selected", ""), "a");
-  text::TextSystem::set_default(nullptr);
 }
 
 // A column whose mouse_down() removes the row pressed on (a "delete"
@@ -635,7 +635,7 @@ TEST(ColumnListViewInputTest, AColumnMayRemoveTheRowPressedOn) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Messenger window = *Looper::run(std::make_unique<RemovingWindow>());
   auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
     Message message(what);
@@ -667,7 +667,6 @@ TEST(ColumnListViewInputTest, AColumnMayRemoveTheRowPressedOn) {
   EXPECT_EQ(after_click.get_int32("changes", -1), 0);
   EXPECT_EQ(after_click.get_string("selected", ""), "-");
   EXPECT_EQ(after_key.get_string("selected", ""), "a");
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewInputTest, KeysStartWithoutAFocusRowAndStepByPages) {

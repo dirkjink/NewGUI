@@ -6,6 +6,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/inbox.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -63,7 +64,7 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
 
   // When
@@ -88,7 +89,6 @@ TEST(ChannelControlTest, EachChannelHasItsValueAndLimits) {
   const auto too_many = slider.set_channel_count(40);
   slider.set_limit_labels_for(4, "low", "high");
   const auto first = slider.range();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(initial, (widgets::Range<std::int32_t>{.min = 0, .max = 100}));
@@ -131,7 +131,7 @@ TEST(ChannelSliderTest, KeysStepTheValueAndChooseTheChannel) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   widgets::ChannelSlider upright({0, 0, 60, 200}, "upright", "Up", nullptr, 2);
   widgets::ChannelSlider disabled({0, 0, 200, 70}, "off", "Off", nullptr, 1);
@@ -166,7 +166,6 @@ TEST(ChannelSliderTest, KeysStepTheValueAndChooseTheChannel) {
   press(upright, keys::left_arrow);
   press(upright, keys::left_arrow);
   press(disabled, keys::right_arrow);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(slider.flags().has(ViewFlag::navigable));
@@ -196,7 +195,7 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider wide({0, 0, 200, 70}, "wide", "Mix", nullptr, 3);
   widgets::ChannelSlider tall({0, 0, 70, 200}, "tall", "Mix", nullptr, 3);
   wide.set_limit_labels("min", "max");
@@ -212,7 +211,6 @@ TEST(ChannelSliderTest, SizesAndOrientationFollowHaiku) {
   const gfx::Rect first = wide.thumb_frame_for(0);
   const gfx::Rect second = wide.thumb_frame_for(1);
   const float range = wide.thumb_range_for(0);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(wide.orientation(), layout::Orientation::horizontal);
@@ -289,7 +287,7 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   auto owned = std::make_unique<MixWindow>();
   MixWindow* mix = owned.get();
   const Messenger window = *Looper::run(std::move(owned));
@@ -332,7 +330,6 @@ TEST(ChannelSliderTest, DraggingMovesAllOrOneChannel) {
   const std::vector<Message> messages = mix->messages();
   (void)window.send_message(msg_quit_requested);
   EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(together, (std::vector<std::int32_t>{50, 50, 50}));
@@ -368,7 +365,7 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   const float lane_two = 20 + 22 + 6;
 
@@ -379,7 +376,6 @@ TEST(ChannelSliderTest, ADragEndsWhenItsChannelGoes) {
   slider.mouse_moved({10.5F, lane_two}, MouseTransit::inside, nullptr);
   const std::optional<std::int32_t> moved = slider.value_for(0);
   slider.mouse_up({10.5F, lane_two});
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(pressed, 50);
@@ -403,7 +399,7 @@ TEST(ChannelSliderTest, ADragEndsWhenTheSlidersAreDisabledMeanwhile) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix",
                                 std::make_unique<Message>(msg_changed), 3);
@@ -419,7 +415,6 @@ TEST(ChannelSliderTest, ADragEndsWhenTheSlidersAreDisabledMeanwhile) {
   slider.mouse_moved({10.5F + 179, lane_one}, MouseTransit::inside, nullptr);
   const std::optional<std::int32_t> moved = slider.value_for(1);
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(pressed, 50);
@@ -452,7 +447,7 @@ TEST(ChannelSliderTest, ASubclassMayHaveMoreThanThirtyTwoChannels) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   FortyChannels slider({0, 0, 600, 70}, "many", "Many",
                        std::make_unique<Message>(msg_changed), 3);
@@ -474,7 +469,6 @@ TEST(ChannelSliderTest, ASubclassMayHaveMoreThanThirtyTwoChannels) {
   ASSERT_TRUE(slider.set_current_channel(36).has_value());
   slider.key_down(std::string(1, keys::right_arrow));
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(stepped.has_value());
@@ -504,7 +498,7 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   constexpr std::int32_t min = std::numeric_limits<std::int32_t>::min();
   constexpr std::int32_t max = std::numeric_limits<std::int32_t>::max();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix", nullptr, 3);
   const float lane_zero = 20 + 6;
 
@@ -519,7 +513,6 @@ TEST(ChannelSliderTest, TheWidestLimitsDoNotOverflow) {
   (void)slider.set_value_for(1, max);
   const auto stepped = slider.perform_accessible_item_action(
       1, accessibility::AccessibleAction::increment, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(limited.has_value());
@@ -545,7 +538,7 @@ TEST(ChannelSliderTest, TheConstructorsKeepToThirtyTwoChannels) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ChannelSlider many({0, 0, 600, 70}, "many", "Many", nullptr, 40);
   const widgets::ChannelSlider none({0, 0, 200, 70}, "none", "None", nullptr,
                                     -3);
@@ -558,7 +551,6 @@ TEST(ChannelSliderTest, TheConstructorsKeepToThirtyTwoChannels) {
       35, accessibility::AccessibleAction::increment, Message());
   const auto thirty_two = many.set_channel_count(32);
   const auto thirty_three = many.set_channel_count(33);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(made, 32);
@@ -588,7 +580,7 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-channel-test");
   Driver driver(app);
   auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 400, 250}, "Mixer",
@@ -642,7 +634,6 @@ TEST(ChannelSliderTest, ScriptingAndAssistiveTechnology) {
   loose.get_accessible_items(&disabled_items);
   const auto refused = loose.perform_accessible_item_action(
       0, accessibility::AccessibleAction::increment, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(horizontal.get_int32("result", -1), 0);

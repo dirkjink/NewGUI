@@ -9,6 +9,7 @@
 #include "support/code_of.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/recording_login.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -218,7 +219,7 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // Given
   TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -251,7 +252,6 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
   const Clock::Time took = environment.clock().now() - before;
   const Form form = read(driver);
   close(login);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(recording);
@@ -327,7 +327,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   // Given
   const TestEnvironment environment;
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-recording-test");
   Driver driver(app);
   ASSERT_TRUE(driver.init_check().has_value());
@@ -368,7 +368,6 @@ TEST(RecordingTest, WriteErrorsAreReported) {
   std::filesystem::remove(saved, ignored);
   std::filesystem::remove(partial, ignored);
   close(login);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(stopped.has_value());
@@ -400,7 +399,7 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   std::expected<void, Error> without_clock;
   {
     Application app("application/x-vnd.ngui-replay-test");
@@ -426,7 +425,6 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   const auto window_missing = driver.replay(later);
   const auto popup_missing = driver.replay(popup);
   close(login);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(code_of(without_clock), ErrorCode::invalid_argument);
@@ -604,7 +602,7 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-environment");
   bool recording = false;
@@ -623,7 +621,6 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
     const Application app("application/x-vnd.ngui-environment-test");
     without = app.is_recording();
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(recording);
@@ -646,7 +643,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-recording-large");
   Application app("application/x-vnd.ngui-recording-large");
@@ -662,7 +659,6 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_FALSE(stopped.has_value())
@@ -689,7 +685,7 @@ TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const TestEnvironment environment;
   const std::filesystem::path file = temporary_file("ngui-recording-first");
   Application app("application/x-vnd.ngui-recording-first");
@@ -704,7 +700,6 @@ TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(stopped.has_value());
@@ -740,9 +735,9 @@ TEST(RecordingTest, TheTimesOfARecordingNeverGoBack) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   const std::filesystem::path file = temporary_file("ngui-recording-times");
   Application app("application/x-vnd.ngui-recording-times");
   Message large(four_char_code("tBIG"));
@@ -775,8 +770,6 @@ TEST(RecordingTest, TheTimesOfARecordingNeverGoBack) {
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
   std::filesystem::remove(file, ignored);
-  Clock::set_default(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(stopped.has_value());

@@ -12,6 +12,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
@@ -224,7 +225,7 @@ TEST(SliderTest, AVerticalSliderStacksItsTexts) {
   // Given
   register_look();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "sliders");
   ASSERT_TRUE(window.set_control_look("slider recording").has_value());
   auto* slider = dynamic_cast<PercentSlider*>(
@@ -249,7 +250,6 @@ TEST(SliderTest, AVerticalSliderStacksItsTexts) {
   // the triangle's bar reaches a pixel further: 7 from the ends, not 8
   const std::int32_t bottom = slider->value_for_point({0, 166});
   const std::int32_t top = slider->value_for_point({0, 33});
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(block.bar, (gfx::Rect{26, 33, 33, 167}));
@@ -294,7 +294,7 @@ TEST(SliderTest, AHorizontalSliderShowsItsUpdateTextOnTheRight) {
   // Given
   register_look();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "sliders");
   ASSERT_TRUE(window.set_control_look("slider recording").has_value());
   auto* slider = dynamic_cast<PercentSlider*>(
@@ -317,7 +317,6 @@ TEST(SliderTest, AHorizontalSliderShowsItsUpdateTextOnTheRight) {
   gfx::DisplayListRef triangle_list;
   const SliderSeen triangle = record(*slider, &triangle_list);
   const gfx::Rect bare_bar = bare->bar_frame();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(label_at(block, "40%"), (gfx::Point{199 - 21, 9}));
@@ -353,7 +352,7 @@ TEST(SliderTest, KeysMouseAndPositionsAtTheEdges) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   PercentSlider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
   slider.set_modification_message(
       std::make_unique<Message>(four_char_code("MODI")));
@@ -413,7 +412,6 @@ TEST(SliderTest, KeysMouseAndPositionsAtTheEdges) {
   const std::int32_t narrowed = slider.value();
   slider.set_range(30, 30);
   const float equal_position = slider.position();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(unchanged, 0);
@@ -452,7 +450,7 @@ TEST(SliderTest, SpaceAndEnterLeaveTheValue) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   PercentSlider slider({0, 0, 200, 35}, "slider", "", nullptr, 0, 100);
   slider.set_modification_message(
       std::make_unique<Message>(four_char_code("MODI")));
@@ -465,7 +463,6 @@ TEST(SliderTest, SpaceAndEnterLeaveTheValue) {
   const std::int32_t after_space = slider.value();
   slider.key_down(std::string(1, keys::enter));
   slider.key_up(std::string(1, keys::enter));
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(after_space, 100);
@@ -487,7 +484,7 @@ TEST(SliderTest, ADragStopsAtTheEndsOfTheBar) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   PercentSlider slider({0, 0, 200, 35}, "slider", "", nullptr, 0, 100);
   slider.set_modification_message(
       std::make_unique<Message>(four_char_code("MODI")));
@@ -506,7 +503,6 @@ TEST(SliderTest, ADragStopsAtTheEndsOfTheBar) {
   const std::int32_t far_right = slider.value();
   slider.mouse_up({500, 5});
   const std::int32_t no_room = narrow.value_for_point({5, 5});
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(pressed, 50);
@@ -531,7 +527,7 @@ TEST(SliderTest, TheConstructorsSwapReversedLimits) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   PercentSlider framed({0, 0, 200, 35}, "framed", "", nullptr, 100, 0);
   const PercentSlider upright({0, 0, 40, 200}, "upright", "", nullptr, 100, 0,
                               layout::Orientation::vertical);
@@ -549,7 +545,6 @@ TEST(SliderTest, TheConstructorsSwapReversedLimits) {
   framed.mouse_down({99.5F, 5});
   const std::int32_t pressed = framed.value();
   framed.mouse_up({99.5F, 5});
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(limits,
@@ -578,7 +573,7 @@ TEST(SliderTest, TheSettersKeepTheirLimits) {
   // Given
   register_look();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const look::Palette saved = look::Palette::current();
   Window window({0, 0, 300, 300}, "sliders");
   ASSERT_TRUE(window.set_control_look("slider recording").has_value());
@@ -629,7 +624,6 @@ TEST(SliderTest, TheSettersKeepTheirLimits) {
   slider->resize_to(0, 0);
   const gfx::Rect before = layouted.frame();
   layouted.set_limit_labels("Min", "Max");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(snoozes, (std::vector<std::int32_t>{10000, 1000000, 50000}));
@@ -666,7 +660,7 @@ TEST(SliderTest, HashMarksAreAtMostOnePerPixel) {
   // Given
   register_look();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 300}, "sliders");
   ASSERT_TRUE(window.set_control_look("slider recording").has_value());
   auto* flat = dynamic_cast<widgets::Slider*>(
@@ -691,7 +685,6 @@ TEST(SliderTest, HashMarksAreAtMostOnePerPixel) {
   flat->set_hash_mark_count(-3);
   const std::int32_t negative = flat->hash_mark_count();
   const SliderSeen none = record(*flat);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(kept, huge);
@@ -721,7 +714,7 @@ TEST(SliderTest, NotANumberKeepsThePosition) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
   slider.set_value(40);
 
@@ -729,7 +722,6 @@ TEST(SliderTest, NotANumberKeepsThePosition) {
   slider.set_position(std::numeric_limits<float>::quiet_NaN());
   const std::int32_t after_nan = slider.value();
   slider.set_position(0.25F);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(after_nan, 40);
@@ -747,7 +739,7 @@ TEST(SliderTest, ABarThicknessThatIsNoFiniteNumberIsIgnored) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
   slider.set_bar_thickness(6);
 
@@ -757,7 +749,6 @@ TEST(SliderTest, ABarThicknessThatIsNoFiniteNumberIsIgnored) {
   slider.set_bar_thickness(std::numeric_limits<float>::infinity());
   const float infinitely_thick = slider.bar_thickness();
   slider.set_bar_thickness(8);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(nan_thick, 6);
@@ -777,13 +768,12 @@ TEST(SliderTest, ItsOwnLimitLabelsCanBeSwapped) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Slider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
   slider.set_limit_labels("Low", "High");
 
   // When
   slider.set_limit_labels(slider.max_limit_label(), slider.min_limit_label());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(slider.min_limit_label(), "High");
@@ -804,7 +794,7 @@ TEST(SliderTest, AssistiveTechnologyStepsAndSetsIt) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   PercentSlider slider({0, 0, 200, 35}, "slider", "Volume", nullptr, 0, 100);
   slider.set_value(40);
   using accessibility::AccessibleAction;
@@ -831,7 +821,6 @@ TEST(SliderTest, AssistiveTechnologyStepsAndSetsIt) {
   slider.get_accessible_info(&disabled);
   const auto refused =
       slider.perform_accessible_action(AccessibleAction::increment, Message());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(info.role, accessibility::AccessibleRole::slider);

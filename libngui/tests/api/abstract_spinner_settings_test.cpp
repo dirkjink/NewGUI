@@ -12,6 +12,7 @@
 #include "support/code_of.hpp"
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -81,7 +82,7 @@ TEST(AbstractSpinnerSettingsTest, SizeDividerLabelAndStateFollowTheirSetters) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 200}, "spinners");
   ASSERT_TRUE(window.set_control_look("spinner recording").has_value());
   auto* spinner = dynamic_cast<widgets::Spinner*>(
@@ -130,7 +131,6 @@ TEST(AbstractSpinnerSettingsTest, SizeDividerLabelAndStateFollowTheirSetters) {
     labels.push_back(seen().labels.at(0));
   }
   const layout::HorizontalAlignment last = spinner->alignment();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(max.w, layout::size_unlimited);
@@ -376,7 +376,7 @@ TEST(AbstractSpinnerSettingsTest, SuitesNeedAMessage) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   widgets::DecimalSpinner decimal({0, 0, 200, 24}, "zoom", "Zoom:", nullptr);
 
@@ -387,7 +387,6 @@ TEST(AbstractSpinnerSettingsTest, SuitesNeedAMessage) {
                              .AbstractSpinner::get_supported_suites(nullptr);
   Message suites;
   const auto decimal_suites = decimal.get_supported_suites(&suites);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(code_of(spinner_none), ErrorCode::invalid_argument);
@@ -410,7 +409,7 @@ TEST(AbstractSpinnerSettingsTest, AssistiveTechnologySeesOneNode) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 100}, "spin");
   auto* spinner = dynamic_cast<widgets::Spinner*>(
       window.add_child(std::make_unique<widgets::Spinner>(
@@ -427,7 +426,6 @@ TEST(AbstractSpinnerSettingsTest, AssistiveTechnologySeesOneNode) {
   const auto expand = spinner->perform_accessible_action(
       accessibility::AccessibleAction::expand, Message());
   spinner->get_accessible_info(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   std::vector<accessibility::AccessibleRole> roles;
@@ -464,7 +462,7 @@ TEST(DecimalSpinnerTest, RangeStepEnablingAndAccessibleInfo) {
   // Given
   const ScopedEnvironment numbers("LC_ALL", "C");
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::DecimalSpinner spinner("zoom", "Zoom:", nullptr);
 
   // When
@@ -488,7 +486,6 @@ TEST(DecimalSpinnerTest, RangeStepEnablingAndAccessibleInfo) {
   accessibility::AccessibleInfo info;
   spinner.get_accessible_info(&info);
   spinner.get_accessible_info(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_DOUBLE_EQ(range.min, 0);
@@ -519,7 +516,7 @@ TEST(SpinnerTest, RangeAndEnablingKeepTheButtonsInStep) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner("count", "Count:", nullptr);
   spinner.set_range(-3, 3);
 
@@ -534,7 +531,6 @@ TEST(SpinnerTest, RangeAndEnablingKeepTheButtonsInStep) {
   spinner.set_enabled(true);
   const bool up_at_max = spinner.is_increment_enabled();
   const bool down_at_max = spinner.is_decrement_enabled();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(range, (widgets::Range<std::int32_t>{.min = -3, .max = 3}));

@@ -6,6 +6,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/recording_looper.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -405,7 +406,7 @@ TEST(StringViewTest, CenteredEmptyAndUnchangedLabels) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const gfx::extension::Caps caps;
   widgets::Label centered({0, 0, 100, 20}, "centered", "Hi");
   centered.set_alignment(layout::HorizontalAlignment::center);
@@ -430,7 +431,6 @@ TEST(StringViewTest, CenteredEmptyAndUnchangedLabels) {
   centered.set_truncation(text::TruncationMode::middle);
   centered.get_preferred_size(nullptr, nullptr);
   centered.get_accessible_info(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_NE(centered_dump.find("origin=(42.5 "), std::string::npos)
@@ -1084,7 +1084,7 @@ TEST(StatusBarTest, ItsTextContrastsWithItsParentAndItsSizeFollowsItsTexts) {
   //
   // Given
   const FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const gfx::extension::Caps caps;
   const DrawEnvironment environment{.caps = caps,
                                     .palette = look::Palette::light(),
@@ -1121,7 +1121,6 @@ TEST(StatusBarTest, ItsTextContrastsWithItsParentAndItsSizeFollowsItsTexts) {
   layouted.set_text("1");
   const float with_text = layouted.preferred_size().h;
   layouted.get_accessible_info(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_NE(white_dump.find("color=(0 0 0 1) glyphs="), std::string::npos)

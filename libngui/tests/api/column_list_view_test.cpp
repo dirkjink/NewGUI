@@ -6,6 +6,7 @@
 
 #include "api/column_list_rows.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -271,7 +272,7 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 400, 300}, "columns");
   auto& list = dynamic_cast<CountingList&>(
       *window.add_child(std::make_unique<CountingList>()));
@@ -325,7 +326,6 @@ TEST(ColumnListViewTest, OnlyVisibleRowsAreSelected) {
   EXPECT_EQ(list.changes(), 9);
   EXPECT_EQ(list.next_selected(), nullptr);
   EXPECT_EQ(list.focus_row(), nullptr);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewTest, OnlyRealSelectionChangesAreReported) {
@@ -348,7 +348,7 @@ TEST(ColumnListViewTest, OnlyRealSelectionChangesAreReported) {
   //
   // Given
   const test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   CountingList list;
   list.add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F),
@@ -407,7 +407,6 @@ TEST(ColumnListViewTest, OnlyRealSelectionChangesAreReported) {
   EXPECT_EQ(removed.size(), 1U);
   EXPECT_EQ(list.changes(), before_remove + 1);
   EXPECT_EQ(names(list), (std::vector<std::string>{"r1a", "r2", "r3"}));
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewTest, AListLeavesTheRowsOfAnotherListAlone) {
@@ -420,7 +419,7 @@ TEST(ColumnListViewTest, AListLeavesTheRowsOfAnotherListAlone) {
   //
   // Given
   const test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
   CountingList list;
   CountingList other;
   for (CountingList* each : {&list, &other}) {
@@ -439,7 +438,6 @@ TEST(ColumnListViewTest, AListLeavesTheRowsOfAnotherListAlone) {
   gfx::Rect b1_rect{0, 0, 0, 0};
   EXPECT_FALSE(b->is_expanded());
   EXPECT_FALSE(other.get_row_rect(other.row_at(0, b), &b1_rect));
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(ColumnListViewTest, SortingFocusAndTitlesHandleTheEdgeCases) {

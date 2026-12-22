@@ -6,6 +6,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -95,9 +96,9 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const svg::LunaSvgRenderer renderer;
-  gfx::VectorIconRenderer::set_default(&renderer);
+  const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
   const gfx::Rect large{0, 0, 32, 32};
 
   // When
@@ -121,7 +122,6 @@ TEST(AlertIconTest, TheTypeGivesTheIcon) {
   EXPECT_EQ(empty, std::nullopt);
   EXPECT_EQ(given, (gfx::Rect{0, 0, 16, 16}));
   EXPECT_EQ(without_renderer, std::nullopt);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
@@ -139,9 +139,9 @@ TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const svg::LunaSvgRenderer renderer;
-  gfx::VectorIconRenderer::set_default(&renderer);
+  const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
   auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
                                            ButtonWidth::as_usual,
                                            widgets::AlertType::warning);
@@ -168,8 +168,6 @@ TEST(AlertIconTest, SetIconReplacesTheIconOrBringsBackTheType) {
   (void)shown.send_message(Message(msg_ask), &reply);
   (void)shown.send_message(msg_quit_requested);
   EXPECT_TRUE(shown.wait_for_looper_quit(5s).has_value());
-  gfx::VectorIconRenderer::set_default(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(nothing_back);
@@ -228,9 +226,9 @@ TEST(AlertIconTest, TheTypeIconIsDrawnForTheDevicePixels) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   const svg::LunaSvgRenderer renderer;
-  gfx::VectorIconRenderer::set_default(&renderer);
+  const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
   auto alert = std::make_unique<IconAlert>("Title", "Text", "OK", "", "",
                                            ButtonWidth::as_usual,
                                            widgets::AlertType::warning);
@@ -259,8 +257,6 @@ TEST(AlertIconTest, TheTypeIconIsDrawnForTheDevicePixels) {
   const std::set<std::string> two_again = drawn_at(2);
   (void)shown.send_message(msg_quit_requested);
   EXPECT_TRUE(shown.wait_for_looper_quit(5s).has_value());
-  gfx::VectorIconRenderer::set_default(nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::set<std::string> small = {"[0 0 32 32]"};

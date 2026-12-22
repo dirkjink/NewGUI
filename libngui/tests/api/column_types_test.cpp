@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -76,7 +77,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   //
   // Given
   test::FixedTextSystem fixed;
-  text::TextSystem::set_default(&fixed);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Window window({0, 0, 400, 300}, "columns");
   auto& list = dynamic_cast<widgets::ColumnListView&>(
       *window.add_child(std::make_unique<widgets::ColumnListView>(
@@ -180,7 +181,6 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   EXPECT_TRUE(bitmap_column->accepts_field(&bitmap_field));
   EXPECT_FALSE(bitmap_column->accepts_field(&string_field));
   EXPECT_EQ(bitmap_column->compare_fields(&bitmap_field, &bitmap_field), 0);
-  text::TextSystem::set_default(nullptr);
 }
 
 // The rows of \a list recorded anew, as a dump.

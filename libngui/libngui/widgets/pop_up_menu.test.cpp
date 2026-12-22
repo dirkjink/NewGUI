@@ -266,7 +266,7 @@ TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   {
     RunningPopUps pop_ups;
 
@@ -305,7 +305,6 @@ TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {
     EXPECT_EQ(keys.chosen, (std::vector<std::int32_t>{12, 12}));
     EXPECT_EQ(keys.done, (std::vector<std::string>{"Two", "-", "Two"}));
   }
-  Clock::set_default(nullptr);
 }
 
 TEST(PopUpMenuTest, AHandedOverMenuDestroysItself) {

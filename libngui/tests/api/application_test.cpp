@@ -5,6 +5,7 @@
  */
 
 #include "support/recording_looper.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -195,7 +196,7 @@ TEST(ApplicationTest, PulseFollowsTheClock) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   auto record = std::make_shared<LooperRecord>();
   TestApp app(record);
   app.set_pulse_rate(Clock::Time(100ms));
@@ -222,7 +223,6 @@ TEST(ApplicationTest, PulseFollowsTheClock) {
   EXPECT_EQ(marked(4), 2);
   ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
   runner.join();
-  Clock::set_default(nullptr);
 }
 
 // A window that refuses to quit as often as asked to.

@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/size.hpp>
@@ -217,7 +218,7 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const std::unique_ptr<gfx::Bitmap> icon = make_sample();
   widgets::Button button({0, 0, 80, 30}, "button", "Process everything",
                          nullptr);
@@ -238,7 +239,6 @@ TEST(ControlIconTest, ButtonsAndBoxesMakeRoomForTheirIcon) {
   for (std::size_t i = 0; i < 3; i++) {
     controls.at(i)->get_preferred_size(&after.at(i).w, &after.at(i).h);
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   for (std::size_t i = 0; i < 3; i++) {

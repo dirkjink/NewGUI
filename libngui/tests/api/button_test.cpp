@@ -10,6 +10,7 @@
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/inbox.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -158,7 +159,7 @@ TEST(ButtonTest, APopUpButtonInvokesItsPopUpMessageFromItsMarker) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   const ButtonWindow built(inbox);
   widgets::Button& button = *built.button;
@@ -178,7 +179,6 @@ TEST(ButtonTest, APopUpButtonInvokesItsPopUpMessageFromItsMarker) {
   const std::int32_t pressed = button.value();
   button.mouse_up({75, 5});
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(drawn.pop_up_background);
@@ -206,7 +206,7 @@ TEST(ButtonTest, AFlatButtonIsFlatUntilPressed) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   const ButtonWindow built(inbox);
   widgets::Button& button = *built.button;
@@ -224,7 +224,6 @@ TEST(ButtonTest, AFlatButtonIsFlatUntilPressed) {
   const bool flat = button.is_flat();
   button.set_flat(false);
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(hovered.frame_flags.has(look::ControlState::flat));
@@ -249,7 +248,7 @@ TEST(ButtonTest, AToggleButtonFollowsTheMouseWhilePressed) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   const ButtonWindow built(inbox);
   widgets::Button& button = *built.button;
@@ -273,7 +272,6 @@ TEST(ButtonTest, AToggleButtonFollowsTheMouseWhilePressed) {
   button.mouse_up({500, 5});
   note();
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(values, (std::vector<std::int32_t>{1, 0, 1, 1, 0, 1, 1}));
@@ -292,7 +290,7 @@ TEST(ButtonTest, AToggleButtonTogglesFromTheKeyboard) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   const ButtonWindow built(inbox);
   widgets::Button& button = *built.button;
@@ -305,7 +303,6 @@ TEST(ButtonTest, AToggleButtonTogglesFromTheKeyboard) {
     values.push_back(button.value());
   }
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(values, (std::vector<std::int32_t>{1, 0, 1}));
@@ -327,7 +324,7 @@ TEST(ButtonTest, KeysLabelsAndDefaultsAtTheEdges) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   ButtonWindow built(inbox);
   widgets::Button& button = *built.button;
@@ -356,7 +353,6 @@ TEST(ButtonTest, KeysLabelsAndDefaultsAtTheEdges) {
   button.make_default(false);
   other->make_default(false);
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(messages.empty());

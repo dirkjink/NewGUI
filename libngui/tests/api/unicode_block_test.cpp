@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/text/unicode_block.hpp>
@@ -79,13 +80,12 @@ TEST(UnicodeBlockTest, ATextSystemThatCannotTellHasAllBlocks) {
   //
   // Given
   const test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   const text::Font font;
 
   // When
   const text::UnicodeBlock blocks = font.blocks();
   const bool latin = font.includes_block(0x41, 0x5a);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   for (const text::UnicodeBlockRange& range : text::unicode_block_ranges) {

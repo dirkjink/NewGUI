@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -76,7 +77,7 @@ TEST(MenuFieldTest, AFieldWithoutLayoutFitsItsMenuBar) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "fields");
   auto* narrow = dynamic_cast<widgets::MenuField*>(
       window.add_child(std::make_unique<widgets::MenuField>(
@@ -98,7 +99,6 @@ TEST(MenuFieldTest, AFieldWithoutLayoutFitsItsMenuBar) {
   fixed->get_preferred_size(nullptr, &height_only);
   fixed->resize_to_preferred();
   fixed->set_alignment(layout::HorizontalAlignment::right);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_GT(narrow->bounds().width(), 20);
@@ -133,7 +133,7 @@ TEST(MenuFieldTest, LayoutItemsOutliveTheirField) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   auto field = std::make_unique<widgets::MenuField>(
       "size", "Size: ", choices({"A"}), true);
   const widgets::MenuField unnamed("Unnamed:", choices({"B"}));
@@ -158,7 +158,6 @@ TEST(MenuFieldTest, LayoutItemsOutliveTheirField) {
   bar->set_frame({50, 0, 150, 20});
   widgets::MenuField unlabeled("", choices({"C"}));
   const gfx::Size no_label = unlabeled.create_label_layout_item()->min_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_FALSE(second_label);
@@ -191,7 +190,7 @@ TEST(MenuFieldTest, ThePopUpMarkerTakesRoom) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "fields");
   auto* field = dynamic_cast<widgets::MenuField*>(
       window.add_child(std::make_unique<widgets::MenuField>(
@@ -208,7 +207,6 @@ TEST(MenuFieldTest, ThePopUpMarkerTakesRoom) {
   float left = 0;
   float right = 0;
   bar->get_item_margins(&left, nullptr, &right, nullptr);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_LT(without_marker, with_marker);
@@ -230,7 +228,7 @@ TEST(MenuFieldTest, TheFieldStartsWithTheFirstEnabledChoice) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   auto menu = choices({"A", "C"});
   menu->item_at(0)->set_enabled(false);
   menu->add_item(std::make_unique<widgets::SeparatorItem>(), 1);
@@ -245,7 +243,6 @@ TEST(MenuFieldTest, TheFieldStartsWithTheFirstEnabledChoice) {
   const widgets::MenuField empty({0, 0, 200, 20}, "empty", "Empty:", nullptr);
   accessibility::AccessibleInfo info;
   empty.get_accessible_info(&info);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(first.menu_item()->label(), "C");
@@ -287,7 +284,7 @@ TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
   //
   // Given
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 300}, "fields");
   auto owned = std::make_unique<widgets::MenuField>(
       "layout", "Layout:", choices({"A", "B"}));
@@ -321,7 +318,6 @@ TEST(MenuFieldTest, AFieldForALayoutTakesADividerAndALayout) {
   const std::string with_label = dump_of(*edge);
   edge->set_divider(-1);
   const std::string no_label_room = dump_of(*edge);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(field->divider(), 50);
@@ -350,7 +346,7 @@ TEST(MenuFieldTest, KeysFocusAndAssistiveTechnology) {
   // Given
   const test::TestEnvironment environment;
   test::FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-menu-field-test");
   test::Driver driver(app);
   auto owned = std::make_unique<Window>(gfx::Rect{100, 100, 400, 300}, "Field",
@@ -408,7 +404,6 @@ TEST(MenuFieldTest, KeysFocusAndAssistiveTechnology) {
   const std::int32_t disabled_space = popups();
   ASSERT_TRUE(window.send_message(msg_quit_requested).has_value());
   ASSERT_TRUE(window.wait_for_looper_quit(std::chrono::seconds(5)).has_value());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_TRUE(focused);

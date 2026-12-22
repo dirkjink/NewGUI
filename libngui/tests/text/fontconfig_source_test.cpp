@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/error.hpp>
 #include <libngui/text/font.hpp>
@@ -188,12 +189,11 @@ TEST(FontconfigSourceTest, ATextSystemOffersTheSystemsFamilies) {
       "한", text::FontSpec{.font = kr.value_or(styles[0]).font, .size = 12});
   const text::ShapedText mixed = text->shape("a日", text::FontRole::plain);
   const std::vector<text::FontFile> fonts = text->fonts();
-  text::TextSystem::set_default(text.get());
+  const test::ScopedDefault<text::TextSystem> scoped_text(text.get());
   text::Font font;
   const bool chosen =
       font.set_family_and_style("Noto Sans CJK KR", "Regular").has_value();
   const float width = font.string_width("한");
-  text::TextSystem::set_default(nullptr);
 
   // Then
   ASSERT_GE(styles.size(), 8U);

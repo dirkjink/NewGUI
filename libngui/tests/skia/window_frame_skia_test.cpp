@@ -9,6 +9,7 @@
 // close and zoom buttons, on a transparent window.
 
 #include "support/look_variants.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/backend_registry.hpp>
@@ -184,7 +185,7 @@ TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
   // Given
   const TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
 
@@ -213,7 +214,6 @@ TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
   }
 
   Application::set_window_frames(WindowFrames::system);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
@@ -235,7 +235,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   // Given
   const TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
 
@@ -256,7 +256,6 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   }
 
   Application::set_window_frames(WindowFrames::system);
-  text::TextSystem::set_default(nullptr);
 }
 
 TEST(WindowFrameSkiaTest, TheRemainingFrameCasesMatchTheirSnapshots) {
@@ -276,7 +275,7 @@ TEST(WindowFrameSkiaTest, TheRemainingFrameCasesMatchTheirSnapshots) {
   // Given
   const TestEnvironment environment;
   auto text = std::move(*text::FontTextSystem::create_bundled());
-  text::TextSystem::set_default(text.get());
+  const ScopedDefault<text::TextSystem> scoped_text(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
 
@@ -312,7 +311,6 @@ TEST(WindowFrameSkiaTest, TheRemainingFrameCasesMatchTheirSnapshots) {
   }
 
   Application::set_window_frames(WindowFrames::system);
-  text::TextSystem::set_default(nullptr);
 }
 
 }  // namespace

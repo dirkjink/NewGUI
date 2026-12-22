@@ -9,6 +9,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/inbox.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -49,7 +50,7 @@ TEST(CheckBoxTest, StrayEventsAndReleasesOutsideChangeNothing) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   widgets::CheckBox box({0, 0, 100, 20}, "box", "Box",
                         std::make_unique<Message>(msg_toggled));
@@ -73,7 +74,6 @@ TEST(CheckBoxTest, StrayEventsAndReleasesOutsideChangeNothing) {
   box.get_accessible_info(&info);
   box.get_accessible_info(nullptr);
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(unchanged, widgets::control_off);
@@ -91,7 +91,7 @@ TEST(CheckBoxTest, ANewLookRestoresTheHeightOfItsFrame) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::CheckBox box({0, 0, 100, 20}, "box", "Box", nullptr);
   box.resize_to(100, 50);
   Message changed(msg_look_changed);
@@ -100,7 +100,6 @@ TEST(CheckBoxTest, ANewLookRestoresTheHeightOfItsFrame) {
   box.message_received(&changed);
   const gfx::Rect after = box.bounds();
   box.message_received(&changed);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(after, (gfx::Rect{0, 0, 100, 20}));
@@ -120,7 +119,7 @@ TEST(RadioButtonTest, TwoStateControlsStoreOnOrOff) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Button button("button", "Button", nullptr);
   widgets::RadioButton radio("Radio", nullptr);
   widgets::Switch toggle("switch", "Switch", nullptr);
@@ -143,7 +142,6 @@ TEST(RadioButtonTest, TwoStateControlsStoreOnOrOff) {
   }
   check.set_value(widgets::control_partially_on);
   const std::int32_t partial = check.value();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   const std::vector<std::int32_t> on(4, widgets::control_on);
@@ -166,7 +164,7 @@ TEST(RadioButtonTest, StrayEventsAndKeysWhileOnChangeNothing) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const Inbox inbox;
   widgets::RadioButton radio("Radio", std::make_unique<Message>(msg_toggled));
   radio.set_target(inbox.messenger());
@@ -186,7 +184,6 @@ TEST(RadioButtonTest, StrayEventsAndKeysWhileOnChangeNothing) {
   radio.key_down(std::string(1, keys::enter));
   radio.get_accessible_info(nullptr);
   const std::vector<Message> messages = inbox.messages();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(before, widgets::control_off);

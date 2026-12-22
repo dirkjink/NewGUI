@@ -99,7 +99,7 @@ TEST(AbstractSpinnerTest, TheButtonsDrawTheirStyleAndState) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 200}, "spinners");
   ASSERT_TRUE(window.set_control_look("spinner recording").has_value());
   auto* spinner = dynamic_cast<widgets::Spinner*>(
@@ -135,7 +135,6 @@ TEST(AbstractSpinnerTest, TheButtonsDrawTheirStyleAndState) {
       bars(*record(*spinner->find_view("decrement")));
   const std::vector<gfx::Rect> plus25 =
       bars(*record(*tall->find_view("increment")));
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(arrows[0],
@@ -179,7 +178,7 @@ TEST(AbstractSpinnerTest, ALooksStepperStacksTheButtons) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 200}, "spinners");
   ASSERT_TRUE(window.set_control_look("spinner stepper").has_value());
   auto* spinner = dynamic_cast<widgets::Spinner*>(
@@ -204,7 +203,6 @@ TEST(AbstractSpinnerTest, ALooksStepperStacksTheButtons) {
   seen() = {};
   (void)record(*flat);
   const SpinSeen nothing = seen();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(increment, (gfx::Rect{162, 0, 198, 20}));
@@ -273,7 +271,7 @@ TEST(AbstractSpinnerTest, ItsRepetitionIsAToolkitMessage) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   auto seen = std::make_shared<std::vector<std::uint32_t>>();
   {
     ControlWindow window(
@@ -300,7 +298,6 @@ TEST(AbstractSpinnerTest, ItsRepetitionIsAToolkitMessage) {
     mouse(window, msg_mouse_up, on_increment, 0);
     (void)value_of(window);
   }
-  Clock::set_default(nullptr);
 
   // Then
   const auto repetitions = std::ranges::count_if(*seen, [](std::uint32_t what) {
@@ -329,7 +326,7 @@ TEST(AbstractSpinnerTest, TheButtonsFollowTheMouse) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   {
     ControlWindow window("Spinner", {100, 100, 400, 200},
                          spinner_window("spinner recording"));
@@ -387,7 +384,6 @@ TEST(AbstractSpinnerTest, TheButtonsFollowTheMouse) {
     ASSERT_EQ(pressed.steppers.size(), 1U);
     EXPECT_TRUE(pressed.steppers[0].second.has(look::ControlState::activated));
   }
-  Clock::set_default(nullptr);
 }
 
 // A window with the spinners "count" (0 to 5) at (10, 10) and "other" at
@@ -617,7 +613,7 @@ TEST(AbstractSpinnerTest, ItsLabelAndFieldCanBeTwoLayoutItems) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 200}, "form");
   ASSERT_TRUE(window.set_control_look("spinner recording").has_value());
   auto count = std::make_unique<widgets::Spinner>("count", "Count:", nullptr);
@@ -670,7 +666,6 @@ TEST(AbstractSpinnerTest, ItsLabelAndFieldCanBeTwoLayoutItems) {
   grid->item_at(0, 0)->set_visible(false);
   const bool still_visible = grid->item_at(0, 0)->is_visible();
   const layout::Alignment alignment = grid->item_at(1, 0)->alignment();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(frame.x0, 0);
@@ -700,7 +695,7 @@ TEST(AbstractSpinnerTest, ItsLayoutItemsOutliveIt) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   auto spinner = std::make_unique<widgets::Spinner>("count", "Count:", nullptr);
   std::unique_ptr<layout::LayoutItem> label =
       spinner->create_label_layout_item();
@@ -745,7 +740,6 @@ TEST(AbstractSpinnerTest, ItsLayoutItemsOutliveIt) {
   const std::unique_ptr<View> removed = grid->remove_view(kept);
   const bool new_items = kept->create_label_layout_item() != nullptr &&
                          kept->create_text_view_layout_item() != nullptr;
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_GT(label_size.w, 0);
@@ -776,7 +770,7 @@ TEST(AbstractSpinnerTest, AWholeLayoutedSpinnerPlacesItsDividerAfterItsLabel) {
   // Given
   register_looks();
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 200}, "form");
   ASSERT_TRUE(window.set_control_look("spinner recording").has_value());
   layout::builder::Group<>(&window, layout::Orientation::vertical)
@@ -800,7 +794,6 @@ TEST(AbstractSpinnerTest, AWholeLayoutedSpinnerPlacesItsDividerAfterItsLabel) {
   const float unplaced = labeled->divider();
   labeled->set_divider(80);
   const float set = labeled->divider();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(divider, 42 + 5);
@@ -820,7 +813,7 @@ TEST(AbstractSpinnerTest, AFieldOutsideAWindowIsAPlainTextView) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Spinner spinner({0, 0, 200, 24}, "count", "Count:", nullptr);
   spinner.set_range(0, 9);
 
@@ -830,7 +823,6 @@ TEST(AbstractSpinnerTest, AFieldOutsideAWindowIsAPlainTextView) {
   spinner.text_view()->make_focus(true);
   spinner.text_view()->make_focus(false);
   const std::string typed(spinner.text_view()->text());
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(typed, "7");
@@ -882,7 +874,7 @@ TEST(AbstractSpinnerTest, ASpinnerOfItsOwnGetsTheBaseBehavior) {
   //
   // Given
   ngui::test::FixedTextSystem text;
-  ngui::text::TextSystem::set_default(&text);
+  const ScopedDefault<ngui::text::TextSystem> scoped_text(&text);
   EvenSpinner spinner;
   ngui::widgets::Spinner count({0, 0, 200, 24}, "count", "Count:", nullptr);
   ngui::widgets::DecimalSpinner zoom({0, 0, 200, 24}, "zoom", "Zoom:", nullptr);
@@ -912,7 +904,6 @@ TEST(AbstractSpinnerTest, ASpinnerOfItsOwnGetsTheBaseBehavior) {
     ngui::Message get(ngui::msg_get_property);
     handler->message_received(&get);
   }
-  ngui::text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(four, 4);

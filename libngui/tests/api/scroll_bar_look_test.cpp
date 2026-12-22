@@ -10,6 +10,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -267,7 +268,7 @@ TEST(ScrollBarLookTest, StepsAndProportionAreKeptInShape) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 300, 100}, "steps");
   use_bar_look(window, true);
   auto* bar = dynamic_cast<widgets::ScrollBar*>(
@@ -310,7 +311,6 @@ TEST(ScrollBarLookTest, StepsAndProportionAreKeptInShape) {
   const std::vector<Part> highlighted = record(*bar);
   bar->set_orientation(layout::Orientation::vertical);
   const layout::Orientation turned = bar->orientation();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(rounded, (std::pair{1.0F, 21.0F}));
@@ -349,7 +349,7 @@ TEST(ScrollBarLookTest, ItsSizeLeavesRoomForArrowsAndThumb) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window with_arrows({0, 0, 300, 300}, "arrows");
   use_bar_look(with_arrows, true);
   Window without_arrows({0, 0, 300, 300}, "none");
@@ -385,7 +385,6 @@ TEST(ScrollBarLookTest, ItsSizeLeavesRoomForArrowsAndThumb) {
   const gfx::Size horizontal_max = horizontal->max_size();
   const gfx::Size short_vertical_min = short_vertical->min_size();
   const gfx::Size short_horizontal_min = short_horizontal->min_size();
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(width, 6);
@@ -928,7 +927,7 @@ TEST(ScrollBarLookTest, TheLookDrawsArrowsGapsAndThumb) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   Window with_arrows({0, 0, 300, 300}, "arrows");
   use_bar_look(with_arrows, true);
   Window without_arrows({0, 0, 300, 300}, "none");
@@ -973,7 +972,6 @@ TEST(ScrollBarLookTest, TheLookDrawsArrowsGapsAndThumb) {
   vertical->mouse_up({7, 190});
   vertical->window_activated(false);
   const std::vector<Part> inactive = record(*vertical);
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(single, "border up down gap gap thumb");
@@ -1008,7 +1006,7 @@ TEST(ScrollBarLookTest, ABarOutsideAWindowStepsWithoutRepeating) {
   //
   // Given
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::ScrollBar bar({0, 0, 15, 200}, "bar", nullptr, 0.0F, 100.0F,
                          layout::Orientation::vertical);
   bar.set_steps(1.0F, 10.0F);
@@ -1048,7 +1046,6 @@ TEST(ScrollBarLookTest, ABarOutsideAWindowStepsWithoutRepeating) {
     fixed->set_proportion(0.5F);
     fixed_thumb = part_of(record(*fixed), "thumb");
   }
-  text::TextSystem::set_default(nullptr);
 
   // Then
   EXPECT_EQ(stepped, 2);
@@ -1075,9 +1072,9 @@ TEST(ScrollBarLookTest, AnOverlayBarShowsWhileItIsUsed) {
   //
   // Given
   ManualClock clock;
-  Clock::set_default(&clock);
+  const ScopedDefault<Clock> scoped_clock(&clock);
   FixedTextSystem text;
-  text::TextSystem::set_default(&text);
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
   const ScopedInfo scoped([](widgets::ScrollBarInfo& info) {
     info.style = widgets::ScrollBarStyle::overlay;
   });
@@ -1114,8 +1111,6 @@ TEST(ScrollBarLookTest, AnOverlayBarShowsWhileItIsUsed) {
   const float beyond = opacity(*pressed);
   pressed->mouse_moved({7, 100}, MouseTransit::entered, nullptr);
   const float on_it = opacity(*pressed);
-  text::TextSystem::set_default(nullptr);
-  Clock::set_default(nullptr);
 
   // Then
   EXPECT_NEAR(faded, 0.6F, 0.01F);

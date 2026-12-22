@@ -15,6 +15,7 @@
 #include "support/application_runner.hpp"
 #include "support/fake_platform.hpp"
 #include "support/look_variants.hpp"
+#include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -95,7 +96,7 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
     for (const char* kind : {"Fancy", "Plain", "Separator"}) {
       const std::string_view name = kind;
@@ -139,7 +140,6 @@ TEST(TextSkiaTest, BoxesMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -159,7 +159,7 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
     for (const char* kind : {"", "Plain"}) {
       const bool plain = std::string_view(kind) == "Plain";
@@ -192,7 +192,6 @@ TEST(TextSkiaTest, ScrollViewsMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -211,7 +210,7 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
     for (const char* kind : {"", "Vertical"}) {
       const bool vertical = std::string_view(kind) == "Vertical";
@@ -244,7 +243,6 @@ TEST(TextSkiaTest, SplitViewsMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -301,7 +299,7 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
     for (const char* kind : {"", "Bottom", "BottomSecond", "Left", "Right"}) {
       const DisplayListRef list = tab_view(kind, *text);
@@ -321,7 +319,6 @@ TEST(TextSkiaTest, TabViewsMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -344,7 +341,7 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     const auto item = [](std::string_view label, std::uint32_t shortcut = 0,
                          ModifierFlags modifiers = {}) {
       return std::make_unique<widgets::MenuItem>(
@@ -392,7 +389,6 @@ TEST(TextSkiaTest, MenusMatchTheirSnapshots) {
             variant_options(variant, scale, Tolerance::text()));
       }
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -411,7 +407,7 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     Window window({0, 0, 400, 100}, "menus");
     auto* bar = dynamic_cast<widgets::MenuBar*>(
         window.add_child(std::make_unique<widgets::MenuBar>("bar")));
@@ -440,7 +436,6 @@ TEST(TextSkiaTest, NarrowMenuBarsMatchTheirSnapshot) {
           *image, "MenuBarOverflow",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -460,7 +455,7 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     const auto item = [](std::string_view label) {
       return std::make_unique<widgets::MenuItem>(label,
                                                  std::make_unique<Message>(1));
@@ -509,7 +504,6 @@ TEST(TextSkiaTest, OpenMenusMatchTheirSnapshots) {
       }
     }
     mouse(msg_mouse_up, {290, 190});
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -530,7 +524,7 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     const auto menu = [] {
       auto pop_up = std::make_unique<widgets::PopUpMenu>("size");
       for (const char* label : {"Small", "Medium", "Large"}) {
@@ -586,7 +580,6 @@ TEST(TextSkiaTest, MenuFieldsMatchTheirSnapshots) {
     (void)up.add_int32("buttons", 0);
     window.dispatch_message(&up, &window);
     window.dispatch_message(&down, &window);
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -606,7 +599,7 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     const auto menu = [](std::initializer_list<const char*> labels,
                          int marked) {
       auto pop_up = std::make_unique<widgets::PopUpMenu>("menu");
@@ -648,7 +641,6 @@ TEST(TextSkiaTest, MenuFieldFormMatchesItsSnapshot) {
           *image, "MenuFieldForm",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
@@ -669,7 +661,7 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
   for (const LookVariant& variant : look_variants) {
     const ScopedLookVariant scoped(variant);
     const auto text = std::move(*text::FontTextSystem::create_bundled());
-    text::TextSystem::set_default(text.get());
+    const ScopedDefault<text::TextSystem> scoped_text(text.get());
     auto platform = std::make_unique<test::FakePlatform>();
     platform->screens = {
         {.frame = {0, 0, 300, 160}, .scale = 1, .primary = true}};
@@ -745,7 +737,6 @@ TEST(TextSkiaTest, ScrollingMenuMatchesItsSnapshot) {
           *image, "MenuPopupScrolling",
           variant_options(variant, scale, Tolerance::text()));
     }
-    text::TextSystem::set_default(nullptr);
   }
 }
 
