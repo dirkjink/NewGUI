@@ -20,8 +20,10 @@ alternatives.
 and a signed SLSA provenance** (`.github/workflows/release.yml`, `CONVENTIONS.md` 8.4): "For a C++ library the
 source archive is the published artifact - a vcpkg port or a package build downloads it."
 
-- **Trigger:** publishing a release with tag `vX.Y.Z` on a merged commit of `main`; `workflow_dispatch` rebuilds an
-  existing tag (backfill or retry) and replaces the assets, with identical checksums.
+- **Trigger:** pushing the tag `vX.Y.Z` on a merged commit of `main`. The workflow creates the release as a draft and
+  attaches the assets; a maintainer publishes it. `workflow_dispatch` on the tag repeats a failed run while the release is
+  a draft. (Until 2026-12-22 publishing the release triggered the workflow, which uploaded afterwards. With immutable
+  releases, on in the repository, GitHub refuses that: the look's v1.0.0 got no assets.)
 - **Version check:** `CMakeLists.txt` (`project(... VERSION x.y.z)`) and `vcpkg.json` (`version-semver`) must name the
   tag's version, set in a version commit by pull request; a pre-release tag `vX.Y.Z-rc.N` releases `X.Y.Z`.
 - **Source archive** `newgui-<version>.tar.gz`: `git archive --format=tar --prefix=newgui-<version>/ | gzip -9n`

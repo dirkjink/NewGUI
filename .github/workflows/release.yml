@@ -2,8 +2,8 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# Attaches verifiable artifacts to every GitHub release: the source archive
-# and the SBOM, built from the release tag, plus SLSA build provenance signed
+# Drafts a GitHub release for every tag vX.Y.Z, with verifiable artifacts: the
+# source archive and the SBOM, built from the release tag, plus SLSA build provenance signed
 # via Sigstore. The provenance (*.intoto.jsonl) lets consumers verify that an
 # asset was built by this repository's workflow from this tag
 # (slsa-verifier), and is what the OpenSSF Scorecard Signed-Releases check
@@ -17,17 +17,16 @@
 name: Release
 
 on:
-  release:
-    types: [published]
-  # Backfill or retry for an existing release: rebuilds from its tag and
-  # replaces the release assets (--clobber). Since the assets are
-  # reproducible, the checksums stay the same.
+  # A release starts with its tag. The release itself is created here, as a
+  # draft (job "draft"): published releases are immutable.
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  # Retry while the release is a draft, started on its tag
+  # (gh workflow run release.yml --ref vX.Y.Z): rebuilds and replaces the
+  # draft's files. No input names the tag: the job checks out the commit the
+  # workflow itself runs on, so a run on "main" can neither execute other
+  # code nor write it into main's caches.
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing release tag to (re)build and attest
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -47,7 +46,7 @@ jobs:
       CC: gcc-13
       CXX: g++-13
     # Read-only: this job builds vcpkg's ports, third-party code; the job
-    # "upload" alone writes to the release.
+    # "draft" alone writes to the release.
     outputs:
       hashes: ${{ steps.hash.outputs.hashes }}
       tag: ${{ steps.meta.outputs.tag }}
@@ -56,8 +55,11 @@ jobs:
       - name: Resolve tag and version
         id: meta
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: ${{ github.ref_name }}
         run: |
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            echo "::error::not on a tag: gh workflow run release.yml --ref vX.Y.Z"; exit 1
+          fi
           case "$TAG" in
             v[0-9]*.[0-9]*.[0-9]*) ;;
             *) echo "::error::tag $TAG is not of the form vMAJOR.MINOR.PATCH[-PRERELEASE]"; exit 1 ;;
@@ -69,12 +71,10 @@ jobs:
             echo "base=${version%%-*}"
           } >> "$GITHUB_OUTPUT"
 
-      # Checks out the RELEASE TAG, not the triggering ref, so a
-      # workflow_dispatch backfill builds the released state too.
-      - name: Check out the release tag
+      # The release tag, on which the workflow runs.
+      - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ steps.meta.outputs.tag }}
           persist-credentials: false
 
       # The tag names the version; the workspace's project() call in the
@@ -148,40 +148,15 @@ jobs:
           sha256sum *
           echo "hashes=$(sha256sum * | base64 -w0)" >> "$GITHUB_OUTPUT"
 
-  # The only job with write access to the release, and it runs nothing but
-  # the upload. The digests are checked again before: the bytes uploaded are
-  # the bytes the provenance names (cmake-canonical 3aa9655).
-  upload:
-    name: Upload
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write # upload the assets to the release
-    steps:
-      - name: Get the assets
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: release-assets
-          path: dist
-
-      - name: Upload assets to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.build.outputs.tag }}
-          HASHES: ${{ needs.build.outputs.hashes }}
-        run: |
-          cd dist
-          base64 -d <<<"$HASHES" | sha256sum --check --strict
-          gh release upload "$TAG" ./* --clobber --repo "$GITHUB_REPOSITORY"
-
   provenance:
     name: Provenance
-    needs: build
+    needs: [build]
     permissions:
       actions: read # read the run context that goes into the provenance
       id-token: write # keyless Sigstore signing of the provenance
-      contents: write # upload the *.intoto.jsonl to the release
+      # The generator declares a job that uploads to a release; it is skipped
+      # here (upload-assets), but the call must grant what it declares.
+      contents: write
     # Referenced by TAG deliberately, unlike every other action here: the
     # SLSA trusted builder only supports semantic-version tag references -
     # calling it by commit SHA is unsupported and breaks the build and its
@@ -192,5 +167,48 @@ jobs:
     with:
       base64-subjects: ${{ needs.build.outputs.hashes }}
       provenance-name: newgui-${{ needs.build.outputs.version }}.intoto.jsonl
-      upload-assets: true
-      upload-tag-name: ${{ needs.build.outputs.tag }}
+      # An artifact of the run; the job "draft" attaches it with the rest.
+      upload-assets: false
+
+  # The only job of ours with write access to the release, and it runs
+  # nothing but the upload. The digests are checked again before: the bytes
+  # uploaded are the bytes the provenance names. The release stays a draft: a
+  # published one is immutable and takes no more files, so a maintainer
+  # publishes it once everything is attached.
+  draft:
+    name: Draft release
+    needs: [build, provenance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the draft and upload the assets to it
+    steps:
+      - name: Get the assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: dist
+
+      - name: Get the provenance
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.provenance.outputs.provenance-name }}
+          path: provenance
+
+      - name: Attach everything to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          HASHES: ${{ needs.build.outputs.hashes }}
+        run: |
+          (cd dist && base64 -d <<<"$HASHES" | sha256sum --check --strict)
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            if [ "$draft" != true ]; then
+              echo "::error::release $TAG is published already, it takes no more files"; exit 1
+            fi
+          else
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" --generate-notes
+          fi
+          gh release upload "$TAG" dist/* provenance/* --clobber
+          echo "Draft complete. Check it, then: gh release edit $TAG --draft=false" >> "$GITHUB_STEP_SUMMARY"
