@@ -878,7 +878,9 @@ std::expected<void, Error> SkiaBackend::add_to_registry(
 std::expected<void, Error> SkiaBackend::add_font(
     FontId font, std::span<const std::byte> font_file,
     std::uint32_t face_index) {
-  if (face_index > 0xffff) {
+  // an int for Skia, with the named instance in the upper 16 bits (FreeType's
+  // face index)
+  if (face_index > 0x7fffffffU) {
     return failure(ErrorCode::invalid_argument, "no such face index");
   }
   const std::scoped_lock lock(data_->font_lock);

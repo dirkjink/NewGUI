@@ -79,11 +79,12 @@ class LIBNGUI_SKIA_EXPORT SkiaBackend : public extension::Backend {
   /// \param font The font the glyph runs name; one it has stays.
   /// \param font_file The font file's bytes; copied, so they may go after the
   /// call.
-  /// \param face_index The face in a font collection; 0 for a single font file,
-  /// above 0xffff fails.
+  /// \param face_index The face in a font collection; 0 for a single font
+  /// file. The upper 16 bits are the named instance of a variable font, from 1;
+  /// 0 for the default one.
   /// \return Nothing if Skia read the face; ErrorCode::already_exists if
   /// \a font has a typeface, ErrorCode::invalid_argument for \a face_index
-  /// above 0xffff, ErrorCode::bad_data if Skia cannot read the face.
+  /// above 0x7fffffff, ErrorCode::bad_data if Skia cannot read the face.
   [[nodiscard]] std::expected<void, Error> add_font(
       FontId font, std::span<const std::byte> font_file,
       std::uint32_t face_index = 0) override;

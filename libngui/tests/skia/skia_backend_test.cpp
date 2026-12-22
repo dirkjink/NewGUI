@@ -865,7 +865,7 @@ TEST(SkiaBackendTest, SurfacesSurviveMisuse) {
   }
   const Image linear = Image::from_cpu_pixels(*linear_pixels);
   const auto font = backend.add_font(1, std::as_bytes(std::span(garbage)));
-  const auto too_far = backend.add_font(2, noto, 0x10000);
+  const auto too_far = backend.add_font(2, noto, 0x80000000U);
   const auto loaded = backend.add_font(3, noto, 0);
   const auto loaded_again = backend.add_font(3, noto, 0);
   backend.remove_fonts();
