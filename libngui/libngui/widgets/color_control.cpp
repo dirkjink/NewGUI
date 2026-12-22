@@ -39,6 +39,7 @@
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
