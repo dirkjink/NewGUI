@@ -12,7 +12,6 @@
 // mouse in a thread of their own. Internal.
 
 #include <libngui/clock.hpp>
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message_runner.hpp>
@@ -98,8 +97,8 @@ class MenuTracker {
  private:
   // What Haiku's _Track() of each menu keeps on its stack.
   struct Level {
-    compat::Rect nav_area_rect_above;
-    compat::Rect nav_area_rect_below;
+    gfx::Rect nav_area_rect_above = {};
+    gfx::Rect nav_area_rect_below = {};
     Clock::Time selected_time{};
     // NewGUI: unset instead of Haiku's 0, which a clock may well show
     std::optional<Clock::Time> navigation_area_time;
@@ -132,7 +131,7 @@ class MenuTracker {
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,
                                 gfx::Point screen);
   static bool in_navigation_area(const widgets::Menu* menu, const Level& level,
-                                 compat::Point position,
+                                 gfx::Point position,
                                  bool in_nav_area_rect_above);
   static void update_navigation_area(widgets::Menu* menu, gfx::Point screen,
                                      Level& level);

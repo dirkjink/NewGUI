@@ -6,8 +6,8 @@
  *
  * Ported from Haiku: src/kits/interface/StatusBar.cpp (commit b1d497bb69),
  * without archiving and scripting. NewGUI:
- * - The geometry is Haiku's, computed with inclusive rectangles
- *   (compat::Rect); sizes are pixel counts, Haiku's plus 1.
+ * - The geometry is Haiku's in half-open rectangles; sizes are pixel counts,
+ *   Haiku's plus 1.
  * - The bar color follows the palette until set_bar_color(); the background
  *   is the parent's view color (Haiku: AdoptParentColors(), low color), and
  *   the view fills nothing itself.
@@ -26,15 +26,13 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
@@ -48,10 +46,6 @@
 #include <utility>
 
 namespace ngui::widgets {
-
-using compat::from_rect;
-using compat::Rect;
-using compat::to_rect;
 
 StatusBar::StatusBar(gfx::Rect frame, std::string_view name,
                      std::string_view label, std::string_view trailing_label)
@@ -144,16 +138,11 @@ void StatusBar::draw(look::DrawContext& context) {
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
       ngui::details::ViewText::height(own_font(), text_system);
-  const Rect bar_frame = to_rect(compute_bar_frame());
-  const Rect outer_frame = bar_frame.inset_by_copy(-2, -2);
+  const gfx::Rect outer_frame = compute_bar_frame().inset_by_copy(-2, -2);
 
   // NewGUI: the background is the parent's (no view color)
 
   // Draw labels/texts
-
-  Rect rect = outer_frame;
-  rect.top = 0;
-  rect.bottom = outer_frame.top - 1;
 
   {
     // update labels
@@ -161,12 +150,14 @@ void StatusBar::draw(look::DrawContext& context) {
     std::string right_text = trailing_text_ + trailing_label_;
 
     const float base_line = std::ceil(font_height.ascent) + 1;
-    float text_divider = rect.right;
+    // Haiku leaves the last pixel free
+    const float text_right = outer_frame.x1 - 1;
+    float text_divider = text_right;
 
     if (!right_text.empty()) {
       const std::string original = right_text;
       right_text = ngui::details::ViewText::truncate(
-          own_font(), text_system, right_text, rect.width(),
+          own_font(), text_system, right_text, text_right - outer_frame.x0,
           text::TruncationMode::beginning);
       text::TextSystem::report_truncation(original, right_text);
       text_divider -=
@@ -174,7 +165,7 @@ void StatusBar::draw(look::DrawContext& context) {
     }
 
     if (!left_text.empty()) {
-      const float width = std::max(0.0F, text_divider - rect.left);
+      const float width = std::max(0.0F, text_divider - outer_frame.x0);
       const std::string original = left_text;
       left_text = ngui::details::ViewText::truncate(
           own_font(), text_system, left_text, width, text::TruncationMode::end);
@@ -185,7 +176,7 @@ void StatusBar::draw(look::DrawContext& context) {
 
     if (background_color !=
         context.palette.get(look::ColorRole::panel_background)) {
-      if (compat::to_rgb_color(background_color).is_light()) {
+      if (look::details::perceived_brightness(background_color) > 127) {
         text_color = gfx::Color::from_rgba8(0, 0, 0, 255);
       } else {
         text_color = gfx::Color::from_rgba8(255, 255, 255, 255);
@@ -196,7 +187,7 @@ void StatusBar::draw(look::DrawContext& context) {
     if (!left_text.empty()) {
       const text::ShapedText shaped =
           ngui::details::ViewText::shape(own_font(), text_system, left_text);
-      shaped.draw(context.canvas, {rect.left, base_line}, paint);
+      shaped.draw(context.canvas, {outer_frame.x0, base_line}, paint);
     }
 
     if (!right_text.empty()) {
@@ -208,7 +199,7 @@ void StatusBar::draw(look::DrawContext& context) {
 
   // Draw bar
 
-  gfx::Rect frame = from_rect(outer_frame);
+  gfx::Rect frame = outer_frame;
   const gfx::Color bar_color =
       bar_color_.value_or(context.palette.get(look::ColorRole::status_bar));
   look().draw_status_bar(context, frame, background_color, bar_color,
@@ -413,18 +404,15 @@ gfx::Rect StatusBar::compute_bar_frame() const {
     top = std::ceil(height.ascent + height.descent) + 6;
   }
 
-  const Rect bounds = to_rect(this->bounds());
-  return from_rect(Rect(2, top, bounds.right - 2, top + bar_height() - 4));
+  return {2, top, bounds().x1 - 2, top + bar_height() - 3};
 }
 
 float StatusBar::bar_position(const gfx::Rect& frame) const {
-  const Rect bar_frame = to_rect(frame);
   if (current_ == 0) {
-    return bar_frame.left - 1;
+    return frame.x0 - 1;
   }
 
-  return std::round(bar_frame.left - 1 +
-                    (current_ * (bar_frame.width() + 3) / max_));
+  return std::round(frame.x0 - 1 + (current_ * (frame.width() + 2) / max_));
 }
 
 bool StatusBar::has_text() const {

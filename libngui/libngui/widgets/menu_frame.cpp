@@ -22,11 +22,8 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/compat/private/compat_view.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/layout/layout_utils.hpp>
@@ -47,6 +44,7 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -60,53 +58,53 @@ namespace {
 
 // calc_frame() of a menu without a supermenu: moves \a frame onto
 // \a screen_frame.
-void move_onto_screen(compat::Rect& frame, const compat::Rect& screen_frame) {
-  if (frame.bottom > screen_frame.bottom) {
-    frame.offset_by(0, screen_frame.bottom - frame.bottom);
-  } else if (frame.top < screen_frame.top) {
-    frame.offset_by(0, screen_frame.top - frame.top);
+void move_onto_screen(gfx::Rect& frame, const gfx::Rect& screen_frame) {
+  if (frame.y1 > screen_frame.y1) {
+    frame.offset_by(0, screen_frame.y1 - frame.y1);
+  } else if (frame.y0 < screen_frame.y0) {
+    frame.offset_by(0, screen_frame.y0 - frame.y0);
   }
 
-  if (frame.right > screen_frame.right) {
-    frame.offset_by(screen_frame.right - frame.right, 0);
-  } else if (frame.left < screen_frame.left) {
-    frame.offset_by(screen_frame.left - frame.left, 0);
+  if (frame.x1 > screen_frame.x1) {
+    frame.offset_by(screen_frame.x1 - frame.x1, 0);
+  } else if (frame.x0 < screen_frame.x0) {
+    frame.offset_by(screen_frame.x0 - frame.x0, 0);
   }
 }
 
 // calc_frame() of a submenu of a column: to the left of its item
 // (\a item_frame) if it does not fit to the right.
-void place_beside_item(compat::Rect& frame, const compat::Rect& screen_frame,
+void place_beside_item(gfx::Rect& frame, const gfx::Rect& screen_frame,
                        const gfx::Rect& item_frame) {
-  if (frame.right > screen_frame.right) {
-    frame.offset_by(-(item_frame.width() - 1) - frame.width() - 2, 0);
+  if (frame.x1 > screen_frame.x1) {
+    frame.offset_by(-item_frame.width() - frame.width(), 0);
   }
 
   // NewGUI: the edge of the screen the menu is on (Haiku: 0, its one screen's)
-  if (frame.left < screen_frame.left) {
-    frame.offset_by(screen_frame.left - frame.left + 6, 0);
+  if (frame.x0 < screen_frame.x0) {
+    frame.offset_by(screen_frame.x0 - frame.x0 + 6, 0);
   }
 
-  if (frame.bottom > screen_frame.bottom) {
-    frame.offset_by(0, screen_frame.bottom - frame.bottom);
+  if (frame.y1 > screen_frame.y1) {
+    frame.offset_by(0, screen_frame.y1 - frame.y1);
   }
 }
 
 // calc_frame() of a submenu of a row: above its item (\a item_frame) if it
 // does not fit below and there is more space above.
-void place_below_item(compat::Rect& frame, const compat::Rect& screen_frame,
+void place_below_item(gfx::Rect& frame, const gfx::Rect& screen_frame,
                       const gfx::Rect& item_frame) {
-  if (frame.bottom > screen_frame.bottom) {
-    const float space_below = screen_frame.bottom - frame.top;
-    const float space_over =
-        frame.top - screen_frame.top - (item_frame.height() - 1);
-    if (space_over > space_below) {
-      frame.offset_by(0, -(item_frame.height() - 1) - frame.height() - 3);
+  if (frame.y1 > screen_frame.y1) {
+    const float space_below = screen_frame.y1 - frame.y0;
+    const float space_over = frame.y0 - screen_frame.y0 - item_frame.height();
+    // the 2 are Haiku's: its sizes are one less than the pixel counts
+    if (space_over + 2 > space_below) {
+      frame.offset_by(0, -item_frame.height() - frame.height() - 1);
     }
   }
 
-  if (frame.right > screen_frame.right) {
-    frame.offset_by(screen_frame.right - frame.right, 0);
+  if (frame.x1 > screen_frame.x1) {
+    frame.offset_by(screen_frame.x1 - frame.x1, 0);
   }
 }
 
@@ -135,13 +133,9 @@ gfx::Point Menu::screen_location() {
 }
 
 gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
-  // Ported from Haiku's _CalcFrame() with inclusive rectangles. NewGUI:
-  // no frameShiftedLeft yet.
-  using compat::Rect;
-  const gfx::Rect bounds = this->bounds();
-  Rect frame(where.x, where.y, where.x + bounds.width() - 1,
-             where.y + bounds.height() - 1);
-  const Rect screen_frame = ngui::details::screen_frame_at(where);
+  // Ported from Haiku's _CalcFrame(). NewGUI: no frameShiftedLeft yet.
+  gfx::Rect frame = gfx::Rect::from_size(where, bounds().size());
+  const gfx::Rect screen_frame = ngui::details::screen_frame_at(where);
 
   Menu* super_menu = supermenu();
   MenuItem* super_item = superitem();
@@ -175,11 +169,10 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
     // basically, if this returns false, it means
     // that the menu frame won't fit completely inside the screen
     // menus scroll up and down only, not left and right
-    *scroll_on =
-        screen_frame.top > frame.top || screen_frame.bottom < frame.bottom;
+    *scroll_on = screen_frame.y0 > frame.y0 || screen_frame.y1 < frame.y1;
   }
 
-  return compat::from_rect(frame);
+  return frame;
 }
 
 Window* Menu::root_window() const {
@@ -242,8 +235,7 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
   if (scroll) {
     // Resize the window to fit the screen without overflowing the
     // frame, and attach scrollers.
-    frame = frame & compat::from_rect(
-                        ngui::details::screen_frame_at(screen_location()));
+    frame = frame & ngui::details::screen_frame_at(screen_location());
   }
   // Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
   // NewGUI (18.16): none where the look rounds menus; it draws their edge
@@ -406,14 +398,13 @@ void details::MenuFrame::draw(look::DrawContext& context) {
     menu_->get_item_margins(&left, &top, nullptr, nullptr);
     const text::FontHeight height =
         ngui::details::ViewText::height(menu_->own_font(), context.text);
-    const compat::RgbColor disabled = compat::tint_color(
-        compat::to_rgb_color(
-            context.palette.get(look::ColorRole::menu_background)),
-        look::disabled_label_tint);
+    const gfx::Color disabled =
+        look::tint_color(context.palette.get(look::ColorRole::menu_background),
+                         look::disabled_label_tint);
     const text::ShapedText shaped = ngui::details::ViewText::shape(
         menu_->own_font(), context.text, "<empty>");
     shaped.draw(context.canvas, {border_ + left, border_ + top + height.ascent},
-                gfx::Paint{.color = compat::to_color(disabled)});
+                gfx::Paint{.color = disabled});
   }
 
   // NewGUI: the one pixel border of B_BORDERED_WINDOW_LOOK, which Haiku's
@@ -422,12 +413,11 @@ void details::MenuFrame::draw(look::DrawContext& context) {
   if (border_ <= 0) {
     return;
   }
-  compat::CompatView view(context);
-  view.set_high_color(compat::tint_color(
-      compat::to_rgb_color(context.palette.get(look::ColorRole::window_border)),
-      look::darken3_tint));
-  view.stroke_rect(
-      compat::Rect(bounds.x0, bounds.y0, bounds.x1 - 1, bounds.y1 - 1));
+  context.canvas.stroke_rect(
+      bounds,
+      gfx::Paint{.color = look::tint_color(
+                     context.palette.get(look::ColorRole::window_border),
+                     look::darken3_tint)});
 }
 
 bool details::MenuFrame::has_scrollers() const {
@@ -612,43 +602,38 @@ void details::MenuScroller::set_enabled(bool enabled) {
 
 void details::MenuScroller::draw(look::DrawContext& context) {
   // Haiku's UpperScroller::Draw() and LowerScroller::draw()
-  using compat::Point;
-  compat::CompatView view(context);
-  const compat::RgbColor background = compat::to_rgb_color(
-      context.palette.get(look::ColorRole::menu_background));
-  view.set_low_color(compat::tint_color(background, look::darken1_tint));
-
+  const gfx::Color background =
+      context.palette.get(look::ColorRole::menu_background);
   const gfx::Rect bounds = this->bounds();
-  const compat::Rect frame(0, 0, bounds.width() - 1, bounds.height() - 1);
-  const float middle = frame.right / 2;
-
-  if (is_enabled()) {
-    // NewGUI: the color of the items' text, black on a light menu; Haiku's
-    // black arrow cannot be seen on a dark one
-    view.set_high_color(compat::to_rgb_color(
-        context.palette.get(look::ColorRole::menu_item_text)));
-  } else {
-    view.set_high_color(compat::tint_color(background, look::darken2_tint));
-  }
 
   // NewGUI: over a material behind the menu (18.20) the look's tint
   // instead of the darkened background
   if (!context.materials) {
-    view.fill_rect(frame, compat::Pattern::solid_low);
+    context.canvas.fill_rect(
+        gfx::Rect::from_size({0, 0}, bounds.size()),
+        gfx::Paint{.color = look::tint_color(background, look::darken1_tint)});
   } else if (const std::optional<gfx::Color> tint =
                  look().material_tint(look::Material::menu, context.palette)) {
     context.canvas.fill_rect(bounds, gfx::Paint{.color = *tint});
   }
 
+  // NewGUI: the arrow in the color of the items' text, black on a light menu;
+  // Haiku's black arrow cannot be seen on a dark one
+  const gfx::Color arrow =
+      is_enabled() ? context.palette.get(look::ColorRole::menu_item_text)
+                   : look::tint_color(background, look::darken2_tint);
+  // from pixel center to pixel center, as Haiku's FillTriangle()
+  const auto center = [](float x, float y) {
+    return gfx::Point{std::floor(x) + 0.5F, std::floor(y) + 0.5F};
+  };
+  const float middle = (bounds.width() - 1) / 2;
+  const float bottom = bounds.height() - 1;
   constexpr float half = details::menu_scroller_height / 2;
-  if (upper_) {
-    view.fill_triangle(Point(middle, half - 3), Point(middle + 5, half + 2),
-                       Point(middle - 5, half + 2));
-  } else {
-    view.fill_triangle(Point(middle, frame.bottom - half + 3),
-                       Point(middle + 5, frame.bottom - half - 2),
-                       Point(middle - 5, frame.bottom - half - 2));
-  }
+  const float tip = upper_ ? half - 3 : bottom - half + 3;
+  const float base = upper_ ? half + 2 : bottom - half - 2;
+  const std::array<gfx::Point, 3> points = {
+      center(middle, tip), center(middle + 5, base), center(middle - 5, base)};
+  context.canvas.fill_convex_polygon(points, gfx::Paint{.color = arrow});
 }
 
 }  // namespace ngui::widgets

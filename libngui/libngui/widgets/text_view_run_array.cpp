@@ -22,10 +22,10 @@
  *      Marc Flerackers, mflerackers@androme.be
  */
 
-#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -124,10 +124,9 @@ std::vector<std::byte> TextView::flatten_run_array(const TextRunArray& runs) {
     // NewGUI: no shear; Haiku's upright 90 degrees
     put_float(out, 90.0F);
     put_uint16(out, static_cast<std::uint16_t>(run.font.face().raw()));
-    const compat::RgbColor color = compat::to_rgb_color(run.color);
-    out.push_back(static_cast<std::byte>(color.red));
-    out.push_back(static_cast<std::byte>(color.green));
-    out.push_back(static_cast<std::byte>(color.blue));
+    for (const float component : {run.color.r, run.color.g, run.color.b}) {
+      out.push_back(static_cast<std::byte>(look::details::to_byte(component)));
+    }
     out.push_back(std::byte{255});
     put_uint16(out, 0);
   }

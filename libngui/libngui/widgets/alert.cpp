@@ -21,7 +21,6 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/compat/private/interface_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
@@ -192,8 +191,7 @@ class AlertIconView : public View {
         icon_stripe_width_factor * look().default_label_spacing(context.text);
     const gfx::Color base = view_color().value_or(
         context.palette.get(look::ColorRole::panel_background));
-    const gfx::Color stripe = compat::to_color(
-        compat::tint_color(compat::to_rgb_color(base), look::darken1_tint));
+    const gfx::Color stripe = look::tint_color(base, look::darken1_tint);
     // Haiku's inclusive right edge
     context.canvas.fill_rect(
         {bounds.x0, bounds.y0, bounds.x0 + stripe_right + 1, bounds.y1},

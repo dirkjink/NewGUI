@@ -37,4 +37,25 @@ namespace ngui::look::details {
                            (0.114F * blue * blue))));
 }
 
+// Whether the components of \a color add up to more than half: Haiku's lists
+// and menus darken such a color for a disabled item and lighten any other.
+[[nodiscard]] inline bool is_light_by_sum(const gfx::Color& color) {
+  return to_byte(color.r) + to_byte(color.g) + to_byte(color.b) > 128 * 3;
+}
+
+// Haiku's disable_color(): \a enabled mixed with 185/255 of \a background, on
+// 8-bit components, alpha included.
+[[nodiscard]] inline gfx::Color disable_color(const gfx::Color& enabled,
+                                              const gfx::Color& background) {
+  constexpr int amount = 185;
+  const auto mix = [](float from, float to) {
+    const int start = to_byte(from);
+    return static_cast<std::uint8_t>(start +
+                                     (((to_byte(to) - start) * amount) / 255));
+  };
+  return gfx::Color::from_rgba8(
+      mix(enabled.r, background.r), mix(enabled.g, background.g),
+      mix(enabled.b, background.b), mix(enabled.a, background.a));
+}
+
 }  // namespace ngui::look::details

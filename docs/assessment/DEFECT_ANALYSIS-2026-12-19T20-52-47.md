@@ -1565,8 +1565,9 @@ The following open questions have a potential severity of Low. Fields are conden
     - Potential impact if confirmed: a print job of absurd size
   - Fix strategy: Clamp to a documented maximum.
 
-- [ ] 98. [./libngui/libngui/gfx/blend2d/blend2d_backend.cpp:474] {Potential: Low} {Confidence: low} {Open question} {performance}
+- [x] 98. [./libngui/libngui/gfx/blend2d/blend2d_backend.cpp:474] {Potential: Low} {Confidence: low} {Open question} {performance}
   - **Status:** PR #464 (`fix/defects-2026-12-19b`): Question left open. `DisplayList::max_drawn_op_count` is documented (`libngui/libngui/gfx/display_list.hpp`, around lines 369-380 and 443) as the bound of what drawing a list walks through, counted additively: operations with their items and the parts of their clips. The Blend2D backend draws the operations inside a clip once per box of the clip region (`blend2d_backend.cpp:474-481`) and nested lists multiply their boxes, so its work is the product, not the sum; the Skia backend clips once with a region or path. Counting the passes as a product would change which serialized lists `deserialize()` accepts (lists from outside that pass today would be refused), which is a decision about the format's limits; the alternative that keeps the limit is to draw a clip of many boxes in Blend2D through a mask instead of per box. Recommendation: decide whether the budget is a promise about backend work; if yes, change the Blend2D clipping rather than the count. Nothing changed (Skia code untouched, the `skia` preset was not configured).
+  - **Decided (2026-12-22):** Deliberately left as it is, by the maintainer: the budget bounds what a list holds, not the work of a backend; counting passes as a product would refuse lists that are accepted today.
   - Clip passes repeat drawing (`:474-481`, `:208-221`) beyond the operation budget that the display list checks (`./libngui/libngui/gfx/display_list.cpp:629-637`).
     - Missing premise: whether the budget is meant to bound the backend's work.
     - Missing evidence: the budget's purpose.

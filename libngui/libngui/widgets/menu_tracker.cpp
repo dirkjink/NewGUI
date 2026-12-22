@@ -53,8 +53,6 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
-#include <libngui/compat/private/point.hpp>
-#include <libngui/compat/private/rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -82,8 +80,6 @@
 
 namespace ngui::widgets::details {
 
-using compat::Point;
-using compat::Rect;
 using namespace std::chrono_literals;
 
 namespace {
@@ -97,11 +93,10 @@ constexpr float nav_area_threshold = 8;
 constexpr Clock::Time scroll_interval = 5ms;
 
 // \a menu on the screen, as Haiku's ConvertToScreen(Bounds()).
-Rect screen_bounds(const View* menu) {
+gfx::Rect screen_bounds(const View* menu) {
   const gfx::Rect bounds = menu->bounds();
   const gfx::Point origin = menu->convert_to_screen({bounds.x0, bounds.y0});
-  return {origin.x, origin.y, origin.x + bounds.width() - 1,
-          origin.y + bounds.height() - 1};
+  return gfx::Rect::from_size(origin, bounds.size());
 }
 
 // The first character of \a bytes, as Haiku's BUnicodeChar::FromUTF8(), in
@@ -337,8 +332,7 @@ void MenuTracker::track_wheel(float delta_y, bool shift) {
   for (widgets::Menu* menu = deepest_shown_menu();
        menu != nullptr && menu != bar_; menu = outer(menu)) {
     MenuFrame* frame = frame_of(menu);
-    if (frame == nullptr ||
-        !screen_bounds(frame).contains(Point(where_.x, where_.y))) {
+    if (frame == nullptr || !screen_bounds(frame).contains(where_)) {
       continue;
     }
 
@@ -529,7 +523,7 @@ widgets::Menu* MenuTracker::outer(const widgets::Menu* menu) const {
 }
 
 bool MenuTracker::on_screen(const widgets::Menu* menu, gfx::Point screen) {
-  return screen_bounds(menu).contains(Point(screen.x, screen.y));
+  return screen_bounds(menu).contains(screen);
 }
 
 void MenuTracker::evaluate(bool buttons_changed) {
@@ -597,7 +591,7 @@ bool MenuTracker::scroll_menu_under_mouse(widgets::Menu* deepest) {
       schedule_tick(Clock::get_default().now() + scroll_interval);
       return true;
     }
-    if (screen_bounds(frame).contains(Point(where_.x, where_.y))) {
+    if (screen_bounds(frame).contains(where_)) {
       break;
     }
   }
@@ -999,7 +993,6 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
                                            gfx::Point screen) {
   Level& level = levels_[menu];
   const Clock::Time now = Clock::get_default().now();
-  const Point position(screen.x, screen.y);
 
   if (item != menu->selected_) {
     if (!level.navigation_area_time.has_value()) {
@@ -1007,20 +1000,20 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
     }
 
     const bool in_nav_area_rect_above =
-        level.nav_area_rect_above.contains(position);
+        level.nav_area_rect_above.contains(screen);
     const bool in_nav_area_rect_below =
-        level.nav_area_rect_below.contains(position);
+        level.nav_area_rect_below.contains(screen);
 
     if (menu->selected_ == nullptr ||
         (!in_nav_area_rect_above && !in_nav_area_rect_below)) {
       menu->select_item(item, false);
-      level.nav_area_rect_above = Rect();
-      level.nav_area_rect_below = Rect();
+      level.nav_area_rect_above = {};
+      level.nav_area_rect_below = {};
       level.selected_time = now;
       level.navigation_area_time.reset();
     } else {
       const bool in_nav_area =
-          in_navigation_area(menu, level, position, in_nav_area_rect_above);
+          in_navigation_area(menu, level, screen, in_nav_area_rect_above);
 
       if (!in_nav_area ||
           now - *level.navigation_area_time > navigation_area_timeout) {
@@ -1031,8 +1024,8 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
         if (in_nav_area) {
           update_navigation_area(menu, screen, level);
         } else {
-          level.nav_area_rect_above = Rect();
-          level.nav_area_rect_below = Rect();
+          level.nav_area_rect_above = {};
+          level.nav_area_rect_below = {};
         }
 
         level.selected_time = now;
@@ -1052,8 +1045,8 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
   if (menu->selected_ != nullptr && menu->selected_->submenu() != nullptr &&
       !menu->selected_->submenu()->is_shown()) {
     menu->select_item(menu->selected_, true);
-    if (!level.nav_area_rect_above.is_valid() &&
-        !level.nav_area_rect_below.is_valid()) {
+    if (level.nav_area_rect_above.is_empty() &&
+        level.nav_area_rect_below.is_empty()) {
       update_navigation_area(menu, screen, level);
     }
   }
@@ -1062,28 +1055,30 @@ void MenuTracker::update_state_open_select(widgets::Menu* menu,
 // Whether \a position is in the triangle of the navigation area that it is
 // in the rectangle of (above or below the item).
 bool MenuTracker::in_navigation_area(const widgets::Menu* menu,
-                                     const Level& level, Point position,
+                                     const Level& level, gfx::Point position,
                                      bool in_nav_area_rect_above) {
-  const Point above_left_top = level.nav_area_rect_above.left_top();
-  const bool is_left =
-      menu->convert_from_screen({above_left_top.x, above_left_top.y}).x == 0;
-  Point p1;
-  Point p2;
+  const gfx::Rect& above = level.nav_area_rect_above;
+  const gfx::Rect& below = level.nav_area_rect_below;
+  const bool is_left = menu->convert_from_screen(above.left_top()).x == 0;
+  // the diagonal of the rectangle, from the mouse to the far corner of the
+  // submenu
+  gfx::Point p1{};
+  gfx::Point p2{};
   if (in_nav_area_rect_above) {
     if (!is_left) {
-      p1 = level.nav_area_rect_above.left_bottom();
-      p2 = level.nav_area_rect_above.right_top();
+      p1 = {above.x0, above.y1};
+      p2 = {above.x1, above.y0};
     } else {
-      p2 = level.nav_area_rect_above.right_bottom();
-      p1 = level.nav_area_rect_above.left_top();
+      p2 = {above.x1, above.y1};
+      p1 = above.left_top();
     }
   } else {
     if (!is_left) {
-      p2 = level.nav_area_rect_below.left_top();
-      p1 = level.nav_area_rect_below.right_bottom();
+      p2 = below.left_top();
+      p1 = {below.x1, below.y1};
     } else {
-      p1 = level.nav_area_rect_below.right_top();
-      p2 = level.nav_area_rect_below.left_bottom();
+      p1 = {below.x1, below.y0};
+      p2 = {below.x0, below.y1};
     }
   }
   return (p1.y - p2.y) * position.x + (p2.x - p1.x) * position.y +
@@ -1101,29 +1096,28 @@ void MenuTracker::update_navigation_area(widgets::Menu* menu, gfx::Point screen,
     return;
   }
 
-  const Point position(screen.x, screen.y);
   widgets::Menu* submenu = menu->selected_->submenu();
   if (submenu != nullptr && submenu->is_shown()) {
-    const Rect menu_bounds = screen_bounds(menu);
-    const Rect submenu_bounds = screen_bounds(submenu);
+    const gfx::Rect menu_bounds = screen_bounds(menu);
+    const gfx::Rect submenu_bounds = screen_bounds(submenu);
 
-    if (menu_bounds.left < submenu_bounds.left) {
-      level.nav_area_rect_above.set(position.x + nav_area_threshold,
-                                    submenu_bounds.top, menu_bounds.right,
-                                    position.y);
-      level.nav_area_rect_below.set(position.x + nav_area_threshold, position.y,
-                                    menu_bounds.right, submenu_bounds.bottom);
+    // the mouse's own row belongs to the area below it
+    if (menu_bounds.x0 < submenu_bounds.x0) {
+      const float left = screen.x + nav_area_threshold;
+      level.nav_area_rect_above = {left, submenu_bounds.y0, menu_bounds.x1,
+                                   screen.y};
+      level.nav_area_rect_below = {left, screen.y, menu_bounds.x1,
+                                   submenu_bounds.y1};
     } else {
-      level.nav_area_rect_above.set(menu_bounds.left, submenu_bounds.top,
-                                    position.x - nav_area_threshold,
-                                    position.y);
-      level.nav_area_rect_below.set(menu_bounds.left, position.y,
-                                    position.x - nav_area_threshold,
-                                    submenu_bounds.bottom);
+      const float right = screen.x - nav_area_threshold + 1;
+      level.nav_area_rect_above = {menu_bounds.x0, submenu_bounds.y0, right,
+                                   screen.y};
+      level.nav_area_rect_below = {menu_bounds.x0, screen.y, right,
+                                   submenu_bounds.y1};
     }
   } else {
-    level.nav_area_rect_above = Rect();
-    level.nav_area_rect_below = Rect();
+    level.nav_area_rect_above = {};
+    level.nav_area_rect_below = {};
   }
 }
 
