@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-23  
+**Last updated:** 2026-12-22  
 **Deciders:** Maintainer  
 **Related:** ADR-030 (sizes as pixel counts), ADR-050 (the look that supplies the spacing), ADR-012 (marked
 deviations in ported code), ADR-091 (the fuzz targets that found the defects)
@@ -30,6 +31,11 @@ two parts are replaced:
   their tightest bounds are shortest paths, computed incrementally in O(n²) per constraint. Contradictory maxima
   are relaxed as in Haiku, in the same order and each only as far as needed. "Where Haiku's propagation is right,
   the same bounds come out." Each element also gets an explicit 0 ≤ xᵢ ≤ unlimited constraint.
+- **Solver for differences in `LayoutOptimizer`** (2026-12-22): the active set method is Haiku's; its subproblems are
+  no longer solved with dense matrices. Every constraint bounds the difference of two prefix sums, so the active ones
+  join variables to groups, and the step follows from a banded system with one unknown per group. The optimum is
+  unique, so the sizes stay the same: over two million random problems with up to 24 variables, both solvers agree to
+  within 1e-11.
 - **Lazy spacing constants** (PR #42): `kUseDefaultSpacing`, `kUseItemSpacing`, `kUseHalfItemSpacing`,
   `kUseWindowInsets`, `kUseSmallSpacing`, `kUseCornerSpacing`, `kUseBigSpacing` and `kUseBorderSpacing` stay
   stored as constants and are resolved by `BLayoutUtils::ComposeSpacing()` when used, with the current look and
@@ -46,6 +52,8 @@ cells of a spanning item; an unset column maximum acted as a minimum).
 
 - Layouts never produce negative sizes or minima that are too small; the fuzz targets `Layouter` and
   `GridLayout` check this continuously.
+- The largest grid with spans (1,024 columns) is laid out in about a second in the worst case measured; Haiku's solver
+  did not finish 512 columns within a minute.
 - Spacing follows look and font changes without rebuilding layouts.
 
 **Negative:**

@@ -4,6 +4,9 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
+ * Ported from Haiku: src/add-ons/decorators/BeDecorator/BeDecorator.cpp
+ * (commit b1d497bb69)
+ *
  * Authors (of Haiku's BeDecorator):
  *      Stephan Aßmus, superstippi@gmx.de
  *      DarkWyrm, bpmagic@columbus.rr.com

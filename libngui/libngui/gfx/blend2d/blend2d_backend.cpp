@@ -25,6 +25,7 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/axis_line.hpp>
+#include <libngui/gfx/private/device_box.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -121,20 +122,9 @@ struct Transform {
   Point offset;
   float scale;
 
-  [[nodiscard]] float device(float logical, float shift) const;
   [[nodiscard]] BLBoxI device_box(const Rect& rect) const;
   [[nodiscard]] BLPoint device_point(Point point) const;
 };
-
-// A device coordinate as an int, as in the Skia backend: lists may hold any
-// finite number; clamped to 2^29, NaN 0.
-int device_int(float device) {
-  constexpr auto limit = static_cast<float>(1 << 29);
-  if (std::isnan(device)) {
-    return 0;
-  }
-  return static_cast<int>(std::clamp(device, -limit, limit));
-}
 
 // The device pixels within \a bounds whose centers lie in \a shape, a
 // rounded rectangle of a clip (Canvas::clip_rrect()), as boxes of rows with
@@ -162,8 +152,8 @@ std::vector<BLBoxI> shape_rows(const RRect& shape, const Transform& transform,
     return radius - std::sqrt(std::max(0.0F, (radius * radius) - (dy * dy)));
   };
   std::vector<BLBoxI> rows;
-  const int top = std::max(device_int(std::floor(r.y0)), bounds.y0);
-  const int bottom = std::min(device_int(std::ceil(r.y1)), bounds.y1);
+  const int top = std::max(details::device_int(std::floor(r.y0)), bounds.y0);
+  const int bottom = std::min(details::device_int(std::ceil(r.y1)), bounds.y1);
   for (int y = top; y < bottom; y++) {
     const float center = static_cast<float>(y) + 0.5F;
     if (center < r.y0 || center >= r.y1) {
@@ -175,8 +165,10 @@ std::vector<BLBoxI> shape_rows(const RRect& shape, const Transform& transform,
                                        inset(radii.bl, from_bottom));
     const float right = r.x1 - std::max(inset(radii.tr, from_top),
                                         inset(radii.br, from_bottom));
-    const int x0 = std::max(device_int(std::ceil(left - 0.5F)), bounds.x0);
-    const int x1 = std::min(device_int(std::ceil(right - 0.5F)), bounds.x1);
+    const int x0 =
+        std::max(details::device_int(std::ceil(left - 0.5F)), bounds.x0);
+    const int x1 =
+        std::min(details::device_int(std::ceil(right - 0.5F)), bounds.x1);
     if (x1 <= x0) {
       continue;
     }
@@ -221,16 +213,12 @@ std::vector<BLBoxI> intersected(const std::vector<BLBoxI>& boxes,
   return result;
 }
 
-// Rule A1: an edge rounded to whole device pixels after scaling.
-float Transform::device(float logical, float shift) const {
-  return std::floor(((logical + shift) * scale) + 0.5F);
+BLBoxI to_bl_box(const details::DeviceBox& box) {
+  return {box.x0, box.y0, box.x1, box.y1};
 }
 
 BLBoxI Transform::device_box(const Rect& rect) const {
-  return {device_int(device(rect.x0, offset.x)),
-          device_int(device(rect.y0, offset.y)),
-          device_int(device(rect.x1, offset.x)),
-          device_int(device(rect.y1, offset.y))};
+  return to_bl_box(details::device_box(rect, offset, scale));
 }
 
 BLPoint Transform::device_point(Point point) const {
@@ -673,24 +661,12 @@ void Blend2DBackend::Data::stroke_rect(const Op& op,
   // Rule A1: the frame inside the rectangle (6.1) as four device
   // rectangles, as in the Skia backend.
   const auto& record = op.as<RectRecord>();
-  const BLBoxI outer = transform.device_box(record.rect);
-  const int width = device_int(
-      std::floor((record.paint.stroke_width * transform.scale) + 0.5F));
-  if (width <= 0) {
-    return;
-  }
-  if (2 * width >= outer.x1 - outer.x0 || 2 * width >= outer.y1 - outer.y0) {
-    fill_device(outer, record.paint, transform);
-    return;
-  }
-  fill_device({outer.x0, outer.y0, outer.x1, outer.y0 + width}, record.paint,
-              transform);
-  fill_device({outer.x0, outer.y1 - width, outer.x1, outer.y1}, record.paint,
-              transform);
-  fill_device({outer.x0, outer.y0 + width, outer.x0 + width, outer.y1 - width},
-              record.paint, transform);
-  fill_device({outer.x1 - width, outer.y0 + width, outer.x1, outer.y1 - width},
-              record.paint, transform);
+  details::for_each_frame_box(
+      details::device_box(record.rect, transform.offset, transform.scale),
+      details::device_edge(record.paint.stroke_width, transform.scale),
+      [&](const details::DeviceBox& box) {
+        fill_device(to_bl_box(box), record.paint, transform);
+      });
 }
 
 // stroke_rrect: the rounded frame inside the rectangle.
@@ -698,13 +674,8 @@ void Blend2DBackend::Data::stroke_rrect(const Op& op,
                                         const Transform& transform) {
   // inside: inset by half the width, then stroked centered (14.1)
   const auto& record = op.as<RRectRecord>();
-  const float half = record.paint.stroke_width / 2;
-  const Radii& radii = record.rrect.radii;
-  const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
-                       .radii = {.tl = std::max(0.0F, radii.tl - half),
-                                 .tr = std::max(0.0F, radii.tr - half),
-                                 .br = std::max(0.0F, radii.br - half),
-                                 .bl = std::max(0.0F, radii.bl - half)}};
+  const RRect inset =
+      details::frame_center(record.rrect, record.paint.stroke_width);
   if (inset.rect.is_empty() || record.paint.stroke_width <= 0) {
     return;
   }

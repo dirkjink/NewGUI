@@ -3,6 +3,9 @@
  * Copyright 2026, The NewGUI Authors. All rights reserved.
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
+ *
+ * Ported from Haiku: src/servers/app/decorator/DefaultDecorator.h (commit
+ * b1d497bb69)
  */
 #pragma once
 

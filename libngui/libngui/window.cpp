@@ -202,10 +202,10 @@ Window::~Window() {
   }
   // another window may be in front now
   tell_floating_subsets();
-  // done already when the window quit on its thread. A window destroyed
-  // without quit(), one that never ran, closes them here, after the
-  // destructor of its subclass: menus_ended() is Window's own then, and a
-  // menu's done callback that uses the subclass finds it gone.
+  // done already when the window quit on its thread. One that never ran closes
+  // here what open_popup() opened. It has no open menu, whose callbacks would
+  // find the subclass gone: menus open only while the window dispatches a
+  // message.
   close_popups();
   root_->detach();
   root_.reset();

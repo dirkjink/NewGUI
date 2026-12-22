@@ -358,6 +358,78 @@ TEST(LayouterTest, ComplexLayouterKeepsHugeMinimumsAndSpacingsIn32Bits) {
                                  {2 * layout::size_unlimited, 10}}));
 }
 
+TEST(LayouterTest, ComplexLayouterLaysOutHundredsOfElementsWithSpans) {
+  // What is tested: A ComplexLayouter with 512 elements, half of what a
+  //   grid may have, where each two neighbors together are at least 40 to 52,
+  //   laid out at twice its minimum less one and at its minimum.
+  // Success criteria: Both layouts fill their size, every element is at
+  //   least 0 and each two neighbors keep their minimum; the test ends
+  //   within its time limit.
+  // Why it matters: The solver computed with full matrices, whose cost grows
+  //   with the cube of the elements in each of its many steps: 512 elements
+  //   did not finish within a minute, and the window stood still meanwhile.
+  //
+  // Given
+  constexpr std::int32_t count = 512;
+  layout::details::ComplexLayouter layouter(count, 0);
+  const auto minimum = [](std::int32_t i) {
+    return static_cast<float>(40 + (i * 7 % 13));
+  };
+  for (std::int32_t i = 0; i + 1 < count; i++) {
+    layouter.add_constraints(i, 2, minimum(i), layout::size_unlimited, 0);
+  }
+  const float smallest = layouter.min_size();
+
+  for (const float size : {(2 * smallest) - 1, smallest}) {
+    // When
+    const std::vector<Placed> placed = lay_out(layouter, size, count);
+
+    // Then
+    float total = 0;
+    int broken = 0;
+    for (std::size_t i = 0; i < placed.size(); i++) {
+      total += placed[i].size;
+      if (placed[i].size < 0 || (i + 1 < placed.size() &&
+                                 placed[i].size + placed[i + 1].size <
+                                     minimum(static_cast<std::int32_t>(i)))) {
+        broken++;
+      }
+    }
+    EXPECT_EQ(total, size);
+    EXPECT_EQ(broken, 0) << "at " << size;
+  }
+}
+
+TEST(LayoutOptimizerTest, SizesStayAsCloseToTheDesiredOnesAsSpansAllow) {
+  // What is tested: An optimizer of four variables with the sum 100 that are
+  //   desired at 25 each, where the first two together are at least 70, the
+  //   second is at most 20 and the third exactly 10; started from 60, 10,
+  //   10 and 20.
+  // Success criteria: The solve finds 50, 20, 10 and 20: the second takes
+  //   all it may, the first the rest of their 70, the last what is left.
+  // Why it matters: This is the one solution nearest to the desired sizes. A
+  //   solver that keeps a constraint it should drop, or drops one it needs,
+  //   ends at other sizes that fill the total just as well.
+  //
+  // Given
+  layout::details::LayoutOptimizer optimizer(4);
+  optimizer.add_constraint(-1, 1, 70, false);
+  optimizer.add_constraint(1, 0, -20, false);
+  optimizer.add_constraint(1, 2, 10, true);
+  const std::array<double, 4> desired = {25, 25, 25, 25};
+  std::array<double, 4> sizes = {60, 10, 10, 20};
+
+  // When
+  const bool solved = optimizer.solve(desired.data(), 100, sizes.data());
+
+  // Then
+  EXPECT_TRUE(solved);
+  EXPECT_NEAR(sizes[0], 50, 1e-6);
+  EXPECT_NEAR(sizes[1], 20, 1e-6);
+  EXPECT_NEAR(sizes[2], 10, 1e-6);
+  EXPECT_NEAR(sizes[3], 20, 1e-6);
+}
+
 TEST(LayoutOptimizerTest, ASolveThatDoesNotConvergeGivesUp) {
   // What is tested: An optimizer of two variables that are at least 10
   // each, asked to share 100 as close as possible to a distribution that

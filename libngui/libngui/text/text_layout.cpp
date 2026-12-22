@@ -1093,8 +1093,10 @@ float TextLayout::measure_text(const TextSystem& system,
   const bool right_to_left = run.direction == TextDirection::right_to_left;
   const std::string_view piece = std::string_view(text_).substr(i, j - i);
   const TextStyleRun& style = run_at(i);
+  // shaped once for the carets and the segment
+  ShapedText shaped = system.shape_run(piece, style.font, run.direction);
   const std::vector<float> piece_carets =
-      system.caret_positions(piece, style.font, run.direction);
+      system.carets_of(piece, shaped, right_to_left, style.font);
   if (output.carets != nullptr) {
     for (std::size_t k = 0; k < piece.size(); k++) {
       (*output.carets)[i - output.from + k] = position + piece_carets[k];
@@ -1114,9 +1116,7 @@ float TextLayout::measure_text(const TextSystem& system,
     }
   }
   if (output.segments != nullptr) {
-    output.segments->push_back(
-        {position, system.shape_run(piece, style.font, run.direction),
-         style.color});
+    output.segments->push_back({position, std::move(shaped), style.color});
   }
   // the run's width: the caret after it, or before it right to left
   return position +
@@ -1148,8 +1148,10 @@ float TextLayout::measure_hidden(const TextSystem& system, std::size_t from,
       character[k - i] = bullets.size() / bullet.size() - 1;
     }
     const TextStyleRun& style = run_at(i);
-    const std::vector<float> bullet_carets = system.caret_positions(
-        bullets, style.font, TextDirection::left_to_right);
+    ShapedText shaped =
+        system.shape_run(bullets, style.font, TextDirection::left_to_right);
+    const std::vector<float> bullet_carets =
+        system.carets_of(bullets, shaped, false, style.font);
     if (carets != nullptr) {
       for (std::size_t k = i; k < j; k++) {
         (*carets)[k - from] =
@@ -1157,10 +1159,7 @@ float TextLayout::measure_hidden(const TextSystem& system, std::size_t from,
       }
     }
     if (segments != nullptr) {
-      segments->push_back(
-          {position,
-           system.shape_run(bullets, style.font, TextDirection::left_to_right),
-           style.color});
+      segments->push_back({position, std::move(shaped), style.color});
     }
     position += bullet_carets.back();
     i = j;

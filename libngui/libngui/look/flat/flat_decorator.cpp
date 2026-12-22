@@ -4,6 +4,9 @@
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
  *
+ * Ported from Haiku: src/add-ons/decorators/FlatDecorator/FlatDecorator.cpp
+ * (commit b1d497bb69)
+ *
  * Authors (of Haiku's FlatDecorator):
  *      Stephan Aßmus, superstippi@gmx.de
  *      DarkWyrm, bpmagic@columbus.rr.com
