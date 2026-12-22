@@ -9,7 +9,8 @@
 // the desktop's over D-Bus (dbus_notifications.cpp), on Windows a balloon of
 // an icon in the notification area (win_notifications.cpp), on macOS
 // UNUserNotificationCenter (cocoa_notifications.mm), elsewhere none
-// (null_notifications.cpp). libngui/CMakeLists.txt compiles one of them.
+// (null_notifications.cpp). libngui/cmake/libngui-sdl3.cmake compiles one of
+// them.
 
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>

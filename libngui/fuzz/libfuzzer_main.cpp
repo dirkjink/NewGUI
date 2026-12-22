@@ -5,7 +5,7 @@
  */
 
 // libFuzzer's entry point LLVMFuzzerTestOneInput for one fuzz target, built
-// from the target file and this file (../CMakeLists.txt,
+// from the target file and this file (../cmake/libngui-fuzz-targets.cmake,
 // libngui_add_fuzz_target): with libFuzzer in the fuzz build
 // (LIBNGUI_FUZZING, Clang only), with regression_main.cpp in every test run.
 // A broken invariant aborts, which is a finding there and a failed test here.

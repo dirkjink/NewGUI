@@ -9,8 +9,8 @@
 // the window system directly where SDL's renderer would also mask the window
 // with SDL's shape: on macOS (cocoa_input_shape.mm), under Wayland and X11
 // (linux_input_shape.cpp); elsewhere SDL's shape does it
-// (null_input_shape.cpp). libngui/CMakeLists.txt compiles one of them. Main
-// thread only.
+// (null_input_shape.cpp). libngui/cmake/libngui-sdl3.cmake compiles one of
+// them. Main thread only.
 
 #include <libngui/gfx/rect.hpp>
 

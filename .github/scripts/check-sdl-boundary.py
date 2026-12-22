@@ -13,7 +13,7 @@ BApplication and BWindow. This check keeps SDL where it belongs:
    include an SDL header (#include or
    #import of SDL3/..., SDL.h or SDL_*.h). A public header never does.
 2. In CMake, SDL3 targets are linked only by libngui_sdl3_exposed in
-   libngui/CMakeLists.txt, and there only PRIVATE, so that no consumer gets
+   libngui/cmake/libngui-sdl3.cmake, and there only PRIVATE, so that no consumer gets
    SDL's include paths; the tests (libngui/tests/CMakeLists.txt) may use
    them freely.
    find_package(SDL3) appears in these two files only.
@@ -34,7 +34,7 @@ ALLOWED_SOURCE_DIRS = ("libngui/libngui/platform/sdl3/", "libngui/tests/sdl3/")
 SDL_INCLUDE = re.compile(
     r'^\s*#\s*(?:include|import)\s*[<"](?:SDL3/|SDL\.h|SDL_\w+\.h)', re.MULTILINE)
 
-PLATFORM_CMAKE = "libngui/CMakeLists.txt"
+PLATFORM_CMAKE = "libngui/cmake/libngui-sdl3.cmake"
 TESTS_CMAKE = "libngui/tests/CMakeLists.txt"
 LINK_CALL = re.compile(r"\btarget_link_libraries\s*\(", re.IGNORECASE)
 FIND_SDL = re.compile(r"\bfind_package\s*\(\s*SDL3\b", re.IGNORECASE)

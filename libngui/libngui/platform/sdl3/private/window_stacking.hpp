@@ -8,8 +8,8 @@
 // Restacking windows through the window system (Window::send_behind()):
 // SDL has no function for it. X11 in x11_drag_drop.cpp (with the Xlib loaded
 // there), Win32 in win_stacking.cpp, Cocoa in cocoa_stacking.mm, elsewhere
-// none (null_stacking.cpp); libngui/CMakeLists.txt compiles one of them. Main
-// thread only.
+// none (null_stacking.cpp); libngui/cmake/libngui-sdl3.cmake compiles one of
+// them. Main thread only.
 
 #include <libngui/gfx/extension/native_window.hpp>
 
