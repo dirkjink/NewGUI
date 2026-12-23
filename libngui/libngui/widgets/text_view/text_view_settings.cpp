@@ -42,6 +42,7 @@
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/text_selection.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/text_view.hpp>
 
@@ -280,7 +281,7 @@ void TextView::scroll_to_offset(std::int32_t offset) {
   }
 }
 
-void TextView::scroll_to_selection() { scroll_to_offset(sel_start_); }
+void TextView::scroll_to_selection() { scroll_to_offset(selection_->start()); }
 
 void TextView::highlight(std::int32_t start_offset, std::int32_t end_offset) {
   // get real
@@ -361,8 +362,8 @@ void TextView::make_selectable(bool selectable) {
   selectable_ = selectable;
 
   if (active_ && window() != nullptr) {
-    if (sel_start_ != sel_end_) {
-      highlight(sel_start_, sel_end_);
+    if (!selection_->is_empty()) {
+      highlight(selection_->start(), selection_->end());
     } else if (selectable_) {
       show_caret();
     } else {
@@ -435,7 +436,7 @@ void TextView::set_word_wrap(bool wrap) {
   }
 
   if (editable_ || selectable_) {
-    scroll_to_offset(caret_offset_);
+    scroll_to_offset(selection_->caret());
   }
 }
 

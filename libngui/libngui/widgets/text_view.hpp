@@ -42,8 +42,10 @@ class Bitmap;
 }  // namespace ngui::gfx
 
 namespace ngui::widgets::details {
+class TextComposition;
 class TextInput;
 class TextStyleBuffer;
+class TextSelection;
 struct TextStyleRunEntry;
 }  // namespace ngui::widgets::details
 
@@ -794,19 +796,6 @@ class LIBNGUI_EXPORT TextView : public View {
     bool valid = false;
   };
 
-  // The text an input method composes (Haiku's InlineInput), made with all
-  // its members (on_input_method_event()). TrackState's restriction does not
-  // apply to it: it is held by a std::unique_ptr, which needs no default
-  // constructor inside TextView.
-  struct InlineInput {
-    std::int32_t offset;
-    std::int32_t length;
-    std::int32_t selection_offset;
-    std::int32_t selection_length;
-    bool active;
-    std::vector<std::pair<std::int32_t, std::int32_t>> clauses;
-  };
-
   enum class CharClass : std::uint8_t;
   class UndoBuffer;
   class CutUndoBuffer;
@@ -990,12 +979,11 @@ class LIBNGUI_EXPORT TextView : public View {
   std::string text_;
   text::TextLayout layout_;
   gfx::Rect text_rect_ = {0, 0, 0, 0};
-  std::int32_t sel_start_ = 0;
-  std::int32_t sel_end_ = 0;
+  // the selected bytes and the caret; never nullptr
+  std::unique_ptr<details::TextSelection> selection_;
   bool caret_visible_ = false;
   // where a drop would go, or -1
   std::int32_t drag_offset_ = -1;
-  std::int32_t caret_offset_ = 0;
   std::int32_t click_count_ = 0;
   std::optional<std::int64_t> click_time_;
   bool active_ = false;
@@ -1031,7 +1019,8 @@ class LIBNGUI_EXPORT TextView : public View {
   bool stylable_ = false;
   // Invariant: copy() tells cut() that the clipboard did not take the text
   bool copy_failed_ = false;
-  std::unique_ptr<InlineInput> inline_;
+  // the text an input method composes, from its start to its stop
+  std::unique_ptr<details::TextComposition> composition_;
   std::vector<std::pair<std::uint32_t, ModifierFlags>> installed_shortcuts_;
 };
 

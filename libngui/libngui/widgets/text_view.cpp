@@ -59,6 +59,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/text_selection.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/private/text_undo_buffer.hpp>
 #include <libngui/widgets/private/text_view_internal.hpp>
@@ -148,7 +149,7 @@ void TextView::draw(look::DrawContext& context) {
 
   layout_.draw(context.canvas, origin, text);
 
-  if (inline_ != nullptr && inline_->active) {
+  if (is_composing()) {
     // the composed text on blue, its selected part on red (Haiku's
     // _DrawLine())
     const auto paint = [&](std::int32_t from, std::int32_t to,
@@ -165,11 +166,10 @@ void TextView::draw(look::DrawContext& context) {
         context.canvas.restore();
       }
     };
-    paint(inline_->offset, inline_->offset + inline_->length, blue_input_color);
-    if (inline_->selection_length > 0) {
-      const std::int32_t selection =
-          inline_->offset + inline_->selection_offset;
-      paint(selection, selection + inline_->selection_length, red_input_color);
+    paint(composition_->start(), composition_->end(), blue_input_color);
+    if (composition_->selection_start() < composition_->selection_end()) {
+      paint(composition_->selection_start(), composition_->selection_end(),
+            red_input_color);
     }
   }
 
@@ -187,7 +187,7 @@ void TextView::draw(look::DrawContext& context) {
     return;
   }
 
-  if (sel_start_ != sel_end_) {
+  if (!selection_->is_empty()) {
     if (!selectable_) {
       return;
     }
@@ -197,7 +197,7 @@ void TextView::draw(look::DrawContext& context) {
     const std::optional<gfx::Color> fill = look().text_selection_background(
         context.palette, look::ControlState::focused);
     gfx::Region region;
-    get_text_region(sel_start_, sel_end_, &region);
+    get_text_region(selection_->start(), selection_->end(), &region);
     for (std::int32_t i = 0; i < region.count_rects(); i++) {
       const gfx::Rect rect = region.rect_at(i).to_rect();
       const auto [first_line, last_line] = lines_under(rect);
@@ -216,8 +216,8 @@ void TextView::draw(look::DrawContext& context) {
     }
   } else if (caret_visible_ && (editable_ || selectable_)) {
     // Haiku's _DrawCaret(): a line of the line's height, inverted
-    gfx::Point caret = point_at(sel_start_);
-    const float line_height = caret_height(sel_start_);
+    gfx::Point caret = point_at(selection_->start());
+    const float line_height = caret_height(selection_->start());
     caret.x = std::min(caret.x, text_rect_.x1 - 1);
     context.canvas.fill_rect(
         {caret.x, caret.y, caret.x + 1, caret.y + line_height},
@@ -394,7 +394,7 @@ void TextView::on_track_ping() {
 // message_received() for msg_caret_blink.
 void TextView::on_caret_blink() {
   // Haiku's pulse()
-  if (active_ && (editable_ || selectable_) && sel_start_ == sel_end_) {
+  if (active_ && (editable_ || selectable_) && selection_->is_empty()) {
     caret_visible_ = !caret_visible_;
     invalidate_caret();
   }
@@ -424,7 +424,7 @@ void TextView::insert(std::string_view text, const TextRunArray* runs) {
   // Don't do any work if the text view is full
   if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
     // a copy: \a text may be of this view, whose hooks may change it
-    do_insert_text(std::string(text), sel_start_, runs);
+    do_insert_text(std::string(text), selection_->start(), runs);
   }
 }
 
@@ -438,7 +438,7 @@ void TextView::insert(std::int32_t offset, std::string_view text,
   }
 }
 
-void TextView::erase() { erase(sel_start_, sel_end_); }
+void TextView::erase() { erase(selection_->start(), selection_->end()); }
 
 void TextView::erase(std::int32_t start_offset, std::int32_t end_offset) {
   // anchor the offsets
@@ -492,21 +492,16 @@ void TextView::replace_range(std::int32_t from, std::int32_t to,
 
     if (text_length() != left) {
       // an override changed the text otherwise: the selection it left
-      caret_offset_ = sel_start_ = sel_end_;
+      selection_->collapse_to(selection_->end());
     } else if (caret == CaretAfterEdit::follows_text) {
-      // check if the caret needs to be moved (erase())
-      if (caret_offset_ >= to) {
-        caret_offset_ -= (to - from);
-      } else if (caret_offset_ >= from) {
-        caret_offset_ = from;
-      }
-      sel_end_ = sel_start_ = caret_offset_;
+      selection_->collapse_to(selection_->caret());
     }
   }
 
   // the text goes where the range was, which delete_text() left selected
   if (caret == CaretAfterEdit::behind_text) {
-    from = caret_offset_ = sel_start_ = sel_end_;
+    from = selection_->end();
+    selection_->collapse_to(from);
   }
 
   // copy data into buffer; insert_text() moves the caret behind the text if
@@ -521,9 +516,9 @@ void TextView::replace_range(std::int32_t from, std::int32_t to,
   }
 
   if (caret == CaretAfterEdit::at_start) {
-    caret_offset_ = sel_start_ = sel_end_ = from;
+    selection_->collapse_to(from);
   } else if (caret == CaretAfterEdit::behind_text) {
-    caret_offset_ = sel_start_ = sel_end_;
+    selection_->collapse_to(selection_->end());
   }
 
   if (!lay_out) {
@@ -531,7 +526,7 @@ void TextView::replace_range(std::int32_t from, std::int32_t to,
   }
 
   // recalc line breaks and draw the text, then the caret
-  if (refresh(scroll ? std::optional<std::int32_t>(caret_offset_)
+  if (refresh(scroll ? std::optional<std::int32_t>(selection_->caret())
                      : std::nullopt)) {
     show_caret();
   }
@@ -539,10 +534,10 @@ void TextView::replace_range(std::int32_t from, std::int32_t to,
 
 // Takes the selection, or the caret if it is empty, off the view.
 void TextView::hide_selection() {
-  if (sel_start_ == sel_end_) {
+  if (selection_->is_empty()) {
     hide_caret();
   } else if (selectable_) {
-    highlight(sel_start_, sel_end_);
+    highlight(selection_->start(), selection_->end());
   }
 }
 
@@ -570,11 +565,13 @@ std::uint8_t TextView::byte_at(std::int32_t offset) const {
 
 std::int32_t TextView::count_lines() const { return layout_.count_lines(); }
 
-std::int32_t TextView::current_line() const { return line_at(sel_start_); }
+std::int32_t TextView::current_line() const {
+  return line_at(selection_->start());
+}
 
 void TextView::go_to_line(std::int32_t index) {
   hide_caret();
-  sel_start_ = sel_end_ = caret_offset_ = offset_at(index);
+  selection_->collapse_to(offset_at(index));
   show_caret();
 }
 
@@ -673,7 +670,7 @@ void TextView::select(std::int32_t start_offset, std::int32_t end_offset) {
   }
 
   // is the new selection any different from the current selection?
-  if (start_offset == sel_start_ && end_offset == sel_end_) {
+  if (start_offset == selection_->start() && end_offset == selection_->end()) {
     return;
   }
 
@@ -682,31 +679,30 @@ void TextView::select(std::int32_t start_offset, std::int32_t end_offset) {
   hide_caret();
 
   if (start_offset == end_offset) {
-    if (sel_start_ != sel_end_) {
+    if (!selection_->is_empty()) {
       // unhilite the selection
       if (active_) {
-        highlight(sel_start_, sel_end_);
+        highlight(selection_->start(), selection_->end());
       }
     }
-    sel_start_ = sel_end_ = caret_offset_ = start_offset;
+    selection_->collapse_to(start_offset);
     show_caret();
   } else {
     if (active_) {
       // NewGUI: the old and the new selection are redrawn (Haiku
       // inverted what changed)
-      if (sel_start_ != sel_end_) {
-        highlight(sel_start_, sel_end_);
+      if (!selection_->is_empty()) {
+        highlight(selection_->start(), selection_->end());
       }
       highlight(start_offset, end_offset);
     }
-    sel_start_ = start_offset;
-    sel_end_ = end_offset;
+    selection_->set_range(start_offset, end_offset);
   }
 }
 
 void TextView::select_all() {
-  caret_offset_ = text_length();
-  select(0, caret_offset_);
+  selection_->move_caret(text_length());
+  select(0, text_length());
 }
 
 void TextView::get_selection(std::int32_t* start, std::int32_t* end) const {
@@ -714,8 +710,8 @@ void TextView::get_selection(std::int32_t* start, std::int32_t* end) const {
   std::int32_t selection_end = 0;
 
   if (selectable_) {
-    selection_start = sel_start_;
-    selection_end = sel_end_;
+    selection_start = selection_->start();
+    selection_end = selection_->end();
   }
 
   if (start != nullptr) {
@@ -762,7 +758,7 @@ std::optional<gfx::Color> TextView::text_color() const { return text_color_; }
 void TextView::set_font_and_color(const text::Font* font,
                                   text::FontModeFlags mode,
                                   const gfx::Color* color) {
-  set_font_and_color(sel_start_, sel_end_, font, mode, color);
+  set_font_and_color(selection_->start(), selection_->end(), font, mode, color);
 }
 
 void TextView::set_font_and_color(std::int32_t start_offset,
@@ -814,7 +810,7 @@ void TextView::get_font_and_color(text::Font* font, text::FontModeFlags* mode,
                                   gfx::Color* color, bool* same_color) const {
   std::optional<gfx::Color> style_color;
   styles_->continuous_get_style(font, mode, &style_color, same_color,
-                                sel_start_, sel_end_);
+                                selection_->start(), selection_->end());
   if (color != nullptr) {
     *color = resolved_color(style_color);
   }
@@ -899,10 +895,7 @@ void TextView::insert_text(std::string_view text, std::int32_t offset,
     styles_->bump_offset(length, styles_->offset_to_run(offset - 1) + 1);
 
     // offset the caret/selection, if the text was inserted before it
-    if (offset <= sel_end_) {
-      sel_start_ += length;
-      caret_offset_ = sel_end_ = sel_start_;
-    }
+    selection_->text_inserted(offset, length);
   }
 
   if (stylable_ && runs != nullptr) {
@@ -933,33 +926,14 @@ void TextView::delete_text(std::int32_t from_offset, std::int32_t to_offset) {
   styles_->remove_style_range(from_offset, to_offset);
 
   // update the selection
-  const std::int32_t range = to_offset - from_offset;
-  if (sel_start_ >= to_offset) {
-    // selection is behind the range that was removed
-    sel_start_ -= range;
-    sel_end_ -= range;
-  } else if (sel_start_ >= from_offset && sel_end_ <= to_offset) {
-    // the selection is within the range that was removed
-    sel_start_ = sel_end_ = from_offset;
-  } else if (sel_start_ >= from_offset && sel_end_ > to_offset) {
-    // the selection starts within and ends after the range
-    // the remaining part is the part that was after the range
-    sel_start_ = from_offset;
-    sel_end_ = from_offset + sel_end_ - to_offset;
-  } else if (sel_start_ < from_offset && sel_end_ > from_offset &&
-             sel_end_ < to_offset) {
-    // the selection starts before, but ends within the range
-    sel_end_ = from_offset;
-  } else if (sel_start_ < from_offset && sel_end_ >= to_offset) {
-    // the selection starts before and ends after the range
-    sel_end_ -= range;
-  }
+  selection_->text_removed(from_offset, to_offset);
   // NewGUI: a selection or caret before the range stays where it is (Haiku
   // ended it at the range's start)
 }
 
 void TextView::init_object(gfx::Rect text_rect, const text::Font* initial_font,
                            const gfx::Color* initial_color) {
+  selection_ = std::make_unique<details::TextSelection>();
   text_rect_ = text_rect;
   // the view's font unless given, as Haiku's (a role font of it follows
   // the look, see role_fonts_)
