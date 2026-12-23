@@ -286,13 +286,6 @@ LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item,
     return nullptr;
   }
 
-  if (column_count > 1) {
-    multi_column_items_++;
-  }
-  if (row_count > 1) {
-    multi_row_items_++;
-  }
-
   // NewGUI: the dimensions are set after Layout::add_item() invalidated
   invalidate_layout();
 
@@ -315,13 +308,6 @@ void GridLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   // NewGUI: only an item that was entered in the grid frees cells
   if (item_at(item_dimensions.x, item_dimensions.y) != item) {
     return;
-  }
-
-  if (item_dimensions.width > 1) {
-    multi_column_items_--;
-  }
-  if (item_dimensions.height > 1) {
-    multi_row_items_--;
   }
 
   // remove the item from the grid
@@ -353,10 +339,6 @@ void GridLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
     }
   }
 }
-
-bool GridLayout::has_multi_column_items() { return multi_column_items_ > 0; }
-
-bool GridLayout::has_multi_row_items() { return multi_row_items_ > 0; }
 
 std::int32_t GridLayout::internal_count_columns() { return column_count_; }
 

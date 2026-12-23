@@ -148,12 +148,6 @@ class LIBNGUI_EXPORT TwoDimensionalLayout : public AbstractLayout {
   /// \param orientation Orientation::horizontal before the columns'
   /// constraints, Orientation::vertical before the rows'.
   virtual void prepare_items(layout::Orientation orientation);
-  /// Whether an item spans columns.
-  /// \return true if an item covers more than one column; false by default.
-  virtual bool has_multi_column_items();
-  /// Whether an item spans rows.
-  /// \return true if an item covers more than one row; false by default.
-  virtual bool has_multi_row_items();
 
   /// The number of columns.
   /// \return The number of columns, at least 0.

@@ -424,10 +424,6 @@ gfx::Size TwoDimensionalLayout::subtract_insets(gfx::Size size) const {
 void TwoDimensionalLayout::prepare_items(layout::Orientation /* orientation*/) {
 }
 
-bool TwoDimensionalLayout::has_multi_column_items() { return false; }
-
-bool TwoDimensionalLayout::has_multi_row_items() { return false; }
-
 void TwoDimensionalLayout::validate_min_max() {
   local_layouter_->validate_min_max();
 }
