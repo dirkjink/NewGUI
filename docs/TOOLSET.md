@@ -43,9 +43,9 @@ The docs site (preset `docs`, `.github/workflows/docs.yml`). The Python tools ar
 | --- | --- | --- | --- |
 | Doxygen | 1.9.8 or newer | 1.9.8 (CI: Ubuntu package 1.9.8+ds-2ubuntu0.1; locally) | The Ubuntu 24.04 package that CI uses; `libngui/cmake/libngui-api-docs.cmake` requires it |
 | gcovr | pinned version | 8.9 | Reads the coverage data with the `gcov` of the compiler that wrote it (`gcov-13`) |
-| Zensical | pinned version | 0.1.6 | Builds the site from `mkdocs.yml` ([ADR-156](adr/156-zensical-builds-the-site.md)) |
+| Zensical | pinned version | 0.1.7 | Builds the site from `mkdocs.yml` ([ADR-156](adr/156-zensical-builds-the-site.md)) |
 | MkDocs | pinned version | 1.6.1 | Builds the same `mkdocs.yml` as a check |
-| MkDocs Material | pinned version, until its end of life (2027-05-05) | 9.8.2 | Theme of the check |
+| MkDocs Material | pinned version, until its end of life (2027-05-05) | 9.8.3 | Theme of the check |
 
 ## Platforms
 

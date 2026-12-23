@@ -46,3 +46,9 @@ updates:
       - /libngui/data/cursors/haiku/tools
     schedule:
       interval: weekly
+    # Zensical requires exactly one version of zensical-ui: an update of one
+    # alone cannot be installed.
+    groups:
+      zensical:
+        patterns:
+          - zensical*
