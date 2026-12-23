@@ -11,6 +11,7 @@
 
 #include "api/list_view_items.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -113,33 +114,13 @@ class ListWindow : public Window {
 
 // A running ListWindow, activated, with a ManualClock and the fixed text
 // system for the duration of a test.
-class RunningList {
+class RunningList : private test::TestClock,
+                    private test::FixedText,
+                    public test::RunningWindow {
  public:
-  explicit RunningList(widgets::ListViewType type, bool disable_item2 = false) {
-    Clock::set_default(&clock_);
-    text::TextSystem::set_default(&text_);
-    window_ = *Looper::run(std::make_unique<ListWindow>(type, disable_item2));
-    Message activated(msg_window_activated);
-    (void)activated.add_bool("active", true);
-    EXPECT_TRUE(window_.send_message(activated).has_value());
-  }
-
-  ~RunningList() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-    text::TextSystem::set_default(nullptr);
-    Clock::set_default(nullptr);
-  }
-  RunningList(const RunningList&) = delete;
-  RunningList& operator=(const RunningList&) = delete;
-  RunningList(RunningList&&) = delete;
-  RunningList& operator=(RunningList&&) = delete;
-
-  void key(std::string_view bytes, ModifierFlags modifiers = {}) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", bytes);
-    (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+  explicit RunningList(widgets::ListViewType type, bool disable_item2 = false)
+      : RunningWindow(std::make_unique<ListWindow>(type, disable_item2)) {
+    activate(true);
   }
 
   void mouse(std::uint32_t what, std::int32_t item, std::int32_t buttons,
@@ -148,13 +129,13 @@ class RunningList {
     (void)message.add_point("where", {20, (static_cast<float>(item) * 17) + 8});
     (void)message.add_int32("buttons", buttons);
     (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   void click(std::int32_t item, ModifierFlags modifiers = {}) {
     mouse(msg_mouse_down, item, 1, modifiers);
     mouse(msg_mouse_up, item, 0, modifiers);
-    clock_.advance(1s);
+    manual_clock.advance(1s);
   }
 
   // The records so far, and the scroll offset.
@@ -162,8 +143,8 @@ class RunningList {
     // the list posts its messages to the window: the first answer may
     // come before them
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
-    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
     std::vector<std::string> received;
     for (std::int32_t i = 0; auto record = reply.find_string("received", i);
          i++) {
@@ -175,12 +156,7 @@ class RunningList {
     return received;
   }
 
-  ManualClock& time() { return clock_; }
-
- private:
-  ManualClock clock_;
-  test::FixedTextSystem text_;
-  Messenger window_;
+  ManualClock& time() { return manual_clock; }
 };
 
 TEST(ListViewMouseTest, OneItemIsSelectedWithMouseAndKeys) {

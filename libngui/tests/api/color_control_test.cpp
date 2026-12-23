@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -118,28 +119,10 @@ struct ColorState {
 };
 
 // A running ColorWindow, activated, with the fixed text system.
-class RunningColor {
+class RunningColor : private test::FixedText, public test::RunningWindow {
  public:
-  RunningColor() {
-    text::TextSystem::set_default(&text_);
-    window_ = *Looper::run(std::make_unique<ColorWindow>());
-    Message activated(msg_window_activated);
-    (void)activated.add_bool("active", true);
-    EXPECT_TRUE(window_.send_message(activated).has_value());
-  }
-
-  ~RunningColor() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-    text::TextSystem::set_default(nullptr);
-  }
-  RunningColor(const RunningColor&) = delete;
-  RunningColor& operator=(const RunningColor&) = delete;
-  RunningColor(RunningColor&&) = delete;
-  RunningColor& operator=(RunningColor&&) = delete;
-
-  void send(const Message& message) {
-    EXPECT_TRUE(window_.send_message(message).has_value());
+  RunningColor() : RunningWindow(std::make_unique<ColorWindow>()) {
+    activate(true);
   }
 
   void key(std::string_view bytes, std::int32_t repeats = 0) {
@@ -149,17 +132,10 @@ class RunningColor {
     send(message);
   }
 
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    send(message);
-  }
-
   ColorState ask() {
     Message reply;
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
     ColorState state{.value = reply.get_int32("value", -1),
                      .texts = {},
                      .picked = reply.get_int32("picked", -1),
@@ -169,10 +145,6 @@ class RunningColor {
     }
     return state;
   }
-
- private:
-  FixedTextSystem text_;
-  Messenger window_;
 };
 
 // In the window: the control's palette frame begins at (12, 12) and is
