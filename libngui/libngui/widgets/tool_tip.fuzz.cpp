@@ -12,7 +12,6 @@
 #include <libngui/window.hpp>
 
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>

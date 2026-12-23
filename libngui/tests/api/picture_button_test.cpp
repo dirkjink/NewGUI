@@ -20,7 +20,6 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/picture.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -31,7 +30,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -45,7 +43,6 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using namespace std::chrono_literals;
 
 constexpr std::uint32_t msg_pressed = four_char_code("PRSD");
 constexpr std::uint32_t msg_ask = four_char_code("ASK ");

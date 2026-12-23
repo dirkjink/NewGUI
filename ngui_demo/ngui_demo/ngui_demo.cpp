@@ -101,6 +101,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 #ifdef NGUI_DEMO_WITH_BLEND2D
 #  include <libngui/gfx/blend2d_backend.hpp>
 #endif

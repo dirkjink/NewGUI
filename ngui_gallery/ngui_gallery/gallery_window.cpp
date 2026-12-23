@@ -456,7 +456,9 @@ std::unique_ptr<View> make_appearance_page() {
       .add(std::move(sync))
       .add_glue()
       .add(buttons_row(std::move(revert), std::move(apply)));
-  // Enter applies; the default button once it is in the window
+  // Enter applies; the default button once it is in the window. The analyzer
+  // loses the button on its way into the row, which owns it.
+  // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete)
   apply_button->make_default(true);
   return page;
 }

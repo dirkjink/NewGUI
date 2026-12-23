@@ -12,6 +12,7 @@
 #include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/look/control_look.hpp>

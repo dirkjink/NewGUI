@@ -7,6 +7,7 @@
 // gfx::Icon: a vector icon drawn for the scale of the window, by itself, in a
 // control and in a column.
 
+#include "support/fixed_text_system.hpp"
 #include "support/look_drawing.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/error.hpp>
@@ -81,8 +82,7 @@ TEST(IconTest, ItIsDrawnOncePerScale) {
   const auto one = icon.bitmap(1);
   const auto two = icon.bitmap(2);
   const auto between = icon.bitmap(1.5F);
-  const gfx::Icon copy(icon);
-  const auto again = copy.bitmap(2);
+  const auto again = gfx::Icon(icon).bitmap(2);
   const auto none = icon.bitmap(0);
   const auto infinite = icon.bitmap(std::numeric_limits<float>::infinity());
   const auto unknown = gfx::Icon::system("No such icon", {16, 16}).bitmap(1);

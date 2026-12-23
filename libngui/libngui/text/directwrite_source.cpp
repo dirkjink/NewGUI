@@ -12,12 +12,12 @@
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
-#include <libngui/text/private/font_weight.hpp>
 
 #include <expected>
 #include <memory>
 
 #if LIBNGUI_IS(OS_WINDOWS)
+#  include <libngui/text/private/font_weight.hpp>
 
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN

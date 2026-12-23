@@ -48,7 +48,6 @@
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines MenuBarLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/menu_field_bar.hpp>
-#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 

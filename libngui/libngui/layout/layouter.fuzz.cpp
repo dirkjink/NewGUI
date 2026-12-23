@@ -13,7 +13,6 @@
 #include <libngui/layout/private/simple_layouter.hpp>
 
 #include <cfloat>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>

@@ -13,13 +13,13 @@
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
-#include <libngui/text/private/font_weight.hpp>
 
 #include <expected>
 #include <memory>
 
 #if LIBNGUI_IS(OS_MACOS)
 #  include <libngui/private/foundation/byte_view.hpp>
+#  include <libngui/text/private/font_weight.hpp>
 #  include <libngui/text/private/harfbuzz_holders.hpp>
 #  include <libngui/text/private/named_instances.hpp>
 

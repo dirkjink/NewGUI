@@ -10,6 +10,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <string>
 #include <vector>
@@ -37,7 +39,7 @@ TEST(NotificationPartsTest, ProgressIsAPercentageOfWholeNumbers) {
   NotificationSpec copying;
   copying.kind = NotificationSpec::Kind::progress;
   copying.progress = 0.456F;
-  NotificationSpec silent = copying;
+  const NotificationSpec silent = copying;
   copying.content = "Copying";
   NotificationSpec information = copying;
   information.kind = NotificationSpec::Kind::information;

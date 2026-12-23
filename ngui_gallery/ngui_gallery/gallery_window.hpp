@@ -63,9 +63,9 @@ class GalleryWindow : public ngui::Window {
   void dispatch_message(ngui::Message* message, ngui::Handler* target) override;
 
  private:
-  // The parts of the window that keep views or icons, left to right.
+  // The parts of the window, left to right.
   std::unique_ptr<ngui::View> make_toolbar();
-  std::unique_ptr<ngui::View> make_sidebar();
+  static std::unique_ptr<ngui::View> make_sidebar();
   std::unique_ptr<ngui::View> make_files();
   std::unique_ptr<ngui::View> make_inspector();
 
