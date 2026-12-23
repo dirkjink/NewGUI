@@ -944,15 +944,15 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   // What is tested: The editor with "Hello w\xC3\xB6rld\nSecond line" ("ö" two
   // bytes), "\xC3\xB6r" selected with the caret at its end; with 300 times "a";
   // with "end\n" and the caret at the end; then set_text_selection of
-  // "Second", replace_selected_text by "First", and both on the read-only
-  // notes or with a place that is not there.
-  // Success criteria: A run per line, the line break at the end of the
-  // first: 12 characters (the "ö" two bytes long), words at 0 and 6;
-  // positions at 7 pixels a byte from the run's left edge (FixedTextSystem),
-  // the "ö" 14 wide, the line break 0; the selection 0:7..0:9. 300
-  // characters are two runs of 255 and 45. "end\n" has an empty last run,
-  // and the caret is at its start. set_text_selection selects bytes 13 to
-  // 19; replace_selected_text makes "Hello w\xC3\xB6rld\nFirst line", the caret
+  // "Second", also backwards, replace_selected_text by "First", and both on the
+  // read-only notes or with a place that is not there. Success criteria: A run
+  // per line, the line break at the end of the first: 12 characters (the "ö"
+  // two bytes long), words at 0 and 6; positions at 7 pixels a byte from the
+  // run's left edge (FixedTextSystem), the "ö" 14 wide, the line break 0; the
+  // selection 0:7..0:9. 300 characters are two runs of 255 and 45. "end\n" has
+  // an empty last run, and the caret is at its start. set_text_selection
+  // selects bytes 13 to 19, backwards with the caret at the start;
+  // replace_selected_text makes "Hello w\xC3\xB6rld\nFirst line", the caret
   // after "First" (byte 18). The
   // read-only notes do not replace (not_supported), a place past a run
   // is invalid_argument.
@@ -1007,6 +1007,15 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   (void)window.find("editor").run([&](View& view) {
     dynamic_cast<widgets::TextView&>(view).get_selection(&start, &end);
   });
+  Message backwards;
+  (void)backwards.add_int32("anchorItem", 1);
+  (void)backwards.add_int32("anchorCharacter", 6);
+  (void)backwards.add_int32("focusItem", 1);
+  (void)backwards.add_int32("focusCharacter", 0);
+  const auto reversed = driver.perform_accessible_action(
+      window, editor, accessibility::AccessibleAction::set_text_selection,
+      backwards);
+  const accessibility::AccessibleTree reversed_tree = window.accessible_tree();
   Message first;
   (void)first.add_string("value", "First");
   const auto replaced = driver.perform_accessible_action(
@@ -1069,6 +1078,9 @@ TEST(AccessibilityTest, TextHasRunsAndASelection) {
   EXPECT_TRUE(selected.has_value()) << selected.error().message;
   EXPECT_EQ(start, 13);
   EXPECT_EQ(end, 19);
+  EXPECT_TRUE(reversed.has_value()) << reversed.error().message;
+  EXPECT_EQ(reversed_tree.find_by_name("Editor")->info.text_selection,
+            (accessibility::AccessibleTextSelection{{1, 6}, {1, 0}}));
   EXPECT_TRUE(replaced.has_value()) << replaced.error().message;
   EXPECT_EQ(text, "Hello w\xC3\xB6rld\nFirst line");
   EXPECT_EQ(caret, 18);

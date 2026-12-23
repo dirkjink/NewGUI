@@ -58,6 +58,31 @@ TEST(TextSelectionTest, RemovedTextTakesTheOffsetsWithIt) {
   EXPECT_EQ(after, expected);
 }
 
+TEST(TextSelectionTest, TheCaretIsAtAnEndOfTheSelection) {
+  // What is tested: The bytes 2 to 5 selected with the caret before at 0, 2,
+  //   3, 5 and 9.
+  // Success criteria: The caret stays at 2 and at 5; from elsewhere it goes to
+  //   the selection's end, 5.
+  // Why it matters: Shift and an arrow extend the selection from the caret,
+  //   and screen readers are told the end it is at; a caret left elsewhere by
+  //   a program's select() did both wrongly.
+  //
+  // Given
+  const std::vector<std::int32_t> carets = {0, 2, 3, 5, 9};
+
+  // When
+  std::vector<std::int32_t> after;
+  for (const std::int32_t caret : carets) {
+    TextSelection selection;
+    selection.move_caret(caret);
+    selection.set_range(2, 5);
+    after.push_back(selection.caret());
+  }
+
+  // Then
+  EXPECT_EQ(after, (std::vector<std::int32_t>{5, 2, 5, 5, 5}));
+}
+
 TEST(TextSelectionTest, InsertedTextCollapsesWhatItDoesNotFollow) {
   // What is tested: Three bytes inserted before, at the end of and behind the
   //   selection from 2 to 5, whose caret is at its start.

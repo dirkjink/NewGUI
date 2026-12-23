@@ -338,6 +338,8 @@ std::expected<void, Error> TextView::select_accessible_text(
   if (anchor < 0 || focus < 0) {
     return failure(ErrorCode::invalid_argument, "no such place in the text");
   }
+  // the caret is at the end the user moves
+  selection_->move_caret(focus);
   select(std::min(anchor, focus), std::max(anchor, focus));
   return {};
 }
