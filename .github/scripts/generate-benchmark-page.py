@@ -10,7 +10,7 @@ a Markdown page with the medians per window size and scale, those of
 the clip fan-out per number of rectangles (specification 14.2, 24.7), and those
 of a message that every view of a window hears (ADR-150). The page is
 GENERATED in the Docs workflow from the commit being deployed - never
-checked in; mkdocs build --strict fails without it, which is the guard.
+checked in; the --strict build of the site fails without it, which is the guard.
 
 Usage: python3 .github/scripts/generate-benchmark-page.py <bench.json> [page.md]
 """

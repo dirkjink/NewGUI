@@ -2,19 +2,19 @@
 # Copyright 2026, The NewGUI Authors. All rights reserved.
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-"""Copy the project documents into the MkDocs docs_dir.
+"""Copy the project documents into docs/ for the site.
 
 The conventions and the security policy live in the repository root, where
 GitHub and the sources expect them; the other project documents live in
 docs/ itself. This script copies the two to docs/project/ for the site and
 rewrites their relative links: to a document in docs/ onto its page of the
 site, to any other file not on the site (LICENSE, sources ...) onto its
-GitHub URL; links between the copied documents stay relative. The links of
-the pages in docs/ are rewritten while the site is built, by the MkDocs hook
-mkdocs_links.py next to this script.
+GitHub URL; links between the copied documents stay relative. The pages in
+docs/ are not rewritten: their links that leave docs/ are GitHub URLs
+(ADR-156).
 
 The copies are GENERATED - they must never be checked in or edited by hand,
-otherwise they drift from the originals. MkDocs' --strict build fails if this
+otherwise they drift from the originals. The --strict build fails if this
 script did not run first, which is the intended guard.
 
 Usage: python3 .github/scripts/generate-doc-pages.py [output_dir]

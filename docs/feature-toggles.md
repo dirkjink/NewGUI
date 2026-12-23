@@ -6,16 +6,16 @@ NewGUI has no central feature-flag mechanism. The switches sit on four levels:
 
 | Level | Decides | Set by | Implemented in |
 |---|---|---|---|
-| [1. vcpkg features](#1-vcpkg-features) | which dependencies vcpkg builds | the CMake options of level 2 | [`vcpkg.json`](../vcpkg.json), [`libngui/cmake/NguiVcpkgFeatures.cmake`](../libngui/cmake/NguiVcpkgFeatures.cmake) |
-| [2. CMake options](#2-cmake-options) | which libraries and programs are built | `-D…` or the presets | [`CMakeLists.txt`](../CMakeLists.txt), [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt) |
-| [3. Detected macros](#3-macros-cmake-sets-by-itself) | which platform integrations are compiled into the SDL3 platform | CMake, from the headers it finds | [`libngui/cmake/libngui-sdl3.cmake`](../libngui/cmake/libngui-sdl3.cmake) |
+| [1. vcpkg features](#1-vcpkg-features) | which dependencies vcpkg builds | the CMake options of level 2 | [`vcpkg.json`](https://github.com/dirkjink/NewGUI/blob/main/vcpkg.json), [`libngui/cmake/NguiVcpkgFeatures.cmake`](https://github.com/dirkjink/NewGUI/blob/main/libngui/cmake/NguiVcpkgFeatures.cmake) |
+| [2. CMake options](#2-cmake-options) | which libraries and programs are built | `-D…` or the presets | [`CMakeLists.txt`](https://github.com/dirkjink/NewGUI/blob/main/CMakeLists.txt), [`libngui/CMakeLists.txt`](https://github.com/dirkjink/NewGUI/blob/main/libngui/CMakeLists.txt) |
+| [3. Detected macros](#3-macros-cmake-sets-by-itself) | which platform integrations are compiled into the SDL3 platform | CMake, from the headers it finds | [`libngui/cmake/libngui-sdl3.cmake`](https://github.com/dirkjink/NewGUI/blob/main/libngui/cmake/libngui-sdl3.cmake) |
 | [4. Run time](#4-run-time) | which backend, platform, look and settings a program uses | the application's code, then environment variables | the registries and `Application` |
 
 Level 1 follows level 2: the CMake options choose the vcpkg features (since finding 75, see [section 5](#5-known-weaknesses)).
 
 ## 1. vcpkg features
 
-The manifest [`vcpkg.json`](../vcpkg.json) has no default features. Before the first `project()`, where the vcpkg toolchain reads `VCPKG_MANIFEST_FEATURES`, `ngui_vcpkg_features_from_options()` adds the feature of each CMake option that is on, and `tests` when the tests, the test kit or the fuzz targets are built (`BUILD_TESTING` and `LIBNGUI_BUILD_TESTS` default to ON). It runs in the workspace's `CMakeLists.txt` and in `libngui/CMakeLists.txt` when libngui is built on its own; the configuration prints the result (`vcpkg features from the options: …`). The presets set only the options.
+The manifest [`vcpkg.json`](https://github.com/dirkjink/NewGUI/blob/main/vcpkg.json) has no default features. Before the first `project()`, where the vcpkg toolchain reads `VCPKG_MANIFEST_FEATURES`, `ngui_vcpkg_features_from_options()` adds the feature of each CMake option that is on, and `tests` when the tests, the test kit or the fuzz targets are built (`BUILD_TESTING` and `LIBNGUI_BUILD_TESTS` default to ON). It runs in the workspace's `CMakeLists.txt` and in `libngui/CMakeLists.txt` when libngui is built on its own; the configuration prints the result (`vcpkg features from the options: …`). The presets set only the options.
 
 Features named in `VCPKG_MANIFEST_FEATURES` directly stay: a consumer of an installed libngui, such as the standalone tests, names the features that installation needs. A feature named directly whose option is off gives a CMake warning, since vcpkg would build it for nothing.
 
@@ -34,7 +34,7 @@ Features named in `VCPKG_MANIFEST_FEATURES` directly stay: a consumer of an inst
 
 ### Components
 
-Each option builds one library of its own. The core library `ngui::ngui` contains no `#ifdef` for any of them. The options are defined in [`libngui/CMakeLists.txt`](../libngui/CMakeLists.txt). The libraries but SDL3 are made by its function `libngui_add_library()`: target `libngui_<name>`, alias `ngui::<name>`.
+Each option builds one library of its own. The core library `ngui::ngui` contains no `#ifdef` for any of them. The options are defined in [`libngui/CMakeLists.txt`](https://github.com/dirkjink/NewGUI/blob/main/libngui/CMakeLists.txt). The libraries but SDL3 are made by its function `libngui_add_library()`: target `libngui_<name>`, alias `ngui::<name>`.
 
 | Option | Default | Builds | Needs the vcpkg feature | Built in (under `libngui/`) |
 |---|---|---|---|---|
@@ -62,7 +62,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 
 ### Presets
 
-[`CMakePresets.json`](../CMakePresets.json) sets both lists, the vcpkg features and the options, for each preset:
+[`CMakePresets.json`](https://github.com/dirkjink/NewGUI/blob/main/CMakePresets.json) sets both lists, the vcpkg features and the options, for each preset:
 
 | Preset | vcpkg features | Options ON |
 |---|---|---|
@@ -76,13 +76,13 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 
 ### Installed package
 
-`find_package(libngui)` finds the dependencies of the libraries that were actually installed ([`libngui/cmake/libngui-config.cmake.in`](../libngui/cmake/libngui-config.cmake.in)). An application links the components it wants, for example `ngui::skia`, and an absent component is an absent target.
+`find_package(libngui)` finds the dependencies of the libraries that were actually installed ([`libngui/cmake/libngui-config.cmake.in`](https://github.com/dirkjink/NewGUI/blob/main/libngui/cmake/libngui-config.cmake.in)). An application links the components it wants, for example `ngui::skia`, and an absent component is an absent target.
 
 The system icons that are not built into the library are the install component `libngui_icons` (`share/libngui/icons/haiku`). It is installed by default; `cmake --install <dir> --component libngui_icons` installs it alone. When it is present, the package sets `LIBNGUI_ICON_DIR` to the directory, for `IconUtils::set_system_icon_directory()`, `NGUI_ICON_DIR` or a copy beside the application.
 
 ## 3. Macros CMake sets by itself
 
-Nobody sets these by hand. CMake defines them when it finds the system headers a feature needs; the libraries themselves come with `dlopen()` at run time, as SDL loads them. All of them are `PRIVATE` to `libngui_sdl3_exposed` ([`libngui/cmake/libngui-sdl3.cmake`](../libngui/cmake/libngui-sdl3.cmake)):
+Nobody sets these by hand. CMake defines them when it finds the system headers a feature needs; the libraries themselves come with `dlopen()` at run time, as SDL loads them. All of them are `PRIVATE` to `libngui_sdl3_exposed` ([`libngui/cmake/libngui-sdl3.cmake`](https://github.com/dirkjink/NewGUI/blob/main/libngui/cmake/libngui-sdl3.cmake)):
 
 | Macro | Condition (Linux) | Enables |
 |---|---|---|
@@ -123,7 +123,7 @@ An application that never calls `use_platform()` runs without a platform: its lo
 
 ### Environment variables
 
-All of them are read through `ngui::details::environment_variable()` ([`libngui/libngui/environment.cpp`](../libngui/libngui/environment.cpp)), the test kit's too. Under MSVC it uses `_dupenv_s`, because `std::getenv` raises warning C4996.
+All of them are read through `ngui::details::environment_variable()` ([`libngui/libngui/environment.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/environment.cpp)), the test kit's too. Under MSVC it uses `_dupenv_s`, because `std::getenv` raises warning C4996.
 
 One rule for the values (since finding 76), in `environment.cpp`:
 - **Words** (`light`, `gpu`, …) are compared without regard to case (`environment_choice()`).

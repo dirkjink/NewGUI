@@ -21,7 +21,8 @@ compile_commands.json
 # to the presets, building into cmake-build-debug/ in the source tree.
 /cmake-build-*/
 
-# Docs site output of "mkdocs build" (mkdocs.yml).
+# Docs site output of "zensical build" (mkdocs.yml).
+/.cache/
 /site/
 # Pages generated for the site by .github/scripts/generate-*.py; never
 # checked in, so they cannot drift from their sources.
@@ -32,6 +33,6 @@ compile_commands.json
 # Reports of failed snapshot comparisons (--snapshot-report-dir), in the
 # directory the tests run in: the top or libngui/tests.
 snapshot-report/
-# Python's bytecode of the scripts in .github/scripts/ (mkdocs_links is
-# imported).
+# Python's bytecode of the scripts in .github/scripts/ (their tests import
+# them).
 __pycache__/

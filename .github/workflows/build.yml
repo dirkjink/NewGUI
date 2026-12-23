@@ -95,12 +95,13 @@ jobs:
                 case "$file" in
                   vcpkg-ports/*) code=true ;;
                   *.md | mkdocs.yml | .github/ISSUE_TEMPLATE/*) ;;
-                  .github/workflows/docs.yml | .github/docs-requirements.txt) ;;
+                  .github/workflows/docs.yml | .github/docs-requirements.txt | \
+                    .github/mkdocs-requirements.txt) ;;
                   .github/scripts/generate-doc-pages.py | \
                     .github/scripts/generate-coverage-badge.py | \
                     .github/scripts/generate-benchmark-page.py | \
                     .github/scripts/generate-test-catalog.py | \
-                    .github/scripts/mkdocs_links.py) ;;
+                    .github/scripts/nav-pages.py) ;;
                   .codespellrc | .github/requirements.txt) ;;
                   *) code=true ;;
                 esac

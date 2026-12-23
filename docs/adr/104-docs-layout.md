@@ -30,6 +30,7 @@ expect them; `CONVENTIONS.md`, for one, is named in 20 source files. The sources
 - Pages in `docs/` link the way they read on GitHub (`../CONVENTIONS.md`). The MkDocs hook
   `.github/scripts/mkdocs_links.py` rewrites links to files outside `docs/` at build time, to the copy under
   `project/` or to the GitHub address, using the copy script's list and link expression so both stay in step.
+  **Amended (2026-12-23):** such links are GitHub URLs in the documents, and the hook is gone (ADR-156).
 - Anchors are generated as on GitHub (`toc.slugify` with `pymdownx.slugs`, umlauts kept), so the overview's table
   of contents works on the site too.
 
