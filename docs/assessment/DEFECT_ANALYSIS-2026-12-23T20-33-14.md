@@ -374,41 +374,47 @@ None.
 
 ### ❔ Open questions
 
-- [ ] 23. [W/widgets/private/menu_tracker.cpp:968-1030] {Potential severity: High} {Open question} {lifetime & memory}
+- [x] 23. [W/widgets/private/menu_tracker.cpp:968-1030] {Potential severity: High} {Open question} {lifetime & memory}
   - `update_state_open_select()` holds a reference into `levels_` while `select_item()` opens a submenu and so runs attach hooks; `stop()` clears `levels_`.
     - Missing premise: whether an attach hook of a submenu may end the tracking. ADR-150 gives the tracker "its own sign of life", which this function does not ask.
     - Missing evidence: the rule, and a test under ASan whose submenu takes the menu bar out of the window when it is attached.
     - Potential impact if confirmed: use after free.
+    - **Decided 2026-12-23:** yes. The tracker asks its sign of life, and a watch of the menu, after each `select_item()`; a menu knows its popup before its attach hooks run, so that one ended meanwhile is closed. Branch `fix/defect-analysis-open-questions`. Test: `MenuHookTest.AMenuBarMayEndWhileASubmenuOpensOrAnItemIsInvoked`.
 
-- [ ] 24. [W/widgets/private/text_input.cpp:60-73] {Potential severity: High} {Open question} {lifetime & memory}
+- [x] 24. [W/widgets/private/text_input.cpp:60-73] {Potential severity: High} {Open question} {lifetime & memory}
   - Enter calls `control->invoke()` and then writes `previous_text_` and selects the text, without a check.
     - Missing premise: whether an override of `invoke()` may destroy the control. `make_focus()` in the same file says so and checks; ADR-150 does not name `invoke()` among the hooks.
     - Missing evidence: the maintainer's rule.
     - Potential impact if confirmed: use after free on Enter.
+    - **Decided 2026-12-23:** yes, recorded in ADR-150 with two limits (the modification message of a text field, the selection message of a list). All callers were read; besides the text field, the spinners, `Slider`, `ChannelSlider`, `ColorControl`, `ColorWell`, `ListView` and the menu tracker went on after it and no longer do. Branch `fix/defect-analysis-open-questions`. Test: `InvokeHookTest.AWidgetMayEndInItsInvoke`, `MenuHookTest.AMenuBarMayEndWhileASubmenuOpensOrAnItemIsInvoked`.
 
-- [ ] 25. [W/widgets/list_view.cpp:247-250, :367-373] {Potential severity: Low} {Open question} {correctness}
+- [x] 25. [W/widgets/list_view.cpp:247-250, :367-373] {Potential severity: Low} {Open question} {correctness}
   - A double click on the empty part of a list without a selection invokes, since -1 lies within -1 to -1. Enter and Space invoke without a selection too.
     - Missing premise: whether a list may send its message without a chosen item.
     - Missing evidence: a rule; none was found in the class description or the ADRs.
     - Potential impact if confirmed: a message without an index that a program does not expect.
+    - **Decided 2026-12-23:** no. Enter, Space and a double click invoke only with a selection; a call of `invoke()` sends as before. Branch `fix/defect-analysis-open-questions`. Test: `ListViewTest.OnlyAnItemIsInvoked`.
 
-- [ ] 26. [W/widgets/text_view/text_view_editing.cpp:723-751] {Potential severity: Medium} {Open question} {correctness}
+- [x] 26. [W/widgets/text_view/text_view_editing.cpp:723-751] {Potential severity: Medium} {Open question} {correctness}
   - Composed text is inserted at the start of a selection, and the selected text stays.
     - Missing premise: whether composing replaces the selection, as typing does.
     - Missing evidence: a decision, and the behavior of a real input method on each system.
     - Potential impact if confirmed: selected text survives where the user expects it replaced.
+    - **Decided 2026-12-23:** yes, as typing does. One undo brings the selection back, also after a composition that was canceled. Not tried with a real input method. Branch `fix/defect-analysis-open-questions`. Test: `TextViewInputMethodTest.ACompositionReplacesTheSelection`.
 
-- [ ] 27. [W/widgets/outline_list_view.cpp:995-1001] {Potential severity: Low} {Open question} {correctness}
+- [x] 27. [W/widgets/outline_list_view.cpp:995-1001] {Potential severity: Low} {Open question} {correctness}
   - The change of the selection is reported before the scroll bar is corrected.
     - Missing premise: whether the scroll range belongs to the state that ADR-140 wants complete before the report.
     - Missing evidence: the maintainer's reading of ADR-140.
     - Potential impact if confirmed: a hook reads an old scroll range.
+    - **Decided 2026-12-23:** yes, recorded in ADR-140. `expand_or_collapse()` had the same order and was changed too. Branch `fix/defect-analysis-open-questions`. Test: `WidgetHookTest.AnOutlineIsScrollableRightWhenItsSelectionChanged`.
 
-- [ ] 28. [W/widgets/list_view.cpp, W/widgets/text_view/text_view_mouse.cpp] {Potential severity: Low} {Open question} {correctness}
+- [x] 28. [W/widgets/list_view.cpp, W/widgets/text_view/text_view_mouse.cpp] {Potential severity: Low} {Open question} {correctness}
   - When the window is deactivated during a press, scroll bars and spinner buttons end the press; selecting with the mouse in a list or a text goes on (sub-agent's reading, not checked again).
     - Missing premise: whether the rule for scroll bars and spinners is meant for all widgets.
     - Missing evidence: a decision; which events each system sends in that case.
     - Potential impact if confirmed: a selection that follows the mouse without a button held.
+    - **Decided 2026-12-23:** yes; what is selected stays. In the source of SDL3 as built here, Windows gets no release when the focus is lost, only once the mouse or the focus comes back; read, not tried. Branch `fix/defect-analysis-open-questions`. Test: `ListViewTest.APressEndsWithTheWindowsActivation`, `TextViewInputMethodTest.AMouseSelectionEndsWithTheWindowsActivation`.
 
 ## 6. Systemic patterns
 
