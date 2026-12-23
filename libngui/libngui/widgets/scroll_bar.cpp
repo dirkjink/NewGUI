@@ -146,18 +146,13 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
 // and the button that is pressed.
 class ScrollBar::Private {
  public:
-  explicit Private(widgets::ScrollBar* scroll_bar)
-      : scroll_bar(scroll_bar),
-
-        scroll_bar_info(get_scroll_bar_info()),
-        button_down(noarrow) {
+  Private() : scroll_bar_info(get_scroll_bar_info()), button_down(noarrow) {
     scroll_bar_info.min_knob_size = static_cast<std::int32_t>(
         static_cast<float>(scroll_bar_info.min_knob_size) *
         (text::TextSystem::get_default().font_size(text::FontRole::plain) /
          12.0F));
   }
 
-  widgets::ScrollBar* scroll_bar;
   bool enabled{true};
 
   ScrollBarInfo scroll_bar_info;
@@ -171,9 +166,6 @@ class ScrollBar::Private {
   gfx::Point click_offset{};
   float thumb_inc{0.0};
   float stop_value{0.0};
-
-  bool up_arrows_enabled{true};
-  bool down_arrows_enabled{true};
 
   bool border_highlighted{false};
 
@@ -196,7 +188,7 @@ ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
       orientation_(direction) {
   set_view_color(std::nullopt);
 
-  private_data_ = std::make_unique<Private>(this);
+  private_data_ = std::make_unique<Private>();
 
   set_target(target);
 
@@ -206,7 +198,6 @@ ScrollBar::ScrollBar(gfx::Rect frame, std::string_view name, View* target,
   value_ = std::clamp(value_, min_, max_);
 
   update_thumb_frame();
-  update_arrow_buttons();
 
   set_resizing_mode(resizing_mode.value_or(
       direction == layout::Orientation::vertical
@@ -225,7 +216,7 @@ ScrollBar::ScrollBar(std::string_view name, View* target, float min, float max,
       orientation_(direction) {
   set_view_color(std::nullopt);
 
-  private_data_ = std::make_unique<Private>(this);
+  private_data_ = std::make_unique<Private>();
 
   set_target(target);
 
@@ -235,7 +226,6 @@ ScrollBar::ScrollBar(std::string_view name, View* target, float min, float max,
   value_ = std::clamp(value_, min_, max_);
 
   update_thumb_frame();
-  update_arrow_buttons();
 }
 
 ScrollBar::~ScrollBar() { set_target(static_cast<View*>(nullptr)); }
@@ -613,7 +603,6 @@ void ScrollBar::set_value(float value) {
   value_ = value;
 
   update_thumb_frame();
-  update_arrow_buttons();
   // NewGUI: an overlay scroll bar shows itself while it scrolls (18.15)
   if (is_overlay()) {
     show_overlay();
@@ -1140,20 +1129,6 @@ void ScrollBar::update_target_value(gfx::Point where) {
   } else {
     private_data_->stop_value = value_for(
         {where.x - ((private_data_->thumb_frame.width() - 1) / 2), where.y});
-  }
-}
-
-void ScrollBar::update_arrow_buttons() {
-  const bool up_enabled = value_ > min_;
-  if (private_data_->up_arrows_enabled != up_enabled) {
-    private_data_->up_arrows_enabled = up_enabled;
-    invalidate();
-  }
-
-  const bool down_enabled = value_ < max_;
-  if (private_data_->down_arrows_enabled != down_enabled) {
-    private_data_->down_arrows_enabled = down_enabled;
-    invalidate();
   }
 }
 

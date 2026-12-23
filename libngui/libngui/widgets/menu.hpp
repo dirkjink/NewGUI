@@ -491,7 +491,6 @@ class LIBNGUI_EXPORT Menu : public View {
   bool standalone_ = false;
   TrackingHook tracking_hook_;
   // the supermenu on the screen while shown
-  gfx::Rect superbounds_ = {0, 0, 0, 0};
   Menu* super_ = nullptr;
   MenuItem* superitem_ = nullptr;
   // the margins around each item's content (set_item_margins())
