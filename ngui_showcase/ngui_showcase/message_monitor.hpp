@@ -14,14 +14,12 @@
 #include <string>
 #include <string_view>
 
-namespace ngui {
-namespace widgets {
+namespace ngui::widgets {
 class Button;
 class CheckBox;
 class Label;
 class TextView;
-}  // namespace widgets
-}  // namespace ngui
+}  // namespace ngui::widgets
 
 namespace ngui_showcase_app {
 
