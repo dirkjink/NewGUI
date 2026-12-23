@@ -37,7 +37,7 @@
 #include <utility>
 #include <vector>
 #ifdef LIBNGUI_WITH_X11_DND
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
+#  include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 #endif
 
 namespace ngui::platform {

@@ -33,18 +33,18 @@
 #include <vector>
 
 #ifdef _WIN32
-#include <cerrno>
+#  include <cerrno>
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <aclapi.h>
-#include <sddl.h>
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <aclapi.h>
+#  include <sddl.h>
 #else
-#include <fcntl.h>
-#include <stdio.h>  // NOLINT(modernize-deprecated-headers): fdopen()
-#include <unistd.h>
+#  include <fcntl.h>
+#  include <stdio.h>  // NOLINT(modernize-deprecated-headers): fdopen()
+#  include <unistd.h>
 #endif
 
 namespace ngui::remote::details {

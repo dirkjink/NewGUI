@@ -17,29 +17,29 @@
 
 #ifdef _WIN32
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <libngui/private/wide_text.hpp>
-#include <libngui/text/private/named_instances.hpp>
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <libngui/private/wide_text.hpp>
+#  include <libngui/text/private/named_instances.hpp>
 
-#include <algorithm>
-#include <array>
-#include <bit>
-#include <cstdint>
-#include <map>
-#include <mutex>
-#include <set>
-#include <string>
-#include <tuple>
-#include <utility>
-#include <vector>
+#  include <algorithm>
+#  include <array>
+#  include <bit>
+#  include <cstdint>
+#  include <map>
+#  include <mutex>
+#  include <set>
+#  include <string>
+#  include <tuple>
+#  include <utility>
+#  include <vector>
 
-#include <windows.h>
-#include <dwrite_3.h>
+#  include <windows.h>
+#  include <dwrite_3.h>
 
 #endif
 

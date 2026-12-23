@@ -26,7 +26,7 @@
 #include <optional>
 #include <vector>
 #ifdef LIBNGUI_WITH_ACCESSKIT
-#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
 
 namespace ngui::platform::details {

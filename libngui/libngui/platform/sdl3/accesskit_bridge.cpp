@@ -44,7 +44,7 @@
 #include <vector>
 
 #if defined(__APPLE__)
-#include <objc/runtime.h>
+#  include <objc/runtime.h>
 #endif
 
 namespace ngui::platform::details {

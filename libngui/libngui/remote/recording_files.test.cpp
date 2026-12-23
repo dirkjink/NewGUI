@@ -38,8 +38,8 @@
 #include <vector>
 
 #ifndef _WIN32
-#include <sys/stat.h>
-#include <sys/types.h>
+#  include <sys/stat.h>
+#  include <sys/types.h>
 #endif
 
 namespace {

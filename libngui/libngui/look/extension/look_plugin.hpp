@@ -20,10 +20,10 @@
 
 /// Marks a function a look plugin exports with C linkage.
 #if defined(_WIN32)
-#define LIBNGUI_LOOK_PLUGIN_EXPORT extern "C" __declspec(dllexport)
+#  define LIBNGUI_LOOK_PLUGIN_EXPORT extern "C" __declspec(dllexport)
 #else
-#define LIBNGUI_LOOK_PLUGIN_EXPORT \
-  extern "C" __attribute__((visibility("default")))
+#  define LIBNGUI_LOOK_PLUGIN_EXPORT \
+    extern "C" __attribute__((visibility("default")))
 #endif
 
 namespace ngui::look::extension {
@@ -58,11 +58,11 @@ namespace ngui::look::extension {
   key += "; msvc stl";
 #endif
 #if defined(_MSC_VER)
-#if defined(_DLL)
+#  if defined(_DLL)
   key += "; dynamic runtime";
-#else
+#  else
   key += "; static runtime";
-#endif
+#  endif
   key += "; iterator debug " + std::to_string(_ITERATOR_DEBUG_LEVEL);
 #endif
   return key;

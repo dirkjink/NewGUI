@@ -17,28 +17,28 @@
 #include <memory>
 
 #ifdef __APPLE__
-#include <libngui/private/byte_view.hpp>
-#include <libngui/text/private/harfbuzz_holders.hpp>
-#include <libngui/text/private/named_instances.hpp>
+#  include <libngui/private/byte_view.hpp>
+#  include <libngui/text/private/harfbuzz_holders.hpp>
+#  include <libngui/text/private/named_instances.hpp>
 
-#include <hb-ot.h>
-#include <hb.h>
+#  include <hb-ot.h>
+#  include <hb.h>
 
-#include <algorithm>
-#include <array>
-#include <climits>
-#include <cstdint>
-#include <cstring>
-#include <map>
-#include <mutex>
-#include <set>
-#include <string>
-#include <tuple>
-#include <utility>
-#include <vector>
+#  include <algorithm>
+#  include <array>
+#  include <climits>
+#  include <cstdint>
+#  include <cstring>
+#  include <map>
+#  include <mutex>
+#  include <set>
+#  include <string>
+#  include <tuple>
+#  include <utility>
+#  include <vector>
 
-#include <CoreFoundation/CoreFoundation.h>
-#include <CoreText/CoreText.h>
+#  include <CoreFoundation/CoreFoundation.h>
+#  include <CoreText/CoreText.h>
 
 #endif
 

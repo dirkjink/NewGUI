@@ -23,8 +23,8 @@
 #include <vector>
 
 #ifdef __APPLE__
-#include <CoreFoundation/CoreFoundation.h>
-#include <CoreText/CoreText.h>
+#  include <CoreFoundation/CoreFoundation.h>
+#  include <CoreText/CoreText.h>
 #endif
 
 namespace {

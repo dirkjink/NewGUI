@@ -41,9 +41,9 @@
 #include <vector>
 
 #ifdef _WIN32
-#include <process.h>
+#  include <process.h>
 #else
-#include <unistd.h>
+#  include <unistd.h>
 #endif
 
 namespace ngui::test::recording {

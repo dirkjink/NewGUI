@@ -41,23 +41,23 @@
 #include <vector>
 
 #ifdef _WIN32
-#include <libngui/remote/private/recorder.hpp>
+#  include <libngui/remote/private/recorder.hpp>
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <bcrypt.h>
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <bcrypt.h>
 #else
-#include <cerrno>
-#include <csignal>
+#  include <cerrno>
+#  include <csignal>
 
-#include <fcntl.h>
-#include <signal.h>  // NOLINT(modernize-deprecated-headers): kill()
-#include <sys/random.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <unistd.h>
+#  include <fcntl.h>
+#  include <signal.h>  // NOLINT(modernize-deprecated-headers): kill()
+#  include <sys/random.h>
+#  include <sys/stat.h>
+#  include <sys/types.h>
+#  include <unistd.h>
 #endif
 
 namespace ngui::remote {

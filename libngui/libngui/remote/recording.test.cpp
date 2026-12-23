@@ -54,16 +54,16 @@
 #include <vector>
 
 #ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <aclapi.h>
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <aclapi.h>
 #else
-#include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
-#include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
-#include <sys/resource.h>
+#  include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
+#  include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
+#  include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
+#  include <sys/resource.h>
 #endif
 
 namespace {
@@ -870,13 +870,13 @@ struct ToolRun {
 ToolRun run_replay(const std::string& arguments) {
   const std::string command =
       std::string("\"") + LIBNGUI_TEST_REPLAY + "\" " + arguments;
-#ifdef _WIN32
+#  ifdef _WIN32
   // cmd /c drops the first and the last quote of a command with more than
   // two: quoted once more, the tool's and the file's quotes stay
   FILE* pipe = _popen(("\"" + command + "\"").c_str(), "r");
-#else
+#  else
   FILE* pipe = popen(command.c_str(), "r");
-#endif
+#  endif
   ToolRun run{.output = {}, .status = -1};
   if (pipe == nullptr) {
     return run;
@@ -886,12 +886,12 @@ ToolRun run_replay(const std::string& arguments) {
          nullptr) {
     run.output += buffer.data();
   }
-#ifdef _WIN32
+#  ifdef _WIN32
   run.status = _pclose(pipe);
-#else
+#  else
   const int status = pclose(pipe);
   run.status = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-#endif
+#  endif
   return run;
 }
 

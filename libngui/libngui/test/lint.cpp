@@ -43,7 +43,7 @@
 #include <vector>
 
 #if defined(__GNUC__) || defined(__clang__)
-#include <cxxabi.h>
+#  include <cxxabi.h>
 #endif
 
 namespace ngui::test {

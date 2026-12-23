@@ -46,28 +46,28 @@
 #include <utility>
 
 #ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <libngui/private/wide_text.hpp>
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <libngui/private/wide_text.hpp>
 
-#include <vector>
+#  include <vector>
 
-#include <windows.h>
+#  include <windows.h>
 #else
-#include <langinfo.h>
-#include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
-#include <nl_types.h>
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): strtod_l()
-#include <time.h>    // NOLINT(modernize-deprecated-headers): strftime_l()
-#ifdef __APPLE__
-#include <xlocale.h>  // nl_langinfo_l(), strftime_l()
-#endif
+#  include <langinfo.h>
+#  include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
+#  include <nl_types.h>
+#  include <stdlib.h>  // NOLINT(modernize-deprecated-headers): strtod_l()
+#  include <time.h>    // NOLINT(modernize-deprecated-headers): strftime_l()
+#  ifdef __APPLE__
+#    include <xlocale.h>  // nl_langinfo_l(), strftime_l()
+#  endif
 
-#include <clocale>
+#  include <clocale>
 #endif
 
 namespace ngui::locale {
@@ -377,11 +377,11 @@ NumberFormat::NumberFormat(std::string_view name) {
     data->system = true;
     data->conventions.decimal = locale.text(RADIXCHAR);
     data->conventions.group = locale.text(THOUSEP);
-#ifdef __GLIBC__
+#  ifdef __GLIBC__
     data->conventions.grouping = locale.info(__GROUPING);
-#else
+#  else
     data->conventions.grouping = "\3";
-#endif
+#  endif
   }
 #endif
   if (data->conventions.decimal.empty()) {

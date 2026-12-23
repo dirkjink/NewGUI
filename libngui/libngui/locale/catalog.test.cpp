@@ -31,7 +31,7 @@
 #include <vector>
 
 #ifndef _WIN32
-#include <sys/stat.h>
+#  include <sys/stat.h>
 #endif
 
 // The context of this file's texts, for LIBNGUI_TRANSLATE().

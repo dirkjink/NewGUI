@@ -18,8 +18,8 @@
 #include <utility>
 
 #if defined(__linux__)
-#include <sys/resource.h>
-#include <unistd.h>
+#  include <sys/resource.h>
+#  include <unistd.h>
 #endif
 
 namespace {
@@ -264,9 +264,9 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
 #if !defined(__linux__) || defined(__SANITIZE_ADDRESS__)
   GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
 #elif defined(__has_feature)
-#if __has_feature(address_sanitizer)
+#  if __has_feature(address_sanitizer)
   GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
-#endif
+#  endif
 #endif
 #if defined(__linux__)
   Region rows;
@@ -334,9 +334,9 @@ TEST(RegionTest, AFailedAllocationEmptiesASingleRectangleRegion) {
 #if !defined(__linux__) || defined(__SANITIZE_ADDRESS__)
   GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
 #elif defined(__has_feature)
-#if __has_feature(address_sanitizer)
+#  if __has_feature(address_sanitizer)
   GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
-#endif
+#  endif
 #endif
 #if defined(__linux__)
   Region grid;

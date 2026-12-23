@@ -10,18 +10,18 @@
 
 #ifdef _WIN32
 
-#include <algorithm>
-#include <cstddef>
-#include <string>
-#include <string_view>
+#  include <algorithm>
+#  include <cstddef>
+#  include <string>
+#  include <string_view>
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>
 
 namespace ngui::details {
 

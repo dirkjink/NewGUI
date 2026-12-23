@@ -25,9 +25,9 @@
 #include <vector>
 
 #ifndef _WIN32
-#include <langinfo.h>
-#include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv()
+#  include <langinfo.h>
+#  include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
+#  include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv()
 #endif
 
 namespace {

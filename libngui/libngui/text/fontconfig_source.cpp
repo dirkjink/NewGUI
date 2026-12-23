@@ -31,9 +31,9 @@
 
 // fontconfig is loaded with dlopen() where it is the system's font list
 #if defined(__unix__) && !defined(__APPLE__)
-#include <libngui/private/library_symbols.hpp>
+#  include <libngui/private/library_symbols.hpp>
 
-#include <dlfcn.h>
+#  include <dlfcn.h>
 #endif
 
 namespace ngui::text {

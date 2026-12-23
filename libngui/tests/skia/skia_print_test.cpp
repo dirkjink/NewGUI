@@ -41,8 +41,8 @@
 #include <vector>
 
 #ifndef _WIN32
-#include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
-#include <sys/resource.h>
+#  include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
+#  include <sys/resource.h>
 #endif
 
 namespace {
@@ -348,13 +348,13 @@ TEST(SkiaPrintTest, CupsListsWhatItHasAndSaysWhyItFails) {
   EXPECT_EQ(unfinished.error().message, "CUPS: FAKE_CUPS_DIR is not set");
   EXPECT_EQ(stalled.error().message, "CUPS: the printer stalled");
   EXPECT_EQ(silent.error().message, "CUPS: unknown error");
-#if defined(__linux__)
+#  if defined(__linux__)
   const print::SkiaPrintService not_cups(nullptr,
                                          {.cups_library = "libm.so.6"});
   const std::vector<print::PrinterInfo> without = not_cups.printers();
   ASSERT_EQ(without.size(), 1U);
   EXPECT_EQ(without[0].name, print::pdf_file_printer);
-#endif
+#  endif
 }
 #endif
 

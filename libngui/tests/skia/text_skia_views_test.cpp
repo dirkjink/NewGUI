@@ -66,8 +66,8 @@
 #include <string>
 #include <utility>
 #if LIBNGUI_TEST_WITH_SVG
-#include <libngui/gfx/icon_utils.hpp>
-#include <libngui/svg/lunasvg_renderer.hpp>
+#  include <libngui/gfx/icon_utils.hpp>
+#  include <libngui/svg/lunasvg_renderer.hpp>
 #endif
 
 namespace {

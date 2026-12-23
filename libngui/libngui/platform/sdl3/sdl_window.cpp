@@ -52,11 +52,11 @@
 #include <utility>
 #include <vector>
 #ifdef LIBNGUI_WITH_ACCESSKIT
-#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
 #ifdef __APPLE__
-#include <libngui/platform/sdl3/private/cocoa_materials.hpp>
-#include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
+#  include <libngui/platform/sdl3/private/cocoa_materials.hpp>
+#  include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
 #endif
 
 namespace ngui::platform::details {

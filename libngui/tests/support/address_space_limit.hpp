@@ -12,10 +12,10 @@
 #include <cstddef>
 
 #if defined(__linux__)
-#include <fstream>
+#  include <fstream>
 
-#include <sys/resource.h>
-#include <unistd.h>
+#  include <sys/resource.h>
+#  include <unistd.h>
 #endif
 
 namespace ngui::test {
@@ -51,16 +51,16 @@ inline bool limit_address_space(std::size_t extra) {
 constexpr bool can_limit_address_space() {
 #if defined(__linux__) && !defined(__SANITIZE_ADDRESS__) && \
     !defined(__SANITIZE_THREAD__)
-#if defined(__has_feature)
-#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || \
-    __has_feature(memory_sanitizer)
+#  if defined(__has_feature)
+#    if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || \
+        __has_feature(memory_sanitizer)
   return false;
-#else
+#    else
   return true;
-#endif
-#else
+#    endif
+#  else
   return true;
-#endif
+#  endif
 #else
   return false;
 #endif

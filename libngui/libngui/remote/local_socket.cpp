@@ -28,25 +28,25 @@
 #include <vector>
 
 #ifdef _WIN32
-#include <libngui/private/byte_view.hpp>
+#  include <libngui/private/byte_view.hpp>
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <winsock2.h>
-#include <afunix.h>
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <winsock2.h>
+#  include <afunix.h>
 #else
-#include <cerrno>
+#  include <cerrno>
 
-#include <poll.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/un.h>
-#include <unistd.h>
+#  include <poll.h>
+#  include <sys/socket.h>
+#  include <sys/stat.h>
+#  include <sys/types.h>
+#  include <sys/un.h>
+#  include <unistd.h>
 #endif
 #ifdef __APPLE__
-#include <fcntl.h>
+#  include <fcntl.h>
 #endif
 
 namespace ngui::remote::details {
@@ -87,11 +87,11 @@ bool would_block() {
   return WSAGetLastError() == WSAEWOULDBLOCK;
 #else
   const int error = errno;
-#if EAGAIN != EWOULDBLOCK
+#  if EAGAIN != EWOULDBLOCK
   if (error == EWOULDBLOCK) {
     return true;
   }
-#endif
+#  endif
   return error == EAGAIN;
 #endif
 }
@@ -104,15 +104,15 @@ NativeSocket non_blocking(NativeSocket native) {
   if (native == invalid_socket) {
     return native;
   }
-#ifdef _WIN32
+#  ifdef _WIN32
   u_long on = 1;
   (void)ioctlsocket(handle(native), FIONBIO, &on);
-#else
+#  else
   const int flags = fcntl(native, F_GETFL);
   if (flags >= 0) {
     (void)fcntl(native, F_SETFL, flags | O_NONBLOCK);
   }
-#endif
+#  endif
   return native;
 }
 #endif
@@ -442,12 +442,12 @@ std::expected<void, Error> Socket::write_all(
         send(handle(native_), ngui::details::byte_pointer<char>(bytes.data()),
              chunk, 0);
 #else
-#ifdef MSG_NOSIGNAL
+#  ifdef MSG_NOSIGNAL
     const ssize_t sent =
         ::send(native_, bytes.data(), bytes.size(), MSG_NOSIGNAL);
-#else
+#  else
     const ssize_t sent = ::send(native_, bytes.data(), bytes.size(), 0);
-#endif
+#  endif
     if (sent < 0 && errno == EINTR) {
       continue;
     }

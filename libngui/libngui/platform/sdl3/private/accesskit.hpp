@@ -10,29 +10,29 @@
 
 #ifdef _WIN32
 // HWND for the Windows adapter
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
 // names of NewGUI's own
-#undef CreateWindow
+#  undef CreateWindow
 #endif
 
 #if defined(_MSC_VER) && !defined(__clang__)
-#pragma warning(push)
-#pragma warning(disable : 4201)
+#  pragma warning(push)
+#  pragma warning(disable : 4201)
 #elif defined(__GNUC__)
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wpedantic"
+#  pragma GCC diagnostic push
+#  pragma GCC diagnostic ignored "-Wpedantic"
 #endif
 
 #include <accesskit.h>
 
 #if defined(_MSC_VER) && !defined(__clang__)
-#pragma warning(pop)
+#  pragma warning(pop)
 #elif defined(__GNUC__)
-#pragma GCC diagnostic pop
+#  pragma GCC diagnostic pop
 #endif
