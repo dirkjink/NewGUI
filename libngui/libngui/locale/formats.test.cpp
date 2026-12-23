@@ -9,6 +9,7 @@
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/locale/private/number_grouping.hpp>
+#include <libngui/locale/private/time_pattern.hpp>
 #include <libngui/private/foundation/utf8_text.hpp>
 
 #include <gtest/gtest.h>
@@ -23,6 +24,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if !LIBNGUI_IS(OS_WINDOWS)
@@ -448,6 +450,30 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
   if (english.is_system_locale()) {
     EXPECT_FALSE(english.parse("1,,2").has_value());
     EXPECT_FALSE(english.parse("1,").has_value());
+  }
+}
+
+TEST(FormatsTest, TheShortTimeLeavesOutSecondsWithAModifier) {
+  // What is tested: Time patterns of the C library's locales without their
+  // seconds: "%H:%M:%S", "%T", "%r", the locale's own digits as in fa_IR and
+  // my_MM ("%OH:%OM:%OS"), a flag, seconds before an AM/PM mark, and patterns
+  // that end in "%" or in a modifier.
+  // Success criteria: No seconds and no separator before them are left; all
+  // other conversions keep their modifier; an unfinished one stays.
+  // Why it matters: Persian times showed the seconds in the short style, as
+  // "%OS" was not taken for seconds (defect analysis 2026-12-23T20-33-14,
+  // finding 17).
+  //
+  // Given
+  const std::vector<std::pair<std::string, std::string>> cases = {
+      {"%H:%M:%S", "%H:%M"},    {"%T", "%H:%M"},
+      {"%r", "%I:%M %p"},       {"%OH:%OM:%OS", "%OH:%OM"},
+      {"%-H.%M.%-S", "%-H.%M"}, {"%I:%M:%S %p", "%I:%M %p"},
+      {"%H:%M%", "%H:%M%"},     {"%H:%M%O", "%H:%M%O"}};
+
+  for (const auto& [pattern, expected] : cases) {
+    // When / Then
+    EXPECT_EQ(locale::details::without_seconds(pattern), expected) << pattern;
   }
 }
 

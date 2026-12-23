@@ -26,6 +26,7 @@
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/locale/private/number_grouping.hpp>
+#include <libngui/locale/private/time_pattern.hpp>
 #include <libngui/private/foundation/utf8_text.hpp>
 
 #include <algorithm>
@@ -311,32 +312,6 @@ std::string without_time(std::string_view pattern) {
     tidy.pop_back();
   }
   return tidy;
-}
-
-// T_FMT without its seconds: %T is %H:%M:%S, %r %I:%M:%S %p.
-std::string without_seconds(std::string_view pattern) {
-  std::string result;
-  for (std::size_t i = 0; i < pattern.size(); i++) {
-    if (pattern[i] == '%' && i + 1 < pattern.size()) {
-      const char conversion = pattern[i + 1];
-      if (conversion == 'T') {
-        result += "%H:%M";
-      } else if (conversion == 'r') {
-        result += "%I:%M %p";
-      } else if (conversion == 'S') {
-        // and the separator before it
-        if (!result.empty() && (result.back() == ':' || result.back() == '.')) {
-          result.pop_back();
-        }
-      } else {
-        result.append(pattern.substr(i, 2));
-      }
-      i++;
-      continue;
-    }
-    result.push_back(pattern[i]);
-  }
-  return result;
 }
 
 #endif
@@ -628,9 +603,10 @@ std::string TimeFormat::format(std::time_t time, TimeFormatStyle style,
     return c_time(broken, style);
   }
   const std::string pattern = locale.text(T_FMT);
-  return locale.format(
-      style == TimeFormatStyle::short_form ? without_seconds(pattern) : pattern,
-      broken);
+  return locale.format(style == TimeFormatStyle::short_form
+                           ? details::without_seconds(pattern)
+                           : pattern,
+                       broken);
 #endif
 }
 
