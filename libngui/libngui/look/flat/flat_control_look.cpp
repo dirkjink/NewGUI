@@ -33,6 +33,7 @@
 #include <libngui/gfx/rrect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/flat/private/flat_decorator.hpp>
 #include <libngui/look/flat/private/flat_surfaces.hpp>
 #include <libngui/look/haiku/private/haiku_shapes.hpp>
 #include <libngui/look/palette.hpp>
@@ -56,7 +57,7 @@ LookInfo FlatControlLook::info() const {
 
 std::unique_ptr<WindowDecorator> FlatControlLook::create_window_decorator(
     const text::TextSystem& text) const {
-  return make_decorator("flat", text);
+  return make_decorator<FlatDecorator>(text);
 }
 
 void FlatControlLook::draw_border(DrawContext& context, gfx::Rect& rect,

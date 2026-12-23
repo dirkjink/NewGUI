@@ -26,7 +26,10 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/look/be/private/be_decorator.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/flat/private/flat_decorator.hpp>
+#include <libngui/look/haiku/private/haiku_decorator.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/decorator.hpp>
@@ -60,6 +63,18 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 using Region = ngui::look::WindowDecorator::Region;
 using namespace ngui::test::window_frames;
+
+// The decorator of the ported look \a id: "be", "haiku", else "flat".
+std::unique_ptr<look::details::Decorator> decorator_of(
+    std::string_view id, const text::TextSystem& text) {
+  if (id == "be") {
+    return look::details::make_decorator<look::details::BeDecorator>(text);
+  }
+  if (id == "haiku") {
+    return look::details::make_decorator<look::details::HaikuDecorator>(text);
+  }
+  return look::details::make_decorator<look::details::FlatDecorator>(text);
+}
 
 // The look "stub-frame" (StubFrameLook, whose frame is the StubDecorator)
 // current for the duration of a test; registered with the process's
@@ -99,7 +114,7 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
   // Given
   const FixedTextSystem text;
   std::unique_ptr<look::details::Decorator> decorator =
-      look::details::make_decorator("be", text);
+      decorator_of("be", text);
   ASSERT_NE(decorator, nullptr);
 
   // When
@@ -118,8 +133,7 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
   decorator->set_flags(WindowFlag::not_closable | WindowFlag::not_zoomable);
   const gfx::Rect plain_tab = decorator->tab_rect();
   const Region former_close = decorator->region_at({5, -12});
-  std::unique_ptr<look::details::Decorator> bordered =
-      look::details::make_decorator("be", text);
+  std::unique_ptr<look::details::Decorator> bordered = decorator_of("be", text);
   bordered->set_window_look(WindowLook::bordered);
   bordered->set_content_size({200, 100});
 
@@ -144,7 +158,7 @@ TEST(WindowFramesTest, TheBeDecoratorHasHaikusGeometry) {
 
 TEST(WindowFramesTest, ANewDecoratorIsLaidOutWithItsOwnButtons) {
   // What is tested: The decorators of the looks "be", "haiku" and "flat"
-  // as make_decorator() gives them, before a window tells them anything;
+  // as make_decorator<>() gives them, before a window tells them anything;
   // and each again after a title was set and taken back, which lays it out
   // anew in the same state.
   // Success criteria: The new decorator has the tab, the buttons and the
@@ -161,9 +175,9 @@ TEST(WindowFramesTest, ANewDecoratorIsLaidOutWithItsOwnButtons) {
     SCOPED_TRACE(id);
     // When
     const std::unique_ptr<look::details::Decorator> fresh =
-        look::details::make_decorator(id, text);
+        decorator_of(id, text);
     const std::unique_ptr<look::details::Decorator> again =
-        look::details::make_decorator(id, text);
+        decorator_of(id, text);
     ASSERT_TRUE(fresh != nullptr && again != nullptr);
     again->set_title("x");
     again->set_title("");
@@ -368,7 +382,7 @@ TEST(WindowFramesTest, TheHaikuAndFlatDecoratorsHaveTabDecoratorsButtons) {
   for (const char* look : {"haiku", "flat"}) {
     // When
     std::unique_ptr<look::details::Decorator> decorator =
-        look::details::make_decorator(look, text);
+        decorator_of(look, text);
     ASSERT_NE(decorator, nullptr) << look;
     decorator->set_title("Frames");
     decorator->set_content_size({200, 100});
@@ -379,7 +393,7 @@ TEST(WindowFramesTest, TheHaikuAndFlatDecoratorsHaveTabDecoratorsButtons) {
     EXPECT_EQ(decorator->close_rect(), (gfx::Rect{0, -19, 12, -7})) << look;
     EXPECT_EQ(decorator->zoom_rect(), (gfx::Rect{93, -19, 105, -7})) << look;
   }
-  EXPECT_EQ(look::details::make_decorator("plugin", text), nullptr);
+  EXPECT_EQ(StubLook().create_window_decorator(text), nullptr);
 }
 
 TEST(WindowFramesTest, TheFrameFollowsTheLook) {
@@ -870,13 +884,13 @@ gfx::DisplayListRef draw_frame(look::details::Decorator& decorator,
 
 // What a test saw of a decorator in one state.
 struct SeenFrame {
-  look::details::Decorator::Look look;  // the look the window has
-  bool resizable;                       // the window is resizable
-  std::size_t op_count;                 // operations it drew
-  gfx::Rect resize;                     // its resize_rect()
-  Region left;                          // the region left of the content
-  Region bottom;                        // the region below the content
-  Region corner;                        // the region at its bottom right
+  WindowLook look;       // the look the window has
+  bool resizable;        // the window is resizable
+  std::size_t op_count;  // operations it drew
+  gfx::Rect resize;      // its resize_rect()
+  Region left;           // the region left of the content
+  Region bottom;         // the region below the content
+  Region corner;         // the region at its bottom right
 };
 
 // Checks what \a decorator showed in \a seen against Haiku's frame of the
@@ -884,16 +898,17 @@ struct SeenFrame {
 // titled, document and floating windows; resizing where Haiku resizes.
 void expect_frame(const look::details::Decorator& decorator,
                   const SeenFrame& seen, const std::string& what) {
-  using Look = look::details::Decorator::Look;
-  EXPECT_EQ(decorator.get_look(), seen.look) << what;
-  const bool tab = seen.look == Look::titled || seen.look == Look::document ||
-                   seen.look == Look::floating;
+  EXPECT_EQ(decorator.window_look(), seen.look) << what;
+  const bool tab = seen.look == WindowLook::titled ||
+                   seen.look == WindowLook::document ||
+                   seen.look == WindowLook::floating;
   EXPECT_EQ(look::details::Decorator::has_tab(seen.look), tab);
   EXPECT_EQ(look::details::Decorator::has_titled_border(seen.look),
-            seen.look == Look::titled || seen.look == Look::document ||
-                seen.look == Look::modal);
+            seen.look == WindowLook::titled ||
+                seen.look == WindowLook::document ||
+                seen.look == WindowLook::modal);
   EXPECT_EQ(decorator.tab_rect().y1 > decorator.tab_rect().y0, tab) << what;
-  if (seen.look == Look::no_border) {
+  if (seen.look == WindowLook::no_border) {
     EXPECT_EQ(seen.op_count, 0U) << what;
     EXPECT_TRUE(decorator.footprint().empty()) << what;
     EXPECT_EQ(seen.left, Region::none) << what;
@@ -904,7 +919,7 @@ void expect_frame(const look::details::Decorator& decorator,
   EXPECT_FALSE(decorator.footprint().empty()) << what;
   EXPECT_EQ(seen.left, Region::left_border) << what;
   EXPECT_EQ(seen.bottom, Region::bottom_border) << what;
-  if (!seen.resizable || seen.look == Look::bordered) {
+  if (!seen.resizable || seen.look == WindowLook::bordered) {
     EXPECT_EQ(seen.resize, (gfx::Rect{0, 0, 0, 0})) << what;
     EXPECT_NE(seen.corner, Region::right_bottom_corner) << what;
   } else {
@@ -919,37 +934,37 @@ TEST(WindowFramesTest, EveryDecoratorDrawsEveryWindowLook) {
   // modal, floating, bordered, no border, then titled again), focused and
   // not, with the close or the zoom button held, resizable and not;
   // draw(), bounds(), footprint(), resize_rect(), region_at() and the
-  // accessors get_look(), has_tab() and has_titled_border().
+  // accessors window_look(), has_tab() and has_titled_border().
   // Success criteria: A window without border draws nothing, has no
   // footprint and no regions; every other look draws, has a footprint and
   // a border at its left and bottom edges. Titled, document and floating
   // windows have a tab, the others none. The resize area is the document
   // window's knob over the content's corner, the corner of the border for
   // titled, floating and modal windows, and none for bordered windows or when
-  // the window is not resizable. get_look() follows the window look;
+  // the window is not resizable. window_look() follows the window look;
   // has_titled_border() holds for titled, document and modal windows.
   // Why it matters: Haiku's window looks each have their frame
   // (specification 18.9); the window system places, shapes and resizes the
   // window by what the decorator reports.
   //
   // Given
-  using Look = look::details::Decorator::Look;
   const FixedTextSystem text;
-  const std::vector<std::pair<WindowLook, Look>> looks = {
-      {WindowLook::document, Look::document},
-      {WindowLook::modal, Look::modal},
-      {WindowLook::floating, Look::floating},
-      {WindowLook::bordered, Look::bordered},
-      {WindowLook::no_border, Look::no_border},
-      {WindowLook::titled, Look::titled}};
+  const std::vector<WindowLook> looks = {
+      WindowLook::document, WindowLook::modal,     WindowLook::floating,
+      WindowLook::bordered, WindowLook::no_border, WindowLook::titled};
+  using Make =
+      std::unique_ptr<look::details::Decorator> (*)(const text::TextSystem&);
+  const std::vector<std::pair<std::string_view, Make>> decorators = {
+      {"be", &look::details::make_decorator<look::details::BeDecorator>},
+      {"haiku", &look::details::make_decorator<look::details::HaikuDecorator>},
+      {"flat", &look::details::make_decorator<look::details::FlatDecorator>}};
 
   for (const std::string_view id : {"be", "haiku", "flat"}) {
-    std::unique_ptr<look::details::Decorator> decorator =
-        look::details::make_decorator(id, text);
-    ASSERT_NE(decorator, nullptr);
+    const std::unique_ptr<look::details::Decorator> decorator =
+        decorator_of(id, text);
     decorator->set_title("Frames");
     decorator->set_content_size({200, 100});
-    for (const auto& [window_look, expected] : looks) {
+    for (const WindowLook window_look : looks) {
       decorator->set_window_look(window_look);
       for (const bool focus : {true, false}) {
         for (const Region held : {Region::close_button, Region::zoom_button}) {
@@ -972,7 +987,7 @@ TEST(WindowFramesTest, EveryDecoratorDrawsEveryWindowLook) {
                 std::to_string(static_cast<int>(window_look)) +
                 (focus ? " focused" : "");
             expect_frame(*decorator,
-                         {.look = expected,
+                         {.look = window_look,
                           .resizable = flags.is_empty(),
                           .op_count = drawn->op_count(),
                           .resize = resize,
@@ -1007,7 +1022,7 @@ TEST(WindowFramesTest, TheDecoratorKeepsItsTabsTitleAndPlace) {
   // Given
   const FixedTextSystem text;
   std::unique_ptr<look::details::Decorator> decorator =
-      look::details::make_decorator("haiku", text);
+      decorator_of("haiku", text);
   ASSERT_NE(decorator, nullptr);
   const std::string title = "A title longer than the window is wide";
   decorator->set_title(title);
@@ -1100,7 +1115,7 @@ TEST(WindowFramesTest, ButtonsWithoutRoomAreLeftOut) {
     const text::TextSystem& text =
         id == "be" ? static_cast<const text::TextSystem&>(low) : large;
     std::unique_ptr<look::details::Decorator> decorator =
-        look::details::make_decorator(id, text);
+        decorator_of(id, text);
     ASSERT_NE(decorator, nullptr);
     decorator->set_title("Frames");
     decorator->set_content_size({400, 100});
@@ -1144,9 +1159,9 @@ TEST(WindowFramesTest, ATitleThatNeverFitsKeepsItsShapedWidth) {
   };
   const NeverFits text;
   std::unique_ptr<look::details::Decorator> untitled =
-      look::details::make_decorator("haiku", text);
+      decorator_of("haiku", text);
   std::unique_ptr<look::details::Decorator> titled =
-      look::details::make_decorator("haiku", text);
+      decorator_of("haiku", text);
   ASSERT_NE(untitled, nullptr);
   ASSERT_NE(titled, nullptr);
 

@@ -209,7 +209,8 @@ void FlatDecorator::draw_tab_background(gfx::Canvas& canvas) const {
 void FlatDecorator::draw_close(gfx::Canvas& canvas,
                                const gfx::Rect& rect) const {
   // _GetBitmapForButton() of COMPONENT_CLOSE_BUTTON, drawn in place
-  draw_blended_rect(canvas, rect, !is_focus() || tab_.close_pressed);
+  draw_blended_rect(canvas, rect,
+                    !is_focus() || is_pressed(Region::close_button));
 }
 
 void FlatDecorator::draw_zoom(gfx::Canvas& canvas,
@@ -217,7 +218,7 @@ void FlatDecorator::draw_zoom(gfx::Canvas& canvas,
   // _GetBitmapForButton() of COMPONENT_ZOOM_BUTTON, drawn in place on a
   // transparent background: a box at the right bottom, over it one at the
   // left top
-  const bool down = !is_focus() || tab_.zoom_pressed;
+  const bool down = !is_focus() || is_pressed(Region::zoom_button);
 
   float inset = std::floor(rect.width() / 4.0F);
   draw_blended_rect(canvas,
