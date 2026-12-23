@@ -375,12 +375,18 @@ void SplitLayout::do_layout() {
   // or remove items, also one for another so that their count stays, and a
   // layout in progress takes no invalidation. When the items changed, the
   // layout is computed anew and the items are placed again, in
-  // max_layout_passes passes at most.
+  // max_layout_passes passes at most. A hook that destroys the owner takes
+  // this layout along (ADR-150): nothing of it is touched then.
+  const std::weak_ptr<const bool> alive = life_sign();
   for (std::int32_t pass = 0; pass < max_layout_passes; pass++) {
     if (pass > 0) {
       layout_invalidated(false);
     }
-    if (place_items()) {
+    const bool placed = place_items();
+    if (alive.expired()) {
+      return;
+    }
+    if (placed) {
       layout_valid_ = true;
       return;
     }
@@ -392,7 +398,7 @@ void SplitLayout::do_layout() {
 }
 
 // NewGUI: do_layout()'s single pass (Haiku's DoLayout()); false if a frame
-// hook added or removed items on the way.
+// hook added or removed items on the way, or destroyed this layout.
 bool SplitLayout::place_items() {
   validate_min_max();
 
@@ -436,6 +442,7 @@ bool SplitLayout::place_items() {
 
   // NewGUI: the placing stops when a frame hook added or removed items
   // (see do_layout())
+  const std::weak_ptr<const bool> alive = life_sign();
   const std::uint32_t item_changes = item_changes_;
   const std::int32_t item_count = count_items();
   for (std::int32_t i = 0; i < item_count; i++) {
@@ -476,6 +483,9 @@ bool SplitLayout::place_items() {
     // place the component
     layout_item(item, {x_offset, y_offset, x_offset + width, y_offset + height},
                 true);
+    if (alive.expired()) {
+      return false;
+    }
 
     if (orientation_ == layout::Orientation::horizontal) {
       x_offset += width + x_spacing;
@@ -707,9 +717,11 @@ void SplitLayout::layout_item(LayoutItem* item, gfx::Rect frame, bool visible) {
 }
 
 // NewGUI: false if a hook of the item's view added or removed items of the
-// layout meanwhile: showing, hiding and placing a view run its hooks.
-// \a item and \a info may be gone then and are not used any more.
+// layout meanwhile, or destroyed the layout: showing, hiding and placing a
+// view run its hooks. \a item and \a info may be gone then and are not used
+// any more.
 bool SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
+  const std::weak_ptr<const bool> alive = life_sign();
   const std::uint32_t item_changes = item_changes_;
 
   // update the visibility of the item
@@ -717,7 +729,7 @@ bool SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
   const bool visibility_changed = (info->is_visible != is_visible);
   if (visibility_changed) {
     item->set_visible(info->is_visible);
-    if (item_changes_ != item_changes) {
+    if (alive.expired() || item_changes_ != item_changes) {
       return false;
     }
   }
@@ -728,7 +740,7 @@ bool SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
   }
 
   item->align_in_frame(info->layout_frame);
-  if (item_changes_ != item_changes) {
+  if (alive.expired() || item_changes_ != item_changes) {
     return false;
   }
 
@@ -737,7 +749,7 @@ bool SplitLayout::layout_item(LayoutItem* item, ItemLayoutInfo* info) {
                              !has_height_for_width())) {
     item->relayout(true);
   }
-  return item_changes_ == item_changes;
+  return !alive.expired() && item_changes_ == item_changes;
 }
 
 namespace {
@@ -1017,7 +1029,8 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int64_t value) {
   // do the layout
   // NewGUI: a hook of an item's view may add or remove items meanwhile (a
   // pane that closes below a width). That ends the drag, and the items and
-  // infos fetched above may be gone, so nothing more is done with them.
+  // infos fetched above may be gone, so nothing more is done with them, nor
+  // with this layout, which goes when a hook destroys the split view.
   // true either way: the split view looks different.
   if (place_dragged_items(previous_item, splitter_item, next_item,
                           height_for_width)) {
@@ -1030,12 +1043,13 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int64_t value) {
 // NewGUI: the end of set_splitter_value(): gives the two items next to the
 // dragged splitter and the splitter the frames of their infos. Invalidating
 // and placing an item run hooks of its view; false as soon as one of them
-// added or removed items of the layout, after which none of the three is
-// used any more.
+// added or removed items of the layout or destroyed it, after which none of
+// the three is used any more.
 bool SplitLayout::place_dragged_items(LayoutItem* previous_item,
                                       LayoutItem* splitter_item,
                                       LayoutItem* next_item,
                                       bool height_for_width) {
+  const std::weak_ptr<const bool> alive = life_sign();
   const std::uint32_t item_changes = item_changes_;
 
   // If we have height for width items, we need to invalidate the previous
@@ -1047,11 +1061,11 @@ bool SplitLayout::place_dragged_items(LayoutItem* previous_item,
   // an immediate relayout.
   if (height_for_width) {
     previous_item->invalidate_layout();
-    if (item_changes_ != item_changes) {
+    if (alive.expired() || item_changes_ != item_changes) {
       return false;
     }
     next_item->invalidate_layout();
-    if (item_changes_ != item_changes) {
+    if (alive.expired() || item_changes_ != item_changes) {
       return false;
     }
   }

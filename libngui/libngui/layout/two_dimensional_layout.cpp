@@ -337,7 +337,9 @@ void TwoDimensionalLayout::do_layout() {
   // layout of the columns or rows they share. A layout in progress takes no
   // invalidation, so both are looked for after every item: the placing
   // stops, the layout is computed anew and the items are placed again, in
-  // max_layout_passes passes at most.
+  // max_layout_passes passes at most. A hook that destroys the owner takes
+  // this layout along (ADR-150): nothing of it is touched then.
+  const std::weak_ptr<const bool> alive = life_sign();
   for (std::int32_t pass = 0; pass < details::max_layout_passes; pass++) {
     if (pass > 0) {
       layout_invalidated(false);
@@ -373,6 +375,9 @@ void TwoDimensionalLayout::do_layout() {
         frame.y1 += top + area.y0;
 
         item->align_in_frame(frame);
+        if (alive.expired()) {
+          return;
+        }
       }
     }
 

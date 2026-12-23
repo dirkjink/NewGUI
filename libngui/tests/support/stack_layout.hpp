@@ -51,7 +51,9 @@ class StackLayout : public layout::AbstractLayout {
  protected:
   void do_layout() override {
     layouts++;
-    for (std::int32_t i = 0; i < count_items(); i++) {
+    // a frame hook may destroy the owner and this layout (ADR-150)
+    const std::weak_ptr<const bool> alive = life_sign();
+    for (std::int32_t i = 0; !alive.expired() && i < count_items(); i++) {
       if (item_at(i)->is_visible()) {
         item_at(i)->align_in_frame(layout_area());
       }

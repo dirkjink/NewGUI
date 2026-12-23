@@ -23,6 +23,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/view.hpp>
 
@@ -174,8 +175,12 @@ void SplitView::mouse_down(gfx::Point where) {
 
 void SplitView::mouse_up(gfx::Point /* where*/) {
   if (split_layout_->stop_dragging_splitter()) {
+    // a frame hook of a pane may destroy the split view (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     relayout();
-    invalidate();
+    if (!watch.destroyed()) {
+      invalidate();
+    }
   }
 }
 
@@ -194,7 +199,13 @@ void SplitView::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
   }
 
   if (splitter_index >= 0) {
-    if (split_layout_->drag_splitter(where)) {
+    // as in mouse_up()
+    const ngui::details::ViewWatch watch(this);
+    const bool moved = split_layout_->drag_splitter(where);
+    if (watch.destroyed()) {
+      return;
+    }
+    if (moved) {
       invalidate();
     }
   }
