@@ -499,8 +499,7 @@ GalleryWindow::GalleryWindow(gfx::Rect frame, Presentation presentation)
              presentation == Presentation::window
                  ? WindowFlag::quit_on_window_close |
                        WindowFlag::auto_update_size_limits
-                 : WindowFlags(WindowFlag::not_resizable)),
-      icons_(std::make_shared<IconCache>()) {
+                 : WindowFlags(WindowFlag::not_resizable)) {
   auto content =
       std::make_unique<layout::GroupView>(layout::Orientation::vertical, 0.0F);
   auto panes =
@@ -620,23 +619,19 @@ std::unique_ptr<View> GalleryWindow::make_toolbar() {
   // icons without a label: what a screen reader says, and the mouse's tip
   back->set_accessible_name(LIBNGUI_TRANSLATE("Back"));
   back->set_tool_tip(LIBNGUI_TRANSLATE("Back"));
-  back->set_icons(icons_);
   auto forward =
       std::make_unique<ToolButton>("forward_button", "Action_GoForward_3",
                                    std::make_unique<Message>(msg_shown));
   forward->set_accessible_name(LIBNGUI_TRANSLATE("Forward"));
   forward->set_enabled(false);
-  forward->set_icons(icons_);
   auto up = std::make_unique<ToolButton>("up_button", "Action_GoUp_3_Large",
                                          std::make_unique<Message>(msg_shown));
   up->set_accessible_name(LIBNGUI_TRANSLATE("Up"));
   up->set_tool_tip(LIBNGUI_TRANSLATE("Up"));
-  up->set_icons(icons_);
   auto home = std::make_unique<ToolButton>(
       "home_button", "Action_GoHome_3", std::make_unique<Message>(msg_shown));
   home->set_accessible_name(LIBNGUI_TRANSLATE("Home"));
   home->set_tool_tip(LIBNGUI_TRANSLATE("Home"));
-  home->set_icons(icons_);
   auto path = std::make_unique<widgets::Label>(
       "path_label", LIBNGUI_TRANSLATE("Home \u203a Projects \u203a NewGUI"));
   auto search = std::make_unique<widgets::TextField>(
@@ -715,8 +710,8 @@ std::unique_ptr<View> GalleryWindow::make_sidebar() {
     if (std::string_view(place.name) == "NewGUI") {
       chosen = list->full_list_count_items();
     }
-    list->add_item(std::make_unique<IconItem>(place.name, place.icon,
-                                              place.level, icons_));
+    list->add_item(
+        std::make_unique<IconItem>(place.name, place.icon, place.level));
   }
   list->select(chosen);
   list->set_selection_message(std::make_unique<Message>(msg_shown));
@@ -745,7 +740,6 @@ std::unique_ptr<View> GalleryWindow::make_files() {
   files->set_latch_width(0);
   auto name_column = std::make_unique<NameColumn>(LIBNGUI_TRANSLATE("Name"),
                                                   210.0F, 100.0F, 480.0F);
-  name_column->set_icons(icons_);
   files->add_column(std::move(name_column), 0);
   files->add_column(std::make_unique<widgets::SizeColumn>(
                         LIBNGUI_TRANSLATE("Size"), 80.0F, 50.0F, 160.0F,
@@ -790,7 +784,6 @@ std::unique_ptr<View> GalleryWindow::make_files() {
 
 std::unique_ptr<View> GalleryWindow::make_inspector() {
   auto header = std::make_unique<InfoHeader>("info_header");
-  header->set_icons(icons_);
   header_ = header.get();
   auto tabs = std::make_unique<widgets::TabView>("inspector_tabs");
   tabs->add_tab(make_general_page());

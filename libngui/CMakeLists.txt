@@ -226,6 +226,7 @@ target_sources(libngui
         libngui/layout/group_layout.cpp
         libngui/handler.cpp
         libngui/look/hsl.cpp
+        libngui/gfx/icon.cpp
         libngui/gfx/icon_utils.cpp
         libngui/invoker.cpp
         libngui/layout/layout.cpp
@@ -438,6 +439,7 @@ target_sources(libngui
         libngui/layout/group_view.hpp
         libngui/look/haiku_look.hpp
         libngui/handler.hpp
+        libngui/gfx/icon.hpp
         libngui/gfx/icon_utils.hpp
         libngui/interface_defs.hpp
         libngui/invoker.hpp

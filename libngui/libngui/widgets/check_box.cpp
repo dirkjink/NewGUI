@@ -25,6 +25,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -100,6 +101,7 @@ void CheckBox::draw(look::DrawContext& context) {
   gfx::Rect label_rect = bounds();
   label_rect.x0 = check_box_rect.x1 + look.default_label_spacing(context.text);
 
+  prepare_icon(context.scale);
   const gfx::Bitmap* icon = icon_bitmap(IconState::inactive, !is_enabled());
   const layout::Alignment alignment{
       .horizontal = layout::HorizontalAlignment::left,
@@ -275,9 +277,9 @@ gfx::Size CheckBox::validate_preferred_size() {
 
     const gfx::Bitmap* icon = icon_bitmap(IconState::inactive);
     if (icon != nullptr) {
-      width += look().default_label_spacing(text) + icon->bounds().width();
+      width += look().default_label_spacing(text) + icon->logical_size().w;
       // Haiku: the icon's inclusive height
-      height = std::max(height, icon->bounds().height() - 1);
+      height = std::max(height, icon->logical_size().h - 1);
     }
 
     if (!label().empty()) {
@@ -324,6 +326,11 @@ void CheckBox::get_accessible_info(accessibility::AccessibleInfo* info) const {
 std::expected<void, Error> CheckBox::set_icon(const gfx::Bitmap* bitmap,
                                               IconFlags flags) {
   return Control::set_icon(bitmap, flags | IconFlag::create_disabled);
+}
+
+std::expected<void, Error> CheckBox::set_icon(const gfx::Icon& icon,
+                                              IconFlags flags) {
+  return Control::set_icon(icon, flags | IconFlag::create_disabled);
 }
 
 }  // namespace ngui::widgets

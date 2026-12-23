@@ -29,6 +29,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -136,6 +137,7 @@ void Button::draw(look::DrawContext& context) {
     look.draw_button_background(context, rect, base, flags);
   }
 
+  prepare_icon(context.scale);
   const gfx::Bitmap* icon = icon_bitmap(
       value() == control_off ? IconState::inactive : IconState::active,
       !is_enabled());
@@ -411,7 +413,7 @@ gfx::Size Button::validate_preferred_size() {
 
     const gfx::Bitmap* icon = icon_bitmap(IconState::inactive);
     if (icon != nullptr) {
-      width += icon->bounds().width();
+      width += icon->logical_size().w;
     }
 
     if (has_label && icon != nullptr) {
@@ -436,8 +438,8 @@ gfx::Size Button::validate_preferred_size() {
 
     if (icon != nullptr) {
       // Haiku: the icon's inclusive height
-      height = std::max(height,
-                        icon->bounds().height() - 1 + min_horizontal_margins);
+      height =
+          std::max(height, icon->logical_size().h - 1 + min_horizontal_margins);
     }
 
     // force some minimum width/height values
@@ -512,6 +514,12 @@ std::expected<void, Error> Button::set_icon(const gfx::Bitmap* bitmap,
                                             IconFlags flags) {
   return Control::set_icon(
       bitmap, flags | IconFlag::create_active | IconFlag::create_disabled);
+}
+
+std::expected<void, Error> Button::set_icon(const gfx::Icon& icon,
+                                            IconFlags flags) {
+  return Control::set_icon(
+      icon, flags | IconFlag::create_active | IconFlag::create_disabled);
 }
 
 }  // namespace ngui::widgets

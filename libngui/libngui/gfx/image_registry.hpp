@@ -65,10 +65,13 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// ErrorCode::out_of_range once the 2^32 - 1 handles of the process are
   /// spent (handles are not reused).
   /// \param pixels The pixels to copy; the registry keeps no reference to them.
+  /// \param logical_size logical_size() of the image; std::nullopt for as many
+  /// logical pixels as it has pixels.
   /// \return The new handle, whose one reference belongs to the caller;
   /// ErrorCode::invalid_argument or ErrorCode::out_of_range as above.
   [[nodiscard]] std::expected<ImageHandle, Error> add(
-      const extension::PixelData& pixels);
+      const extension::PixelData& pixels,
+      std::optional<Size> logical_size = std::nullopt);
   /// Adds a reference; not_found (and nothing changes) for an unknown handle.
   /// \param image The handle to add a reference to.
   /// \return Nothing if the reference was added; ErrorCode::not_found for an
@@ -91,6 +94,13 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// \param image The handle to look up.
   /// \return Width and height in pixels; std::nullopt for an unknown handle.
   [[nodiscard]] std::optional<Size> pixel_size(ImageHandle image) const;
+  /// The size \a image has on the screen beside a label, in logical pixels:
+  /// smaller than pixel_size() for an icon drawn for a scale above 1. A look
+  /// draws the icon of a control at this size.
+  /// \param image The handle to look up.
+  /// \return Width and height in logical pixels; std::nullopt for an unknown
+  /// handle.
+  [[nodiscard]] std::optional<Size> logical_size(ImageHandle image) const;
   /// A copy of the pixels of \a image, if it is known: pixel_size() rows of
   /// RGBA, 8 bits each, not premultiplied, without padding; for export
   /// backends, which encode them themselves.
@@ -117,6 +127,7 @@ class LIBNGUI_EXPORT ImageRegistry {
   struct LIBNGUI_EXPORT Image {
     std::int32_t width;
     std::int32_t height;
+    Size logical_size;
     std::vector<std::uint8_t> rgba;
     std::uint32_t references;
     std::vector<std::pair<extension::Backend*, ImageHandle>> resources;

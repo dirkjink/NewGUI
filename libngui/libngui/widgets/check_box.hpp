@@ -139,6 +139,12 @@ class LIBNGUI_EXPORT CheckBox : public Control {
   /// can be made.
   [[nodiscard]] std::expected<void, Error> set_icon(
       const gfx::Bitmap* bitmap, IconFlags flags = {}) override;
+  /// As the other set_icon(), for an icon drawn for the window's scale.
+  /// \param icon The icon; the control keeps a copy.
+  /// \param flags How the icon is prepared, with the same additions.
+  /// \return Nothing on success; the error of Control::set_icon().
+  [[nodiscard]] std::expected<void, Error> set_icon(
+      const gfx::Icon& icon, IconFlags flags = {}) override;
 
   /// Role check_box, checked when on, mixed when partly on.
   /// \param info Filled in; nothing happens if it is nullptr.

@@ -144,6 +144,14 @@ class LIBNGUI_EXPORT Bitmap {
   /// pixel_width().
   /// \return The number of rows; 0 for an invalid bitmap.
   [[nodiscard]] std::int32_t pixel_height() const;
+  /// NewGUI: the size its image() is drawn at beside a label, in logical
+  /// pixels: the one set, else as many as the bitmap has pixels.
+  /// \return The size, in logical pixels.
+  [[nodiscard]] gfx::Size logical_size() const;
+  /// NewGUI: sets logical_size(), for a bitmap drawn for a scale other than 1
+  /// (gfx::Icon): 32 × 32 pixels of an icon that is 16 × 16 on the screen.
+  /// \param size The size, in logical pixels.
+  void set_logical_size(gfx::Size size);
 
   /// Converts \a data (rows of \a bytes_per_row bytes, or any_bytes_per_row for
   /// padded rows of the bitmap's width, in \a color_space) into its pixels,
@@ -222,6 +230,8 @@ class LIBNGUI_EXPORT Bitmap {
   std::int32_t height_ = 0;
   std::int32_t bytes_per_row_ = 0;
   ColorSpace color_space_ = ColorSpace::no_color_space;
+  // nullopt: a logical pixel per pixel
+  std::optional<gfx::Size> logical_size_;
   // registered from the current pixels, or 0
   mutable gfx::ImageHandle image_ = 0;
 };

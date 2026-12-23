@@ -103,7 +103,8 @@ Bitmap::Bitmap(const Bitmap& source)
       width_(source.width_),
       height_(source.height_),
       bytes_per_row_(source.bytes_per_row_),
-      color_space_(source.color_space_) {}
+      color_space_(source.color_space_),
+      logical_size_(source.logical_size_) {}
 
 Bitmap& Bitmap::operator=(const Bitmap& source) {
   if (this == &source) {
@@ -116,6 +117,7 @@ Bitmap& Bitmap::operator=(const Bitmap& source) {
   height_ = source.height_;
   bytes_per_row_ = source.bytes_per_row_;
   color_space_ = source.color_space_;
+  logical_size_ = source.logical_size_;
   return *this;
 }
 
@@ -127,6 +129,7 @@ Bitmap::Bitmap(Bitmap&& source) noexcept
       bytes_per_row_(std::exchange(source.bytes_per_row_, 0)),
       color_space_(
           std::exchange(source.color_space_, ColorSpace::no_color_space)),
+      logical_size_(std::exchange(source.logical_size_, std::nullopt)),
       image_(std::exchange(source.image_, 0)) {
   source.bits_.clear();
 }
@@ -143,6 +146,7 @@ Bitmap& Bitmap::operator=(Bitmap&& source) noexcept {
   height_ = std::exchange(source.height_, 0);
   bytes_per_row_ = std::exchange(source.bytes_per_row_, 0);
   color_space_ = std::exchange(source.color_space_, ColorSpace::no_color_space);
+  logical_size_ = std::exchange(source.logical_size_, std::nullopt);
   image_ = std::exchange(source.image_, 0);
   return *this;
 }
@@ -283,6 +287,16 @@ std::expected<void, Error> Bitmap::import_bits(const Bitmap& bitmap,
                      bitmap.color_space(), from, to, size);
 }
 
+gfx::Size Bitmap::logical_size() const {
+  return logical_size_.value_or(
+      gfx::Size{static_cast<float>(width_), static_cast<float>(height_)});
+}
+
+void Bitmap::set_logical_size(gfx::Size size) {
+  changed();
+  logical_size_ = size;
+}
+
 gfx::ImageHandle Bitmap::image() const {
   if (image_ != 0 || !is_valid()) {
     return image_;
@@ -305,7 +319,8 @@ gfx::ImageHandle Bitmap::image() const {
                                     .height = height_,
                                     .stride = static_cast<std::size_t>(stride),
                                     .bytes = rgba};
-  if (auto image = gfx::ImageRegistry::get_default().add(pixels)) {
+  if (auto image =
+          gfx::ImageRegistry::get_default().add(pixels, logical_size_)) {
     image_ = *image;
   }
   return image_;

@@ -20,6 +20,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/error.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
@@ -189,6 +190,24 @@ std::expected<void, Error> Control::set_icon(const gfx::Bitmap* bitmap,
   invalidate();
   invalidate_layout();
   return {};
+}
+
+std::expected<void, Error> Control::set_icon(const gfx::Icon& icon,
+                                             IconFlags flags) {
+  auto made = std::make_unique<details::ControlIcon>();
+  if (auto set = made->set_to(icon, flags); !set.has_value()) {
+    return set;
+  }
+  icon_ = std::move(made);
+  invalidate();
+  invalidate_layout();
+  return {};
+}
+
+void Control::prepare_icon(float scale) {
+  if (icon_ != nullptr) {
+    icon_->prepare(scale);
+  }
 }
 
 std::expected<void, Error> Control::set_icon_bitmap(const gfx::Bitmap* bitmap,

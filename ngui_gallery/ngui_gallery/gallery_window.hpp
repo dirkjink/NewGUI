@@ -31,7 +31,6 @@ class Switch;
 namespace ngui_gallery_app {
 
 class DesktopFrame;
-class IconCache;
 class InfoHeader;
 
 /// Sets the desktop of a screenshot window: "white" (bool) for white, else
@@ -75,7 +74,6 @@ class GalleryWindow : public ngui::Window {
   // The chosen file in the inspector's head and the status line.
   void show_selection();
 
-  std::shared_ptr<IconCache> icons_;
   std::vector<std::string> looks_;
   ngui::widgets::OptionPopUp* look_popup_ = nullptr;
   ngui::widgets::Switch* dark_switch_ = nullptr;
