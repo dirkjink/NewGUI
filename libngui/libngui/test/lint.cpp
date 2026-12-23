@@ -15,6 +15,7 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/locale/catalog.hpp>
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/look/look_registry.hpp>
@@ -94,6 +95,7 @@ std::string rect_text(const gfx::Rect& rect) {
 // A view the lint looks at.
 struct Entry {
   View* view;
+  std::int64_t token;  // the view's, which no other view gets
   std::string path;
   gfx::Rect in_window;
 };
@@ -111,7 +113,8 @@ void collect(View* view, const std::string& path, const LintOptions& options,
   if (view->is_hidden() || excluded(*view, path, options)) {
     return;
   }
-  entries->push_back({view, path, view->convert_to_window(view->bounds())});
+  entries->push_back({view, ngui::details::handler_token(*view), path,
+                      view->convert_to_window(view->bounds())});
   for (std::int32_t i = 0; i < view->count_children(); i++) {
     View* child = view->child_at(i);
     collect(child, path + "/" + child->name(), options, entries);
@@ -159,6 +162,14 @@ bool needs_name(const accessibility::AccessibleInfo& info) {
   }
 }
 
+// Adds the tokens of \a view and of the views below it to \a tokens.
+void add_tokens(const View& view, std::set<std::int64_t>& tokens) {
+  tokens.insert(ngui::details::handler_token(view));
+  for (std::int32_t i = 0; i < view.count_children(); i++) {
+    add_tokens(*view.child_at(i), tokens);
+  }
+}
+
 // The lint of one window: its title, the views it looks at and the findings
 // so far.
 struct WindowLint {
@@ -170,6 +181,17 @@ struct WindowLint {
   void add(LintCheck check, LintSeverity severity, const std::string& path,
            std::string message) {
     findings.push_back({check, severity, {}, title, path, std::move(message)});
+  }
+
+  // Drops the entries whose views are not in \a window any more.
+  void forget_views_that_left(const Window& window) {
+    std::set<std::int64_t> there;
+    for (std::int32_t i = 0; i < window.count_children(); i++) {
+      add_tokens(*window.child_at(i), there);
+    }
+    std::erase_if(entries, [&there](const Entry& entry) {
+      return !there.contains(entry.token);
+    });
   }
 
   // The path of \a view, or null when the lint does not look at it.
@@ -185,7 +207,7 @@ struct WindowLint {
 
 // Reports the texts the views cut to fit and returns the views that cut
 // one.
-std::set<const View*> check_truncated(WindowLint& lint) {
+std::set<const View*> check_truncated(const Window& window, WindowLint& lint) {
   // texts cut to fit first: such a view is also below its minimum, for
   // the same reason, which is not reported twice
   std::set<const View*> truncated;
@@ -196,7 +218,19 @@ std::set<const View*> check_truncated(WindowLint& lint) {
                                     .palette = look::Palette::current(),
                                     .text = text::TextSystem::get_default(),
                                     .scale = 1};
-  for (const Entry& entry : lint.entries) {
+  // A draw() may take out and destroy views (ADR-150), the drawn one too:
+  // each one's turn comes by its token, and those that left are forgotten.
+  std::vector<std::int64_t> tokens;
+  tokens.reserve(lint.entries.size());
+  for (const Entry& each : lint.entries) {
+    tokens.push_back(each.token);
+  }
+  for (const std::int64_t token : tokens) {
+    const auto found = std::ranges::find(lint.entries, token, &Entry::token);
+    if (found == lint.entries.end()) {
+      continue;
+    }
+    const Entry& entry = *found;
     std::set<std::string> cut;
     text::TextSystem::set_truncation_observer(
         [&](std::string_view text, std::string_view shown) {
@@ -210,7 +244,11 @@ std::set<const View*> check_truncated(WindowLint& lint) {
     entry.view->invalidate();
     (void)entry.view->record_tree(environment);
     text::TextSystem::set_truncation_observer(nullptr);
+    lint.forget_views_that_left(window);
   }
+  std::erase_if(truncated, [&lint](const View* view) {
+    return lint.path_of(view) == nullptr;
+  });
   // the window's next frame records them in its own environment again
   for (const Entry& entry : lint.entries) {
     entry.view->invalidate();
@@ -327,7 +365,7 @@ std::vector<LintFinding> lint_window(Window& window,
     collect(top, top->name(), options, &lint.entries);
   }
 
-  const std::set<const View*> truncated = check_truncated(lint);
+  const std::set<const View*> truncated = check_truncated(window, lint);
 
   const gfx::Rect window_bounds = window.bounds();
   for (const Entry& entry : lint.entries) {
