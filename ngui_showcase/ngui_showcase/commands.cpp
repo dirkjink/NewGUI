@@ -10,7 +10,6 @@
 #include <libngui/locale/catalog.hpp>
 #include <libngui/message.hpp>
 
-#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <format>
@@ -176,9 +175,15 @@ const char* topic_summary(Topic topic) {
 }
 
 std::string command_name(std::uint32_t what) {
-  const auto* found = std::ranges::find(
-      command_names, what, &std::pair<std::uint32_t, const char*>::first);
-  return found != command_names.end() ? found->second : std::string();
+  // a loop, not std::ranges::find(): its iterator over a std::array is a
+  // pointer in libstdc++ and libc++, which clang-tidy wants declared auto*
+  // (readability-qualified-auto), but a class in MSVC's library
+  for (const auto& [code, name] : command_names) {
+    if (code == what) {
+      return name;
+    }
+  }
+  return {};
 }
 
 std::string command_code(std::uint32_t what) {
