@@ -881,7 +881,8 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   void message_received(Message* message) override;
   void window_activated(bool active) override;
   void frame_resized(float new_width, float new_height) override;
-  /// Moves the focus row, selects and invokes.
+  /// Moves the focus row, selects and invokes. Other than in ListView, Page Up
+  /// and Down select, and Space selects instead of invoking (ADR-066).
   /// \param bytes The typed text, UTF-8; arrow and other keys as their key
   /// codes.
   void key_down(std::string_view bytes) override;

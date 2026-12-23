@@ -95,8 +95,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// left its window.
   void detached_from_window() override;
   void targeted_by_scroll_view(ScrollView* view) override;
-  /// Up, Down, Home, End select; Page Up and Down scroll; Enter and Space
-  /// invoke.
+  /// Up, Down, Home, End select; Page Up and Down scroll and leave the
+  /// selection; Enter and Space invoke. As in Haiku; ColumnListView, which has
+  /// a focus row, treats Page Up, Page Down and Space differently (ADR-066).
   /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   /// Selects; a double click invokes.
