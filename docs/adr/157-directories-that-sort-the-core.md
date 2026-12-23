@@ -40,13 +40,17 @@ Options:
   core's `private/`.
 - **`private/foundation/`** holds the helpers that know no other area (UTF-8, files, the environment, symbols of system
   libraries), the internal part of the area `foundation` (ADR-152), with their sources and unit tests.
+- **In `platform/sdl3/`** `linux/`, `macos/` and `windows/` hold what the platform does with the API of one system
+  (X11, Wayland and D-Bus; Cocoa; Win32 and OLE), with their unit tests and their internal headers in a `private/` of
+  their own. `null/` holds the empty stand-ins, which Windows and Linux both use where a part is missing. The common
+  part and the interfaces that each system implements stay in `platform/sdl3/` and its `private/`.
 
 ## Consequences
 
 **Positive:**
 
 - 51 files are left in the directory, most of them the classes of the API; 95 of 116 in `widgets/`,
-  52 of 66 in `gfx/`.
+  52 of 66 in `gfx/`, 9 of 44 in `platform/sdl3/`.
 - The core's `private/` went from 42 to 16 files, the ones that hold the core together.
 - No `#include` changes in a program. In the library only those of the internal headers that moved.
 

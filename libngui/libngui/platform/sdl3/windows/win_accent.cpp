@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/sdl3/private/win_accent.hpp>
+#include <libngui/platform/sdl3/windows/private/win_accent.hpp>
 
 #include <cstdint>
 #include <mutex>

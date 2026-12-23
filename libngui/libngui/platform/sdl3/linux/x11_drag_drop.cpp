@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop.hpp>
 
 #include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -28,7 +28,7 @@
 #include <X11/Xlib.h>
 
 // after NewGUI's other headers, as it includes Xlib's
-#include <libngui/platform/sdl3/private/x11_drag_drop_state.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp>
 
 namespace ngui::platform::details {
 

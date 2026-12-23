@@ -34,9 +34,12 @@ target_link_libraries(libngui_sdl3_exposed
 # (BWindow::SendBehind(); SetWindowPos); where transparent windows take
 # the mouse is SDL's shape there.
 if(WIN32)
-    target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/ole_drag_drop.cpp
-        libngui/platform/sdl3/win_notifications.cpp libngui/platform/sdl3/win_accent.cpp
-        libngui/platform/sdl3/win_stacking.cpp libngui/platform/sdl3/null_input_shape.cpp)
+    target_sources(libngui_sdl3_exposed PRIVATE
+        libngui/platform/sdl3/windows/ole_drag_drop.cpp
+        libngui/platform/sdl3/windows/win_notifications.cpp
+        libngui/platform/sdl3/windows/win_accent.cpp
+        libngui/platform/sdl3/windows/win_stacking.cpp
+        libngui/platform/sdl3/null/null_input_shape.cpp)
     target_link_libraries(libngui_sdl3_exposed PRIVATE ole32 shell32 uuid)
 endif()
 # ... and on X11 (XDND, and the windows' order); Xlib's headers only,
@@ -45,15 +48,17 @@ endif()
 if(UNIX AND NOT APPLE)
     find_path(LIBNGUI_XLIB_INCLUDE_DIR X11/Xlib.h)
     if(LIBNGUI_XLIB_INCLUDE_DIR)
-        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/x11_drag_drop.cpp
-            libngui/platform/sdl3/x11_drag_source.cpp
-            libngui/platform/sdl3/x11_drop_target.cpp)
+        target_sources(libngui_sdl3_exposed PRIVATE
+            libngui/platform/sdl3/linux/x11_drag_drop.cpp
+            libngui/platform/sdl3/linux/x11_drag_source.cpp
+            libngui/platform/sdl3/linux/x11_drop_target.cpp)
         target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${LIBNGUI_XLIB_INCLUDE_DIR}")
         target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_DND=1)
         target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
     else()
-        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/null_drag_drop.cpp
-            libngui/platform/sdl3/null_stacking.cpp)
+        target_sources(libngui_sdl3_exposed PRIVATE
+            libngui/platform/sdl3/null/null_drag_drop.cpp
+            libngui/platform/sdl3/null/null_stacking.cpp)
     endif()
 endif()
 # ... and where transparent windows take the mouse (18.16) under Wayland
@@ -64,7 +69,7 @@ endif()
 if(UNIX AND NOT APPLE)
     find_path(LIBNGUI_WAYLAND_INCLUDE_DIR wayland-client-core.h)
     find_path(LIBNGUI_XSHAPE_INCLUDE_DIR X11/extensions/shape.h)
-    target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/linux_input_shape.cpp)
+    target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/linux/linux_input_shape.cpp)
     target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
     if(LIBNGUI_WAYLAND_INCLUDE_DIR)
         target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
@@ -85,14 +90,17 @@ endif()
 if(UNIX AND NOT APPLE)
     find_package(DBus1 CONFIG QUIET)
     if(TARGET dbus-1)
-        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/dbus.cpp
-            libngui/platform/sdl3/dbus_notifications.cpp libngui/platform/sdl3/dbus_accent.cpp)
+        target_sources(libngui_sdl3_exposed PRIVATE
+            libngui/platform/sdl3/linux/dbus.cpp
+            libngui/platform/sdl3/linux/dbus_notifications.cpp
+            libngui/platform/sdl3/linux/dbus_accent.cpp)
         target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
             "$<TARGET_PROPERTY:dbus-1,INTERFACE_INCLUDE_DIRECTORIES>")
         target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
     else()
-        target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/null_notifications.cpp
-            libngui/platform/sdl3/null_accent.cpp)
+        target_sources(libngui_sdl3_exposed PRIVATE
+            libngui/platform/sdl3/null/null_notifications.cpp
+            libngui/platform/sdl3/null/null_accent.cpp)
     endif()
 endif()
 # The stand-ins above are chosen where a header is missing, which no CI
@@ -100,11 +108,11 @@ endif()
 # their interfaces. No program links them.
 if(UNIX AND NOT APPLE AND BUILD_TESTING)
     add_library(libngui_sdl3_stand_ins OBJECT
-        libngui/platform/sdl3/null_accent.cpp
-        libngui/platform/sdl3/null_drag_drop.cpp
-        libngui/platform/sdl3/null_input_shape.cpp
-        libngui/platform/sdl3/null_notifications.cpp
-        libngui/platform/sdl3/null_stacking.cpp)
+        libngui/platform/sdl3/null/null_accent.cpp
+        libngui/platform/sdl3/null/null_drag_drop.cpp
+        libngui/platform/sdl3/null/null_input_shape.cpp
+        libngui/platform/sdl3/null/null_notifications.cpp
+        libngui/platform/sdl3/null/null_stacking.cpp)
     target_link_libraries(libngui_sdl3_stand_ins PRIVATE ngui::ngui)
     # SDL's headers alone: only libngui_sdl3_exposed links SDL (ADR-072)
     target_include_directories(libngui_sdl3_stand_ins SYSTEM PRIVATE
@@ -117,10 +125,14 @@ endif()
 # transparent windows take the mouse (18.16) and the materials behind
 # them (18.20) on macOS; Objective-C++.
 if(APPLE)
-    set(libngui_cocoa_sources libngui/platform/sdl3/cocoa_drag_drop.mm
-        libngui/platform/sdl3/cocoa_menu_bar.mm libngui/platform/sdl3/cocoa_notifications.mm
-        libngui/platform/sdl3/cocoa_accent.mm libngui/platform/sdl3/cocoa_stacking.mm
-        libngui/platform/sdl3/cocoa_input_shape.mm libngui/platform/sdl3/cocoa_materials.mm)
+    set(libngui_cocoa_sources
+        libngui/platform/sdl3/macos/cocoa_drag_drop.mm
+        libngui/platform/sdl3/macos/cocoa_menu_bar.mm
+        libngui/platform/sdl3/macos/cocoa_notifications.mm
+        libngui/platform/sdl3/macos/cocoa_accent.mm
+        libngui/platform/sdl3/macos/cocoa_stacking.mm
+        libngui/platform/sdl3/macos/cocoa_input_shape.mm
+        libngui/platform/sdl3/macos/cocoa_materials.mm)
     target_sources(libngui_sdl3_exposed PRIVATE ${libngui_cocoa_sources})
     set_source_files_properties(${libngui_cocoa_sources} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(libngui_sdl3_exposed PRIVATE "-framework AppKit"

@@ -10,8 +10,8 @@
 // x11_drag_drop.cpp and x11_drop_target.cpp.
 
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#include <libngui/platform/sdl3/private/xdnd_data.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop.hpp>
+#include <libngui/platform/sdl3/linux/private/xdnd_data.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
 
 #include <algorithm>
@@ -30,7 +30,7 @@
 #include <X11/cursorfont.h>
 
 // after NewGUI's other headers, as it includes Xlib's
-#include <libngui/platform/sdl3/private/x11_drag_drop_state.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp>
 
 namespace ngui::platform::details {
 

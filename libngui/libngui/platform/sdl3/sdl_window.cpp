@@ -56,8 +56,8 @@
 #  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
 #if LIBNGUI_IS(OS_MACOS)
-#  include <libngui/platform/sdl3/private/cocoa_materials.hpp>
-#  include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
+#  include <libngui/platform/sdl3/macos/private/cocoa_materials.hpp>
+#  include <libngui/platform/sdl3/macos/private/cocoa_menu_bar.hpp>
 #endif
 
 namespace ngui::platform::details {

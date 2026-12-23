@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/sdl3/private/xdnd_data.hpp>
+#include <libngui/platform/sdl3/linux/private/xdnd_data.hpp>
 
 #include "fuzz_target.hpp"
 #include <libngui/private/foundation/byte_view.hpp>

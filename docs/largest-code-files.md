@@ -92,4 +92,4 @@ file is split.
   count changed.
 - The largest files of the languages that are not in the table are `libngui/data/icons/haiku/tools/iom2svg.py` (Python,
   836), `libngui/CMakeLists.txt` (CMake, 688; 1,192 before its parts moved to `libngui/cmake/`) and
-  `libngui/libngui/platform/sdl3/cocoa_drag_drop.mm` (Objective-C++, 340).
+  `libngui/libngui/platform/sdl3/macos/cocoa_drag_drop.mm` (Objective-C++, 340).

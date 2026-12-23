@@ -324,7 +324,7 @@ if(TARGET libngui_sdl3_exposed)
         list(APPEND sources sdl3/sdl_cocoa_menu_bar_test.mm sdl3/sdl_cocoa_stacking_test.mm)
     endif()
     # The X11 tests take the real display, and one of them its compositor
-    # selection (libngui.platform.sdl3.sdl_x11_frames.test): they run one at
+    # selection (libngui.platform.sdl3.linux.sdl_x11_frames.test): they run one at
     # a time.
     libngui_tests_add(sdl3 SOURCES ${sources} LIBRARIES ${libraries}
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen" RESOURCE_LOCK display)

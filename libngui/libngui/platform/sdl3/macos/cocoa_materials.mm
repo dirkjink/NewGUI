@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/sdl3/private/cocoa_materials.hpp>
+#include <libngui/platform/sdl3/macos/private/cocoa_materials.hpp>
 
 #include <libngui/private/foundation/frame_trace.hpp>
 

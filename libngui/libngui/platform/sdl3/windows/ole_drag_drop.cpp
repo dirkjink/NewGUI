@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
+#include <libngui/platform/sdl3/windows/private/ole_drag_drop.hpp>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/message.hpp>

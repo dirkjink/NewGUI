@@ -26,7 +26,7 @@ NewGUI/
 │   │   │   ├── text_view/     # further sources of TextView, no namespace, no public header
 │   │   │   └── private/       # the area's internal headers and their sources
 │   │   ├── gfx/extension/     # API for implementers: ngui::gfx::extension
-│   │   ├── platform/sdl3/     # a platform: its own directory, no namespace
+│   │   ├── platform/sdl3/     # a platform: its own directory, no namespace; linux/, macos/, windows/, null/ below
 │   │   ├── details/           # installed, the platform configuration header
 │   │   └── remote/details/    # installed, only for the workspace's tools
 │   ├── tests/<group>/         # functional tests, a project of their own (libngui-tests)

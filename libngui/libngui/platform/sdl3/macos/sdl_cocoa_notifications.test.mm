@@ -13,7 +13,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
-#include <libngui/platform/sdl3/private/cocoa_notifications.hpp>
+#include <libngui/platform/sdl3/macos/private/cocoa_notifications.hpp>
 
 #include <gtest/gtest.h>
 

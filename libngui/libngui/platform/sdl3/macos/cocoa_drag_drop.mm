@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
+#include <libngui/platform/sdl3/macos/private/cocoa_drag_drop.hpp>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/message.hpp>
