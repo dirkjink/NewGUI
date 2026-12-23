@@ -13,6 +13,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/drag_data.hpp>
+#include <libngui/platform/private/mime_type_names.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_drag_drop.hpp>
@@ -529,12 +530,11 @@ std::vector<extension::DragItem> items_of(void* data_object) {
       }
       continue;
     }
-    std::string name = name_of(format.cfFormat);
-    if (name == "PNG") {
-      name = "image/png";
-    } else if (name == "text/plain;charset=utf-8") {
-      name = "text/plain";
-    } else if (name.find('/') == std::string::npos) {
+    // "PNG" is what Windows programs register for PNG files
+    const std::string format_name = name_of(format.cfFormat);
+    std::string name =
+        format_name == "PNG" ? "image/png" : mime_of(format_name);
+    if (name.empty()) {
       continue;
     }
     if (auto bytes = read_format(data, format.cfFormat)) {

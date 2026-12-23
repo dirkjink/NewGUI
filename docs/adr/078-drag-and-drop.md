@@ -70,3 +70,10 @@ come from the same target there, so the order holds, and the same functions make
 
 - Recorded in PR #131, PR #132, PR #135, PR #136, PR #137, PR #166 and PR #175, `toolkit-gesamtumfang.md` row P4 and
   overview 15.3.
+
+## Addendum: one reading of the offered names (2026-12-23)
+
+`mime_of()` in `platform/private/mime_type_names.hpp` turns the name under which another program offers data into a
+MIME type, for XDND, the clipboard and OLE. Parameters are cut off everywhere: on Windows a format such as
+`image/png;q=1` used to reach the view with them. The clipboard also takes `TEXT` and `STRING` as plain text, and OLE
+the registered format `PNG`.

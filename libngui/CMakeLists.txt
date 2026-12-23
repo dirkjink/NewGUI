@@ -557,6 +557,7 @@ target_sources(libngui
         libngui/private/current_event.hpp
         libngui/private/cursor_state.hpp
         libngui/platform/private/drag_data.hpp
+        libngui/platform/private/mime_type_names.hpp
         libngui/platform/private/notification_parts.hpp
         libngui/text/private/embedded_fonts.hpp
         libngui/gfx/private/embedded_icons.hpp

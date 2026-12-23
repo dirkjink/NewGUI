@@ -11,6 +11,7 @@
 // (xdnd_data.fuzz.cpp); x11_drop_target.cpp and x11_drag_source.cpp get the
 // properties from the X server.
 
+#include <libngui/platform/private/mime_type_names.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
 
 #include <cstddef>
@@ -52,20 +53,6 @@ inline std::span<const std::byte> bytes_of(const PropertyValue& value) {
     return {};
   }
   return {ngui::details::byte_pointer<std::byte>(value.data), value.count};
-}
-
-// The MIME type of an offered type with the name \a name, empty for one
-// without.
-inline std::string mime_of(std::string_view name) {
-  // with parameters or without; "text/plain-x" is another type
-  if (name == "UTF8_STRING" || name == "text/plain" ||
-      name.starts_with("text/plain;")) {
-    return "text/plain";
-  }
-  if (name.find('/') != std::string_view::npos) {
-    return std::string(name.substr(0, name.find(';')));
-  }
-  return {};
 }
 
 // The types to ask for, with their MIME types.
