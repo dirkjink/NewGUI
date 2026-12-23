@@ -8,12 +8,12 @@
 
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/notification_parts.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/private/foundation/wide_text.hpp>
 
 #include <algorithm>
 #include <atomic>
-#include <cmath>
 #include <deque>
 #include <expected>
 #include <future>
@@ -68,12 +68,10 @@ void copy_to(wchar_t (&field)[Size], const std::wstring& text) {
 // An icon of RGBA pixels, not premultiplied, as Windows takes them (BGRA).
 HICON
 icon_of(const extension::NotificationSpec& spec) {
-  const auto pixels = static_cast<std::size_t>(spec.icon_width) *
-                      static_cast<std::size_t>(spec.icon_height);
-  if (spec.icon_width <= 0 || spec.icon_height <= 0 ||
-      spec.icon.size() != pixels * 4) {
+  if (!has_notification_icon(spec)) {
     return nullptr;
   }
+  const std::size_t pixels = spec.icon.size() / 4;
   BITMAPV5HEADER header{};
   header.bV5Size = sizeof(header);
   header.bV5Width = spec.icon_width;
@@ -121,15 +119,9 @@ icon_of(const extension::NotificationSpec& spec) {
 
 Balloon balloon_of(const extension::NotificationSpec& spec) {
   Balloon balloon;
-  balloon.tip =
-      limited(to_wide(spec.group.empty() ? spec.application : spec.group), 127);
+  balloon.tip = limited(to_wide(notification_sender(spec)), 127);
   balloon.title = limited(to_wide(spec.title), 63);
-  std::string text = spec.content;
-  if (spec.kind == extension::NotificationSpec::Kind::progress) {
-    const long percent =
-        std::lround(std::clamp(spec.progress, 0.0f, 1.0f) * 100);
-    text += (text.empty() ? "" : "\n") + std::to_string(percent) + " %";
-  }
+  const std::string text = notification_text_with_percent(spec);
   // the shell shows no balloon without text
   balloon.text =
       limited(text.empty() ? std::wstring(L" ") : to_wide(text), 255);
@@ -145,7 +137,7 @@ Balloon balloon_of(const extension::NotificationSpec& spec) {
       balloon.flags = NIIF_INFO;
       break;
   }
-  if (!spec.icon.empty() && spec.icon_width > 0 && spec.icon_height > 0) {
+  if (has_notification_icon(spec)) {
     balloon.flags = NIIF_USER;
     if (spec.icon_width >= 32 && spec.icon_height >= 32) {
       balloon.flags |= NIIF_LARGE_ICON;

@@ -8,10 +8,10 @@
 
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/notification_parts.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -57,9 +57,7 @@ NSString* to_ns_string(const std::string& text) {
 // The icon as a PNG file in the temporary folder, for an attachment (the
 // center moves it into its own store); nil without one.
 NSURL* icon_file(const NotificationSpec& spec) {
-  const auto pixels =
-      static_cast<std::size_t>(spec.icon_width) * static_cast<std::size_t>(spec.icon_height);
-  if (spec.icon_width <= 0 || spec.icon_height <= 0 || spec.icon.size() != pixels * 4) {
+  if (!ngui::platform::details::has_notification_icon(spec)) {
     return nil;
   }
   NSBitmapImageRep* image =
@@ -135,12 +133,8 @@ CocoaNotificationContent content_of(const NotificationSpec& spec) {
   CocoaNotificationContent content;
   content.identifier = spec.id.empty() ? std::string(NSUUID.UUID.UUIDString.UTF8String) : spec.id;
   content.title = spec.title;
-  content.body = spec.content;
-  if (spec.kind == NotificationSpec::Kind::progress) {
-    const long percent = std::lround(std::clamp(spec.progress, 0.0f, 1.0f) * 100);
-    content.body += (content.body.empty() ? "" : "\n") + std::to_string(percent) + " %";
-  }
-  content.thread = spec.group.empty() ? spec.application : spec.group;
+  content.body = notification_text_with_percent(spec);
+  content.thread = notification_sender(spec);
   content.time_sensitive =
       spec.kind == NotificationSpec::Kind::important || spec.kind == NotificationSpec::Kind::error;
   return content;
