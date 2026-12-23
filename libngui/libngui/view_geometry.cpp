@@ -1,7 +1,19 @@
 /*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Copyright 2001-2019, Haiku, Inc. All rights reserved.
+ * Copyright 2026, The NewGUI Authors.
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
+ *
+ * Ported from Haiku: src/kits/interface/View.cpp (commit
+ * b1d497bb69), in parts, which the comments below name.
+ *
+ * Authors (Haiku):
+ *      Stephan Aßmus, superstippi@gmx.de
+ *      Axel Dörfler, axeld@pinc-software.de
+ *      Adrian Oanca, adioanca@cotty.iren.ro
+ *      Ingo Weinhold, ingo_weinhold@gmx.de
+ *      Julian Harnath, julian.harnath@rwth-aachen.de
+ *      Joseph Groover, looncraz@looncraz.net
  */
 
 // The part of View that handles the geometry of a view: its frame, moving,

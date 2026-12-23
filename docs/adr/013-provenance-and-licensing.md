@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-012 (deviations marked in the same ported files), ADR-044 (the bundled fonts),
 ADR-066 (a component rewritten to stay under MIT), ADR-068 (the bundled icons)
@@ -21,6 +22,8 @@ notices must be kept", `CONVENTIONS.md` 4.4). The sources record no alternatives
 - A new file carries `Copyright 2026, The NewGUI Authors`, the MIT sentence and `SPDX-License-Identifier: MIT`.
 - A file ported from Haiku **keeps Haiku's notice and author list**, adds the NewGUI copyright, the MIT sentence,
   `SPDX-License-Identifier: MIT` and the line `Ported from Haiku: <path> (commit b1d497bb69)`.
+  This holds for a file ported in parts too (2026-12-23): 13 files of the core, `window.cpp` and `view.cpp` among
+  them, named their source only at the ported part and now carry the notice.
 - Code that is not Haiku's own keeps its original notices **verbatim** behind a short NewGUI header that names its
   origin and an SPDX line for those notices. `RegionSupport.*` carries
   `SPDX-License-Identifier: MIT-open-group AND HPND`: The Open Group's notice is `MIT-open-group`, Digital
