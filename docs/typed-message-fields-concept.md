@@ -76,8 +76,8 @@ A concept `MessageItem` limits `T` to the 20 types. Two aliases describe how ite
   the concept already enforces when compiling.
 - **B** needs no instantiations, but the bodies become part of the calling program: once per type and function, and
   again at each call where the compiler inlines them. The factor holds for a test that consists of such calls only; a
-  whole program grows far less. The stronger objection is that a corrected body reaches a program only when it is recompiled,
-  where A needs only a new shared library.
+  whole program grows far less. The stronger objection is that a corrected body reaches a program only when it is
+  recompiled, where A needs only a new shared library.
 - **C** removes the repeated comments only. The 140 functions and the macros stay. Doxygen fills in the text; an editor
   that shows the raw comment shows only `\copydoc add_int32`. The type-specific wording ("the new point") is lost.
 
