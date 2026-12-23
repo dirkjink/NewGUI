@@ -341,4 +341,20 @@ void details::post_to_windows(std::uint32_t what) {
   }
 }
 
+void Window::publish_place(bool to_front) {
+  const Messenger self(this);
+  details::WindowRegistry& registry = details::window_registry();
+  const std::scoped_lock lock(registry.lock);
+  details::WindowRecord* const own = registry.find(self);
+  if (own == nullptr) {
+    return;
+  }
+  own->frame = frame_;
+  own->shown = !is_hidden() && !minimized_ && !hidden_by_feel_;
+  own->feel = feel_;
+  if (to_front) {
+    own->front = registry.next_front++;
+  }
+}
+
 }  // namespace ngui

@@ -445,20 +445,4 @@ void Window::deliver_drop(Message dropped, gfx::Point where, gfx::Point screen,
                   target != nullptr ? static_cast<Handler*>(target) : this);
 }
 
-void Window::publish_place(bool to_front) {
-  const Messenger self(this);
-  details::WindowRegistry& registry = details::window_registry();
-  const std::scoped_lock lock(registry.lock);
-  details::WindowRecord* const own = registry.find(self);
-  if (own == nullptr) {
-    return;
-  }
-  own->frame = frame_;
-  own->shown = !is_hidden() && !minimized_ && !hidden_by_feel_;
-  own->feel = feel_;
-  if (to_front) {
-    own->front = registry.next_front++;
-  }
-}
-
 }  // namespace ngui
