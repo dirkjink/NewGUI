@@ -23,6 +23,7 @@
 #include <libngui/private/window_list.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/look_frame.hpp>
 #include <libngui/window/private/window_internal.hpp>
 #include <libngui/window/private/window_popups.hpp>
 
@@ -300,10 +301,10 @@ void Window::update_accessibility() {
   if (accessible_tree_.has_value() && *accessible_tree_ == tree) {
     return;
   }
-  if (decorator_ != nullptr) {
+  if (look_frame_->decorator() != nullptr) {
     // the platform's window has NewGUI's frame around the content
     accessibility::AccessibleTree in_window = tree;
-    const gfx::Point offset = content_offset();
+    const gfx::Point offset = look_frame_->content_offset();
     for (accessibility::AccessibleNode& node : in_window.nodes) {
       node.bounds = {node.bounds.x0 + offset.x, node.bounds.y0 + offset.y,
                      node.bounds.x1 + offset.x, node.bounds.y1 + offset.y};

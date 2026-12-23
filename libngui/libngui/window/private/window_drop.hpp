@@ -19,7 +19,7 @@
 namespace ngui::details {
 
 // The files, text and MIME data of a drop from another application, which
-// the platform reports one by one (Window::drop_event()).
+// the platform reports one by one (WindowDrag::external_event()).
 class ExternalDrop {
  public:
   // The MIME fields of \a message (platform::extension::drop_data), and the

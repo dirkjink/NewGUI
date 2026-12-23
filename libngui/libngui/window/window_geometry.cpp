@@ -35,6 +35,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/look_frame.hpp>
 #include <libngui/window/private/window_internal.hpp>
 
 #include <algorithm>
@@ -130,7 +131,7 @@ void Window::set_size_limits(float min_width, float max_width, float min_height,
   max_size_ = {max_width, max_height};
   if (platform_window_ != nullptr) {
     // with NewGUI's frame, the limits of the whole window
-    const gfx::Rect outer = platform_frame(frame_);
+    const gfx::Rect outer = look_frame_->outer(frame_);
     const float extra_width = outer.width() - frame_.width();
     const float extra_height = outer.height() - frame_.height();
     platform_window_->set_size_limits(
@@ -174,12 +175,7 @@ void Window::show() {
     return;
   }
   if (--hide_level_ == 0) {
-    // a floating_app window of an inactive application waits, a
-    // floating_subset one also for a window of its subset in front
-    hidden_by_feel_ =
-        (feel_ == WindowFeel::floating_app && !details::app_is_active()) ||
-        (feel_ == WindowFeel::floating_subset &&
-         (!details::app_is_active() || !front_in_subset()));
+    hidden_by_feel_ = is_away_by_feel();
     if (platform_window_ != nullptr && !hidden_by_feel_) {
       platform_window_->show();
     }
@@ -222,7 +218,7 @@ void Window::move_to(gfx::Point where) {
     where.y = frame_.y0;
   }
   if (platform_window_ != nullptr) {
-    const gfx::Point offset = content_offset();
+    const gfx::Point offset = look_frame_->content_offset();
     platform_window_->move_to({where.x - offset.x, where.y - offset.y});
   }
   const gfx::Point old = {frame_.x0, frame_.y0};
@@ -242,18 +238,18 @@ void Window::resize_to(float width, float height) {
                      max_size_.w);
   height = std::clamp(std::isnan(height) ? frame_.height() : height,
                       min_size_.h, max_size_.h);
-  if (decorator_ != nullptr) {
-    const gfx::Point before = content_offset();
-    decorator_->set_content_size({width, height});
+  if (look_frame_->decorator() != nullptr) {
+    const gfx::Point before = look_frame_->content_offset();
+    look_frame_->decorator()->set_content_size({width, height});
     // a narrow window's tab may change where the content lies
-    const gfx::Point after = content_offset();
+    const gfx::Point after = look_frame_->content_offset();
     if (platform_window_ != nullptr &&
         (before.x != after.x || before.y != after.y)) {
       platform_window_->move_to({frame_.x0 - after.x, frame_.y0 - after.y});
     }
   }
   if (platform_window_ != nullptr) {
-    const gfx::Rect outer = platform_frame({0, 0, width, height});
+    const gfx::Rect outer = look_frame_->outer({0, 0, width, height});
     platform_window_->resize_to({outer.width(), outer.height()});
   }
   resized(width, height, scale_);
@@ -343,8 +339,8 @@ void Window::move_on_screen(MoveOnScreenFlags flags) {
 }
 
 gfx::Rect Window::decorator_frame() const {
-  if (decorator_ != nullptr) {
-    return platform_frame(frame_);
+  if (look_frame_->decorator() != nullptr) {
+    return look_frame_->outer(frame_);
   }
   if (platform_window_ != nullptr) {
     if (const std::optional<gfx::Rect> outer =
@@ -478,8 +474,8 @@ void Window::zoom() {
 
   // remove the area taken up by the tab and border (NewGUI: the frame
   // around the content, whatever its look draws)
-  if (decorator_ != nullptr) {
-    const gfx::Rect bounds = decorator_->bounds();
+  if (look_frame_->decorator() != nullptr) {
+    const gfx::Rect bounds = look_frame_->decorator()->bounds();
     zoom_area.x0 -= bounds.x0;
     zoom_area.y0 -= bounds.y0;
     zoom_area.x1 -= bounds.x1 - frame_.width();
@@ -541,8 +537,8 @@ void Window::set_title(std::string_view title) {
   if (platform_window_ != nullptr) {
     platform_window_->set_title(title_);
   }
-  if (decorator_ != nullptr) {
-    decorator_->set_title(title_);
+  if (look_frame_->decorator() != nullptr) {
+    look_frame_->decorator()->set_title(title_);
     frame_changed();
   }
 }
