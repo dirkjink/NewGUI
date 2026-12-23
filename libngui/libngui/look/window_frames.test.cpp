@@ -1002,16 +1002,32 @@ TEST(WindowFramesTest, EveryDecoratorDrawsEveryWindowLook) {
   }
 }
 
+// The title \a decorator draws, the one text of a frame; empty without one.
+std::string shown_title(look::details::Decorator& decorator,
+                        const text::TextSystem& text) {
+  std::string title;
+  const gfx::DisplayListRef frame = draw_frame(decorator, text);
+  for (const gfx::Op& op : frame->ops()) {
+    if (op.code() == gfx::OpCode::draw_glyph_run) {
+      // FixedTextSystem's glyphs are the bytes of the text
+      for (const std::uint32_t glyph : op.glyphs()) {
+        title.push_back(static_cast<char>(glyph));
+      }
+    }
+  }
+  return title;
+}
+
 TEST(WindowFramesTest, TheDecoratorKeepsItsTabsTitleAndPlace) {
   // What is tested: The decorator of the look "haiku" with a long title
-  // around content of 150 × 50, then of 400 × 50: truncated_title(),
-  // tab_height(), tab_location() after set_tab_offset(); the content
+  // around content of 150 × 50, then of 400 × 50: the title drawn,
+  // tab_height(), the tab's place after set_tab_offset(); the content
   // then 4 wide, narrower than the tab; set_tab_offset(NaN); a bordered
   // window's tab_height() and set_tab_offset().
   // Success criteria: The narrow window's title is truncated (shorter than
   // the title, not empty), the wide window's is whole; the tab is 19 rows
-  // high above the border; moving the tab by 50 to the right gives a tab
-  // location of 50 over the room the tab has; setting the same place again
+  // high above the border; moving the tab by 50 to the right puts it
+  // there, within the room the tab has; setting the same place again
   // changes nothing; squeezed below the tab's width, the tab goes back to the
   // frame's left edge (-5); NaN does not move it; a bordered window has
   // no tab height and no tab to move.
@@ -1029,15 +1045,15 @@ TEST(WindowFramesTest, TheDecoratorKeepsItsTabsTitleAndPlace) {
 
   // When
   decorator->set_content_size({150, 50});
-  const std::string narrow = decorator->truncated_title();
+  const std::string narrow = shown_title(*decorator, text);
   decorator->set_content_size({400, 50});
-  const std::string wide = decorator->truncated_title();
+  const std::string wide = shown_title(*decorator, text);
   const float height = decorator->tab_height();
   const float room =
       decorator->bounds().width() - decorator->tab_rect().width();
   const bool moved = decorator->set_tab_offset(50);
   const bool again = decorator->set_tab_offset(50);
-  const float location = decorator->tab_location();
+  const gfx::Rect placed = decorator->tab_rect();
   decorator->set_content_size({4, 50});
   const gfx::Rect squeezed = decorator->tab_rect();
   const bool nan =
@@ -1053,7 +1069,8 @@ TEST(WindowFramesTest, TheDecoratorKeepsItsTabsTitleAndPlace) {
   EXPECT_EQ(height, 19);
   EXPECT_TRUE(moved);
   EXPECT_FALSE(again);
-  EXPECT_FLOAT_EQ(location, 50 / room);
+  EXPECT_GT(room, 50);
+  EXPECT_EQ(placed.x0, -5 + 50);
   EXPECT_EQ(squeezed.x0, -5);
   EXPECT_FALSE(nan);
   EXPECT_EQ(bordered_height, 0);
@@ -1172,7 +1189,7 @@ TEST(WindowFramesTest, ATitleThatNeverFitsKeepsItsShapedWidth) {
 
   // Then
   EXPECT_GE(titled->tab_rect().width() - untitled->tab_rect().width(), 42);
-  EXPECT_TRUE(titled->truncated_title().empty());
+  EXPECT_TRUE(shown_title(*titled, text).empty());
 }
 
 }  // namespace

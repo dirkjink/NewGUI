@@ -55,11 +55,6 @@ class Decorator : public WindowDecorator {
   /// resize corner (titled, document, modal).
   static bool has_titled_border(WindowLook look);
 
-  [[nodiscard]] const std::string& truncated_title() const;
-  // Haiku's tabLocation: where the tab stands within the room it can slide
-  // in, 0 at the left, 1 at the right (set_tab_offset() takes pixels).
-  [[nodiscard]] float tab_location() const;
-
   // WindowDecorator
 
   // Pixels from the left of the frame, limited as Haiku's _SetTabLocation();
@@ -217,6 +212,9 @@ class Decorator : public WindowDecorator {
   void draw_title(gfx::Canvas& canvas) const;
   void draw_buttons(gfx::Canvas& canvas) const;
 
+  // The content in its own coordinates, around which the frame is laid out.
+  [[nodiscard]] gfx::Rect content_rect() const;
+
   // TabDecorator's layout
   void do_layout();
   void do_tab_layout();
@@ -225,14 +223,11 @@ class Decorator : public WindowDecorator {
   [[nodiscard]] float title_width(const std::string& title) const;
   [[nodiscard]] float single_tab_offset() const;
 
-  const text::TextSystem& text_;
   // the tab's font: a floating window's is the plain one
   text::FontRole font_role_ = text::FontRole::bold;
 
   Tab tab_;
 
-  gfx::Rect title_bar_rect_{};
-  gfx::Rect frame_{};
   // a document window's knob, and the resizing corner of the other borders
   gfx::Rect resize_rect_{};
   gfx::Rect resize_corner_{};
