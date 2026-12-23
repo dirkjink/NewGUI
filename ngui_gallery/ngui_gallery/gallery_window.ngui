@@ -143,8 +143,10 @@ component GalleryContent : VGroup {
       }
 
       // The rows are the made-up folder, data that stays in C++: it adds
-      // them after setup(), chooses README.md and gives the list the focus.
+      // them after setup() and chooses README.md. The window calls
+      // take_focus() once the content is in it.
       ColumnListView files_list {
+        focus: true;
         flags: navigable;
         border: plain;
         horizontal_scroll_bar: false;

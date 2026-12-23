@@ -221,11 +221,14 @@ application can add a schema for its own views and select it with an additional 
   base without required constructor properties.
 - **S4 Names:** An instance name must be unique within its component. Named instances become members of the generated
   type and get their `Name` property set to the instance name, so scripting (ADR-082) and `ngui-hey` address them
-  without extra code. Unnamed instances are created and owned by the view tree but not exposed. Two exceptions:
+  without extra code. Unnamed instances are created and owned by the view tree but not exposed. Their `Name` is
+  empty: the compiler invents none, so a name in a snapshot, a lint path or a script is always one from the file.
+  `setup()` leaves the name of the root alone, which belongs to the code that created it. Two exceptions:
   - A type that is no `Handler`, such as `MenuItem` or a column of a `ColumnListView`, has no `Name`. A named instance
     of it is a member of the generated type only.
   - The name of a `Menu` is also the label of the item that opens it. The menu gets the instance name as its `Name`,
-    and its `label` goes to the item (`superitem()->set_label()`) once the menu is in its parent.
+    and its `label` goes to the item (`superitem()->set_label()`) once the menu is in its parent. An unnamed menu
+    works the same way, with an empty `Name`.
 - **S5 Types and properties:** Every property is checked against the schema for existence and type. Setting a property
   twice in the same block is an error. A type that accepts no children (for example `Button`) rejects objects in its
   body. The order of the properties in a block has no meaning (see Order of construction).
@@ -234,6 +237,12 @@ application can add a schema for its own views and select it with an additional 
   parent that defines no layout properties is an error.
   - **Cells:** `row` and `column` are required in a `Grid`, and two children that share a cell are an error. libngui
     refuses the second child and destroys it, which would leave its member dangling.
+  - **Groups are views:** A `VGroup`, `HGroup` or `Grid` is always a view (`layout::GroupView`, `layout::GridView`),
+    at the root and inside, named or not. It never becomes a nested layout without a view, which
+    `layout::builder` makes with `add_group(orientation)`. One rule keeps the tree of views the one the file shows,
+    and giving a group a name does not change that tree. The price is one plain view per group.
+  - **Tab labels:** `tab_label` is required for a page of a `TabView`. Without it libngui shows the name of the page,
+    which is an identifier or empty.
   - **Label in a column of its own:** `label_column` puts the label of a `TextField`, `MenuField` or `Spinner` into
     that column and the field into `column`, so that labels line up:
     `layout { row: 0; label_column: 0; column: 1; }`. Both parts count as occupied cells.
@@ -264,7 +273,7 @@ A property is rarely more than one setter with one argument, but not always, and
 | `layout_setter` | A member function of the view's layout | `insets` and `spacing` of a `VGroup`, `HGroup` or `Grid` |
 | `child` | How the parent takes the child | `add_view()` of a layout, `add_item()` of a `Menu`, `add_tab()`, `add_column()`, the target of a `ScrollView` (`constructor`) |
 | `child_property` | A property of the child that its parent holds | `weight`, `row`, `tab_label` (`Tab::set_label()`), `field` of a column |
-| `final` | A call after the whole tree of the component is built | `selected_page` of a `TabView`, `default` of a `Button`, `default_button` of a `Window` |
+| `final` | A call after the whole tree of the component is built | `selected_page` of a `TabView`, `default` of a `Button`, `default_button` of a `Window`, `focus` of a view |
 
 - **Constructor arguments:** The schema marks which are required and gives the others their default. A missing
   required property is an error. Arguments that the language does not name, such as the flags of a `ScrollView`, have
@@ -281,6 +290,13 @@ A property is rarely more than one setter with one argument, but not always, and
   works out the index, so that reordering the pages does not change the selection.
 - **Default button:** `default: true;` on a `Button` works in every component. `default_button` stays for components
   whose base is `Window`. More than one default button in a component is an error.
+- **First focus:** `focus: true;` marks the view that has the keyboard focus first. Every view has the property, at
+  most one per component sets it, and that view must be named. Only a view in a window can take the focus:
+  `View::make_focus()` does nothing without one, and a group component is usually built before it is put into a
+  window. The generated type therefore gets a function `take_focus()` when a view is marked. For a `Window` component
+  `setup()` calls it last; for any other component the application calls it once the root is in its window. A
+  component used as a child type does not take the focus by itself. A marked view on a page of a `TabView`
+  that is not the first or the `selected_page` is an error.
 - **Columns and rows:** The columns of a `ColumnListView` are structure and may be children, each with the index of
   its field: `StringColumn { title: _("Kind"); width: 110px; layout { field: 3; } }`. Rows, list items and other data
   stay in C++.
@@ -303,9 +319,11 @@ written before `range: [0, 20];` would otherwise silently become 0. For each obj
 4. builds the other children in the order of the file and adds each with its `child` binding and child properties,
 5. hands the object to its parent.
 
-After the last object it makes the `final` calls, in the order of the file. `Window::set_default_button()` shows why
+After the last object it makes the `final` calls: first the selected pages, then the default button, each in the order
+of the file, and for a `Window` component `take_focus()` at the end. `Window::set_default_button()` shows why
 they come last: it asserts that the button is already in the window, while the example above names the button before
-the children.
+the children. `default: true;` has no such condition: `Button::make_default()` keeps the mark, and the button becomes
+the window's default button when it is attached.
 
 For a root that exists already, steps 1 and 2 do not apply. For a `VGroup` or `HGroup` component, `setup()` also sets
 the orientation of the root's layout, so any `GroupView` can be passed.
@@ -555,7 +573,9 @@ using every property), and `ngui_demo` uses `ngui_add_ui()` for at least one win
 a test schema.
 
 The acceptance test is a real window: the gallery's window exists in C++ and as a `.ngui` file. The tree that the
-generated code builds and the tree built by hand must give the same `test::layout_text()`.
+generated code builds and the tree built by hand must give the same `test::layout_text()`. That text holds the class,
+name and frame of every view, so the comparison also covers S4 for unnamed views and the rule of S6 that groups are
+views.
 
 ### License of the output
 
@@ -707,3 +727,5 @@ Proposed. Nothing is implemented. Prerequisites:
   ADR-144, and the layout check came first; its number stays.
 - 2026-12-22: added Schema and Order of construction, made S3, S4 and S6 precise, after the gallery's window was
   described in the language. The grammar did not change.
+- 2026-12-23: settled what the comparison of the gallery's two trees left open: the first focus (`focus`,
+  `take_focus()`), the empty name of unnamed instances (S4) and groups as views (S6). Tab labels became required.

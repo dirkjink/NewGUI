@@ -107,6 +107,7 @@ component Content : VGroup {
     }
   }
   ColumnListView { StringColumn { title: _("Kind"); width: 110px; layout { field: 3; } } }
+  TextView notes { focus: true; }
   Button apply_button { default: true; label: _("Apply"); }
 }
 """,

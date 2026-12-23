@@ -4,7 +4,8 @@
 compiler, `ngui_uic`, turns into C++. It is not implemented: there is no `ngui_uic`, no `libngui_dsl` and no schema.
 [`gallery_window.ngui`](../ngui_gallery/gallery_window.ngui) describes the content of the gallery's window in that
 language. It was the first real window written in it, and its findings led to the ADR's sections Schema and Order of
-construction and to the precise rules S3, S4 and S6 (History, 2026-12-22). The file follows the ADR as revised.
+construction and to the precise rules S3, S4 and S6 (History, 2026-12-22 and
+2026-12-23). The file follows the ADR as revised.
 Nothing compiles it; `GalleryWindow` builds the same tree by hand.
 
 The ADR names this window as its acceptance test: the tree that generated code builds and the tree built by hand
@@ -16,8 +17,7 @@ against is that of commit `958793a`.
 
 - **Structure:** the same views in the same nesting and order. The component is `GalleryContent : VGroup`, built into
   a `layout::GroupView` (S3): the window puts it into itself, a screenshot into a `DesktopFrame`. Every `VGroup`,
-  `HGroup` and `Grid` of the file is a `GroupView` or `GridView` in C++, none a nested layout (see What is still
-  open).
+  `HGroup` and `Grid` of the file is a `GroupView` or `GridView` in C++, none a nested layout (S6).
 - **Names:** every named instance of the file that is a `Handler` is the name of its object in C++ (S4): the views,
   such as `back_button`, `files_list` or `appearance_page`, and the menus `file_menu` to `help_menu` and `sort_menu`,
   whose labels are on the items that open them. `name_column` is no `Handler` and has no name; in C++ it is the
@@ -89,19 +89,19 @@ against is that of commit `958793a`.
 | 12 | A component that is not a window | S3; Generated code: `setup(ngui::layout::GroupView&)`; Order of construction | `component GalleryContent : VGroup` |
 | 13 | The screenshot with frame and transparency | Not a matter of the language | Unchanged: `ngui-gallery --snapshot` |
 
-## What is still open
+## What the comparison of the trees settled
 
-- **The first focus:** the table has the focus when the window opens (`View::make_focus()`), so the arrow keys work
-  at once. No binding of the ADR names it: the `final` examples are `selected_page`, `default` and
-  `default_button`. A `final` property such as `focus: true;` would cover it; until then C++ sets it.
-- **The names of unnamed instances:** `test::layout_text()` writes the class and the name of every view, so the
-  acceptance test compares the names of unnamed views too. S4 says what a named instance is called, not what name an
-  unnamed one gets. In the hand-built tree all thirteen unnamed views have the empty name: six `GroupView`, two
-  `GridView`, two `ScrollView`, two `Separator` and the `SplitView`. Generated code has to pass the empty name too,
-  or the ADR has to say another. The views that libngui makes inside its own, such as the `ScrollBar` `_VSB_` of a
-  `ScrollView`, are the same in both trees.
-- **A nested group: a view or a layout?** `layout::builder`'s `add_group()` and `add_grid()` nest a layout without a
-  view; a `VGroup` written in the file could mean that or a `GroupView`. S3 says that the root of a `VGroup` component
-  is a `GroupView`, but not what a `VGroup` inside it is. `layout_text()` sees the difference: the gallery's C++ had
-  one such nested layout, the area under the toolbar, and now makes it a `GroupView`, as the file has it. A named
-  group has to be a view, because only a view has a name.
+Comparing the two trees raised three more questions, which the ADR answers since 2026-12-23:
+
+- **The first focus:** the table has the focus when the window opens, so the arrow keys work at once. The file says
+  `focus: true;` on `files_list` (Schema, first focus). `View::make_focus()` does nothing outside a window, and the
+  content is built before it is put into one, so the generated type gets `take_focus()`, which the application calls
+  afterwards. The C++ does the same: `files_->make_focus(true)` is the last call of the constructor.
+- **The names of unnamed instances:** they are empty (S4). In the hand-built tree all thirteen unnamed views have the
+  empty name: six `GroupView`, two `GridView`, two `ScrollView`, two `Separator` and the `SplitView`. The views that
+  libngui makes inside its own, such as the `ScrollBar` `_VSB_` of a `ScrollView`, are the same in both trees.
+- **A nested group is a view:** a `VGroup`, `HGroup` or `Grid` is always a `GroupView` or `GridView`, never a nested
+  layout (S6). The gallery's C++ had one nested layout, the area under the toolbar, and makes it a `GroupView`.
+
+Open is what the ADR leaves open itself: the grammar of schema files, and with it whether each binding is the one
+this file assumes.
