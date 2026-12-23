@@ -717,14 +717,24 @@ void Writer::write_lines(const Op& op) {
 // destination.
 void Writer::write_image(const Op& op) {
   const auto& record = op.as<ImageRecord>();
-  const std::optional<std::string> id = image_id(record.image, record.src);
+  Rect src = record.src;
+  Rect dst = record.dst;
+  const float scale_x = (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6F);
+  const float scale_y = (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6F);
+  // a part that begins left of or above the image is not drawn there, and dst
+  // begins as much later (Canvas::draw_image())
+  if (src.x0 < 0) {
+    dst.x0 -= src.x0 * scale_x;
+    src.x0 = 0;
+  }
+  if (src.y0 < 0) {
+    dst.y0 -= src.y0 * scale_y;
+    src.y0 = 0;
+  }
+  const std::optional<std::string> id = image_id(record.image, src);
   if (!id.has_value()) {
     return;
   }
-  const Rect& src = record.src;
-  const Rect& dst = record.dst;
-  const float scale_x = (dst.x1 - dst.x0) / std::max(src.x1 - src.x0, 1e-6F);
-  const float scale_y = (dst.y1 - dst.y0) / std::max(src.y1 - src.y0, 1e-6F);
   std::string element = "<use xlink:href=\"#" + *id +
                         "\" transform=\"translate(" + number_text(dst.x0) +
                         " " + number_text(dst.y0) + ")";

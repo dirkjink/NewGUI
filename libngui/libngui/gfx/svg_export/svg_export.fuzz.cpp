@@ -20,7 +20,8 @@
 namespace {
 
 // The position after the entity at \a at, or nothing when it is not one of
-// the allowed entities.
+// the allowed entities: the characters XML reserves, and the white space the
+// export writes as references.
 std::optional<std::size_t> skip_entity(std::string_view xml, std::size_t at) {
   const std::size_t end = xml.find(';', at);
   if (end == std::string_view::npos) {
@@ -28,7 +29,8 @@ std::optional<std::size_t> skip_entity(std::string_view xml, std::size_t at) {
   }
   const std::string_view entity = xml.substr(at, end - at + 1);
   if (entity != "&amp;" && entity != "&lt;" && entity != "&gt;" &&
-      entity != "&quot;") {
+      entity != "&quot;" && entity != "&#9;" && entity != "&#10;" &&
+      entity != "&#13;") {
     return std::nullopt;
   }
   return end + 1;
