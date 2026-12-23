@@ -19,6 +19,7 @@ namespace ngui::remote {
 /// before the Application is made, which reads the variables. It turns
 /// neither of the two on (rules T4 and T5). From any thread; a second call
 /// changes nothing, and it lasts until the process ends.
-LIBNGUI_REMOTE_EXPORT void install();
+LIBNGUI_REMOTE_EXPORT
+void install();
 
 }  // namespace ngui::remote

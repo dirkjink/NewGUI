@@ -80,8 +80,8 @@ class LIBNGUI_TEXT_EXPORT FontSource {
 /// macOS, fontconfig under Linux and other Unix systems (if its library is
 /// there), else none (nullptr).
 /// \return The source, owned by the caller; nullptr if the system has none.
-LIBNGUI_TEXT_EXPORT
-[[nodiscard]] std::unique_ptr<FontSource> system_font_source();
+[[nodiscard]] LIBNGUI_TEXT_EXPORT std::unique_ptr<FontSource>
+system_font_source();
 
 /// A FontSource over fontconfig (Linux and other Unix systems except macOS),
 /// its library libfontconfig.so.1 loaded at run time, so that the system's
@@ -99,9 +99,9 @@ LIBNGUI_TEXT_EXPORT
 /// configuration; empty for the system's.
 /// \return The source; ErrorCode::not_supported on other systems or without the
 /// library, ErrorCode::io_error if fontconfig cannot read its configuration.
-LIBNGUI_TEXT_EXPORT
-[[nodiscard]] std::expected<std::unique_ptr<FontSource>, Error>
-create_fontconfig_source(std::string_view config_file = {});
+[[nodiscard]] LIBNGUI_TEXT_EXPORT
+    std::expected<std::unique_ptr<FontSource>, Error>
+    create_fontconfig_source(std::string_view config_file = {});
 
 /// A FontSource over DirectWrite (Windows 8.1 and later), with the system's
 /// font collection. not_supported on other systems, io_error if DirectWrite
@@ -116,9 +116,9 @@ create_fontconfig_source(std::string_view config_file = {});
 /// before, all stand for the default one).
 /// \return The source; ErrorCode::not_supported on other systems,
 /// ErrorCode::io_error if DirectWrite cannot be started.
-LIBNGUI_TEXT_EXPORT
-[[nodiscard]] std::expected<std::unique_ptr<FontSource>, Error>
-create_directwrite_source();
+[[nodiscard]] LIBNGUI_TEXT_EXPORT
+    std::expected<std::unique_ptr<FontSource>, Error>
+    create_directwrite_source();
 
 /// A FontSource over CoreText (macOS), with the system's fonts. not_supported
 /// on other systems.
@@ -138,8 +138,8 @@ create_directwrite_source();
 /// its PostScript name. Of a variable font each named
 /// instance is a font of its own.
 /// \return The source; ErrorCode::not_supported on other systems.
-LIBNGUI_TEXT_EXPORT
-[[nodiscard]] std::expected<std::unique_ptr<FontSource>, Error>
-create_core_text_source();
+[[nodiscard]] LIBNGUI_TEXT_EXPORT
+    std::expected<std::unique_ptr<FontSource>, Error>
+    create_core_text_source();
 
 }  // namespace ngui::text

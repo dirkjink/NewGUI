@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-07  
-**Last updated:** 2026-12-09  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-097 (the required check the new Windows build belongs to), ADR-120 (the SDL3 platform, which stays
 static), ADR-129 (the header check that compiles every public header), ADR-052 (look plugins, which need the same
@@ -62,6 +62,11 @@ static as ADR-120 decides. Every library is compiled with `CXX_VISIBILITY_PRESET
   NGUI_EXPORT
   std::string						DumpText(const DisplayList& list);
   ```
+
+  The place of the macro is a rule, not only the look of the example (2026-12-23). With `[[nodiscard]]` the
+  attribute comes first and the macro follows on the same line, `[[nodiscard]] LIBNGUI_EXPORT T name();`: an
+  attribute of the declaration has to lead it, before the `__declspec` or `__attribute__` of the macro. Without
+  an attribute the macro has a line of its own.
 
 - **Not marked:** templates, inline functions, enumerations and classes defined entirely in the header.
 - **Internals used by another library of the package** (the test kit, the text system, the SDL3 platform) are

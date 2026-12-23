@@ -63,6 +63,7 @@ class RemoteServices {
 // The services of the process, nullptr without the library. What was set has
 // to live until the process ends.
 [[nodiscard]] RemoteServices* remote_services();
-LIBNGUI_EXPORT void set_remote_services(RemoteServices* services);
+LIBNGUI_EXPORT
+void set_remote_services(RemoteServices* services);
 
 }  // namespace ngui::details

@@ -16,6 +16,7 @@ namespace ngui::details {
 std::filesystem::path executable_path();
 
 /// The id of this process.
-LIBNGUI_EXPORT std::int64_t process_id();
+LIBNGUI_EXPORT
+std::int64_t process_id();
 
 }  // namespace ngui::details

@@ -66,7 +66,7 @@ inline constexpr std::uint32_t window_state_request = four_char_code("_RWS");
 // looper may still be calling an observer that was just replaced, so an
 // observer has to live until the process ends.
 [[nodiscard]] PlatformEventObserver* platform_event_observer();
-LIBNGUI_EXPORT void set_platform_event_observer(
-    PlatformEventObserver* observer);
+LIBNGUI_EXPORT
+void set_platform_event_observer(PlatformEventObserver* observer);
 
 }  // namespace ngui::details
