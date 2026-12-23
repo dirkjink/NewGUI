@@ -1612,4 +1612,35 @@ TEST(TextViewKeysTest, TheContextMenuOffersWhatTheViewCanDo) {
   EXPECT_EQ(undone, (std::vector<std::string>{"Redo", "Paste", "Select all"}));
 }
 
+TEST(TextViewKeysTest, AWordOfOneLetterIsAWord) {
+  // What is tested: "abc x" with the caret at its end: Option+Left, then
+  //   Command+Backspace from the end again; "abc \u00e9" (two bytes) and
+  //   Option+Left from its end.
+  // Success criteria: The caret goes to 4, before the last word; the deletion
+  //   leaves "abc ".
+  // Why it matters: The search began two characters before the caret: it
+  //   skipped a last word of one letter and deleted "abc x" whole (defect
+  //   analysis 2026-12-23T20-33-14, finding 6).
+  //
+  // Given
+  Editing editing("abc x");
+
+  // When
+  editing.select(5, 5);
+  editing.key(keys::left_arrow, Modifier::option);
+  const TextState moved = editing.state();
+  editing.select(5, 5);
+  editing.key(keys::backspace, Modifier::command);
+  const TextState deleted = editing.state();
+  editing.run([](widgets::TextView& view) { view.set_text("abc \u00e9"); });
+  editing.select(6, 6);
+  editing.key(keys::left_arrow, Modifier::option);
+  const TextState two_bytes = editing.state();
+
+  // Then
+  EXPECT_EQ(moved.start, 4);
+  EXPECT_EQ(deleted, (TextState{"abc ", 4, 4}));
+  EXPECT_EQ(two_bytes.start, 4);
+}
+
 }  // namespace

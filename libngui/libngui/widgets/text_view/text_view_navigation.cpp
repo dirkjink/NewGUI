@@ -192,12 +192,15 @@ std::int32_t TextView::next_word_boundary(std::int32_t offset) const {
   return offset;
 }
 
+// The start of the word before \a offset, or of the one it is in. NewGUI: a
+// word of one letter counts (Haiku's callers passed the offset before the
+// caret, and this function went back once more).
 std::int32_t TextView::previous_word_start(std::int32_t offset) const {
   if (offset <= 1) {
     return 0;
   }
 
-  --offset;
+  offset = previous_grapheme_start(offset);
   // need to look at previous char
   if (char_classification(offset) != CharClass::plain) {
     // skip non-word characters

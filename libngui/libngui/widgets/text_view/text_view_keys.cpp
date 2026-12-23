@@ -253,7 +253,7 @@ void TextView::handle_backspace(std::optional<ModifierFlags> modifiers) {
   const bool command_key_down = flags.has(Modifier::command);
 
   if ((command_key_down || option_key_down) && !control_key_down) {
-    selection_->set_range(previous_word_start(selection_->caret() - 1),
+    selection_->set_range(previous_word_start(selection_->caret()),
                           selection_->caret());
   }
 
@@ -392,7 +392,7 @@ void TextView::move_caret_left(ModifierFlags flags, std::int32_t* sel_start,
     }
   } else {
     if ((command_key_down || option_key_down) && !control_key_down) {
-      selection_->move_caret(previous_word_start(selection_->caret() - 1));
+      selection_->move_caret(previous_word_start(selection_->caret()));
     } else {
       selection_->move_caret(previous_grapheme_start(selection_->caret()));
     }
