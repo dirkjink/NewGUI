@@ -16,6 +16,8 @@
 #include <libngui/gfx/point.hpp>
 
 #include <cstdint>
+#include <span>
+#include <vector>
 
 namespace ngui::gfx {
 
@@ -29,6 +31,9 @@ struct ClippingRect {
   std::int32_t top;     ///< Top edge, inclusive.
   std::int32_t right;   ///< Right edge, exclusive.
   std::int32_t bottom;  ///< Bottom edge, exclusive.
+
+  /// Whether all four edges are the same.
+  bool operator==(const ClippingRect& other) const = default;
 };
 
 }  // namespace details
@@ -45,8 +50,9 @@ struct ClippingRect {
 ///
 /// Differences from BRegion besides the rectangle model: the operations take
 /// references instead of pointers, contains(Point) rounds down instead of
-/// towards zero, and ScaleBy() and PrintToStream() are left out. As in Haiku a
-/// failed allocation leaves the region empty instead of throwing.
+/// towards zero, and ScaleBy() and PrintToStream() are left out. The
+/// rectangles are in a std::vector, so that running out of memory ends the
+/// program (ADR-151) instead of leaving the region empty.
 class LIBNGUI_EXPORT Region {
  public:
   /// The empty region.
@@ -161,17 +167,19 @@ class LIBNGUI_EXPORT Region {
   friend class Support;
 
   explicit Region(const details::ClippingRect& clipping);
+  Region(const details::ClippingRect& bounds,
+         std::vector<details::ClippingRect> rects);
 
-  void adopt_region_data(Region& region);
-  bool set_size(std::int32_t new_size);
+  [[nodiscard]] std::span<const details::ClippingRect> rects() const;
 
   static details::ClippingRect convert_to_internal(const IntRect& rect);
   static IntRect convert_from_internal(const details::ClippingRect& rect);
 
-  std::int32_t count_;
-  std::int32_t data_size_;
-  details::ClippingRect bounds_;
-  details::ClippingRect* data_;
+  // empty (all 0) for an empty region
+  details::ClippingRect bounds_{};
+  // the rectangles if there are two or more; the only one of a region is
+  // bounds_, so that such a region, the most common clip, allocates nothing
+  std::vector<details::ClippingRect> rects_;
 };
 
 }  // namespace ngui::gfx
