@@ -17,7 +17,6 @@
 #include <libngui/looper.hpp>
 
 #include <libngui/app_defs.hpp>
-#include <libngui/autolock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
@@ -104,7 +103,7 @@ class LoopScope {
 Looper* details::looper_of_this_thread() { return t_looper_of_this_thread(); }
 
 Looper::Looper(std::string_view name)
-    : Handler(name), port_(details::LooperPort::create()), lock_(name) {
+    : Handler(name), port_(details::LooperPort::create()) {
   // The looper is its own first handler, as in Haiku.
   looper_ = this;
   handlers_.push_back(this);
@@ -226,7 +225,6 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
   }
   message->delivery_->delivered = true;
 
-  const Autolock lock(lock_);
   current_ = std::move(message);
   // the test kit's work on this thread (run_on_looper())
   if (details::run_requested_work(*this, *current_)) {
@@ -640,22 +638,7 @@ std::unique_ptr<Message> Looper::detach_current_message() {
   return std::move(current_);
 }
 
-bool Looper::lock() {
-  assert(on_own_thread() &&
-         "Looper::lock() from another thread; send a message");
-  if (!on_own_thread()) {
-    return false;
-  }
-  return lock_.lock();
-}
-
-// From a thread that does not hold the lock, another thread's included,
-// Locker::unlock() asserts and ignores the call itself (ADR-138).
-void Looper::unlock() { lock_.unlock(); }
-
 bool Looper::is_message_waiting() const { return port_->has_queued(); }
-
-bool Looper::is_locked() const { return lock_.is_locked(); }
 
 std::thread::id Looper::thread() const { return thread_; }
 

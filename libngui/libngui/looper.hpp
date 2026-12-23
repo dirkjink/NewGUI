@@ -11,7 +11,6 @@
 #include <libngui/error.hpp>
 #include <libngui/export.hpp>
 #include <libngui/handler.hpp>
-#include <libngui/locker.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 
@@ -31,7 +30,7 @@ namespace ngui {
 
 /// A thread with a message queue and a chain of handlers, as
 /// Haiku's BLooper: it takes one message after the other and dispatches it
-/// to its target handler, locked.
+/// to its target handler.
 ///
 /// Differences to Haiku, from the rules on ownership and threads
 /// (CONVENTION.md, sections N2.3 and N2.4):
@@ -42,14 +41,13 @@ namespace ngui {
 ///   msg_quit_requested through its messenger. Every member belongs to the
 ///   looper's own thread, or to the time before run() (\ref threads);
 ///   is_message_waiting() is the one exception. The members that change the
-///   looper check it: quit(), lock(), post_message(),
+///   looper check it: quit(), post_message(),
 ///   detach_current_message(), dispatch_nested() and the handler and filter
 ///   functions are programming errors elsewhere (an assertion in debug
 ///   builds) and are ignored (ADR-138): quit() and the handler and filter
-///   functions change nothing, lock() returns false, post_message()
+///   functions change nothing, post_message()
 ///   returns ErrorCode::invalid_argument, detach_current_message() returns
-///   nullptr, dispatch_nested() destroys its message. unlock() is checked by
-///   the lock, which only its holder releases. The same holds for a
+///   nullptr, dispatch_nested() destroys its message. The same holds for a
 ///   handler's name, filters and next handler (Handler::set_name(),
 ///   add_filter(), remove_filter(), set_next_handler()), which the looper's
 ///   thread reads while it dispatches. The members that only read
@@ -61,6 +59,8 @@ namespace ngui {
 ///   the team. The application waits for its thread, but not without a limit:
 ///   \ref ngui::Application::run "Application::run()" says what holds when
 ///   it returns.
+/// - There is no lock: no other thread may touch a looper, so nothing could
+///   ever wait for one (ADR-019).
 /// - The queue has no capacity limit and no priority.
 ///
 /// \code
@@ -73,7 +73,7 @@ namespace ngui {
 class LIBNGUI_EXPORT Looper : public Handler {
  public:
   /// A looper that does not run yet; it is its own first handler.
-  /// \param name The name of the looper, its lock and its thread; may be empty.
+  /// \param name The name of the looper and its thread; may be empty.
   explicit Looper(std::string_view name = {});
   /// Detaches its handlers; on its own thread once it ran.
   ~Looper() override;
@@ -231,18 +231,6 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// another thread.
   [[nodiscard]] std::unique_ptr<Message> detach_current_message();
 
-  /// Locks it recursively; on its own thread.
-  /// \return true once the calling thread holds the lock. false, at once and
-  /// without the lock, for a call from another thread than the looper's once
-  /// it runs: a programming error, asserted first (ADR-138). A caller tests
-  /// the result, or it goes on unlocked.
-  bool lock();
-  /// Unlocks one level. From a thread that does not hold the lock a
-  /// programming error: asserted, then ignored (Locker::unlock()).
-  void unlock();
-  /// Whether the calling thread holds the lock.
-  /// \return true if the calling thread holds the lock, false otherwise.
-  [[nodiscard]] bool is_locked() const;
   /// A message waits in its queue, besides the one being dispatched (Haiku's
   /// IsMessageWaiting()). From any thread, as far as the call goes: it only
   /// asks the queue, under the queue's lock, and the answer may be old at
@@ -344,7 +332,6 @@ class LIBNGUI_EXPORT Looper : public Handler {
                                            Message* message) const;
 
   std::shared_ptr<details::LooperPort> port_;
-  Locker lock_;
   std::vector<Handler*> handlers_;
   std::vector<std::unique_ptr<MessageFilter>> common_filters_;
   Handler* preferred_ = nullptr;
