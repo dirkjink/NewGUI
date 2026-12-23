@@ -48,8 +48,8 @@ file that includes `<windows.h>` `#undef`s these names after it and calls the Wi
 
 ### A build check
 
-`tests/platform_macros` compiles every public header after the system headers, one translation unit each, with the
-warnings of the project:
+`tests/platform_macros` compiles every public header after the system headers, all in one source, with the warnings of
+the project:
 
 - on Linux after `<X11/Xlib.h>`, `<X11/Xutil.h>` and `<X11/Xatom.h>` (`X11PlatformMacros.h`), where the X11 headers
   are installed; every Linux job of the build installs them (`libx11-dev`), so each compiler of the matrix checks;
@@ -60,6 +60,11 @@ required build fail on a new clash. `X11PlatformMacros.h` `#undef`s the four kno
 with its rename, and none is added. `test/GTest.h` is compiled after `<gtest/gtest.h>`, since GoogleTest's own names
 (`testing::Bool()`) are not NewGUI's to keep free. macOS is not checked: its system headers put few macros of plain
 names into a C++ program.
+
+**Addendum (2026-12-23):** the check first had one source per header. A clash shows as well when all headers follow the
+system's in one source, and 151 sources took about 14 % of the compile effort of a build and were compiled again after
+every change of a central header. What only the separate form finds is a public header that does not compile on its own;
+the option `LIBNGUI_CHECK_EACH_HEADER` keeps it, and the CI job "Default options" turns it on.
 
 ## Consequences
 

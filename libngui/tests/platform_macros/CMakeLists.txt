@@ -5,9 +5,12 @@
 # Every public header compiles after the window system's own headers (ADR-129).
 # A program may include <windows.h> or <X11/Xlib.h> before NewGUI, and their
 # macros (min and max, CreateWindow, X11's None and Bool ...) must not break a
-# NewGUI header. One translation unit per header: the system headers as such a
-# program has them (*PlatformMacros.hpp), then the header. Building the object
+# NewGUI header. One source includes the system headers as such a program has
+# them (*_platform_macros.hpp), then all public headers. Building the object
 # library is the check; it runs no test.
+option(LIBNGUI_CHECK_EACH_HEADER
+    "Compile each public header in a source of its own, so that one that needs another's includes fails"
+    OFF)
 if(WIN32)
     set(prelude windows_platform_macros.hpp)
 elseif(UNIX AND NOT APPLE)
@@ -37,22 +40,31 @@ endif()
 file(GLOB_RECURSE publicHeaders RELATIVE "${headerRoot}" CONFIGURE_DEPENDS
     "${headerRoot}/libngui/*.hpp")
 list(FILTER publicHeaders EXCLUDE REGEX "(^|/)private/")
+# The includes are the check: misc-include-cleaner must keep them.
+set(keep "  // IWYU pragma: keep")
 set(sources)
+set(allHeaders "")
 foreach(header IN LISTS publicHeaders)
-    string(MAKE_C_IDENTIFIER "${header}" name)
     set(first "")
     if(header STREQUAL "libngui/test/gtest.hpp")
         # GoogleTest's own names (testing::Bool() against X11's Bool) are not
-        # NewGUI's to keep free.
-        set(first "#include <gtest/gtest.h>  // IWYU pragma: keep\n")
+        # NewGUI's to keep free: in a source of its own, after GoogleTest.
+        set(first "#include <gtest/gtest.h>${keep}\n")
+    elseif(NOT LIBNGUI_CHECK_EACH_HEADER)
+        string(APPEND allHeaders "#include <${header}>${keep}\n")
+        continue()
     endif()
+    string(MAKE_C_IDENTIFIER "${header}" name)
     set(source "${CMAKE_CURRENT_BINARY_DIR}/${name}.cpp")
-    # The includes are the check: misc-include-cleaner must keep them.
-    set(keep "  // IWYU pragma: keep")
     file(CONFIGURE OUTPUT "${source}"
         CONTENT "${first}#include \"${prelude}\"${keep}\n#include <${header}>${keep}\n")
     list(APPEND sources "${source}")
 endforeach()
+if(allHeaders)
+    set(source "${CMAKE_CURRENT_BINARY_DIR}/all_public_headers.cpp")
+    file(CONFIGURE OUTPUT "${source}" CONTENT "#include \"${prelude}\"${keep}\n${allHeaders}")
+    list(APPEND sources "${source}")
+endif()
 
 add_library(ngui_platform_macro_check OBJECT ${sources})
 target_include_directories(ngui_platform_macro_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

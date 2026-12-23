@@ -139,8 +139,8 @@ jobs:
       - name: Install the compiler
         run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
 
-      # Xlib's headers for ngui_platform_macro_check, which compiles every
-      # public header after them with each compiler (ADR-129); the ci preset
+      # Xlib's headers for ngui_platform_macro_check, which compiles the
+      # public headers after them with each compiler (ADR-129); the ci preset
       # builds no X11 code.
       - name: Install Xlib's headers
         run: .github/scripts/apt-install.sh libx11-dev
@@ -171,7 +171,9 @@ jobs:
   # of someone who configures without a preset. The presets all turn on at
   # least text and SVG, so only this job runs the CMake branches for absent
   # libraries and the tests' selection without them. The preset ci gives the
-  # compiler flags; the two options it adds are turned off again.
+  # compiler flags; the two options it adds are turned off again. This job
+  # also compiles each public header in a source of its own (ADR-129), so
+  # that one that needs another's includes fails here.
   defaults:
     name: Default options (gcc-13)
     needs: changes
@@ -199,6 +201,7 @@ jobs:
       - name: Configure, build and test
         run: |
           cmake --preset ci -B build/defaults -DLIBNGUI_WITH_TEXT=OFF -DLIBNGUI_WITH_SVG=OFF \
+            -DLIBNGUI_CHECK_EACH_HEADER=ON \
             -DLIBNGUI_SNAPSHOT_REPORT_DIR="$PWD/build/defaults/snapshot-report"
           cmake --build build/defaults
           ctest --test-dir build/defaults --output-on-failure --no-tests=error

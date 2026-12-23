@@ -56,6 +56,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | `LIBNGUI_BUILD_TESTKIT` | OFF | the test kit `ngui::testkit` for applications | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_API_DOCS` | OFF | the target `libngui_api_docs` (Doxygen) | `libngui/CMakeLists.txt` |
+| `LIBNGUI_CHECK_EACH_HEADER` | OFF | compiles each public header in a source of its own in the check of ADR-129; on in the CI job "Default options" | `libngui/tests/platform_macros/CMakeLists.txt` |
 | `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `libngui/CMakeLists.txt` |
 | `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo`; needs text, SVG, Skia and SDL3, and names a missing one (`ngui_demo/CMakeLists.txt:26-28`) | `CMakeLists.txt:28` |
 | `NEWGUI_BUILD_BENCHMARKS` | OFF | `ngui-bench`; turns on the test kit without its main | `CMakeLists.txt:31` |
