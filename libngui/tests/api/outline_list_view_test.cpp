@@ -1092,6 +1092,82 @@ TEST(OutlineListViewTest, TheFullListGrowsAtItsEdgesAndRefusesStrangers) {
   EXPECT_TRUE(stranger.is_expanded());
 }
 
+// An item that counts the items of its kind that still exist.
+class CountedItem final : public widgets::StringItem {
+ public:
+  CountedItem(std::string_view text, std::uint32_t level, int* count)
+      : StringItem(text, level), count_(count) {
+    ++*count_;
+  }
+  CountedItem(const CountedItem&) = delete;
+  CountedItem& operator=(const CountedItem&) = delete;
+  CountedItem(CountedItem&&) = delete;
+  CountedItem& operator=(CountedItem&&) = delete;
+  ~CountedItem() override { --*count_; }
+
+ private:
+  int* count_;
+};
+
+TEST(OutlineListViewTest, TheListOwnsTheHiddenItemsToo) {
+  // What is tested: Two outlines of a superitem with two subitems, whose
+  //   items count themselves. In the first the superitem is collapsed and
+  //   expanded, collapsed again, a hidden subitem removed and the list
+  //   emptied. The second is destroyed while its superitem is collapsed.
+  // Success criteria: items() names the visible items only, in order, and
+  //   expanding shows the same objects again. Collapsing destroys nothing,
+  //   the removed subitem belongs to the caller, and emptying or destroying
+  //   the list destroys the hidden items with the visible ones.
+  // Why it matters: Whether an item is visible must not decide who owns
+  //   it: two defects came from items that changed their owner on
+  //   collapsing.
+  //
+  // Given
+  int count = 0;
+  const auto fill = [&count](widgets::OutlineListView& list) {
+    list.add_item(std::make_unique<CountedItem>("super", 0, &count));
+    list.add_item(std::make_unique<CountedItem>("a", 1, &count));
+    list.add_item(std::make_unique<CountedItem>("b", 1, &count));
+  };
+  OutlineFixture fixture;
+  widgets::OutlineListView& list = fixture.list();
+  fill(list);
+  auto second = std::make_unique<widgets::OutlineListView>(
+      gfx::Rect{0, 0, 150, 150}, "second");
+  fill(*second);
+  const auto shown = [&list] {
+    return std::vector<widgets::ListItem*>(list.items().begin(),
+                                           list.items().end());
+  };
+  const std::vector<widgets::ListItem*> before = shown();
+
+  // When
+  list.collapse(before.at(0));
+  const std::vector<widgets::ListItem*> collapsed = shown();
+  const int count_collapsed = count;
+  list.expand(before.at(0));
+  const std::vector<widgets::ListItem*> expanded = shown();
+  list.collapse(before.at(0));
+  std::unique_ptr<widgets::ListItem> removed = list.remove_item(before.at(1));
+  const int count_removed = count;
+  removed.reset();
+  const int count_dropped = count;
+  list.make_empty();
+  const int count_emptied = count;
+  second->collapse(second->full_list_item_at(0));
+  second.reset();
+
+  // Then
+  EXPECT_EQ(before.size(), 3U);
+  EXPECT_EQ(collapsed, std::vector<widgets::ListItem*>{before.at(0)});
+  EXPECT_EQ(count_collapsed, 6);
+  EXPECT_EQ(expanded, before);
+  EXPECT_EQ(count_removed, 6);
+  EXPECT_EQ(count_dropped, 5);
+  EXPECT_EQ(count_emptied, 3);
+  EXPECT_EQ(count, 0);
+}
+
 TEST(OutlineListViewTest, SubtreesEndAtTheirLastItemAndStrangersHaveNone) {
   // What is tested: The outline of the first test: count_items_under(),
   //   each_item_under() and item_under_at() of a stranger, of Apps (the

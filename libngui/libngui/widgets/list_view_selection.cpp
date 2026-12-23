@@ -94,7 +94,7 @@ std::int32_t ListView::index_of(const ListItem* item) const {
     return -1;
   }
   for (std::size_t i = 0; i < list_.size(); i++) {
-    if (list_[i].get() == item) {
+    if (list_[i] == item) {
       return static_cast<std::int32_t>(i);
     }
   }
@@ -124,11 +124,11 @@ std::int32_t ListView::index_of(gfx::Point point) const {
 }
 
 ListItem* ListView::first_item() const {
-  return list_.empty() ? nullptr : list_.front().get();
+  return list_.empty() ? nullptr : list_.front();
 }
 
 ListItem* ListView::last_item() const {
-  return list_.empty() ? nullptr : list_.back().get();
+  return list_.empty() ? nullptr : list_.back();
 }
 
 bool ListView::has_item(const ListItem* item) const {
@@ -139,17 +139,16 @@ std::int32_t ListView::count_items() const {
   return static_cast<std::int32_t>(list_.size());
 }
 
-std::span<const std::unique_ptr<ListItem>> ListView::items() const {
-  return list_;
-}
+std::span<ListItem* const> ListView::items() const { return list_; }
 
 void ListView::make_empty() {
-  if (list_.empty()) {
+  if (owned_.empty()) {
     return;
   }
 
   const bool deselected = deselect_all_except(-1, -1);
   list_.clear();
+  owned_.clear();
   // NewGUI: also when nothing in the range was selected
   first_selected_ = last_selected_ = -1;
   anchor_index_ = -1;
@@ -325,9 +324,8 @@ void ListView::sort_items(const ListItemCompare& compare) {
   const bool deselected = deselect_all_except(-1, -1);
 
   std::ranges::stable_sort(list_,
-                           [compare](const std::unique_ptr<ListItem>& a,
-                                     const std::unique_ptr<ListItem>& b) {
-                             return compare(a.get(), b.get()) < 0;
+                           [compare](const ListItem* a, const ListItem* b) {
+                             return compare(a, b) < 0;
                            });
 
   // it may be stale: nothing in it was selected
@@ -724,10 +722,9 @@ bool ListView::do_move_item(std::int32_t from, std::int32_t to) {
     return false;
   }
 
-  std::unique_ptr<ListItem> moved =
-      std::move(list_[static_cast<std::size_t>(from)]);
+  ListItem* const moved = item_at(from);
   list_.erase(list_.begin() + from);
-  list_.insert(list_.begin() + to, std::move(moved));
+  list_.insert(list_.begin() + to, moved);
 
   // track anchor item
   // NewGUI: also when the items between from and to shift
@@ -777,9 +774,8 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
   const bool selection_changed = old->is_selected() != item->is_selected();
 
   // replace item
-  std::unique_ptr<ListItem> replaced =
-      std::move(list_[static_cast<std::size_t>(index)]);
-  list_[static_cast<std::size_t>(index)] = std::move(item);
+  std::unique_ptr<ListItem> replaced = release(old);
+  list_[static_cast<std::size_t>(index)] = own(std::move(item));
   if (window() != nullptr) {
     item_at(index)->update(this, text::TextSystem::get_default(), own_font());
   }

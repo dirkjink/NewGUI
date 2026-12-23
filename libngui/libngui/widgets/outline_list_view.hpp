@@ -17,7 +17,6 @@
 #include <functional>
 #include <memory>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 namespace ngui::widgets {
@@ -384,7 +383,6 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   // \a selected_before: the selected visible indices before a change; the
   // selection is notified if they differ afterwards
   void restructure(const std::vector<std::int32_t>* selected_before = nullptr);
-  void order_visible_items();
   [[nodiscard]] std::unique_ptr<ListItem> take_item(
       ListItem* item, std::int32_t full_list_index);
   [[nodiscard]] std::vector<std::unique_ptr<ListItem>> take_subtree(
@@ -396,15 +394,15 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
       std::int32_t full_list_index) const;
   bool items_under_setup(ListItem* super_item, std::int32_t& start_index,
                          std::uint32_t& base_level) const;
-  [[nodiscard]] std::unique_ptr<ListItem> take_hidden(ListItem* item);
   void on_right_arrow(std::int32_t current_sel);
   void on_left_arrow(std::int32_t current_sel);
   void show_subitems(ListItem* item, std::int32_t full_list_index,
                      std::int32_t end);
   void hide_subitems(ListItem* item, std::uint32_t level);
 
+  // All items in the order of the outline, the hidden ones, too; the ListView
+  // owns them and has those that are visible in the same order.
   std::vector<ListItem*> full_list_;
-  std::unordered_map<ListItem*, std::unique_ptr<ListItem>> hidden_;
 };
 
 }  // namespace ngui::widgets
