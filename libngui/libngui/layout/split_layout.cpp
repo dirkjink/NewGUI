@@ -37,6 +37,7 @@
 #include <libngui/layout/private/layouter.hpp>
 #include <libngui/layout/private/one_element_layouter.hpp>
 #include <libngui/layout/private/simple_layouter.hpp>
+#include <libngui/layout/private/spacing.hpp>
 #include <libngui/view.hpp>
 
 #include <algorithm>
@@ -128,21 +129,6 @@ class SplitLayout::SplitterItem : public LayoutItem {
   SplitLayout* layout_;
   gfx::Rect frame_;
 };
-
-namespace {
-
-// NewGUI: a spacing as the split layout keeps it: a spacing constant, or
-// pixels within the range the layouters count in; \a otherwise for NaN
-// (ADR-138: a value outside its domain is normalized, NaN keeps the old
-// value).
-float normalized_spacing(float spacing, float otherwise) {
-  if (std::isnan(spacing)) {
-    return otherwise;
-  }
-  return std::clamp(spacing, -size_unlimited, size_unlimited);
-}
-
-}  // namespace
 
 SplitLayout::SplitLayout(layout::Orientation orientation, float spacing)
     : orientation_(orientation), spacing_(normalized_spacing(spacing, 0.0F)) {}

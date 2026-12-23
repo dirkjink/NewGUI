@@ -585,6 +585,7 @@ target_sources(libngui
         libngui/private/remote_services.hpp
         libngui/widgets/private/screen_frame.hpp
         libngui/private/scripting_support.hpp
+        libngui/layout/private/spacing.hpp
         libngui/layout/private/split_layout.hpp
         libngui/widgets/private/text_input.hpp
         libngui/widgets/private/click_speed.hpp

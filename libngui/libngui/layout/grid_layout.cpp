@@ -22,6 +22,7 @@
 
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/private/spacing.hpp>
 #include <libngui/layout/two_dimensional_layout.hpp>
 #include <libngui/view.hpp>
 
@@ -77,8 +78,8 @@ std::int32_t count_used_rows(const std::vector<std::vector<LayoutItem*>>& grid,
 }  // namespace
 
 GridLayout::GridLayout(float horizontal, float vertical) {
-  h_spacing_ = horizontal;
-  v_spacing_ = vertical;
+  h_spacing_ = details::normalized_spacing(horizontal, 0.0F);
+  v_spacing_ = details::normalized_spacing(vertical, 0.0F);
 }
 
 std::int32_t GridLayout::count_columns() const { return column_count_; }
@@ -94,6 +95,7 @@ float GridLayout::vertical_spacing() const {
 }
 
 void GridLayout::set_horizontal_spacing(float spacing) {
+  spacing = details::normalized_spacing(spacing, h_spacing_);
   if (spacing != h_spacing_) {
     h_spacing_ = spacing;
 
@@ -102,6 +104,7 @@ void GridLayout::set_horizontal_spacing(float spacing) {
 }
 
 void GridLayout::set_vertical_spacing(float spacing) {
+  spacing = details::normalized_spacing(spacing, v_spacing_);
   if (spacing != v_spacing_) {
     v_spacing_ = spacing;
 
@@ -110,6 +113,8 @@ void GridLayout::set_vertical_spacing(float spacing) {
 }
 
 void GridLayout::set_spacing(float horizontal, float vertical) {
+  horizontal = details::normalized_spacing(horizontal, h_spacing_);
+  vertical = details::normalized_spacing(vertical, v_spacing_);
   if (horizontal != h_spacing_ || vertical != v_spacing_) {
     h_spacing_ = horizontal;
     v_spacing_ = vertical;

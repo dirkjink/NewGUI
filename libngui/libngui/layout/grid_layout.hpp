@@ -51,8 +51,8 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /// The spacing between rows, constants resolved.
   /// \return The spacing between rows, in logical pixels.
   [[nodiscard]] float vertical_spacing() const;
-  /// Sets the spacing between columns: pixels or a spacing constant; NaN counts
-  /// as 0.
+  /// Sets the spacing between columns: pixels or a spacing constant. NaN is
+  /// ignored; pixels stop at size_unlimited in both directions.
   /// \param spacing The new spacing, in logical pixels or a spacing constant
   /// such as use_default_spacing.
   void set_horizontal_spacing(float spacing);
