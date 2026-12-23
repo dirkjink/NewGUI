@@ -638,4 +638,56 @@ TEST(WidgetHookTest, APageMayEndItsTabViewOrChooseAnotherTab) {
   EXPECT_TRUE(dropped->tab_at(dropped->selection())->is_selected());
 }
 
+TEST(WidgetHookTest, AnOutlineIsScrollableRightWhenItsSelectionChanged) {
+  // What is tested: An outline with a scroll bar in a window: "top" with ten
+  //   subitems, the last one selected; "top" collapsed. "top" expanded again
+  //   and the last subitem selected, then a collapsed item inserted in front
+  //   of the subitems, which hides them too.
+  // Success criteria: Collapsing and inserting call selection_changed() once
+  //   each, which finds the scroll range of the one or two items left, 0.
+  // Why it matters: A hook that scrolls to the new selection worked with the
+  //   range of the items that were just hidden (ADR-140, defect analysis
+  //   2026-12-23T20-33-14, finding 27).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  struct Outline : widgets::OutlineListView {
+    using widgets::OutlineListView::OutlineListView;
+    void selection_changed() override {
+      if (changed) {
+        changed();
+      }
+    }
+    std::function<void()> changed;
+  };
+  Window window({0, 0, 300, 200}, "outline");
+  auto* list = dynamic_cast<Outline*>(window.add_child(
+      std::make_unique<Outline>(gfx::Rect{0, 0, 100, 50}, "outline")));
+  const auto* bar = dynamic_cast<HookedScrollBar*>(window.add_child(
+      std::make_unique<HookedScrollBar>(list, layout::Orientation::vertical)));
+  list->add_item(std::make_unique<widgets::StringItem>("top"));
+  for (int i = 0; i < 10; i++) {
+    list->add_item(std::make_unique<widgets::StringItem>("sub", 1));
+  }
+  list->select(10);
+  const float range_before = bar->range().max;
+  std::vector<float> ranges;
+  const auto record = [bar, &ranges] { ranges.push_back(bar->range().max); };
+
+  // When
+  list->changed = record;
+  list->collapse(list->item_at(0));
+  list->changed = nullptr;
+  list->expand(list->item_at(0));
+  list->select(10);
+  list->changed = record;
+  list->add_item(std::make_unique<widgets::StringItem>("closed", 0, false), 1);
+
+  // Then
+  EXPECT_GT(range_before, 0);
+  EXPECT_EQ(list->count_items(), 2);
+  EXPECT_EQ(ranges, (std::vector<float>{0, 0}));
+}
+
 }  // namespace

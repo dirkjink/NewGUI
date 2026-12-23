@@ -642,14 +642,20 @@ void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {
   const std::int32_t full_list_index = full_list_index_of(item);
   const std::int32_t end = subtree_end(full_list_index);
 
+  bool selection_changed = false;
   if (expand) {
     show_subitems(item, full_list_index, end);
   } else {
-    hide_subitems(item, level);
+    selection_changed = hide_subitems(item, level);
   }
 
-  fixup_scroll_bar();
+  // NewGUI: the selection is notified last, when the scroll range is right
+  // too (ADR-140)
   invalidate();
+  fixup_scroll_bar();
+  if (selection_changed) {
+    notify_selection();
+  }
 }
 
 // expand_or_collapse(): shows the subitems of \a item, which are at
@@ -692,8 +698,9 @@ void OutlineListView::show_subitems(ListItem* item,
 }
 
 // expand_or_collapse(): hides the visible subitems of \a item, those below
-// it deeper than \a level.
-void OutlineListView::hide_subitems(ListItem* item, std::uint32_t level) {
+// it deeper than \a level. True if the selection changed, which the caller
+// notifies.
+bool OutlineListView::hide_subitems(ListItem* item, std::uint32_t level) {
   const std::int32_t index = index_of(item);
   std::int32_t count = 0;
   bool selection_changed = false;
@@ -722,8 +729,8 @@ void OutlineListView::hide_subitems(ListItem* item, std::uint32_t level) {
   // A hidden selected subitem passes its selection to the item.
   if (selection_changed) {
     (void)do_select(index, true);
-    notify_selection();
   }
+  return selection_changed;
 }
 
 gfx::Rect OutlineListView::latch_rect(gfx::Rect item_rect,
@@ -993,12 +1000,14 @@ void OutlineListView::restructure(
   anchor_index_ = first_selected_;
   const bool moved = selected_before != nullptr &&
                      selected_visible_indices() != *selected_before;
+
+  // NewGUI: the selection is notified last, when the scroll range is right
+  // too (ADR-140)
+  invalidate();
+  fixup_scroll_bar();
   if (selection_lost || moved) {
     notify_selection();
   }
-
-  fixup_scroll_bar();
-  invalidate();
 }
 
 std::unique_ptr<ListItem> OutlineListView::take_item(

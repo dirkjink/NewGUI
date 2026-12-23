@@ -24,8 +24,8 @@ message.
 - **A change of a list's selection always notifies**, from user input or a call alike, as Haiku's `Select()`:
   every operation that changes the selection (select, deselect, remove, swap, move, replace, sort, empty) calls
   the `selection_changed()` hook and sends the selection message once, as its last step, after the list is
-  consistent. An operation that does not change the selection notifies nothing. The hook is a hook only: the
-  message is sent outside it.
+  consistent, the range of its scroll bars included (amended 2026-12-23). An operation that does not change the
+  selection notifies nothing. The hook is a hook only: the message is sent outside it.
 - **Hooks that are the mechanism of a class stay** (`ScrollBar::value_changed()` scrolls its target).
 - **Process-wide settings notify on change only** (`Application::set_blending()`, `set_command_key()`,
   `set_color_scheme()`, `Palette::set_current()`), and say whether they may be called from any thread.

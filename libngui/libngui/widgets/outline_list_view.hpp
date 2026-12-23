@@ -399,7 +399,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   void on_left_arrow(std::int32_t current_sel);
   void show_subitems(ListItem* item, std::int32_t full_list_index,
                      std::int32_t end);
-  void hide_subitems(ListItem* item, std::uint32_t level);
+  [[nodiscard]] bool hide_subitems(ListItem* item, std::uint32_t level);
 
   // All items in the order of the outline, the hidden ones, too; the ListView
   // owns them and has those that are visible in the same order.
