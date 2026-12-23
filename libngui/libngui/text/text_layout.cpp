@@ -40,6 +40,7 @@
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -86,6 +87,14 @@ TextLayout::TextLayout(const TextSystem& system, std::string_view text,
 std::string_view TextLayout::text() const { return text_; }
 
 const TextLayoutOptions& TextLayout::options() const { return options_; }
+
+void TextLayout::set_width(float width) {
+  assert(!options_.wrap && "TextLayout::set_width() of lines that wrap");
+  if (options_.wrap) {
+    return;
+  }
+  options_.width = width;
+}
 
 std::int32_t TextLayout::count_lines() const {
   return static_cast<std::int32_t>(lines_.size());

@@ -138,6 +138,11 @@ class LIBNGUI_EXPORT TextLayout {
   /// How it was laid out.
   /// \return The options it was made with.
   [[nodiscard]] const TextLayoutOptions& options() const;
+  /// Aligns the lines in another width, without laying the text out again: for
+  /// a text rectangle as wide as max_width(). Only for lines that do not wrap;
+  /// otherwise a programming error: asserted, then ignored (ADR-138).
+  /// \param width The width of the text rectangle, in pixels.
+  void set_width(float width);
 
   /// The number of lines, at least one.
   /// \return The number of lines, at least 1.

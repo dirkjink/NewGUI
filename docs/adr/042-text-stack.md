@@ -61,3 +61,9 @@ The text subsystem `ngui_text` (vcpkg feature `text`) is built from three small 
 - Every backend draws from the same font files through `FontId` (specification section 10).
 - Recorded in PR #38, PR #58, PR #88, PR #89, PR #165, specification sections 10 and 13.4, the overview sections 10.1
   and 24.2, and the former `toolkit-gesamtumfang.md` sections 6 and 11.
+
+## Addendum: text that does not wrap is laid out once (2026-12-23)
+
+`TextView` laid text without wrapping out twice for each change: once for the widest line, then again in a text
+rectangle of that width. The width only moves such lines by the alignment, so `TextLayout::set_width()` sets it
+afterwards. One typed character in 200 KB takes 34 ms instead of 67 ms.

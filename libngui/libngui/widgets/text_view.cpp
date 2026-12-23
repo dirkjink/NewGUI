@@ -1046,15 +1046,12 @@ void TextView::refresh_layout() {
                                   .hide_text = hide_typing_};
   options.line_breaks = line_breaks();
 
+  layout_ = text::TextLayout(system, text_, runs, options);
+  proposed_line_break_.reset();
+
   if (!wrap_) {
-    const text::TextLayout measured(system, text_, runs,
-                                    {.width = 0,
-                                     .wrap = false,
-                                     .tab_width = tab_width_,
-                                     .hide_text = hide_typing_,
-                                     .line_breaks = nullptr});
     const float min_text_rect_width =
-        std::max(std::round(measured.max_width()), 1.0F);
+        std::max(std::round(layout_.max_width()), 1.0F);
     switch (alignment_) {
       default:
       case layout::HorizontalAlignment::left:
@@ -1077,11 +1074,8 @@ void TextView::refresh_layout() {
         break;
       }
     }
-    options.width = text_rect_.width();
+    layout_.set_width(text_rect_.width());
   }
-
-  layout_ = text::TextLayout(system, text_, runs, options);
-  proposed_line_break_.reset();
 
   // always set text rect bottom (Haiku's _ValidateTextRect(): at least
   // one pixel)

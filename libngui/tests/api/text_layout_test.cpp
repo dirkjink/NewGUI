@@ -218,6 +218,39 @@ TEST(TextLayoutTest, AlignmentTabsAndRoles) {
             (std::vector<gfx::Rect>{{21, 0, 42, 14}, {0, 14, 21, 28}}));
 }
 
+TEST(TextLayoutTest, UnwrappedLinesMoveToAnotherWidth) {
+  // What is tested: set_width() of "ab\nabcd" (7 px per byte), right-aligned
+  //   and laid out without wrapping in a width of 0, to its widest line, 28.
+  // Success criteria: The lines and the widest one stay; the alignment moves
+  //   the first line by 14 and the second by 0, as in a layout made with a
+  //   width of 28.
+  // Why it matters: TextView's text rectangle is as wide as its widest line,
+  //   which it only knows after the layout. It laid the whole text out twice
+  //   for each typed character.
+  //
+  // Given
+  const FixedTextSystem text;
+  const text::TextLayoutOptions options{
+      .width = 0,
+      .wrap = false,
+      .alignment = layout::HorizontalAlignment::right};
+  text::TextLayoutOptions wide = options;
+  wide.width = 28;
+  const text::TextLayout expected(text, "ab\nabcd", text::FontRole::plain,
+                                  wide);
+  text::TextLayout moved(text, "ab\nabcd", text::FontRole::plain, options);
+
+  // When
+  moved.set_width(moved.max_width());
+
+  // Then
+  EXPECT_EQ(moved.max_width(), 28);
+  EXPECT_EQ(lines(moved), lines(expected));
+  EXPECT_EQ(moved.alignment_offset(0), 14);
+  EXPECT_EQ(moved.alignment_offset(1), 0);
+  EXPECT_EQ(expected.alignment_offset(0), 14);
+}
+
 TEST(TextLayoutTest, TheCaretMovesByGraphemes) {
   // What is tested: The default boundaries of "a\xC3\xA9 b-c\n" ("aé b-c"
   // and a line break) and moving the caret over it.
