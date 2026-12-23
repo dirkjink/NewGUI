@@ -280,4 +280,85 @@ TEST(TextViewInputMethodTest, AMouseSelectionEndsWithTheWindowsActivation) {
   EXPECT_EQ(selection(), selected);
 }
 
+TEST(TextViewInputMethodTest, ACompositionReplacesTheSelection) {
+  // What is tested: "abcde" with "bcd" selected, where an input method
+  //   composes "x", then "xy", and confirms "Z"; undone and done again. The
+  //   same with a composition that is canceled, one that a click elsewhere
+  //   keeps, and in a view that holds no more than the five bytes.
+  // Success criteria: The composed text stands in place of "bcd", which one
+  //   undo brings back in each case, selected; redo gives the text again. In
+  //   the full view the three bytes that go make room for "xy".
+  // Why it matters: Typing replaces the selection, and so must a text that is
+  //   composed; it was put in front of the selected text, which stayed (defect
+  //   analysis 2026-12-23T20-33-14, finding 26).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
+  const auto selected_view = [] {
+    auto view = std::make_unique<widgets::TextView>(
+        gfx::Rect{0, 0, 200, 50}, "view", gfx::Rect{0, 0, 200, 50});
+    view->set_text("abcde");
+    view->select(1, 4);
+    return view;
+  };
+  const auto selection = [](const widgets::TextView& view) {
+    std::int32_t start = -1;
+    std::int32_t end = -1;
+    view.get_selection(&start, &end);
+    return std::pair{start, end};
+  };
+  Message first = composition("x");
+  Message second = composition("xy");
+  Message stopped = composition("");
+  Message confirmed(msg_input_method_event);
+  (void)confirmed.add_int32("be:opcode", input_method_changed);
+  (void)confirmed.add_string("be:string", "Z");
+  (void)confirmed.add_bool("be:confirmed", true);
+
+  // When
+  const auto typed = selected_view();
+  typed->message_received(&first);
+  const std::string composed(typed->text());
+  typed->message_received(&second);
+  const std::string composed_more(typed->text());
+  typed->message_received(&confirmed);
+  const std::string after(typed->text());
+  typed->undo(nullptr);
+  const std::string undone(typed->text());
+  const auto undone_selection = selection(*typed);
+  typed->undo(nullptr);
+  const std::string redone(typed->text());
+
+  const auto canceled = selected_view();
+  canceled->message_received(&first);
+  canceled->message_received(&stopped);
+  const std::string without(canceled->text());
+  canceled->undo(nullptr);
+
+  const auto kept = selected_view();
+  kept->message_received(&second);
+  kept->select(0, 0);
+  const std::string kept_text(kept->text());
+  kept->undo(nullptr);
+
+  const auto full = selected_view();
+  full->set_max_bytes(5);
+  full->message_received(&second);
+
+  // Then
+  EXPECT_EQ(composed, "axe");
+  EXPECT_EQ(composed_more, "axye");
+  EXPECT_EQ(after, "aZe");
+  EXPECT_EQ(undone, "abcde");
+  EXPECT_EQ(undone_selection, (std::pair{1, 4}));
+  EXPECT_EQ(redone, "aZe");
+  EXPECT_EQ(without, "ae");
+  EXPECT_EQ(canceled->text(), "abcde");
+  EXPECT_EQ(selection(*canceled), (std::pair{1, 4}));
+  EXPECT_EQ(kept_text, "axye");
+  EXPECT_EQ(kept->text(), "abcde");
+  EXPECT_EQ(full->text(), "axye");
+}
+
 }  // namespace

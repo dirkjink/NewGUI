@@ -926,6 +926,7 @@ class LIBNGUI_EXPORT TextView : public View {
   void restore_selection(std::int32_t start, std::int32_t end);
   TypingUndoBuffer* typing_undo();
   void handle_input_method_changed(Message* message);
+  [[nodiscard]] bool delete_selection_to_compose();
   void type_confirmed_text(std::string_view string);
   void show_composed_text(const Message& message, const std::string& composed);
   [[nodiscard]] bool is_composing() const;
