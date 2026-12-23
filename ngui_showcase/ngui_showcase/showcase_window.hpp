@@ -21,13 +21,11 @@
 #include <string>
 #include <string_view>
 
-namespace ngui {
-namespace widgets {
+namespace ngui::widgets {
 class FilePanel;
 class Label;
 class Menu;
-}  // namespace widgets
-}  // namespace ngui
+}  // namespace ngui::widgets
 
 namespace ngui_showcase_app {
 
