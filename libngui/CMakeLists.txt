@@ -141,7 +141,7 @@ foreach(icon IN ITEMS
     list(GET parts 0 file)
     list(GET parts 1 symbol)
     set(input "${PROJECT_SOURCE_DIR}/data/icons/haiku/svg/${file}.svg")
-    set(output "${PROJECT_BINARY_DIR}/icons/${file}.cpp")
+    set(output "${PROJECT_BINARY_DIR}/generated/data/icons/haiku/svg/${file}.svg.cpp")
     add_custom_command(
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
