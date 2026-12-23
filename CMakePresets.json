@@ -131,6 +131,7 @@
         "NEWGUI_BUILD_DEMO": "ON",
         "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
+        "NGUI_SHOWCASE_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "NEWGUI_BUILD_BENCHMARKS": "ON"
       }
     },
@@ -208,6 +209,7 @@
         "NEWGUI_BUILD_DEMO": "ON",
         "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
+        "NGUI_SHOWCASE_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
@@ -228,6 +230,7 @@
         "NEWGUI_BUILD_DEMO": "ON",
         "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
+        "NGUI_SHOWCASE_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",

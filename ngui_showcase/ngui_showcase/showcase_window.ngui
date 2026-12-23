@@ -1,0 +1,89 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The frame of every window of the showcase in the user interface
+// description language of ADR-146 (proposed). ngui_uic does not exist yet,
+// so nothing compiles this file: ShowcaseWindow builds the same tree by hand,
+// with the same names. The package's docs/ui-description.md compares the
+// two; what stays in C++ is named in comments here.
+using ngui 1;
+// The showcase's own types: MessageMonitor, a group that logs the messages
+// of its window; its content is MonitorContent of message_monitor.ngui,
+// which it sets up into itself.
+using showcase 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// The frame of a showcase window: the menu bar, below it the topic on the
+/// left and the monitor of the window's messages on the right. Each topic
+/// window sets up its own component (ControlsContent of
+/// controls_window.ngui and so on) into topic_content: the language has no
+/// parameters for components, so the frame cannot name it.
+component ShowcaseFrame : VGroup {
+  spacing: 0px;
+
+  // The menus' items whose messages carry a field (the int32 "topic" or
+  // "scheme") are named: message fields are not in version 1, so C++ gives
+  // them their messages after setup(). A topic window may add a menu of its
+  // own after "Topics" (ShowcaseWindow::add_menu()).
+  MenuBar menu_bar {
+    Menu showcase_menu {
+      label: _("Showcase");
+      MenuItem overview_item { label: _("Overview"); }
+      SeparatorItem {}
+      MenuItem { label: _("Close window"); message: msg_quit_requested; shortcut: "W"; }
+      MenuItem { label: _("Quit"); message: 'QALL'; shortcut: "Q"; }
+    }
+    // A window per topic; C++ also marks the window's own.
+    Menu topics_menu {
+      label: _("Topics");
+      MenuItem overview_topic_item { label: _("NewGUI Showcase"); shortcut: "1"; }
+      MenuItem controls_topic_item { label: _("Controls"); shortcut: "2"; }
+      MenuItem text_topic_item { label: _("Text"); shortcut: "3"; }
+      MenuItem lists_topic_item { label: _("Lists and tables"); shortcut: "4"; }
+      MenuItem layout_topic_item { label: _("Layout"); shortcut: "5"; }
+      MenuItem looks_topic_item { label: _("Looks and colors"); shortcut: "6"; }
+      MenuItem messaging_topic_item { label: _("Messaging"); shortcut: "7"; }
+      MenuItem drawing_topic_item { label: _("Drawing"); shortcut: "8"; }
+      MenuItem drag_drop_topic_item { label: _("Drag and drop"); shortcut: "9"; }
+    }
+    // The looks the backend can draw, known only at run time
+    // (LookRegistry::available()), then "Load look plugin…": C++ fills the
+    // menu after setup() and anew when a plugin is loaded.
+    Menu look_menu { label: _("Look"); }
+    // C++ marks the application's color scheme.
+    Menu colors_menu {
+      label: _("Colors");
+      MenuItem light_item { label: _("Light"); }
+      MenuItem dark_item { label: _("Dark"); }
+      MenuItem system_item { label: _("As the system"); }
+    }
+  }
+
+  VGroup {
+    insets: window;
+
+    SplitView {
+      orientation: horizontal;
+
+      VGroup topic_side {
+        insets: [0px, 0px, half_item, 0px];
+        layout { weight: 3.0; }
+
+        // What the topic shows: C++ sets the text of each window.
+        Label intro {}
+        Separator { orientation: horizontal; border: fancy; }
+        // The topic's component is set up into this group.
+        VGroup topic_content { layout { weight: 1.0; } }
+        Separator { orientation: horizontal; border: fancy; }
+        Label status {
+          text: _("Nothing done yet.");
+          explicit_max_size: size(unlimited, unset);
+        }
+      }
+      MessageMonitor monitor { layout { weight: 1.0; } }
+    }
+  }
+}

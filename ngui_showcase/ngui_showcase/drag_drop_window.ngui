@@ -1,0 +1,83 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Drag and drop" in the user interface description
+// language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
+// compiles this file: DragDropWindow builds the same tree by hand, with the
+// same names, into the frame's topic_content (showcase_window.ngui). The
+// package's docs/ui-description.md compares the two.
+using ngui 1;
+// The showcase's own types: DragSource, a card to drag a color, a text or a
+// file from, and DropZone, a place that shows what is dropped on it. Both
+// report to the window's status line through a function that C++ gives them
+// after setup() (Schema: views that need application state).
+using showcase 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// Three sources to drag from and a place to drop on, and two views of the
+/// toolkit that take what they understand.
+component DragDropContent : VGroup {
+  HGroup {
+    layout { weight: 1.0; }
+
+    GroupBox sources_box {
+      label: _("Drag from here");
+
+      VGroup {
+        insets: half_item;
+
+        DragSource color_source {
+          payload: color;
+          title: _("A color");
+          detail: _("Stays in this application");
+        }
+        DragSource text_source {
+          payload: text;
+          title: _("A text");
+          detail: _("Also to other programs");
+        }
+        DragSource file_source {
+          payload: file;
+          title: _("A file");
+          detail: _("Also to a file manager");
+        }
+        Glue {}
+      }
+    }
+    GroupBox zone_box {
+      label: _("Drop here");
+      layout { weight: 1.0; }
+
+      VGroup {
+        insets: half_item;
+
+        DropZone drop_zone {
+          accessible_name: _("Drop zone");
+          layout { weight: 1.0; }
+        }
+      }
+    }
+  }
+  GroupBox views_box {
+    label: _("Views that take what they understand");
+
+    HGroup {
+      insets: half_item;
+
+      ScrollView {
+        vertical_scroll_bar: true;
+        explicit_min_size: size(180px, 80px);
+        layout { weight: 1.0; }
+
+        TextView notes {
+          text: _("A text view takes dropped text where the mouse is. Select some of this text and drag it to the drop zone or to another program.");
+          accessible_name: _("Notes");
+        }
+      }
+      ColorControl color_control { cell_layout: cells32x8; cell_size: 4.0; }
+    }
+  }
+}

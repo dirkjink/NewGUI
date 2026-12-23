@@ -1,0 +1,86 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Messaging" in the user interface description
+// language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
+// compiles this file: MessagingWindow builds the same tree by hand, with the
+// same names, into the frame's topic_content (showcase_window.ngui). The
+// package's docs/ui-description.md compares the two.
+using ngui 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// A message to post to the window, messages between the loopers, and a
+/// message runner.
+component MessagingContent : VGroup {
+  GroupBox post_box {
+    label: _("A message of your own");
+
+    VGroup {
+      insets: item;
+
+      // the window posts a message of this command, with the text in its
+      // field "text"
+      VGroup {
+        TextField command {
+          label: _("Command:");
+          text: "HELO";
+          tool_tip: _("Four characters, such as HELO");
+        }
+        TextField text { label: _("Field \"text\":"); text: _("Hello, window"); }
+        HGroup {
+          Button post { label: _("Post"); message: 'MPST'; }
+          Label { text: _("to this window's queue"); }
+          Glue {}
+        }
+      }
+    }
+  }
+  GroupBox between_box {
+    label: _("Between loopers");
+
+    VGroup {
+      insets: item;
+
+      VGroup {
+        HGroup {
+          Button ping_all { label: _("Ping all"); message: 'MPNG'; }
+          Label { text: _("every window replies \"PONG\""); }
+          Glue {}
+        }
+        HGroup {
+          Button ask_app { label: _("Ask the application"); message: 'MASK'; }
+          Label { text: _("waits for the reply (synchronous)"); }
+          Glue {}
+        }
+        HGroup {
+          Button ask_alert { label: _("Ask in an alert"); message: 'MALR'; }
+          Label { text: _("its answer comes as a message"); }
+          Glue {}
+        }
+        HGroup {
+          Button notify { label: _("Notify"); message: 'MNTF'; }
+          Label { text: _("a notification of the system"); }
+          Glue {}
+        }
+      }
+    }
+  }
+  GroupBox runner_box {
+    label: _("Over time");
+
+    VGroup {
+      insets: item;
+
+      HGroup {
+        Switch ticking { label: _("A message every second"); message: 'MTCK'; }
+        // the number of messages the runner sent: C++ counts them
+        Label ticks { text: "0"; }
+        Glue {}
+      }
+    }
+  }
+  Glue {}
+}

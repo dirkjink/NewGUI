@@ -1,0 +1,78 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Text" in the user interface description language
+// of ADR-146 (proposed). ngui_uic does not exist yet, so nothing compiles
+// this file: TextWindow builds the same tree by hand, with the same names,
+// into the frame's topic_content (showcase_window.ngui). The package's
+// docs/ui-description.md compares the two.
+using ngui 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// Text fields, a stylable text view with buttons that style its selection,
+/// and a number and a date in the user's formats.
+component TextContent : VGroup {
+  VGroup {
+    TextField name {
+      label: _("Name:");
+      message: 'TNAM';
+      tool_tip: _("Enter or leaving the field sends it");
+    }
+    // Bullets instead of the text, which cannot be copied: C++ hides the
+    // typing of its text view (TextView::hide_typing()), which the language
+    // reaches no property of.
+    TextField password { label: _("Password:"); }
+  }
+  VGroup {
+    layout { weight: 1.0; }
+
+    ScrollView {
+      vertical_scroll_bar: true;
+      explicit_min_size: size(unset, 90px);
+      layout { weight: 1.0; }
+
+      TextView notes {
+        stylable: true;
+        accessible_name: _("Notes");
+        text: "Select some text and style it with the buttons below; the menu \"Edit\" cuts, copies and pastes it.\nThe bundled fonts, and the system's for what they lack: \u{E4}\u{F6}\u{FC} \u{DF} \u{2192} \u{65E5}\u{672C}\u{8A9E} \u{395}\u{3BB}\u{3BB}\u{3B7}\u{3BD}\u{3B9}\u{3BA}\u{3AC}\nRight to left: \u{5E9}\u{5DC}\u{5D5}\u{5DD} \u{645}\u{631}\u{62D}\u{628}\u{627}\n";
+      }
+    }
+    // each styles the selection of the notes, or what is typed next
+    HGroup {
+      Button plain_button { label: _("Plain"); message: 'TPLN'; }
+      Button bold_button { label: _("Bold"); message: 'TBLD'; }
+      Button large_button { label: _("Large"); message: 'TLRG'; }
+      Button accent_button { label: _("Accent"); message: 'TACC'; }
+      Glue {}
+    }
+  }
+  GroupBox formats_box {
+    label: _("In the user's formats");
+
+    VGroup {
+      insets: item;
+
+      // a number, today's date and the time: C++ writes them as the
+      // user's locale does
+      Label formats {}
+    }
+  }
+}
+
+/// The clipboard's commands for the text view with the focus, which the
+/// window adds to the frame's menu bar after "Topics"
+/// (ShowcaseWindow::add_menu()) as edit_menu. The window passes the
+/// commands on to that view. Its label "Edit" is an argument of Menu's
+/// constructor, which the code that creates the root passes (S3).
+component EditMenu : Menu {
+  MenuItem { label: _("Undo"); message: msg_undo; shortcut: "Z"; }
+  SeparatorItem {}
+  MenuItem { label: _("Cut"); message: msg_cut; shortcut: "X"; }
+  MenuItem { label: _("Copy"); message: msg_copy; shortcut: "C"; }
+  MenuItem { label: _("Paste"); message: msg_paste; shortcut: "V"; }
+  SeparatorItem {}
+  MenuItem { label: _("Select all"); message: msg_select_all; shortcut: "A"; }
+}

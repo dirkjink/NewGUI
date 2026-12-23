@@ -1,0 +1,107 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The monitor of a showcase window's messages in the user interface
+// description language of ADR-146 (proposed). ngui_uic does not exist yet,
+// so nothing compiles this file: MessageMonitor builds the same tree into
+// itself by hand, with the same names. The package's docs/ui-description.md
+// compares the two.
+using ngui 1;
+// The showcase's own types: MessageLog, a column list view that shows the
+// selected message in full below it.
+using showcase 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// What MessageMonitor, a group, sets up into itself: a title with the count
+/// and "Clear", the check boxes that choose what is logged, the log and the
+/// selected message in full. Its controls send their messages to the monitor,
+/// which C++ sets as their target when it is in a window: explicit targets
+/// are not in version 1.
+component MonitorContent : VGroup {
+  // narrower than its columns want, so that the topic gets the room; the log
+  // scrolls sideways, and the splitter widens it
+  explicit_preferred_size: size(420px, unset);
+
+  HGroup {
+    // bold: C++ sets the font, which is no property in version 1
+    Label monitor_title { text: _("Messages to this window"); }
+    Glue {}
+    // "12 seen, 8 shown": C++ writes it as messages come
+    Label message_count {}
+    Button clear { label: _("Clear"); message: 'MCLR'; }
+  }
+  HGroup {
+    CheckBox mouse_moves {
+      label: _("Mouse moves");
+      message: 'MOPT';
+      tool_tip: _("Also shows what the mouse sends while it moves over the window");
+    }
+    CheckBox internal {
+      label: _("Internal");
+      message: 'MOPT';
+      tool_tip: _("Also shows the window's messages to itself: menus, tool tips, the pulse");
+    }
+    CheckBox pause { label: _("Pause"); message: 'MOPT'; }
+    Glue {}
+  }
+  SplitView {
+    orientation: vertical;
+
+    // The messages are rows, data that stays in C++: the filter adds one for
+    // each message as it comes.
+    MessageLog log {
+      flags: navigable;
+      border: plain;
+      accessible_name: _("Messages");
+      sorting_enabled: false;
+      layout { weight: 3.0; }
+
+      IntegerColumn {
+        title: "#";
+        width: 40px;
+        min_width: 30px;
+        max_width: 80px;
+        alignment: right;
+        layout { field: 0; }
+      }
+      StringColumn {
+        title: _("Message");
+        width: 145px;
+        min_width: 60px;
+        max_width: 400px;
+        truncation: end;
+        layout { field: 1; }
+      }
+      StringColumn {
+        title: _("To");
+        width: 80px;
+        min_width: 40px;
+        max_width: 300px;
+        truncation: end;
+        layout { field: 2; }
+      }
+      StringColumn {
+        title: _("Fields");
+        width: 360px;
+        min_width: 60px;
+        max_width: 2000px;
+        truncation: end;
+        layout { field: 3; }
+      }
+    }
+    ScrollView {
+      vertical_scroll_bar: true;
+      explicit_min_size: size(unset, 60px);
+      layout { weight: 1.0; }
+
+      // in the fixed font: C++ passes it to the constructor
+      TextView detail {
+        editable: false;
+        accessible_name: _("Selected message");
+      }
+    }
+  }
+}
