@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -238,6 +239,45 @@ TEST(TextViewInputMethodTest, UndoTakesOutAKeptComposition) {
   EXPECT_EQ(undone_composing, "");
   EXPECT_EQ(without_c, "abXY");
   EXPECT_EQ(cleared.text(), "abXYc");
+}
+
+TEST(TextViewInputMethodTest, AMouseSelectionEndsWithTheWindowsActivation) {
+  // What is tested: "hello world" in a window, pressed at its start and moved
+  //   to the right; the window deactivated; the mouse moved further.
+  // Success criteria: What was selected at the deactivation stays, and the
+  //   later move does not change it.
+  // Why it matters: Whether the release still arrives in an inactive window is
+  //   up to the platform; without it the selection followed a mouse whose
+  //   button nobody held (defect analysis 2026-12-23T20-33-14, finding 28).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
+  Window window({0, 0, 300, 200}, "text");
+  auto* view = dynamic_cast<widgets::TextView*>(
+      window.add_child(std::make_unique<widgets::TextView>(
+          gfx::Rect{0, 0, 200, 50}, "view", gfx::Rect{0, 0, 200, 50})));
+  view->set_text("hello world");
+  const auto selection = [view] {
+    std::int32_t start = -1;
+    std::int32_t end = -1;
+    view->get_selection(&start, &end);
+    return std::pair{start, end};
+  };
+
+  // When
+  view->mouse_down({1, 5});
+  view->mouse_moved({22, 5}, MouseTransit::inside, nullptr);
+  const auto selected = selection();
+  Message deactivated(msg_window_activated);
+  (void)deactivated.add_bool("active", false);
+  window.dispatch_message(&deactivated, &window);
+  view->mouse_moved({60, 5}, MouseTransit::inside, nullptr);
+
+  // Then
+  EXPECT_EQ(selected.first, 0);
+  EXPECT_GT(selected.second, 0);
+  EXPECT_EQ(selection(), selected);
 }
 
 }  // namespace

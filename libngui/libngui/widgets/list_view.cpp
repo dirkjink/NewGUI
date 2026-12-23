@@ -170,10 +170,15 @@ void ListView::detached_from_window() {
   // the window drops the mouse capture of a view that leaves, so no release
   // will come for a press: the selection no longer follows the mouse and
   // the next press is a new one
+  end_press();
+  View::detached_from_window();
+}
+
+// The press is over: the selection no longer follows the mouse, and stays.
+void ListView::end_press() {
   track_.is_active = false;
   track_.try_drag = false;
   track_.is_dragging = false;
-  View::detached_from_window();
 }
 
 void ListView::targeted_by_scroll_view(ScrollView* view) {
@@ -428,9 +433,7 @@ void ListView::mouse_up(gfx::Point where) {
   const bool was_dragging = track_.is_dragging;
 
   // drag is over
-  track_.is_active = false;
-  track_.try_drag = false;
-  track_.is_dragging = false;
+  end_press();
 
   // selection updating on drag is for single selection lists only
   // do not alter selection on drag and drop end
@@ -599,6 +602,11 @@ void ListView::make_focus(bool focused) {
 
 void ListView::window_activated(bool active) {
   View::window_activated(active);
+  // NewGUI: as ScrollBar's: whether the release still arrives in an inactive
+  // window is up to the platform
+  if (!active) {
+    end_press();
+  }
   // NewGUI (18.17): the selected rows may show the focus
   if (is_focus() && look().list_rows_by_look()) {
     invalidate();

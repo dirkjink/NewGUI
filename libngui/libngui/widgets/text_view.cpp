@@ -228,6 +228,12 @@ void TextView::draw(look::DrawContext& context) {
 void TextView::window_activated(bool active) {
   View::window_activated(active);
 
+  // NewGUI: as ScrollBar's: whether the release still arrives in an inactive
+  // window is up to the platform. What is selected stays.
+  if (!active) {
+    stop_mouse_tracking();
+  }
+
   if (active && is_focus()) {
     if (!active_) {
       activate();

@@ -507,6 +507,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] look::ControlStateFlags row_flags(const ListItem* item) const;
   [[nodiscard]] std::int32_t pressed_index() const;
   void init_object(ListViewType type);
+  void end_press();
   // Takes \a item, which must not be nullptr, into owned_, and gives it back
   // (nullptr for an item the list does not own); list_ is the caller's.
   ListItem* own(std::unique_ptr<ListItem> item);
