@@ -10,6 +10,7 @@
 
 #include "api/text_view_fixed.hpp"
 #include "api/text_view_window.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/font.hpp>
@@ -222,6 +223,44 @@ TEST(TextViewHookTest, AContainerMayEndWhenItFollowsTheText) {
 
   // When
   view->insert("a text wider than the container");
+
+  // Then
+  EXPECT_TRUE(ended);
+  EXPECT_EQ(parent->count_children(), 0);
+}
+
+TEST(TextViewHookTest, AContainerMayEndAsACompositionEnds) {
+  // What is tested: A text view that resizes its container with its text, in
+  //   which an input method composes a wide text; the composition is stopped,
+  //   which takes its text out, and the container's frame_resized() destroys
+  //   it.
+  // Success criteria: Both are destroyed and not touched afterwards (the
+  //   address sanitizer tells).
+  // Why it matters: The text view dropped its composition after the hook had
+  //   destroyed it (defect analysis 2026-12-23T20-33-14, finding 13).
+  //
+  // Given
+  const FixedText fixed;
+  const Window window({0, 0, 400, 100}, "container");
+  View* parent = window.root_view();
+  bool ended = false;
+  auto* container = dynamic_cast<EndingContainer*>(
+      parent->add_child(std::make_unique<EndingContainer>(&ended)));
+  auto* view = dynamic_cast<widgets::TextView*>(
+      container->add_child(std::make_unique<widgets::TextView>(
+          gfx::Rect{0, 0, 40, 40}, "text", gfx::Rect{0, 0, 40, 40})));
+  view->set_word_wrap(false);
+  view->make_resizable(true, container);
+  Message composing(msg_input_method_event);
+  (void)composing.add_int32("be:opcode", input_method_changed);
+  (void)composing.add_string("be:string", "a text wider than the container");
+  Message stopped(msg_input_method_event);
+  (void)stopped.add_int32("be:opcode", input_method_stopped);
+  view->message_received(&composing);
+  container->armed = true;
+
+  // When
+  view->message_received(&stopped);
 
   // Then
   EXPECT_TRUE(ended);

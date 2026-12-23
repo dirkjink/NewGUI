@@ -579,6 +579,9 @@ void TextView::undo(Clipboard* clipboard) {
   if (undo_ == nullptr) {
     return;
   }
+  // NewGUI: text an input method composes now is typed text, and the step to
+  // take back
+  cancel_input_method();
 
   // NewGUI: nothing is recorded. The record that stands for that holds no
   // step, only the selection of the moment it was made (set_does_undo(),

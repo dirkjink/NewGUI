@@ -93,12 +93,17 @@ class TextComposition {
             std::int32_t selection_start,
             std::optional<std::int32_t> selection_end) {
     active_ = true;
+    in_text_ = false;
     start_ = start;
     length_ = length;
     selection_start_ = std::clamp(selection_start, 0, length);
     selection_end_ = std::clamp(selection_end.value_or(selection_start_),
                                 selection_start_, length);
   }
+  // Whether the view's text holds the composed text now: not while
+  // insert_text() and delete_text(), hooks, still move it.
+  [[nodiscard]] bool is_in_text() const { return in_text_; }
+  void set_in_text(bool in_text) { in_text_ = in_text; }
   // The view took \a length bytes instead of those shown.
   void set_length(std::int32_t length) {
     length_ = length;
@@ -110,6 +115,7 @@ class TextComposition {
 
  private:
   bool active_ = false;
+  bool in_text_ = false;
   std::int32_t start_ = 0;
   std::int32_t length_ = 0;
   std::int32_t selection_start_ = 0;
