@@ -57,9 +57,6 @@ class AccessKitBridge {
 
   // Whether assistive technology listens (any thread).
   bool is_active() const;
-  // Where the requests of assistive technology go from now on (any
-  // thread).
-  void set_target(Messenger target);
   // Keeps \a tree for the next push() (any thread).
   void set_tree(const accessibility::AccessibleTree& tree, double scale);
   // Passes the kept tree to the adapter (main thread).

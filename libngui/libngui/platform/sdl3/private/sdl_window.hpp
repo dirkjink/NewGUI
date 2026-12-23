@@ -84,7 +84,6 @@ class SdlWindow final : public extension::PlatformWindow {
 
   // What the platform keeps of the window.
   [[nodiscard]] const std::shared_ptr<WindowState>& state() const;
-  void set_target(Messenger target) override;
   std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override;

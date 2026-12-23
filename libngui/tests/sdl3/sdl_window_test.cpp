@@ -225,9 +225,9 @@ TEST(SdlWindowTest, ALimitOnOneSideLeavesTheOtherTheLargestSide) {
 
 TEST(SdlWindowTest, AWindowHearsTheSizeTheWindowSystemGaveIt) {
   // What is tested: SdlWindow::resize_to() of a window whose maximum size
-  // is 300 × 200 to 500 × 400, which SDL clamps; set_target() to a looper
-  // of the test before.
-  // Success criteria: The new target gets msg_window_resized with the
+  // is 300 × 200 to 500 × 400, which SDL clamps; its events go to a
+  // looper of the test.
+  // Success criteria: The target gets msg_window_resized with the
   // size the window got, 300 × 200, and "be:scale" 1; frame() reports
   // that size.
   // Why it matters: A window system may refuse a size (GNOME's Mutter
@@ -238,10 +238,10 @@ TEST(SdlWindowTest, AWindowHearsTheSizeTheWindowSystemGaveIt) {
   const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   Recorder recorder;
+  extension::WindowSpec spec = spec_of("clamped", {10, 20, 110, 120});
+  spec.target = recorder.target();
   std::unique_ptr<extension::PlatformWindow> window =
-      *app.platform()->create_platform_window(
-          spec_of("clamped", {10, 20, 110, 120}));
-  window->set_target(recorder.target());
+      *app.platform()->create_platform_window(spec);
   window->set_size_limits({0, 0}, {300, 200});
   window->show();
 

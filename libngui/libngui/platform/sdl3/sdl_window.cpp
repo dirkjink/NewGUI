@@ -559,17 +559,6 @@ gfx::extension::NativeWindow SdlWindow::native() const {
 
 const std::shared_ptr<WindowState>& SdlWindow::state() const { return state_; }
 
-void SdlWindow::set_target(Messenger target) {
-  const std::scoped_lock lock(state_->lock);
-#ifdef LIBNGUI_WITH_ACCESSKIT
-  // the requests of assistive technology follow the window's events
-  if (state_->fixed.accessibility != nullptr) {
-    state_->fixed.accessibility->set_target(target);
-  }
-#endif
-  state_->guarded.target = std::move(target);
-}
-
 std::expected<void, Error> SdlWindow::present(
     const gfx::extension::CpuPixels& pixels,
     std::span<const gfx::IntRect> dirty) {
