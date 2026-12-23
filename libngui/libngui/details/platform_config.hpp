@@ -30,6 +30,9 @@
 #  include <version>
 #endif
 
+/// \cond
+// Not in the API reference: internal, though installed.
+
 // The flags must be macros: only the preprocessor can steer an #include or a
 // declaration that does not compile on every target. The flag name is
 // expanded before it is pasted: a name that is a macro itself gives a hard
@@ -120,6 +123,7 @@
 #  define LIBNGUI_FLAG_LIBC_GLIBC() false
 #endif
 // NOLINTEND(cppcoreguidelines-macro-usage)
+/// \endcond
 
 namespace ngui::details {
 
