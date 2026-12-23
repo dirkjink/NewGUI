@@ -8,7 +8,7 @@
 // the mouse, the resize cursor, and the tracking of the frame by the mouse.
 // The rest of the frame is in window_frame.cpp.
 
-#include <libngui/private/window_frame_mouse.hpp>
+#include <libngui/window/private/window_frame_mouse.hpp>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>

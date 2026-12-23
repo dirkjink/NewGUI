@@ -32,10 +32,10 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -268,15 +268,15 @@ gfx::Rect CheckBox::check_box_frame(const text::FontHeight& font_height) const {
 }
 
 gfx::Rect CheckBox::check_box_frame() const {
-  return check_box_frame(ngui::details::ViewText::height(
-      own_font(), text::TextSystem::get_default()));
+  return check_box_frame(
+      details::ViewText::height(own_font(), text::TextSystem::get_default()));
 }
 
 gfx::Size CheckBox::validate_preferred_size() {
   if (!layout::LayoutUtils::is_set(preferred_size_.w)) {
     const text::TextSystem& text = text::TextSystem::get_default();
     const text::FontHeight font_height =
-        ngui::details::ViewText::height(own_font(), text);
+        details::ViewText::height(own_font(), text);
 
     // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
     // inclusive box frame
@@ -292,9 +292,8 @@ gfx::Size CheckBox::validate_preferred_size() {
     }
 
     if (!label().empty()) {
-      width +=
-          look().default_label_spacing(text) +
-          std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
+      width += look().default_label_spacing(text) +
+               std::ceil(details::ViewText::width(own_font(), text, label()));
       height = std::max(
           height, std::ceil(6.0F + font_height.ascent + font_height.descent));
     }

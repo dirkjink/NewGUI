@@ -32,10 +32,10 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -80,7 +80,7 @@ void RadioButton::draw(look::DrawContext& context) {
 
   // its size depends on the text height
   const text::FontHeight font_height =
-      ngui::details::ViewText::height(own_font(), context.text);
+      details::ViewText::height(own_font(), context.text);
 
   const look::ControlLook& look = this->look();
   look::ControlStateFlags flags = look_state();
@@ -170,7 +170,7 @@ void RadioButton::set_value(std::int32_t value) {
 void RadioButton::get_preferred_size(float* width, float* height) {
   const text::TextSystem& text = text::TextSystem::get_default();
   const text::FontHeight font_height =
-      ngui::details::ViewText::height(own_font(), text);
+      details::ViewText::height(own_font(), text);
 
   // Haiku: rect.right + rect.left and rect.bottom + rect.top of its
   // inclusive knob frame
@@ -189,7 +189,7 @@ void RadioButton::get_preferred_size(float* width, float* height) {
   if (!label().empty()) {
     preferred_width +=
         look().default_label_spacing(text) +
-        std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
+        std::ceil(details::ViewText::width(own_font(), text, label()));
     preferred_height =
         std::max(preferred_height,
                  std::ceil(6.0F + font_height.ascent + font_height.descent));

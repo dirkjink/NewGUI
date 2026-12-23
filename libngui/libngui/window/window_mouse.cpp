@@ -26,15 +26,15 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/cursor_state.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_menus.hpp>
-#include <libngui/private/window_popups.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_internal.hpp>
+#include <libngui/window/private/window_popups.hpp>
 
 #include <algorithm>
 #include <array>

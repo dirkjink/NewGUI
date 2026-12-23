@@ -42,7 +42,6 @@
 #include <libngui/message.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -50,6 +49,7 @@
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/text_input.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
@@ -393,7 +393,7 @@ void TextField::resize_to_preferred() {
 
   divider_ = 0.0F;
   if (!label().empty()) {
-    divider_ = std::ceil(ngui::details::ViewText::width(
+    divider_ = std::ceil(details::ViewText::width(
                    own_font(), text::TextSystem::get_default(), label())) +
                2.0F;
   }
@@ -641,10 +641,9 @@ void TextField::validate_layout_data() {
 
   const text::TextSystem& system = text::TextSystem::get_default();
   if (!label().empty()) {
-    const text::FontHeight fh =
-        ngui::details::ViewText::height(own_font(), system);
+    const text::FontHeight fh = details::ViewText::height(own_font(), system);
     layout_data_.label_width =
-        std::ceil(ngui::details::ViewText::width(own_font(), system, label()));
+        std::ceil(details::ViewText::width(own_font(), system, label()));
     // NewGUI: a pixel count, one more than Haiku's height
     layout_data_.label_height =
         std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;

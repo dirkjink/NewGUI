@@ -32,12 +32,12 @@
 #include <libngui/message.hpp>
 #include <libngui/private/current_event.hpp>
 #include <libngui/private/scripting_support.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/channel_control.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -188,7 +188,7 @@ void ChannelSlider::draw(look::DrawContext& context) {
                              context.palette.get(look::ColorRole::panel_text)};
   const auto draw = [&context, &paint](std::string_view text,
                                        gfx::Point where) {
-    ngui::details::ViewText::shape(context.font, context.text, text)
+    details::ViewText::shape(context.font, context.text, text)
         .draw(context.canvas, where, paint);
   };
 
@@ -669,15 +669,15 @@ void ChannelSlider::finish_change(bool update) {
 }
 
 void ChannelSlider::update_font_dimens() {
-  const text::FontHeight height = ngui::details::ViewText::height(
-      own_font(), text::TextSystem::get_default());
+  const text::FontHeight height =
+      details::ViewText::height(own_font(), text::TextSystem::get_default());
   base_line_ = height.ascent + height.leading;
   line_feed_ = base_line_ + height.descent;
 }
 
 float ChannelSlider::label_line_height() const {
-  const text::FontHeight height = ngui::details::ViewText::height(
-      own_font(), text::TextSystem::get_default());
+  const text::FontHeight height =
+      details::ViewText::height(own_font(), text::TextSystem::get_default());
   return height.ascent + height.leading + height.descent;
 }
 

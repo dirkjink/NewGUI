@@ -27,12 +27,12 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
-#include <libngui/private/window_frame_mouse.hpp>  // IWYU pragma: keep, resets Window::frame_tracking_
-#include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_frame_mouse.hpp>  // IWYU pragma: keep, resets Window::frame_tracking_
+#include <libngui/window/private/window_internal.hpp>
 
 #include <cassert>
 #include <cmath>

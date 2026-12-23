@@ -16,11 +16,11 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
-#include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
-#include <libngui/private/window_popups.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_internal.hpp>
+#include <libngui/window/private/window_popups.hpp>
 
 #include <algorithm>
 #include <cassert>

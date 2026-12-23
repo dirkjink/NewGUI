@@ -216,7 +216,7 @@ target_sources(libngui
         libngui/look/control_look.cpp
         libngui/cursor.cpp
         libngui/widgets/decimal_spinner.cpp
-        libngui/private/drag_data.cpp
+        libngui/platform/private/drag_data.cpp
         libngui/private/environment.cpp
         libngui/error.cpp
         libngui/widgets/file_panel.cpp
@@ -553,7 +553,7 @@ target_sources(libngui
         libngui/widgets/private/control_icon.hpp
         libngui/private/current_event.hpp
         libngui/private/cursor_state.hpp
-        libngui/private/drag_data.hpp
+        libngui/platform/private/drag_data.hpp
         libngui/text/private/embedded_fonts.hpp
         libngui/gfx/private/embedded_icons.hpp
         libngui/private/environment.hpp
@@ -577,7 +577,7 @@ target_sources(libngui
         libngui/private/process_info.hpp
         libngui/private/read_file.hpp
         libngui/private/remote_services.hpp
-        libngui/private/screen_frame.hpp
+        libngui/widgets/private/screen_frame.hpp
         libngui/private/scripting_support.hpp
         libngui/layout/private/split_layout.hpp
         libngui/widgets/private/text_input.hpp
@@ -593,16 +593,16 @@ target_sources(libngui
         libngui/private/wide_text.hpp
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
-        libngui/private/view_text.hpp
+        libngui/widgets/private/view_text.hpp
         libngui/private/widget_window_access.hpp
-        libngui/private/window_drop.hpp
-        libngui/private/window_frame_mouse.hpp
-        libngui/private/window_internal.hpp
+        libngui/window/private/window_drop.hpp
+        libngui/window/private/window_frame_mouse.hpp
+        libngui/window/private/window_internal.hpp
         libngui/private/window_list.hpp
         libngui/private/window_pictures.hpp
-        libngui/private/window_popups.hpp
+        libngui/window/private/window_popups.hpp
         libngui/private/window_menus.hpp
-        libngui/private/window_shortcuts.hpp
+        libngui/window/private/window_shortcuts.hpp
         libngui/look/private/decorator.hpp
         libngui/platform/private/application_link.hpp
         libngui/look/private/pixel_drawing.hpp

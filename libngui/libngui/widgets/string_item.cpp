@@ -21,11 +21,11 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -64,7 +64,7 @@ void StringItem::draw_item(View* owner, look::DrawContext& context,
   }
 
   const text::ShapedText shaped =
-      ngui::details::ViewText::shape(context.font, context.text, text_);
+      details::ViewText::shape(context.font, context.text, text_);
   shaped.draw(context.canvas,
               {frame.x0 + text_inset(*owner, context.text),
                frame.y0 + baseline_offset_},
@@ -79,11 +79,11 @@ void StringItem::update(View* owner, const text::TextSystem& text,
                         const text::Font* font) {
   const look::ControlLook& look = owner->look();
   if (!text_.empty()) {
-    set_width(ngui::details::ViewText::width(font, text, text_) +
+    set_width(details::ViewText::width(font, text, text_) +
               text_inset(*owner, text));
   }
 
-  const text::FontHeight fheight = ngui::details::ViewText::height(font, text);
+  const text::FontHeight fheight = details::ViewText::height(font, text);
 
   // NewGUI (18.17): the look may make the row higher; the text stays in
   // the middle

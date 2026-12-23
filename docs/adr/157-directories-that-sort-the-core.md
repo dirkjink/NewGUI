@@ -35,7 +35,9 @@ Options:
   Classes with one or two further sources, such as `ListView` and `Menu`, keep them beside the class.
 - **In `gfx/`** `svg_export/` and `dump/` hold the sources, unit tests and fuzz targets of these two topics, as `skia/`
   and `blend2d/` do for the backends. Their public headers stay in `gfx/`.
-- The internal headers of `Window` stay in `private/`, where other areas include them from.
+- An internal header that only one area includes lies in the `private/` of that area. `window/private/` is that of
+  `window.cpp` and `window/`: the headers of `Window` that others include, such as `window_list.hpp`, stay in the
+  core's `private/`.
 
 ## Consequences
 

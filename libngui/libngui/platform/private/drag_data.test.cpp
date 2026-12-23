@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/drag_data.hpp>
+#include <libngui/platform/private/drag_data.hpp>
 
 #include <gtest/gtest.h>
 
@@ -13,8 +13,8 @@
 
 namespace {
 
-using ngui::details::file_uri;
-using ngui::details::paths_of;
+using ngui::platform::details::file_uri;
+using ngui::platform::details::paths_of;
 
 TEST(DragDataTest, PathsBecomeFileUrisAndComeBack) {
   // What is tested: file_uri() of a POSIX path with letters, digits, the

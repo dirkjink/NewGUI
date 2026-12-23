@@ -20,11 +20,11 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
-#include <libngui/private/window_popups.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_internal.hpp>
+#include <libngui/window/private/window_popups.hpp>
 
 #include <cassert>
 #include <cmath>

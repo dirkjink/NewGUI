@@ -30,13 +30,13 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_menus.hpp>
-#include <libngui/private/window_popups.hpp>
-#include <libngui/private/window_shortcuts.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_popups.hpp>
+#include <libngui/window/private/window_shortcuts.hpp>
 
 #include <algorithm>
 #include <cassert>

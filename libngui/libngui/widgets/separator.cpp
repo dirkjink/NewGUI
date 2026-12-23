@@ -29,9 +29,9 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -121,11 +121,11 @@ void Separator::draw(look::DrawContext& context) {
   // NewGUI: a label view takes the string's place, as in the sizes (ADR-138;
   // Haiku drew the string under it)
   if (label_view_ == nullptr && !label_.empty()) {
-    const text::FontHeight font_height = ngui::details::ViewText::height(
-        context.font, context.text, font_role());
+    const text::FontHeight font_height =
+        details::ViewText::height(context.font, context.text, font_role());
     const gfx::Paint paint{
         .color = context.palette.get(look::ColorRole::panel_text)};
-    const text::ShapedText shaped = ngui::details::ViewText::shape(
+    const text::ShapedText shaped = details::ViewText::shape(
         context.font, context.text, label_, font_role());
     shaped.draw(
         canvas,
@@ -143,9 +143,9 @@ void Separator::get_preferred_size(float* width, float* height) {
   } else if (!label_.empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
     preferred_width =
-        ngui::details::ViewText::width(own_font(), text, label_, font_role());
+        details::ViewText::width(own_font(), text, label_, font_role());
     const text::FontHeight font_height =
-        ngui::details::ViewText::height(own_font(), text, font_role());
+        details::ViewText::height(own_font(), text, font_role());
     // NewGUI: a pixel count
     preferred_height =
         std::ceil(font_height.ascent) + std::ceil(font_height.descent) + 1;
@@ -366,7 +366,7 @@ gfx::Rect Separator::label_bounds() const {
   gfx::Rect label_bounds = max_label_bounds();
   const text::TextSystem& text = text::TextSystem::get_default();
   const float label_width =
-      ngui::details::ViewText::width(own_font(), text, label_, font_role());
+      details::ViewText::width(own_font(), text, label_, font_role());
   if (orientation_ == layout::Orientation::horizontal) {
     switch (alignment_.horizontal) {
       case layout::HorizontalAlignment::left:
@@ -387,7 +387,7 @@ gfx::Rect Separator::label_bounds() const {
   } else {
     // NewGUI: upright, centered on the line, one line high
     const text::FontHeight font_height =
-        ngui::details::ViewText::height(own_font(), text, font_role());
+        details::ViewText::height(own_font(), text, font_role());
     const float label_height =
         std::ceil(font_height.ascent) + std::ceil(font_height.descent) + 1;
     switch (alignment_.vertical) {

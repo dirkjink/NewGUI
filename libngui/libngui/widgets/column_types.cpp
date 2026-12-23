@@ -15,11 +15,11 @@
 #include <libngui/locale/date_format.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <array>
@@ -101,11 +101,11 @@ void TitledColumn::draw_string(std::string_view string, View* /* owner*/,
   std::string shown(string);
   // in the font of the view drawn (Haiku: owner's)
   const text::Font* font = context.font;
-  if (ngui::details::ViewText::width(font, text, shown) > available) {
-    shown = ngui::details::ViewText::truncate(font, text, string, available,
-                                              text::TruncationMode::end);
+  if (details::ViewText::width(font, text, shown) > available) {
+    shown = details::ViewText::truncate(font, text, string, available,
+                                        text::TruncationMode::end);
   }
-  const float width = ngui::details::ViewText::width(font, text, shown);
+  const float width = details::ViewText::width(font, text, shown);
 
   float x = rect.x0 + text_margin;
   switch (alignment()) {
@@ -121,11 +121,10 @@ void TitledColumn::draw_string(std::string_view string, View* /* owner*/,
       break;
   }
 
-  ngui::details::ViewText::shape(font, text, shown)
+  details::ViewText::shape(font, text, shown)
       .draw(context.canvas,
-            {std::round(x),
-             details::column_text_baseline(
-                 rect, ngui::details::ViewText::height(font, text))},
+            {std::round(x), details::column_text_baseline(
+                                rect, details::ViewText::height(font, text))},
             gfx::Paint{.color = color});
 }
 
@@ -154,12 +153,12 @@ void StringColumn::draw_field(Field* field, View* owner,
     return;
   }
 
-  if (ngui::details::ViewText::width(context.font, context.text, string) <=
+  if (details::ViewText::width(context.font, context.text, string) <=
       available) {
     draw_string(string, owner, context, rect, text_color);
   } else {
-    draw_string(ngui::details::ViewText::truncate(context.font, context.text,
-                                                  string, available, truncate_),
+    draw_string(details::ViewText::truncate(context.font, context.text, string,
+                                            available, truncate_),
                 owner, context, rect, text_color);
   }
 }
@@ -215,7 +214,7 @@ void DateColumn::draw_field(Field* field, View* owner,
   const float available = rect.width() - (2 * text_margin);
   for (int form = 0; form < date_forms - 1; form++) {
     const std::string text = format_time(time, form);
-    if (ngui::details::ViewText::width(context.font, context.text, text) <=
+    if (details::ViewText::width(context.font, context.text, text) <=
         available) {
       draw_string(text, owner, context, rect, text_color);
       return;

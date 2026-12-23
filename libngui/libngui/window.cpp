@@ -41,17 +41,17 @@
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/platform_event.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/window_drop.hpp>  // IWYU pragma: keep, destroys Window::drop_
-#include <libngui/private/window_frame_mouse.hpp>
-#include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_menus.hpp>
-#include <libngui/private/window_popups.hpp>
-#include <libngui/private/window_shortcuts.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
+#include <libngui/window/private/window_drop.hpp>  // IWYU pragma: keep, destroys Window::drop_
+#include <libngui/window/private/window_frame_mouse.hpp>
+#include <libngui/window/private/window_internal.hpp>
+#include <libngui/window/private/window_popups.hpp>
+#include <libngui/window/private/window_shortcuts.hpp>
 
 #include <algorithm>
 #include <cassert>

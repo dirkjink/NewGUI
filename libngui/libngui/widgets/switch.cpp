@@ -19,10 +19,10 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -199,10 +199,9 @@ gfx::Size Switch::validate_preferred_size() {
     float height = size.h;
     if (!label().empty()) {
       const text::FontHeight font_height =
-          ngui::details::ViewText::height(own_font(), text);
-      width +=
-          look().default_label_spacing(text) +
-          std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
+          details::ViewText::height(own_font(), text);
+      width += look().default_label_spacing(text) +
+               std::ceil(details::ViewText::width(own_font(), text, label()));
       height =
           std::max(height, std::ceil(font_height.ascent + font_height.descent));
     }

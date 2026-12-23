@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace ngui::details {
+namespace ngui::platform::details {
 
 // Whether the paths of this system begin with a drive letter and separate
 // their parts with "\\" as well as "/" (Windows). Elsewhere "a:" and "\\" are
@@ -38,4 +38,4 @@ std::string file_uri(std::string_view path, bool drives = paths_have_drives);
 std::vector<std::string> paths_of(std::string_view list,
                                   bool drives = paths_have_drives);
 
-}  // namespace ngui::details
+}  // namespace ngui::platform::details

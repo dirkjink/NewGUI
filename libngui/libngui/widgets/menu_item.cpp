@@ -41,11 +41,11 @@
 #include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/private/menu_symbols.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
@@ -292,7 +292,7 @@ void MenuItem::get_content_size(float* width, float* height) {
   super_->cache_font_info();
 
   // in the menu's font (View::set_font())
-  cached_width_ = ngui::details::ViewText::width(
+  cached_width_ = details::ViewText::width(
       super_->own_font(), text::TextSystem::get_default(), label_);
 
   if (width != nullptr) {
@@ -304,7 +304,7 @@ void MenuItem::get_content_size(float* width, float* height) {
 }
 
 std::string MenuItem::truncate_label(float max_width) {
-  std::string shown = ngui::details::ViewText::truncate(
+  std::string shown = details::ViewText::truncate(
       super_->own_font(), text::TextSystem::get_default(), label_, max_width,
       text::TruncationMode::middle);
   text::TextSystem::report_truncation(label_, shown);
@@ -335,20 +335,20 @@ void MenuItem::draw_content(look::DrawContext& context) {
                                 ? label_
                                 : truncate_label(frame_width);
   const text::ShapedText shaped =
-      ngui::details::ViewText::shape(context.font, text, label);
+      details::ViewText::shape(context.font, text, label);
   shaped.draw(context.canvas, line_start, gfx::Paint{.color = high});
 
   if (super_->are_triggers_enabled() && trigger_index_ != -1 &&
       static_cast<std::size_t>(trigger_index_) < label_.size()) {
     // NewGUI: the widths of the label up to and of the trigger
     const auto index = static_cast<std::size_t>(trigger_index_);
-    line_start.x += ngui::details::ViewText::width(
+    line_start.x += details::ViewText::width(
         context.font, text, std::string_view(label_).substr(0, index));
     line_start.x--;
     line_start.y++;
 
     gfx::Point line_end = line_start;
-    line_end.x += ngui::details::ViewText::width(
+    line_end.x += details::ViewText::width(
         context.font, text,
         std::string_view(label_).substr(
             index, utf8_length(static_cast<unsigned char>(label_[index]))));
@@ -600,7 +600,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   }
 
   const text::ShapedText shaped =
-      ngui::details::ViewText::shape(context.font, text, symbol);
+      details::ViewText::shape(context.font, text, symbol);
   shaped.draw(context.canvas, {where.x, where.y + ascent},
               gfx::Paint{.color = high_color(context)});
 

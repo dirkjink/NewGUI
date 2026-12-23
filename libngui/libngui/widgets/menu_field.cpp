@@ -40,7 +40,6 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -48,6 +47,7 @@
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines MenuBarLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/menu_field_bar.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
@@ -656,10 +656,9 @@ void MenuField::validate_layout_data() {
 
   const text::TextSystem& text = text::TextSystem::get_default();
   if (!label_.empty()) {
-    const text::FontHeight fh =
-        ngui::details::ViewText::height(own_font(), text);
+    const text::FontHeight fh = details::ViewText::height(own_font(), text);
     layout_data_.label_width =
-        std::ceil(ngui::details::ViewText::width(own_font(), text, label_));
+        std::ceil(details::ViewText::width(own_font(), text, label_));
     // NewGUI: a pixel count, one more than Haiku's height
     layout_data_.label_height =
         std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;

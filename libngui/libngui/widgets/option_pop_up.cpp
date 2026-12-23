@@ -21,7 +21,6 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/group_layout.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
@@ -29,6 +28,7 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/option_control.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -222,8 +222,8 @@ void OptionPopUp::get_preferred_size(float* width, float* height) {
   menu_field_->get_preferred_size(&preferred_width, &preferred_height);
 
   if (height != nullptr) {
-    const text::FontHeight font_height = ngui::details::ViewText::height(
-        own_font(), text::TextSystem::get_default());
+    const text::FontHeight font_height =
+        details::ViewText::height(own_font(), text::TextSystem::get_default());
 
     // NewGUI: a pixel count
     *height = std::max(preferred_height,

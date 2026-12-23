@@ -37,7 +37,6 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -45,6 +44,7 @@
 #include <libngui/widgets/private/abstract_spinner_parts.hpp>
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
@@ -285,9 +285,8 @@ void AbstractSpinner::resize_to_preferred() {
 
   if (!label().empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    divider_ =
-        std::ceil(ngui::details::ViewText::width(own_font(), text, label())) +
-        look().default_label_spacing(text);
+    divider_ = std::ceil(details::ViewText::width(own_font(), text, label())) +
+               look().default_label_spacing(text);
   } else {
     divider_ = 0.0F;
   }
@@ -579,7 +578,7 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
 
   // vertical position
   const text::FontHeight font_height =
-      ngui::details::ViewText::height(context.font, context.text);
+      details::ViewText::height(context.font, context.text);
   const gfx::Rect rect = bounds();
   const float y =
       rect.y0 +
@@ -627,7 +626,7 @@ void AbstractSpinner::init_object() {
 
   if (!label().empty()) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    divider_ = ngui::details::ViewText::width(own_font(), text, label()) +
+    divider_ = details::ViewText::width(own_font(), text, label()) +
                look().default_label_spacing(text);
   } else {
     divider_ = 0.0F;
@@ -762,9 +761,9 @@ void AbstractSpinner::validate_layout_data() {
   const text::TextSystem& text = text::TextSystem::get_default();
   if (!label().empty()) {
     const text::FontHeight font_height =
-        ngui::details::ViewText::height(own_font(), text);
+        details::ViewText::height(own_font(), text);
     layout_data_.label_width =
-        ngui::details::ViewText::width(own_font(), text, label());
+        details::ViewText::width(own_font(), text, label());
     // NewGUI: a pixel count
     layout_data_.label_height =
         std::ceil(font_height.ascent + font_height.descent +
@@ -786,7 +785,7 @@ void AbstractSpinner::validate_layout_data() {
   }
 
   const float min_text_width =
-      ngui::details::ViewText::width(own_font(), text, "99999");
+      details::ViewText::width(own_font(), text, "99999");
 
   // NewGUI: pixel counts, one more than Haiku's; the field's frame as a
   // text control's, with the look's margin and height (18.13)
