@@ -295,10 +295,20 @@ void SdlWindow::update_accessibility(
     scale = state_->guarded.scale;
   }
   state_->fixed.accessibility->set_tree(tree, scale);
+  {
+    // work still queued passes on this tree, the newest
+    const std::scoped_lock lock(state_->lock);
+    if (state_->guarded.accessibility_queued) {
+      return;
+    }
+    state_->guarded.accessibility_queued = true;
+  }
   run_on_main([state = state_] {
     details::AccessKitBridge* bridge = nullptr;
     {
       const std::scoped_lock lock(state->lock);
+      // before push() reads the tree: a later one queues work again
+      state->guarded.accessibility_queued = false;
       if (state->guarded.window != nullptr) {
         bridge = state->fixed.accessibility.get();
       }

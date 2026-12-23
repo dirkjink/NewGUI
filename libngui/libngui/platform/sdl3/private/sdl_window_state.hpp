@@ -98,6 +98,8 @@ struct WindowState {
         gfx::extension::PixelFormat::bgra8_premul;
     std::vector<gfx::IntRect> dirty;
     bool show_queued = false;
+    // the main thread has work queued that passes the accessibility tree on
+    bool accessibility_queued = false;
 
     // Phase G: a window whose lists the main thread renders on the GPU,
     // through the window's OpenGL context (SDL allows OpenGL only there).

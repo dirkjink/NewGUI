@@ -105,7 +105,7 @@ What follows from it:
 
 Each window draws on its own thread. Views record `gfx::DisplayList`s, and the window puts them together into one frame (ADR-025, ADR-035). The way to the screen depends on the backend (ADR-034):
 
-- **CPU (the default).** The window thread renders the frame with its backend into its own surface. `PlatformWindow::present()` copies the changed areas, under the window's lock, into a buffer of the platform and queues one task for the main thread, which hands the buffer to SDL's window surface. A second `present()` before that task runs only adds to the buffer.
+- **CPU (the default).** The window thread renders the frame with its backend into its own surface. `PlatformWindow::present()` copies the changed areas, under the window's lock, into a buffer of the platform and queues one task for the main thread, which hands the buffer to SDL's window surface. A second `present()` before that task runs only adds to the buffer. The accessibility tree goes the same way: the task passes on the newest one.
 - **GPU (opt-in).** SDL allows OpenGL only on the main thread. The window thread still records, and hands the recorded list over with `present_list()`. The main thread renders only the newest list, without VSync, because it also serves the events.
 
 The SDL platform documents its locks and their order at the top of `platform/sdl3/sdl_platform.cpp`. A thread other than the main thread holds at most one of them at a time, and `present()` leaves the window's lock before it queues work.
