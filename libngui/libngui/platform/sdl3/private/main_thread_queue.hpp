@@ -30,7 +30,7 @@ class MainThreadQueue {
   explicit MainThreadQueue(std::function<void()> push_wake_event)
       : push_wake_event_(std::move(push_wake_event)) {}
 
-  bool on_main_thread() const {
+  [[nodiscard]] bool on_main_thread() const {
     return std::this_thread::get_id() == main_thread_;
   }
 
