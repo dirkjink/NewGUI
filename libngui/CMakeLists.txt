@@ -188,7 +188,7 @@ target_sources(libngui
         libngui/layout/abstract_layout.cpp
         libngui/layout/abstract_layout_item.cpp
         libngui/widgets/abstract_spinner.cpp
-        libngui/widgets/abstract_spinner_parts.cpp
+        libngui/widgets/private/abstract_spinner_parts.cpp
         libngui/accessibility/accessibility.cpp
         libngui/widgets/alert.cpp
         libngui/application.cpp
@@ -206,13 +206,13 @@ target_sources(libngui
         libngui/gfx/hex_color.cpp
         libngui/widgets/color_well.cpp
         libngui/widgets/column_list_view.cpp
-        libngui/widgets/column_list_view_accessibility.cpp
-        libngui/widgets/column_list_view_layout.cpp
-        libngui/widgets/column_list_view_tree.cpp
-        libngui/widgets/column_list_view_views.cpp
+        libngui/widgets/column_list_view/column_list_view_accessibility.cpp
+        libngui/widgets/column_list_view/column_list_view_layout.cpp
+        libngui/widgets/column_list_view/column_list_view_tree.cpp
+        libngui/widgets/column_list_view/column_list_view_views.cpp
         libngui/widgets/column_types.cpp
         libngui/widgets/control.cpp
-        libngui/widgets/control_icon.cpp
+        libngui/widgets/private/control_icon.cpp
         libngui/look/control_look.cpp
         libngui/cursor.cpp
         libngui/widgets/decimal_spinner.cpp
@@ -246,12 +246,12 @@ target_sources(libngui
         libngui/widgets/menu.cpp
         libngui/widgets/menu_bar.cpp
         libngui/widgets/menu_field.cpp
-        libngui/widgets/menu_field_bar.cpp
+        libngui/widgets/private/menu_field_bar.cpp
         libngui/widgets/menu_frame.cpp
         libngui/widgets/menu_item.cpp
         libngui/widgets/menu_layout.cpp
-        libngui/widgets/menu_symbols.cpp
-        libngui/widgets/menu_tracker.cpp
+        libngui/widgets/private/menu_symbols.cpp
+        libngui/widgets/private/menu_tracker.cpp
         libngui/message.cpp
         libngui/message_filter.cpp
         libngui/message_flatten.cpp
@@ -291,19 +291,19 @@ target_sources(libngui
         libngui/widgets/switch.cpp
         libngui/widgets/tab_view.cpp
         libngui/widgets/text_field.cpp
-        libngui/widgets/text_input.cpp
+        libngui/widgets/private/text_input.cpp
         libngui/text/text_layout.cpp
-        libngui/widgets/text_style_buffer.cpp
+        libngui/widgets/private/text_style_buffer.cpp
         libngui/text/text_system.cpp
         libngui/text/role_fonts.cpp
         libngui/widgets/text_view.cpp
-        libngui/widgets/text_view_accessibility.cpp
-        libngui/widgets/text_view_editing.cpp
-        libngui/widgets/text_view_keys.cpp
-        libngui/widgets/text_view_mouse.cpp
-        libngui/widgets/text_view_navigation.cpp
-        libngui/widgets/text_view_run_array.cpp
-        libngui/widgets/text_view_settings.cpp
+        libngui/widgets/text_view/text_view_accessibility.cpp
+        libngui/widgets/text_view/text_view_editing.cpp
+        libngui/widgets/text_view/text_view_keys.cpp
+        libngui/widgets/text_view/text_view_mouse.cpp
+        libngui/widgets/text_view/text_view_navigation.cpp
+        libngui/widgets/text_view/text_view_run_array.cpp
+        libngui/widgets/text_view/text_view_settings.cpp
         libngui/widgets/tool_tip.cpp
         libngui/text/truncate_string.cpp
         libngui/layout/two_dimensional_layout.cpp
