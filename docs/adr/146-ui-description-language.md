@@ -223,7 +223,11 @@ application can add a schema for its own views and select it with an additional 
   type and get their `Name` property set to the instance name, so scripting (ADR-082) and `ngui-hey` address them
   without extra code. Unnamed instances are created and owned by the view tree but not exposed. Their `Name` is
   empty: the compiler invents none, so a name in a snapshot, a lint path or a script is always one from the file.
-  `setup()` leaves the name of the root alone, which belongs to the code that created it. Two exceptions:
+  `setup()` leaves the name of the root alone, which belongs to the code that created it.
+  An instance name must not be a C++ keyword (`delete`, `default`) or the name of a function of the generated type
+  (`setup`, `take_focus`); the checker reports it at the `.ngui` line, not the C++ compiler in generated code. The
+  names of generated functions are refused in every component, also where the function is not generated, so that
+  marking a view with `focus` never makes an existing name invalid. Two exceptions to the rule for `Name`:
   - A type that is no `Handler`, such as `MenuItem` or a column of a `ColumnListView`, has no `Name`. A named instance
     of it is a member of the generated type only.
   - The name of a `Menu` is also the label of the item that opens it. The menu gets the instance name as its `Name`,
@@ -728,4 +732,5 @@ Proposed. Nothing is implemented. Prerequisites:
 - 2026-12-22: added Schema and Order of construction, made S3, S4 and S6 precise, after the gallery's window was
   described in the language. The grammar did not change.
 - 2026-12-23: settled what the comparison of the gallery's two trees left open: the first focus (`focus`,
-  `take_focus()`), the empty name of unnamed instances (S4) and groups as views (S6). Tab labels became required.
+  `take_focus()`), the empty name of unnamed instances (S4) and groups as views (S6). Tab labels became required, and
+  S4 refuses instance names that generated C++ cannot use.
