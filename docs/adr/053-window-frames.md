@@ -63,8 +63,8 @@ while the application is inactive (`IsHidden()` unchanged), `FloatingAll` is alw
 - Through SDL's hit test, Shift-sliding the tab and resizing with the secondary button are lost; both remain only
   where `BWindow` gets the clicks itself (headless).
 - Transparent windows draw on the CPU for now, even when GPU drawing is wanted.
-- The tab width deviates: NewGUI's `StringWidth` is shaped (kerned) while truncation uses single advances, so the
-  tab takes the smallest whole width at which truncation keeps the full title.
+- The tab is as wide as its shaped (kerned) title. Until 2026-12-23 it had to be wider, because truncation went by
+  single advances only (addendum of [ADR-042](042-text-stack.md)).
 - `ModalAll` cannot block other programs; the utility flag cannot change after creation.
 
 **Neutral:**

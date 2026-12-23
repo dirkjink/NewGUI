@@ -289,7 +289,8 @@ class LIBNGUI_EXPORT TextSystem {
   [[nodiscard]] virtual float string_width(std::string_view text,
                                            FontRole role) const = 0;
   /// \a text shortened with an ellipsis so that it fits \a width, as
-  /// Font::truncate_string().
+  /// Font::truncate_string(). A text whose string_width() fits is returned
+  /// whole: controls measure a label with one and draw it with the other.
   /// \param text The text, UTF-8.
   /// \param width The width to fit, in logical pixels.
   /// \param mode Where the ellipsis goes.

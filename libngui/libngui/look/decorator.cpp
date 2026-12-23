@@ -725,24 +725,9 @@ void Decorator::layout_tab_items() {
   text::TextSystem::report_truncation(title(), tab_.truncated_title);
 }
 
-// NewGUI: the title's width as the truncation measures it. Haiku measures
-// the title and truncates it by the same advances; the text system shapes
-// the width (kerning) but truncates by the single characters' advances, so
-// the smallest whole width that keeps the title whole.
+// NewGUI: the smallest whole width that keeps the title whole.
 float Decorator::title_width(const std::string& title) const {
-  const float shaped = std::ceil(text_.string_width(title, font_role_));
-  if (title.empty()) {
-    return shaped;
-  }
-  // whole widths from the shaped one up to twice it and 16 more
-  for (int extra = 0; static_cast<float>(extra) < shaped + 16; extra++) {
-    const float width = shaped + static_cast<float>(extra);
-    if (text_.truncate(title, width, text::TruncationMode::middle,
-                       font_role_) == title) {
-      return width;
-    }
-  }
-  return shaped;
+  return std::ceil(text_.string_width(title, font_role_));
 }
 
 float Decorator::default_text_offset() const {

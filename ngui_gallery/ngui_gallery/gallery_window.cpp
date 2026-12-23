@@ -420,13 +420,6 @@ std::unique_ptr<View> make_appearance_page() {
       "sync_switch", LIBNGUI_TRANSLATE("Sync automatically"),
       std::make_unique<Message>(msg_shown));
   sync->set_value(widgets::control_on);
-  // Workaround (libngui 0.1.0): in the looks haiku and flat a CheckBox laid
-  // out at its preferred width cuts its label short ("Show hidden fil..."),
-  // the look be does not. Given the whole width of the page, the labels
-  // show; this goes when CheckBox measures its label as those looks draw it.
-  for (View* line : std::to_array<View*>({hidden.get(), extensions.get()})) {
-    line->set_explicit_max_size({layout::size_unlimited, layout::size_unset});
-  }
 
   auto revert = std::make_unique<widgets::Button>(
       "revert_button", LIBNGUI_TRANSLATE("Revert"),

@@ -550,6 +550,13 @@ std::string FontTextSystem::truncate(std::string_view text, float width,
 std::string FontTextSystem::do_truncate(std::string_view text, float width,
                                         TruncationMode mode,
                                         const FontSpec& spec) const {
+  // NewGUI: what fits by its shaped width stays whole. The advances of the
+  // single characters, by which Haiku measures too, know no kerning; their
+  // sum may exceed the width the caller has measured.
+  if (do_string_width(text, spec) <= width) {
+    return std::string(text);
+  }
+
   // As Haiku's ServerFont::TruncateString(): the advance of each single
   // character in the font it comes in, in em, and the width of the
   // ellipsis.

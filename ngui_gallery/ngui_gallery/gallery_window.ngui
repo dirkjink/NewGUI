@@ -318,19 +318,14 @@ component GalleryContent : VGroup {
               }
             }
 
-            // Stretched by explicit_max_size: a workaround for the labels of
-            // these check boxes in the looks haiku and flat (see
-            // make_appearance_page()).
             CheckBox hidden_check {
               label: _("Show hidden files");
               message: 'GSHW';
-              explicit_max_size: size(unlimited, unset);
             }
             CheckBox extensions_check {
               label: _("Show extensions of some files");
               message: 'GSHW';
               value: control_partially_on;
-              explicit_max_size: size(unlimited, unset);
             }
             Switch sync_switch { label: _("Sync automatically"); message: 'GSHW'; value: control_on; }
 

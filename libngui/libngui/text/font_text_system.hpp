@@ -54,9 +54,10 @@ namespace ngui::text {
 ///
 /// Metrics as Haiku's BFont: height() from the font's ascender, descender and
 /// line gap; string_width() is the advance of the shaped text, kerning
-/// included; truncate() is Haiku's truncate_string() with the advances of the
-/// single characters (escapements), each in the font it comes in. Thread-safe:
-/// fonts are only added, and a loaded font is not changed.
+/// included; truncate() returns a text whole that fits by this width, and cuts
+/// another one as Haiku's truncate_string() does, by the advances of the single
+/// characters (escapements), each in the font it comes in. Thread-safe: fonts
+/// are only added, and a loaded font is not changed.
 class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
  public:
   /// The size of all roles by default, in logical pixels: Haiku's 12.
