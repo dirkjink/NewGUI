@@ -406,6 +406,12 @@ int run(int argc, char** argv) {
   const bool snapshot = options->snapshot.has_value();
   platform::HeadlessPlatform::Options screen;
   screen.scale = options->scale;
+  // The window on the screen has the frame of its look, as in the screenshots,
+  // where DesktopFrame draws it. Before the application, whose constructor
+  // reads NGUI_WINDOW_FRAMES: the variable wins.
+  if (!snapshot) {
+    Application::set_window_frames(WindowFrames::look);
+  }
   GalleryApp app(argc, argv, std::move(*options));
   // the screenshots on a virtual screen of their scale, the window on the
   // platform the registry prefers

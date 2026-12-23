@@ -53,6 +53,11 @@ at once for every view. Choosing a file in the table shows it in the inspector's
 About NewGUI Gallery** opens an alert; **File › Close window** (Command+W) quits. The other menu items and controls
 only show themselves.
 
+The look draws the frame of the window too (`Application::set_window_frames(WindowFrames::look)`), such as the yellow
+tab of the look `be`; it changes with the look. `NGUI_WINDOW_FRAMES=system` gives the window the frame of the window
+system, and `NGUI_WINDOW_FRAMES=look:be` keeps the frame of one look. Where windows cannot be transparent (X11 without
+a compositor), the frame of the window system stays. A window with the frame of a look is drawn on the CPU.
+
 ## Screenshots
 
 ```sh

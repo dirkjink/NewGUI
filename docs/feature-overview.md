@@ -727,7 +727,7 @@ Normally the operating system draws the window frames, that is, the title bar an
 
 The look provides the frame (`ControlLook::create_window_decorator()`), including a look outside NewGUI or from a plugin. It implements the public interface `WindowDecorator`: title bar, borders and buttons for closing, zooming and minimizing, which it can show only when the mouse is over them, as on macOS. A look without its own frame keeps the operating system's frame.
 
-The tab and the borders move the window, the bottom-right corner resizes it; the window system does this itself. Haiku's sliding of the tab with Shift and resizing at any border with the right mouse button exist only headless, where the window receives the clicks itself. For the area next to the narrow tab to be transparent, the window system needs transparent windows. This works on Wayland, Windows and macOS, and on X11 when a compositor is running there. Where it does not work, the operating system's frame stays.
+The tab and the borders move the window, the bottom-right corner resizes it; the window system does this itself. Haiku's sliding of the tab with Shift and resizing at any border with the right mouse button exist only headless, where the window receives the clicks itself. For the area next to the narrow tab to be transparent, the window system needs transparent windows. This works on Wayland, Windows and macOS, and on X11 when a compositor is running there, as it always is under Xwayland. Where it does not work, the operating system's frame stays.
 
 <sub>Created in PRs #17, #22–#26, #96, #98, #99, #116–#118, #143–#145, #156, #194.</sub>
 

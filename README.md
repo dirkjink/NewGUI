@@ -180,7 +180,7 @@ As in Haiku, shortcuts use the Command key; on PC keyboards that is Alt (Alt+C c
 
 On request NewGUI draws the window frames itself, in the style of the look: `Application::set_window_frames(WindowFrames::look)` or the environment variable `NGUI_WINDOW_FRAMES=look`. Each of the three looks brings Haiku's decorator for this, ported line by line: `be` the BeDecorator (the yellow tab of BeOS R5), `haiku` the DefaultDecorator of Haiku's app_server, `flat` the FlatDecorator; the frame changes with the look, and the window is see-through next to the tab. With `set_window_frames(WindowFrames::look, id)` or `NGUI_WINDOW_FRAMES=look:id` the frame instead comes fixed from the look `id`, as Haiku chooses decorator and control look separately. The tab moves the window, with Shift it slides along the top edge; the bottom-right corner and, with the right mouse button, every edge change the size; `zoom()` follows Haiku. `frame()` and the coordinates of the views remain those of the content.
 
-With SDL3 this works on Wayland, Windows and macOS, and on X11 with a compositor (without one, black would remain next to the tab, so there the window system's frame stays); there the window system itself moves and resizes the window via SDL's hit test, and on Wayland there is no other way. Looks without a decorator (plugins) keep the window system's frame.
+With SDL3 this works on Wayland, Windows and macOS, and on X11 with a compositor, Xwayland included (without one, black would remain next to the tab, so there the window system's frame stays); there the window system itself moves and resizes the window via SDL's hit test, and on Wayland there is no other way. Looks without a decorator (plugins) keep the window system's frame.
 
 ### Drag and drop
 

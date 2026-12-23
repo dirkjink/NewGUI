@@ -91,6 +91,7 @@ struct Xlib {
   Display* (*open_display)(const char*) = nullptr;
   int (*close_display)(Display*) = nullptr;
   int (*screen_of)(Display*) = nullptr;
+  Bool (*query_extension)(Display*, const char*, int*, int*, int*) = nullptr;
   int (*change_property)(Display*, ::Window, Atom, Atom, int, int,
                          const unsigned char*, int) = nullptr;
   int (*delete_property)(Display*, ::Window, Atom) = nullptr;
@@ -131,6 +132,7 @@ struct Xlib {
     bind(open_display, "XOpenDisplay");
     bind(close_display, "XCloseDisplay");
     bind(screen_of, "XDefaultScreen");
+    bind(query_extension, "XQueryExtension");
     bind(change_property, "XChangeProperty");
     bind(delete_property, "XDeleteProperty");
     bind(query_pointer, "XQueryPointer");
@@ -374,6 +376,9 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request);
 // says that it is done: the time GTK gives that.
 inline constexpr Uint64 peer_silence = 30'000;
 inline constexpr Uint64 drop_silence = 300'000;
+
+// x11_has_compositor() for \a display.
+bool is_composited(const Xlib& x, Display* display);
 
 // Ends the drops and the drag whose other program has been silent for longer
 // than that, as of \a now (SDL_GetTicks()); whether any still waits. Main
