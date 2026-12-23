@@ -101,7 +101,13 @@ TEST(MainThreadQueueTest, OnMainGivesTheResultOrTheExceptionToTheCaller) {
       return 42;
     });
     try {
-      queue.on_main([] { throw std::runtime_error("no"); });
+      // under a condition: MSVC finds the code behind a task that always
+      // throws unreachable (C4702)
+      queue.on_main([&pushed] {
+        if (pushed > 0) {
+          throw std::runtime_error("no");
+        }
+      });
     } catch (const std::runtime_error& thrown) {
       error = thrown.what();
     }
