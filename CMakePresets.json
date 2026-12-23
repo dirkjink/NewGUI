@@ -130,6 +130,7 @@
         "LIBNGUI_WITH_ACCESSKIT": "ON",
         "NEWGUI_BUILD_DEMO": "ON",
         "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
+        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "NEWGUI_BUILD_BENCHMARKS": "ON"
       }
     },
@@ -148,7 +149,7 @@
     },
     {
       "name": "docs",
-      "displayName": "Debug, static, coverage with Skia and SDL3, API reference, warnings as errors (docs site)",
+      "displayName": "Debug, static, coverage with Skia and SDL3, API reference, gallery, warnings as errors (docs site)",
       "inherits": [
         "dev"
       ],
@@ -162,7 +163,9 @@
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "LIBNGUI_WITH_SDL3": "ON",
-        "LIBNGUI_WITH_ACCESSKIT": "ON"
+        "LIBNGUI_WITH_ACCESSKIT": "ON",
+        "NEWGUI_BUILD_GALLERY": "ON",
+        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg"
       }
     },
     {
@@ -204,6 +207,7 @@
         "BUILD_SHARED_LIBS": "OFF",
         "NEWGUI_BUILD_DEMO": "ON",
         "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
+        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
@@ -223,6 +227,7 @@
         "BUILD_SHARED_LIBS": "OFF",
         "NEWGUI_BUILD_DEMO": "ON",
         "NGUI_DEMO_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
+        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",

@@ -420,7 +420,7 @@ own. A summary is in [docs/project-structure.md](docs/project-structure.md).
 | `libngui/fuzz/` | the scaffolding of the fuzz targets and their corpora (`fuzz/corpus/<target>/`) |
 | `libngui/cmake/` | parts of the build file (`libngui-*.cmake`: SDL3, the optional libraries, unit tests, fuzz targets, installation, API reference), CMake modules (`Ngui*.cmake`) and the package configuration |
 | `libngui/data/`, `libngui/docs/` | fonts and icons, Doxygen pages |
-| `ngui_hey/`, `ngui_replay/`, `ngui_demo/`, `ngui_bench/` | the programs `ngui-hey`, `ngui-replay`, the demo `ngui-demo` and the benchmarks `ngui-bench`, sources in `<package>/<package>/`; the demo brings its translations in `data/po/` and `data/locale/` |
+| `ngui_hey/`, `ngui_replay/`, `ngui_demo/`, `ngui_gallery/`, `ngui_bench/` | the programs `ngui-hey`, `ngui-replay`, the demo `ngui-demo`, the gallery `ngui-gallery` and the benchmarks `ngui-bench`, sources in `<package>/<package>/`; the demo brings its translations in `data/po/` and `data/locale/` |
 | `vcpkg-ports/` | vcpkg overlay ports (`vcpkg-ports/README.md`) |
 | `docs/` | the project documents and the sources of the docs site; only `README.md`, `LICENSE`, `CONVENTION.md` and `SECURITY.md` stay in the root |
 

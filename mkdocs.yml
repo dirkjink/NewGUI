@@ -34,6 +34,9 @@ theme:
     - content.code.copy
 
 nav:
+  # The start page shows the screenshots of ngui-gallery (docs/gallery/),
+  # which the Docs workflow draws; not checked in - draw them before building
+  # locally (ngui_gallery/README.md), or the --strict build fails.
   - Start: index.md
   # The project documents: the overview, the specification and the build
   # documents (toolset, vcpkg) live here in
