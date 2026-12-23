@@ -60,6 +60,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
+#include <libngui/widgets/private/click_speed.hpp>
 #include <libngui/widgets/scroll_view.hpp>
 #include <libngui/window.hpp>
 
@@ -80,9 +81,6 @@ namespace ngui::widgets {
 using namespace std::chrono_literals;
 
 namespace {
-
-// Haiku's default click speed (get_click_speed())
-constexpr Clock::Time click_speed = 500ms;
 
 constexpr float double_click_threshold = 6.0F;
 
@@ -361,7 +359,7 @@ void ListView::mouse_down(gfx::Point where) {
   // was this a double click?
   const bool double_click =
       track_.last_click_time.has_value() &&
-      now - *track_.last_click_time < click_speed &&
+      now - *track_.last_click_time < details::click_speed &&
       std::fabs(delta.x) < double_click_threshold &&
       std::fabs(delta.y) < double_click_threshold &&
       track_.item_serial == serial;

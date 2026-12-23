@@ -41,6 +41,8 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/click_speed.hpp>
+#include <libngui/widgets/private/scroll_extent.hpp>
 #include <libngui/widgets/private/text_selection.hpp>
 #include <libngui/widgets/private/text_view_internal.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
@@ -65,9 +67,6 @@ namespace {
 
 // Haiku: 40 scroll steps per second
 constexpr Clock::Time auto_scroll_rate = 25ms;
-
-// Haiku's default click speed (get_click_speed())
-constexpr Clock::Time click_speed = 500ms;
 
 }  // namespace
 
@@ -118,7 +117,8 @@ void TextView::mouse_down(gfx::Point where) {
   const Clock::Time click_time = Clock::get_default().now();
   const bool multiple_click =
       click_time_.has_value() &&
-      click_time - std::chrono::microseconds(*click_time_) < click_speed &&
+      click_time - std::chrono::microseconds(*click_time_) <
+          details::click_speed &&
       last_click_offset_ == tracking_mouse_->click_offset;
   const auto click_microseconds =
       std::chrono::duration_cast<std::chrono::microseconds>(click_time).count();
@@ -533,28 +533,22 @@ void TextView::update_scrollbars() {
 
   // do we have a horizontal scroll bar?
   if (horizontal_scroll_bar != nullptr) {
-    const float view_width = bounds.width();
     const float data_width = std::ceil(text_width());
 
-    const float max_range = std::max(data_width - view_width, 0.0F);
-
-    horizontal_scroll_bar->set_range(0, max_range);
-    horizontal_scroll_bar->set_proportion(view_width / data_width);
+    details::set_scroll_extent(*horizontal_scroll_bar, bounds.width(),
+                               data_width);
     horizontal_scroll_bar->set_steps(details::horizontal_scroll_bar_step,
                                      data_width / 10);
   }
 
   // how about a vertical scroll bar?
   if (vertical_scroll_bar != nullptr) {
-    const float view_height = bounds.height();
     const float data_height = std::ceil(full_text_height());
 
-    const float max_range = std::max(data_height - view_height, 0.0F);
-
-    vertical_scroll_bar->set_range(0, max_range);
-    vertical_scroll_bar->set_proportion(view_height / data_height);
+    details::set_scroll_extent(*vertical_scroll_bar, bounds.height(),
+                               data_height);
     vertical_scroll_bar->set_steps(details::vertical_scroll_bar_step,
-                                   view_height);
+                                   bounds.height());
   }
 }
 

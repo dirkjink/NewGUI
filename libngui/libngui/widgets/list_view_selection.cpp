@@ -36,6 +36,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/private/scroll_extent.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/scroll_view.hpp>
 
@@ -410,14 +411,7 @@ void ListView::fixup_scroll_bar() {
       item_height = item_at(count - 1)->bottom() + 1;
     }
 
-    if (bounds.height() >= item_height) {
-      // no scrolling
-      vert_scroller->set_range(0.0F, 0.0F);
-      vert_scroller->set_value(0.0F);
-    } else {
-      vert_scroller->set_range(0.0F, item_height - bounds.height());
-      vert_scroller->set_proportion(bounds.height() / item_height);
-    }
+    details::set_scroll_extent(*vert_scroller, bounds.height(), item_height);
 
     if (count != 0) {
       vert_scroller->set_steps(std::ceil(first_item()->height()),
@@ -430,16 +424,8 @@ void ListView::fixup_scroll_bar() {
   if (horizontal_scroller != nullptr) {
     float w = 0.0F;
     get_preferred_size(&w, nullptr);
-    const gfx::Rect scroll_bar_size = horizontal_scroller->bounds();
-
-    if (w <= scroll_bar_size.width()) {
-      // no scrolling
-      horizontal_scroller->set_range(0.0F, 0.0F);
-      horizontal_scroller->set_value(0.0F);
-    } else {
-      horizontal_scroller->set_range(0, w - scroll_bar_size.width());
-      horizontal_scroller->set_proportion(scroll_bar_size.width() / w);
-    }
+    details::set_scroll_extent(*horizontal_scroller,
+                               horizontal_scroller->bounds().width(), w);
   }
 }
 

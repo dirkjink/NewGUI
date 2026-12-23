@@ -34,6 +34,7 @@
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/scroll_extent.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
@@ -208,23 +209,12 @@ void ScrollView::frame_resized(float new_width, float new_height) {
     const float font_size =
         text::TextSystem::get_default().font_size(text::FontRole::plain);
     if (horizontal_scroll_bar_ != nullptr) {
-      float delta = size.w - extent.w;
-      // NewGUI: a target without an extent shows whole (0 / 0 is NaN)
-      const float proportion = size.w > 0 ? extent.w / size.w : 1.0F;
-      delta = std::max<float>(delta, 0);
-
-      horizontal_scroll_bar_->set_range(0, delta);
+      details::set_scroll_extent(*horizontal_scroll_bar_, extent.w, size.w);
       horizontal_scroll_bar_->set_steps(font_size * 1.33F, extent.w);
-      horizontal_scroll_bar_->set_proportion(proportion);
     }
     if (vertical_scroll_bar_ != nullptr) {
-      float delta = size.h - extent.h;
-      const float proportion = size.h > 0 ? extent.h / size.h : 1.0F;
-      delta = std::max<float>(delta, 0);
-
-      vertical_scroll_bar_->set_range(0, delta);
+      details::set_scroll_extent(*vertical_scroll_bar_, extent.h, size.h);
       vertical_scroll_bar_->set_steps(font_size * 1.33F, extent.h);
-      vertical_scroll_bar_->set_proportion(proportion);
     }
   }
 

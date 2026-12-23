@@ -583,7 +583,9 @@ target_sources(libngui
         libngui/private/scripting_support.hpp
         libngui/layout/private/split_layout.hpp
         libngui/widgets/private/text_input.hpp
+        libngui/widgets/private/click_speed.hpp
         libngui/widgets/private/press.hpp
+        libngui/widgets/private/scroll_extent.hpp
         libngui/widgets/private/text_selection.hpp
         libngui/widgets/private/text_style_buffer.hpp
         libngui/widgets/private/text_undo_buffer.hpp

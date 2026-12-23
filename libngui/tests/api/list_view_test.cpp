@@ -594,4 +594,47 @@ TEST(ListViewTest, AnItemOfItsOwnNamesItselfToScreenReaders) {
   EXPECT_EQ(items[2].info.name, "");
 }
 
+TEST(ListViewTest, AListThatFitsAgainFillsItsScrollBar) {
+  // What is tested: A list of 100 × 50 with a vertical scroll bar: ten
+  //   items, scrolled to the last; then all but one removed.
+  // Success criteria: With ten items the bar has a range and a proportion
+  //   below 1; with one it is back at 0, without a range, its proportion 1.
+  // Why it matters: The list kept the proportion of the longer content,
+  //   other views did not; all of them share one rule now.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
+  Window window({0, 0, 200, 100}, "lists");
+  auto owned =
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
+  widgets::ListView* const list = owned.get();
+  window.add_child(std::move(owned));
+  auto bar = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{100, 0, 115, 50}, "bar", list, 0.0F, 0.0F,
+      layout::Orientation::vertical);
+  const widgets::ScrollBar* const scroll_bar = bar.get();
+  window.add_child(std::move(bar));
+
+  // When
+  for (int i = 0; i < 10; i++) {
+    list->add_item(std::make_unique<widgets::StringItem>("item"));
+  }
+  list->scroll_to(9);
+  const float scrolled = scroll_bar->value();
+  const float long_range = scroll_bar->range().max;
+  const float part = scroll_bar->proportion();
+  while (list->count_items() > 1) {
+    (void)list->remove_item(1);
+  }
+
+  // Then
+  EXPECT_GT(scrolled, 0);
+  EXPECT_GT(long_range, 0);
+  EXPECT_LT(part, 1);
+  EXPECT_EQ(scroll_bar->value(), 0);
+  EXPECT_EQ(scroll_bar->range().max, 0);
+  EXPECT_EQ(scroll_bar->proportion(), 1);
+}
+
 }  // namespace

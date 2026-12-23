@@ -66,6 +66,7 @@
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/click_speed.hpp>
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
@@ -84,9 +85,6 @@ namespace ngui::widgets::details {
 using namespace std::chrono_literals;
 
 namespace {
-
-// Haiku's default click speed (get_click_speed())
-constexpr Clock::Time click_speed = 500ms;
 
 constexpr Clock::Time navigation_area_timeout = 1s;
 constexpr float nav_area_threshold = 8;

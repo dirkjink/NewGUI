@@ -25,6 +25,7 @@
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/click_speed.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
@@ -46,10 +47,9 @@ using namespace std::chrono_literals;
 
 namespace {
 
-// Haiku's default double click distance and click speed (get_click_speed()),
+// Haiku's default double click distance,
 // as ListView's
 constexpr float double_click_threshold = 6.0F;
-constexpr Clock::Time click_speed = 500ms;
 
 // How far the mouse moves before a pressed title is dragged.
 constexpr float drag_threshold = 4.0F;
@@ -176,7 +176,7 @@ void details::ColumnTitleView::mouse_down(gfx::Point where) {
   if (edge != nullptr) {
     const Clock::Time now = Clock::get_default().now();
     if (edge == last_edge_ && last_edge_time_.has_value() &&
-        now - *last_edge_time_ < click_speed) {
+        now - *last_edge_time_ < details::click_speed) {
       last_edge_ = nullptr;
       last_edge_time_.reset();
       master_->resize_column_to_preferred(master_->index_of_column(edge));
@@ -585,7 +585,8 @@ void details::ColumnRowView::mouse_down(gfx::Point where) {
 
   const Clock::Time now = Clock::get_default().now();
   const bool double_click =
-      last_click_time_.has_value() && now - *last_click_time_ < click_speed &&
+      last_click_time_.has_value() &&
+      now - *last_click_time_ < details::click_speed &&
       last_click_row_ == row &&
       std::fabs(where.x - last_click_point_.x) < double_click_threshold &&
       std::fabs(where.y - last_click_point_.y) < double_click_threshold;
