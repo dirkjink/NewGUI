@@ -14,7 +14,7 @@ skip = ./build,./site,./.git,./.cache,./.claude,./vcpkg_installed,./docs/adr,./d
 # dictionary splits (onTop, inOut, hasK, FillIn, notIn, withA, afterAll,
 # doubleClick).
 ignore-words-list = intoto,requestor,ptd,mitre,lod,kno,ontop,inout,hask,fillin,notin,witha,afterall,doubleclick,abot,abd,te,statics
-# German examples in docs/help-system-concept.md (a translated help topic, a
+# German examples in docs/concepts/help-system-concept.md (a translated help topic, a
 # translated tag, a word operator), the proper name of wxWidgets' license
 # and a host name there; in docs/ui-library-categories.md the file name of
 # that license in wxWidgets' repository and the terminal UI library Ratatui.

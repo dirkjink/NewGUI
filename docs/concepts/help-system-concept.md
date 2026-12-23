@@ -4,12 +4,12 @@
 **Date:** 2026-12-17  
 **Scope:** in-application help for NewGUI applications: help windows, context-sensitive help, help packages and the tool
 that builds them  
-**Related:** [ADR-017](adr/017-haiku-api-scope.md) (Haiku API scope), [ADR-019](adr/019-thread-owns-looper.md) (the thread owns the looper), [ADR-042](adr/042-text-stack.md) (text stack), [ADR-049](adr/049-translations.md)
-(translations), [ADR-052](adr/052-look-plugins.md) (look plugins), [ADR-057](adr/057-popups-belong-to-window.md) (popups belong to the window), [ADR-071](adr/071-cursors.md) (cursors), [ADR-081](adr/081-accessibility.md)
-(accessibility), [ADR-082](adr/082-scripting.md) (scripting), [ADR-083](adr/083-remote-control.md) (remote control), [ADR-084](adr/084-record-and-replay.md) (record and replay), [ADR-087](adr/087-test-kit.md) (test kit), [ADR-094](adr/094-core-without-dependencies.md)
-(core without dependencies), [ADR-099](adr/099-vulnerability-scan.md) (vulnerability scan), [ADR-130](adr/130-target-names-and-namespaces.md) and [ADR-134](adr/134-names-of-the-template.md) (names), [ADR-131](adr/131-export-macros-and-hidden-visibility.md) (export macros), [ADR-132](adr/132-libunibreak-overlay-port.md)
-(libunibreak overlay port), [ADR-133](adr/133-documents-in-us-english.md) (documents in US English), [ADR-136](adr/136-dependencies-without-expat.md) (dependencies without expat); the [CMake
-structure guide](cmake-project-structure-p1204r0-guide.md); JavaHelp 2.0 as the conceptual model, compared with the
+**Related:** [ADR-017](../adr/017-haiku-api-scope.md) (Haiku API scope), [ADR-019](../adr/019-thread-owns-looper.md) (the thread owns the looper), [ADR-042](../adr/042-text-stack.md) (text stack), [ADR-049](../adr/049-translations.md)
+(translations), [ADR-052](../adr/052-look-plugins.md) (look plugins), [ADR-057](../adr/057-popups-belong-to-window.md) (popups belong to the window), [ADR-071](../adr/071-cursors.md) (cursors), [ADR-081](../adr/081-accessibility.md)
+(accessibility), [ADR-082](../adr/082-scripting.md) (scripting), [ADR-083](../adr/083-remote-control.md) (remote control), [ADR-084](../adr/084-record-and-replay.md) (record and replay), [ADR-087](../adr/087-test-kit.md) (test kit), [ADR-094](../adr/094-core-without-dependencies.md)
+(core without dependencies), [ADR-099](../adr/099-vulnerability-scan.md) (vulnerability scan), [ADR-130](../adr/130-target-names-and-namespaces.md) and [ADR-134](../adr/134-names-of-the-template.md) (names), [ADR-131](../adr/131-export-macros-and-hidden-visibility.md) (export macros), [ADR-132](../adr/132-libunibreak-overlay-port.md)
+(libunibreak overlay port), [ADR-133](../adr/133-documents-in-us-english.md) (documents in US English), [ADR-136](../adr/136-dependencies-without-expat.md) (dependencies without expat); the [CMake
+structure guide](../cmake-project-structure-p1204r0-guide.md); JavaHelp 2.0 as the conceptual model, compared with the
 source code of JavaHelp 2.0.05 ([section 2.1](#21-compared-with-the-source-code-of-javahelp-2005))
 
 This document describes a help system for NewGUI applications. Its feature set is modeled on JavaHelp 2.0: a help viewer
@@ -95,7 +95,7 @@ documentation, and no code was taken over ([section 2.1](#21-compared-with-the-s
 | R7 | **Appearance:** help follows the current look, its colors (dark mode included) and the scale, like any view. |
 | R8 | **Accessibility:** screen readers read help content with its structure (headings, links, lists, tables); everything works with the keyboard alone. |
 | R9 | **Scripting and tests:** the help window answers scripting requests; help works on the headless platform; rendering is covered by snapshots; every parser has a fuzz target. |
-| R10 | **Dependencies:** the core library `ngui` gains no third-party dependency; help is a feature of its own ([ADR-094](adr/094-core-without-dependencies.md)). Applications that do not use help do not pay for it. |
+| R10 | **Dependencies:** the core library `ngui` gains no third-party dependency; help is a feature of its own ([ADR-094](../adr/094-core-without-dependencies.md)). Applications that do not use help do not pay for it. |
 
 ### 1.3 Non-goals
 
@@ -182,21 +182,21 @@ The design follows from these properties of NewGUI. Each row names its evidence 
 
 | Constraint | Evidence | Consequence for help |
 |---|---|---|
-| The core library has no third-party dependency; everything else is a feature that builds a library of its own. | [ADR-094](adr/094-core-without-dependencies.md) | The GUI part of help is a component of its own (`ngui::help`). The core gets only small, dependency-free additions ([section 6](#6-prerequisites-in-libngui)). |
-| "Own small implementations instead of large libraries"; the `.mo` reader checks every length and offset against the file size. | [ADR-049](adr/049-translations.md) | An own package format with a validating reader, no SQLite, no ZIP ([section 9](#9-the-package-format-nguihelp)). |
-| Shipped dependencies are listed in an SBOM and scanned against OSV; expat was removed from the shipped dependencies. | [ADR-099](adr/099-vulnerability-scan.md), [ADR-136](adr/136-dependencies-without-expat.md) | No XML format and no XML parser. md4c, the Markdown parser, runs only in the build tool and is not shipped. |
-| Text is shaped with HarfBuzz, broken with libunibreak and ordered with SheenBidi; `TextLayout` lays out text with styled runs. | [ADR-042](adr/042-text-stack.md); [`libngui/libngui/text/text_layout.hpp:35-40`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/text/text_layout.hpp#L35-L40)[`,119-130`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/text/text_layout.hpp#L119-L130) | Help pages are laid out with `TextLayout`, paragraph by paragraph. Line breaking and bidirectional text come for free. |
+| The core library has no third-party dependency; everything else is a feature that builds a library of its own. | [ADR-094](../adr/094-core-without-dependencies.md) | The GUI part of help is a component of its own (`ngui::help`). The core gets only small, dependency-free additions ([section 6](#6-prerequisites-in-libngui)). |
+| "Own small implementations instead of large libraries"; the `.mo` reader checks every length and offset against the file size. | [ADR-049](../adr/049-translations.md) | An own package format with a validating reader, no SQLite, no ZIP ([section 9](#9-the-package-format-nguihelp)). |
+| Shipped dependencies are listed in an SBOM and scanned against OSV; expat was removed from the shipped dependencies. | [ADR-099](../adr/099-vulnerability-scan.md), [ADR-136](../adr/136-dependencies-without-expat.md) | No XML format and no XML parser. md4c, the Markdown parser, runs only in the build tool and is not shipped. |
+| Text is shaped with HarfBuzz, broken with libunibreak and ordered with SheenBidi; `TextLayout` lays out text with styled runs. | [ADR-042](../adr/042-text-stack.md); [`libngui/libngui/text/text_layout.hpp:35-40`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/text/text_layout.hpp#L35-L40)[`,119-130`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/text/text_layout.hpp#L119-L130) | Help pages are laid out with `TextLayout`, paragraph by paragraph. Line breaking and bidirectional text come for free. |
 | The bundled fonts have a Regular and a Bold face only; asking for another face keeps the font as it was. | [`text/text_system.hpp:45-46`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/text/text_system.hpp#L45-L46), [`text/font.hpp:166-170`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/text/font.hpp#L166-L170) | Emphasis (italics) has no face to render with. Open decision [D-8](#21-open-decisions). |
 | Colors come from color roles, among them `link_text`, `link_hover`, `link_visited` and `link_active`. | [`look/palette.hpp:57-60`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/look/palette.hpp#L57-L60) | Links and all other colors of a page follow the look and dark mode without own color settings. |
-| A looper belongs to its thread; between windows only messages. | [ADR-019](adr/019-thread-owns-looper.md); [`CONVENTION.md` N2.4](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n2-api-rules) | Help windows are windows with threads of their own; the help data is immutable and shared ([section 14](#14-threads)). |
-| A popup is a surface of the window that opened it; `Window::open_popup()` shows any view in one, without keyboard focus, and the window's thread draws it and feeds it mouse events. A tooltip, by contrast, hides when the mouse moves. | [ADR-057](adr/057-popups-belong-to-window.md); [`window.hpp:701-717`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L701-L717); [`widgets/tool_tip.hpp:34-37`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/widgets/tool_tip.hpp#L34-L37) | Popup help is a popup of the window that asked for it, holding a document view whose links can be clicked. A tooltip would vanish before the mouse reaches a link. |
+| A looper belongs to its thread; between windows only messages. | [ADR-019](../adr/019-thread-owns-looper.md); [`CONVENTION.md` N2.4](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n2-api-rules) | Help windows are windows with threads of their own; the help data is immutable and shared ([section 14](#14-threads)). |
+| A popup is a surface of the window that opened it; `Window::open_popup()` shows any view in one, without keyboard focus, and the window's thread draws it and feeds it mouse events. A tooltip, by contrast, hides when the mouse moves. | [ADR-057](../adr/057-popups-belong-to-window.md); [`window.hpp:701-717`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L701-L717); [`widgets/tool_tip.hpp:34-37`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/widgets/tool_tip.hpp#L34-L37) | Popup help is a popup of the window that asked for it, holding a document view whose links can be clicked. A tooltip would vanish before the mouse reaches a link. |
 | A looper runs its common filters before it dispatches a message to its target. | [`looper.cpp:274-289`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/looper.cpp#L274-L289) (`filtered_target()`), [`window.cpp:2016-2018`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.cpp#L2016-L2018) | F1 and Shift+F1 can be caught by a filter on the window without a change to the window's key handling. |
-| Haiku's scripting protocol is in the core; specifier forms up to `specifiers_end` (128) belong to the toolkit. | [ADR-082](adr/082-scripting.md); [`message.hpp:89-103`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/message.hpp#L89-L103) | The help window is scriptable; a new specifier form can address views by path ([section 6.1.7](#617-scripting)). |
-| The test kit drives applications on the headless platform, finds views by name and by path, lints windows and compares snapshots per look. | [ADR-087](adr/087-test-kit.md); [`test/driver.hpp:194-208`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/driver.hpp#L194-L208), [`test/lint.hpp:96-120`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/lint.hpp#L96-L120); [`CONVENTION.md` N6](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n6-tests-evidence-and-api-documentation) | Help is tested like any other part, including a coverage check of the context map ([section 17](#17-tests-and-evidence)). |
+| Haiku's scripting protocol is in the core; specifier forms up to `specifiers_end` (128) belong to the toolkit. | [ADR-082](../adr/082-scripting.md); [`message.hpp:89-103`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/message.hpp#L89-L103) | The help window is scriptable; a new specifier form can address views by path ([section 6.1.7](#617-scripting)). |
+| The test kit drives applications on the headless platform, finds views by name and by path, lints windows and compares snapshots per look. | [ADR-087](../adr/087-test-kit.md); [`test/driver.hpp:194-208`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/driver.hpp#L194-L208), [`test/lint.hpp:96-120`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/lint.hpp#L96-L120); [`CONVENTION.md` N6](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n6-tests-evidence-and-api-documentation) | Help is tested like any other part, including a coverage check of the context map ([section 17](#17-tests-and-evidence)). |
 | Code that reads outside data gets a fuzz target. | [TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8) and [`CONVENTION.md` N6](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n6-tests-evidence-and-api-documentation) | Package reader, address and selector parsers, the front matter parser and the image decoder get fuzz targets. |
 | There is no stable API yet. | [`README.md:19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/README.md#L19) | Help is developed together with libngui and stays in the workspace for now ([section 19.4](#194-when-help-could-move-to-a-repository-of-its-own)). |
-| A repository developed together with this one becomes a package of the workspace, not a submodule. | [CMake structure guide](cmake-project-structure-p1204r0-guide.md), section "Own repositories: `external/`" ([line 621](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/docs/cmake-project-structure-p1204r0-guide.md#L621)) | Same as above. |
-| Names, namespaces and package names follow fixed rules. | [ADR-130](adr/130-target-names-and-namespaces.md), [ADR-134](adr/134-names-of-the-template.md); [CMake structure guide](cmake-project-structure-p1204r0-guide.md), [section "Naming"](cmake-project-structure-p1204r0-guide.md#naming) | Names in this document follow them ([section 19.1](#191-packages-and-targets)). |
+| A repository developed together with this one becomes a package of the workspace, not a submodule. | [CMake structure guide](../cmake-project-structure-p1204r0-guide.md), section "Own repositories: `external/`" ([line 621](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/docs/cmake-project-structure-p1204r0-guide.md#L621)) | Same as above. |
+| Names, namespaces and package names follow fixed rules. | [ADR-130](../adr/130-target-names-and-namespaces.md), [ADR-134](../adr/134-names-of-the-template.md); [CMake structure guide](../cmake-project-structure-p1204r0-guide.md), [section "Naming"](../cmake-project-structure-p1204r0-guide.md#naming) | Names in this document follow them ([section 19.1](#191-packages-and-targets)). |
 
 ## 4. Alternatives considered
 
@@ -228,7 +228,7 @@ of litehtml's `document_container` on NewGUI's canvas and text system would rend
   entries in the SBOM.
 - Page CSS knows nothing of looks, color roles and dark mode; mapping them would be a project of its own.
 - litehtml places lines itself and hands text to the container for drawing *(not verified in detail)*. NewGUI's
-  bidirectional layout ([ADR-042](adr/042-text-stack.md)) would then not apply across those pieces, and selection and accessibility would need
+  bidirectional layout ([ADR-042](../adr/042-text-stack.md)) would then not apply across those pieces, and selection and accessibility would need
   extra work.
 
 **Option B: an own document model (recommended).** Authors write Markdown. The build tool parses it with md4c (vcpkg
@@ -236,7 +236,7 @@ port 0.6.0, MIT *(verified)*) and stores a compact tree of blocks and inline spa
 with emphasis, code and links, lists, block quotes, admonitions, code blocks, tables, images and rules. At run time a
 read-only `DocumentView` lays out each text block with `TextLayout`. Shaping, line breaking and bidirectional text come
 with it; colors come from color roles; images are drawn by the vector icon renderer the application already registers;
-snapshots and the layout lint apply as to every other view. md4c is not linked into applications. This follows [ADR-049](adr/049-translations.md)'s
+snapshots and the layout lint apply as to every other view. md4c is not linked into applications. This follows [ADR-049](../adr/049-translations.md)'s
 "own small implementations instead of large libraries". The `DocumentView` is also useful outside help, for about boxes
 or release notes.
 
@@ -251,8 +251,8 @@ This section first states what the format must do and why, then measures the est
 |---|---|---|
 | C1 | **Read in place.** After opening, a topic, the contents, the keyword index, the context map and the search dictionary are reached by offset or by binary search, without parsing or decompressing the rest. | F1 must answer at once: the budgets are under 10 ms to open and validate 5 MB and under 50 µs to resolve a context ([section 18](#18-performance-budgets)). The data is read-only, so a layout made for reading beats one made for editing. |
 | C2 | **Precomputed structures, not just files.** The document trees, the contents, the sorted keyword index, the context map sorted by last name, the search dictionary with postings and per-field statistics are stored ready to use. | Nothing is built at run time. Merging an application's and its plugins' help needs the raw search statistics of each package ([section 11.6](#116-ranking)). |
-| C3 | **Complete validation in one place.** Every offset, length, index, order and string can be checked before use, with work linear in the size, and one fuzz target covers the check. | Packages are data from outside ([section 16.1](#161-threat-model)); code that reads outside data gets a fuzz target ([TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8)). The `.mo` reader checks every length and offset against the file size ([ADR-049](adr/049-translations.md)). |
-| C4 | **No new shipped dependency**, and a reader small enough to own. | The core has no third-party dependency and features are libraries of their own ([ADR-094](adr/094-core-without-dependencies.md)); shipped dependencies are scanned ([ADR-099](adr/099-vulnerability-scan.md)); expat was removed for this reason ([ADR-136](adr/136-dependencies-without-expat.md)); "own small implementations instead of large libraries" ([ADR-049](adr/049-translations.md)). NewGUI's PNG writer stores its image data uncompressed rather than link zlib: "Deterministic and without dependencies" ([`gfx/private/png_writer.hpp:15-19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/gfx/private/png_writer.hpp#L15-L19)). |
+| C3 | **Complete validation in one place.** Every offset, length, index, order and string can be checked before use, with work linear in the size, and one fuzz target covers the check. | Packages are data from outside ([section 16.1](#161-threat-model)); code that reads outside data gets a fuzz target ([TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8)). The `.mo` reader checks every length and offset against the file size ([ADR-049](../adr/049-translations.md)). |
+| C4 | **No new shipped dependency**, and a reader small enough to own. | The core has no third-party dependency and features are libraries of their own ([ADR-094](../adr/094-core-without-dependencies.md)); shipped dependencies are scanned ([ADR-099](../adr/099-vulnerability-scan.md)); expat was removed for this reason ([ADR-136](../adr/136-dependencies-without-expat.md)); "own small implementations instead of large libraries" ([ADR-049](../adr/049-translations.md)). NewGUI's PNG writer stores its image data uncompressed rather than link zlib: "Deterministic and without dependencies" ([`gfx/private/png_writer.hpp:15-19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/gfx/private/png_writer.hpp#L15-L19)). |
 | C5 | **Reproducible bytes:** the same sources give the same file. | Golden tests of packages ([section 17.2](#172-ngui-helpc)), reproducible builds, reviewable `--dump` differences ([section 8.3](#83-reproducible-output)). |
 | C6 | **Versioned and extensible:** a reader skips parts it does not know and refuses an incompatible version explicitly. | A plugin's package may come from a newer or older compiler than the application's ([section 12.7](#127-merging)). |
 | C7 | **Defined byte order and alignment**, nothing platform-specific. | A package is compiled once and installed on every platform. |
@@ -265,14 +265,14 @@ This section first states what the format must do and why, then measures the est
 | Format | Used by | Meets | Fails | Verdict |
 |---|---|---|---|---|
 | ZIP | JavaHelp's JAR, wxWidgets' `.htb`, EPUB | C6, C10 | **C1**: entries are deflated and must be inflated before use. **C2**: ZIP only stores files; the content inside still needs a format of its own. **C4**: inflating needs zlib or an own inflate, and NewGUI avoids even zlib ([`gfx/private/png_writer.hpp:15-19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/gfx/private/png_writer.hpp#L15-L19)). **C3**: local headers and the central directory describe each entry twice and can disagree, a known source of parser ambiguities *(not verified)*. **C5** only if time stamps and order are normalized. | Adds a layer without solving C2. |
-| SQLite | Qt Help's `.qch` *(not verified, [section 4.1](#41-existing-help-systems))*; Dash and Zeal docsets | C1, C2 (with FTS5 even the ranking), C6, C7, C8 | **C4**: a large C library in every application that shows help, in the SBOM and the scan ([ADR-099](adr/099-vulnerability-scan.md)). **C3**: SQLite checks its own structures, not the invariants of help (sorted tables, valid links); a database file from outside needs extra precautions *(not verified)*. **C5**: the file's bytes depend on how pages were allocated *(not verified)*. | The strongest ready-made search, but a general database engine for data that never changes after the build. |
+| SQLite | Qt Help's `.qch` *(not verified, [section 4.1](#41-existing-help-systems))*; Dash and Zeal docsets | C1, C2 (with FTS5 even the ranking), C6, C7, C8 | **C4**: a large C library in every application that shows help, in the SBOM and the scan ([ADR-099](../adr/099-vulnerability-scan.md)). **C3**: SQLite checks its own structures, not the invariants of help (sorted tables, valid links); a database file from outside needs extra precautions *(not verified)*. **C5**: the file's bytes depend on how pages were allocated *(not verified)*. | The strongest ready-made search, but a general database engine for data that never changes after the build. |
 | CHM (ITSS with LZX compression) | Windows HTML Help | C10 | **C4**: CHMLib is LGPL-2.1, LZX needs a decoder. **C2**: contents and index are HTML-like sitemap files (`.hhc`, `.hhk`) that need parsing; topics are HTML. A legacy format no longer developed by its vendor. | No. |
-| EPUB (ZIP with XHTML, an XML package and navigation documents) | e-books, the established package for documents | C6, C10 | **C1**, **C4** as ZIP, plus an XML parser, which [ADR-136](adr/136-dependencies-without-expat.md) removed. **C2**: no search index, no context map. Topics are XHTML with CSS, which [section 4.2](#42-rendering-litehtml-or-an-own-document-model) rules out. | No. |
-| XML files | JavaHelp's helpset, map, contents and index files | C6, C7 | **C1**: a document is parsed as a whole. **C4**: an XML parser ([ADR-136](adr/136-dependencies-without-expat.md)). **C9**: entities and external references unless switched off. | No. |
+| EPUB (ZIP with XHTML, an XML package and navigation documents) | e-books, the established package for documents | C6, C10 | **C1**, **C4** as ZIP, plus an XML parser, which [ADR-136](../adr/136-dependencies-without-expat.md) removed. **C2**: no search index, no context map. Topics are XHTML with CSS, which [section 4.2](#42-rendering-litehtml-or-an-own-document-model) rules out. | No. |
+| XML files | JavaHelp's helpset, map, contents and index files | C6, C7 | **C1**: a document is parsed as a whole. **C4**: an XML parser ([ADR-136](../adr/136-dependencies-without-expat.md)). **C9**: entities and external references unless switched off. | No. |
 | JSON, CBOR, MessagePack | general data exchange | C6, C7 | **C1**: no offsets; a document is decoded as a whole into memory. **C2**: the schema would be own anyway. **C4**: a library or an own parser. JSON needs base64 for images. | Fine for diagnostics or a debug dump, not for the shipped package. |
 | Protocol Buffers (vcpkg 7.37.0, BSD-3-Clause *(verified, vcpkg registry)*) | general serialization | C6, C7 | **C1**: a message is decoded as a whole, no access in place. **C4**: the protobuf runtime and a schema compiler. | No. |
 | FlatBuffers (vcpkg 26.12.11, Apache-2.0), Cap'n Proto (vcpkg 1.5.0, MIT) *(verified, vcpkg registry)* | serialization for reading in place | C1, C5, C6, C7; FlatBuffers has a generic verifier that bounds depth and table count *(verified, [`flatbuffers/verifier.h:27-58`](https://github.com/google/flatbuffers/blob/v26.12.11/include/flatbuffers/verifier.h#L27-L58))* | **C4**: runtime code in every application *(FlatBuffers' C++ runtime is header-only, not verified)*, a schema compiler in the build, and generated code outside NewGUI's naming and clang-tidy rules. **C3** only partly: the generic verifier checks that offsets stay inside the buffer, not the invariants of help (sorted tables, pre-order subtree sizes, valid UTF-8, links to existing anchors), so an own validation is needed anyway. | The only technically serious alternative; not recommended because of C4 and because the semantic validation would be own code in either case ([D-12](#21-open-decisions)). |
-| **An own format (recommended)** modeled on gettext's `.mo` | NewGUI's translation catalogs ([ADR-049](adr/049-translations.md)) | all | – | The cost: a reader and a writer of own code, estimated at 600 to 900 lines with the validation *(estimate)*, and the format's documentation ([appendix D](#appendix-d-package-format-reference)), which must be maintained. |
+| **An own format (recommended)** modeled on gettext's `.mo` | NewGUI's translation catalogs ([ADR-049](../adr/049-translations.md)) | all | – | The cost: a reader and a writer of own code, estimated at 600 to 900 lines with the validation *(estimate)*, and the format's documentation ([appendix D](#appendix-d-package-format-reference)), which must be maintained. |
 
 The requirements C1 to C4 together decide. The established formats either store files (ZIP, EPUB, CHM) and leave the
 structures help needs to a second format inside, or bring a general engine (SQLite, XML, Protocol Buffers) whose size
@@ -300,7 +300,7 @@ Help has the size of a medium module of libngui. For comparison, measured at `f4
 `text` 7,320 lines, `layout` 12,097 lines, `widgets` 44,235 lines. The estimate for help is 8,000 to 15,000 lines
 including tests *(estimate, not measured)*. Size is therefore no reason for a repository of its own. Coupling is: the
 GUI part of help uses `TextLayout`, `ColorRole`, `DrawContext`, windows and filters, an API that is not stable yet. The
-[CMake structure guide](cmake-project-structure-p1204r0-guide.md) covers this case: a repository developed together with this one, with changes in both at once,
+[CMake structure guide](../cmake-project-structure-p1204r0-guide.md) covers this case: a repository developed together with this one, with changes in both at once,
 becomes a package of the workspace. [Section 19.4](#194-when-help-could-move-to-a-repository-of-its-own) names
 measurable criteria for moving parts of help out later.
 
@@ -379,7 +379,7 @@ No step touches a view of another window: the filter reads the views of its own 
    6.3](#63-content-coordinates-in-filters)) and, if the view has items, the item there ([section
    6.1.9](#619-items-inside-views)), resolves its context entry as in [section 5.3](#53-what-happens-on-f1) and shows
    the entry's popup help in `W`: a `DocumentView` in a popup of the window, opened with `Window::open_popup()` beside
-   the clicked view (popups belong to their window, [ADR-057](adr/057-popups-belong-to-window.md)).
+   the clicked view (popups belong to their window, [ADR-057](../adr/057-popups-belong-to-window.md)).
 3. Escape, a second Shift+F1, deactivating the window or a click outside the content area ends the mode without a popup.
    Once the popup is open, the filter closes it (`Window::close_popup()`) on Escape, on a click outside it, on F1 and
    when the window is deactivated; a click on a link inside it is handled by the document view. A popup gets no keyboard
@@ -414,7 +414,7 @@ A view cannot be referred to unambiguously by text today:
 - **Scripting addresses by name or by position.** `View::resolve_specifier()` resolves a name specifier through
   `find_view()`, over the whole subtree, and an index specifier through `child_at()` among the direct children
   ([`view.cpp:1820-1824`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/view.cpp#L1820-L1824)). A chain of indices is unique at one moment but changes when a sibling is inserted.
-- **Windows are found by their title** ([ADR-082](adr/082-scripting.md)), and titles are translated (for example
+- **Windows are found by their title** ([ADR-082](../adr/082-scripting.md)), and titles are translated (for example
   [`ngui_demo/ngui_demo/ngui_demo.cpp:1076`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/ngui_demo/ngui_demo/ngui_demo.cpp#L1076)). The name of a window is the title it was created with ([`window.cpp:493`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.cpp#L493),
   `Looper(title)`).
 - **Composite widgets name their inner views with fixed names:** `"_input_"` in `TextInput`
@@ -509,7 +509,7 @@ public Invoker`, [`widgets/control.hpp:47`](https://github.com/dirkjink/NewGUI/b
 
 The name `Navigable`, proposed in the discussion, is taken: `ViewFlag::navigable` is Haiku's `B_NAVIGABLE` and means
 "can get the focus with Tab" ([`view.hpp:68`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/view.hpp#L68)), with `navigable_jump` and `Window::find_next_navigable()`
-([`window.hpp:947`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L947)). [ADR-082](adr/082-scripting.md) describes specifiers as addressing their target; the interface is therefore called
+([`window.hpp:947`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L947)). [ADR-082](../adr/082-scripting.md) describes specifiers as addressing their target; the interface is therefore called
 `Addressable`.
 
 ```cpp
@@ -642,7 +642,7 @@ ones.
 
 `find_view(name)` is not moved into the interface and not replaced. Its semantics differ from an address: it searches
 depth first over the whole subtree, the view itself included ([`view.cpp:201-214`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/view.cpp#L201-L214)), as Haiku's `FindView()` does, and the
-scripting protocol relies on exactly that for name specifiers ([`view.cpp:1821`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/view.cpp#L1821)), which [ADR-082](adr/082-scripting.md) ported from Haiku on
+scripting protocol relies on exactly that for name specifiers ([`view.cpp:1821`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/view.cpp#L1821)), which [ADR-082](../adr/082-scripting.md) ported from Haiku on
 purpose. An address resolves one step per level among direct children. Besides, 84 call lines at `f466a2d`, most of them
 in tests, use the subtree search, for example `control.find_view("_red")` ([`tests/api/color_control_test.cpp:215`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/tests/api/color_control_test.cpp#L215)). Both
 stay side by side: `find_view()` for "the first one of this name below", addresses for "exactly this one".
@@ -1017,8 +1017,8 @@ fenced.
 | Rule | `---` | `MD_BLOCK_HR` | `rule` |
 | Emphasis, strong, strikethrough | `*a*`, `**a**`, `~~a~~` | `MD_SPAN_EM`, `MD_SPAN_STRONG`, `MD_SPAN_DEL` | `emphasis`, `strong`, `strikethrough` |
 | Code span | `` `a` `` | `MD_SPAN_CODE` | `code` |
-| Link | `[text](target)` | `MD_SPAN_A` | `link` ([section 7.6](#76-links)) |
-| Image | `![alt](path)` | `MD_SPAN_IMG` | `image` ([section 7.7](#77-images)) |
+| Link | `[text](../target)` | `MD_SPAN_A` | `link` ([section 7.6](#76-links)) |
+| Image | `![alt](../path)` | `MD_SPAN_IMG` | `image` ([section 7.7](#77-images)) |
 | Line break | two spaces or `\` at the end of a line | `MD_TEXT_BR` | `line_break` |
 
 Not supported, each reported as an error where md4c recognizes it: raw HTML blocks, LaTeX math, wiki links, task lists,
@@ -1115,13 +1115,13 @@ warning). Whether a selector matches any view at all can only be checked with th
 
 | Target | Example | Meaning |
 |---|---|---|
-| Topic | `[Copies](printing.copies)` | A topic of the same domain |
-| Topic and anchor | `[Collate](printing.copies#collate)` | A section of it |
+| Topic | `[Copies](../printing.copies)` | A topic of the same domain |
+| Topic and anchor | `[Collate](../printing.copies#collate)` | A section of it |
 | Anchor | `[Collate](#collate)` | A section of the same topic |
-| File | `[Copies](copies.md#collate)` | A topic by its source file, relative to the linking file; the compiler turns it into the topic id |
-| Other domain | `[Export](exporter:export.formats)` | A topic of another help domain, for example a plugin's |
+| File | `[Copies](../copies.md#collate)` | A topic by its source file, relative to the linking file; the compiler turns it into the topic id |
+| Other domain | `[Export](../exporter:export.formats)` | A topic of another help domain, for example a plugin's |
 | External | `<https://example.org/manual>`, `mailto:` | Opened with `Application::open_url()` ([section 6.5](#65-opening-external-links)) |
-| Action | `[Open the print dialog](action:print)` | Asks the application to do something it registered under that name ([section 13.8](#138-actions)) |
+| Action | `[Open the print dialog](../action:print)` | Asks the application to do something it registered under that name ([section 13.8](#138-actions)) |
 
 The compiler resolves every link within the domain and reports targets that do not exist (H201, H202). Links to other
 domains are checked when the help set is loaded, since the other package is not known at build time; a link whose target
@@ -1130,7 +1130,7 @@ is missing at run time is drawn as plain text. Other schemes than `https`, `http
 
 ### 7.7 Images
 
-`![Print dialog](images/print-dialog.svg)` places an image. An image alone in a paragraph is a block image, centered;
+`![Print dialog](../images/print-dialog.svg)` places an image. An image alone in a paragraph is a block image, centered;
 one inside text is an inline image on the text's baseline. The path is relative to the topic file; the compiler looks in
 the topic's language directory first and then in the source language's, so screenshots can be translated and diagrams
 shared.
@@ -1397,7 +1397,7 @@ target_link_libraries(example PRIVATE example_help)
 `ngui_add_help(<target> …)` creates
 
 - a custom command per language that runs `ngui-helpc` with a depfile and writes `help/<lang>/<domain>.nguihelp` into
-  the directory of the application's executables, beside the `locale` directory of the catalogs ([ADR-049](adr/049-translations.md)), so that the
+  the directory of the application's executables, beside the `locale` directory of the catalogs ([ADR-049](../adr/049-translations.md)), so that the
   application finds its help when run from the build tree;
 - an `INTERFACE` library `<target>` that carries the generated header in a file set of type `HEADERS` in the binary
   directory and depends on the packages, so that linking it builds them;
@@ -1440,7 +1440,7 @@ measured)*, so that the build rerunning the compiler on every change is no burde
 - **Sections.** A table after the header lists the sections by a four-character id. A reader ignores sections it does
   not know; a new minor version may add sections, never change existing records. A new major version is refused.
 - **Validated once, completely, when opened.** Every offset, length, index, string and order is checked before the
-  package is handed out, like the `.mo` reader of [ADR-049](adr/049-translations.md) checks every length and offset. Afterwards the accessors rely
+  package is handed out, like the `.mo` reader of [ADR-049](../adr/049-translations.md) checks every length and offset. Afterwards the accessors rely
   on these invariants and do not check again, so that the check lives in one place, which the fuzz target exercises
   ([section 16](#16-security-and-robustness)).
 - **A CRC-32 per section** detects files damaged on disk. It is not a protection against deliberate changes; the
@@ -1925,8 +1925,8 @@ SWISH++, and gives the decision.
 | # | Requirement | Why |
 |---|---|---|
 | S1 | The index is built by the compiler and read in place from the package, validated with it. | C1 to C3: one file, one validation, one fuzz target. |
-| S2 | No new shipped dependency. | C4; [ADR-094](adr/094-core-without-dependencies.md), [ADR-099](adr/099-vulnerability-scan.md). |
-| S3 | Compiler and run time split and fold words identically: Unicode word boundaries through libunibreak, which NewGUI already ships ([ADR-132](adr/132-libunibreak-overlay-port.md)), and full case folding. | A query must find what the index holds, `STRASSE` must find `Straße`. |
+| S2 | No new shipped dependency. | C4; [ADR-094](../adr/094-core-without-dependencies.md), [ADR-099](../adr/099-vulnerability-scan.md). |
+| S3 | Compiler and run time split and fold words identically: Unicode word boundaries through libunibreak, which NewGUI already ships ([ADR-132](../adr/132-libunibreak-overlay-port.md)), and full case folding. | A query must find what the index holds, `STRASSE` must find `Straße`. |
 | S4 | The packages of an application and its plugins are searched together, with common statistics. | Merging ([section 12.7](#127-merging)), comparable scores ([section 11.6](#116-ranking)). |
 | S5 | German compounds: `druck` finds `druckeinstellungen`, and so does `einstellungen`. | Help is written in German as well as in English. |
 | S6 | Ranking by field (title, keywords, headings, body), deterministic, with snippets and highlight ranges. | The help window's result list; tests with expected results. |
@@ -1983,7 +1983,7 @@ concept *(verified)* unless marked otherwise.
 The compiler and the run time split text into words in the same way, with the same code in `libngui_helpcore`:
 
 - Word boundaries follow Unicode's word boundary rules (UAX #29), computed by libunibreak (`set_wordbreaks_utf8()`,
-  *function name not verified*), which NewGUI already builds through its overlay port ([ADR-132](adr/132-libunibreak-overlay-port.md)).
+  *function name not verified*), which NewGUI already builds through its overlay port ([ADR-132](../adr/132-libunibreak-overlay-port.md)).
 - A token is a stretch between two boundaries that contains at least one letter or digit. Punctuation and spaces are not
   tokens.
 - Tokens longer than 64 bytes are cut there; they are rare and cutting keeps the dictionary small.
@@ -2752,7 +2752,7 @@ struct RgbaImage {
 
 `ngui::help` is a component of libngui, built by `libngui_add_library()` like `ngui::svg` ([`libngui/CMakeLists.txt:580`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/CMakeLists.txt#L580),
 [section 19](#19-build-packages-and-repository-structure)). Its headers live in `libngui/libngui/help/`, its namespace
-is `ngui::help` ([ADR-130](adr/130-target-names-and-namespaces.md): an area with a vocabulary of its own), and its export macro is `LIBNGUI_HELP_EXPORT`,
+is `ngui::help` ([ADR-130](../adr/130-target-names-and-namespaces.md): an area with a vocabulary of its own), and its export macro is `LIBNGUI_HELP_EXPORT`,
 generated like those of the other components ([`libngui/CMakeLists.txt:604`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/CMakeLists.txt#L604)).
 
 | Header | Contents |
@@ -3210,7 +3210,7 @@ What `filter()` does, by message:
 `HelpSet::resolve_context()` on the current help set ([section 13.9](#139-helpcontroller-and-the-application-api)) and
 sends `msg_help_show` to the controller. Without a focused view it shows the default topic. In the mode, the cursor is
 the Haiku help cursor drawn from `libngui/data/cursors/haiku/cursor-22px/Help.svg` with `Cursor::from_svg()`
-([`cursor.hpp:111-112`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L111-L112), [ADR-071](adr/071-cursors.md)), because SDL has no help cursor and would show the arrow ([`cursor.hpp:30-33`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L30-L33)). It is set
+([`cursor.hpp:111-112`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L111-L112), [ADR-071](../adr/071-cursors.md)), because SDL has no help cursor and would show the arrow ([`cursor.hpp:30-33`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L30-L33)). It is set
 with `Application::set_cursor()` ([`application.hpp:232-235`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/application.hpp#L232-L235)); views with a cursor of their own, such as text fields,
 keep theirs while the mouse is over them. A window-wide cursor override would remove that inconsistency and is a
 possible later addition to the core.
@@ -3380,7 +3380,7 @@ ngui-hey example set Topic of Window "Example Help" to "example:printing.copies#
 ngui-hey example get Text of View "document" of Window "Example Help"
 ```
 
-Windows are found by title ([ADR-082](adr/082-scripting.md)), and the help window's title is translated; a script that must work in every
+Windows are found by title ([ADR-082](../adr/082-scripting.md)), and the help window's title is translated; a script that must work in every
 language addresses it by index or through the application's own scripting.
 
 ### 13.12 Favorites and glossary (later)
@@ -3409,7 +3409,7 @@ beside it. Here a glossary needs no navigator of its own:
 - A glossary is a topic whose sections are the terms, each with an explicit anchor (`## Collate {#collate}`). It is
   listed in the contents like any topic and found by the index and the search.
 - What is missing is a link that shows a section in a popup instead of opening its topic, so that a term in running text
-  explains itself where it stands: `[collate](popup:glossary#collate)`. The popup is the one of "What's this?" ([section
+  explains itself where it stands: `[collate](../popup:glossary#collate)`. The popup is the one of "What's this?" ([section
   13.5](#135-popup-help)), opened beside the link.
 - This needs a new link kind `popup` in the format ([section 9.3](#93-records)), a minor version, since readers of
   version 1.0 would refuse an unknown kind. The compiler checks the target like any topic link.
@@ -3437,7 +3437,7 @@ beside it. Here a glossary needs no navigator of its own:
 ## 15. Languages
 
 **Where packages are.** `HelpOptions::directories` defaults to `help` beside the executable and `../share/help` from it,
-the counterpart of the catalogs' `locale` and `../share/locale` ([`locale/locale_roster.hpp:83-87`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/locale/locale_roster.hpp#L83-L87), [ADR-049](adr/049-translations.md)). A package's
+the counterpart of the catalogs' `locale` and `../share/locale` ([`locale/locale_roster.hpp:83-87`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/locale/locale_roster.hpp#L83-L87), [ADR-049](../adr/049-translations.md)). A package's
 path is `<directory>/<language>/<domain>.nguihelp`, in gettext's language form. This is also where `ngui_add_help()`
 puts packages in the build tree and in an installation ([section 8.5](#85-cmake-integration)). GNOME installs Mallard
 help in a similar layout, `share/help/<language>/<application>` *(not verified)*.
@@ -3683,7 +3683,7 @@ a generated help tree of 1,000 topics and a realistic one of 200.
 
 ### 19.1 Packages and targets
 
-The names follow the naming rules of the [CMake structure guide](cmake-project-structure-p1204r0-guide.md) ([section "Naming"](cmake-project-structure-p1204r0-guide.md#naming)) and [ADR-134](adr/134-names-of-the-template.md). They are provisional
+The names follow the naming rules of the [CMake structure guide](../cmake-project-structure-p1204r0-guide.md) ([section "Naming"](../cmake-project-structure-p1204r0-guide.md#naming)) and [ADR-134](../adr/134-names-of-the-template.md). They are provisional
 ([D-9](#21-open-decisions)).
 
 | Element | GUI-free core | GUI binding | Compiler |
@@ -3703,7 +3703,7 @@ The names follow the naming rules of the [CMake structure guide](cmake-project-s
 The GUI binding is a component of libngui rather than a package of its own because it is developed together with the
 core's views and windows, like `ngui::svg` and `ngui::text`, and because a separate package would need the name
 `libngui_help`, which the component's target already takes (`libngui_add_library()` names its targets `libngui_<name>`,
-[`docs/feature-toggles.md`, section 2](feature-toggles.md#2-cmake-options)).
+[`docs/feature-toggles.md`, section 2](../feature-toggles.md#2-cmake-options)).
 
 ### 19.2 Workspace
 
@@ -3740,21 +3740,21 @@ help component is installed.
 }
 ```
 
-`libunibreak` comes from the overlay port of [ADR-132](adr/132-libunibreak-overlay-port.md), as for `text`. QOI needs no port: decoder and encoder are ported
+`libunibreak` comes from the overlay port of [ADR-132](../adr/132-libunibreak-overlay-port.md), as for `text`. QOI needs no port: decoder and encoder are ported
 into the sources ([section 7.7](#77-images)). `md4c`, `libpng` and `utf8proc` are dependencies of a build tool: they do
-not reach applications, and the SBOM of shipped dependencies ([ADR-099](adr/099-vulnerability-scan.md)) does not list them. The presets `skia` and `docs`
+not reach applications, and the SBOM of shipped dependencies ([ADR-099](../adr/099-vulnerability-scan.md)) does not list them. The presets `skia` and `docs`
 would add both features; `base` adds `help` so that the core and its tests build in every CI job.
 
 ### 19.4 When help could move to a repository of its own
 
 It stays in the workspace while it is developed together with libngui. Measurable criteria for moving parts out, with
-the [CMake structure guide](cmake-project-structure-p1204r0-guide.md)'s mechanism (releases, `external/`):
+the [CMake structure guide](../cmake-project-structure-p1204r0-guide.md)'s mechanism (releases, `external/`):
 
 - **`libngui_helpcore` and `ngui-helpc`:** when a second user outside NewGUI appears, or when the package format has had
   a stable major version for a release cycle. They do not link libngui, so moving them is mechanical: the directories
   move, the names stay.
 - **`ngui::help`:** only when libngui publishes releases with `SameMajorVersion` compatibility, that is from 1.0
-  ([`docs/RELEASE.md`](RELEASE.md), ADR-142). The
+  ([`docs/RELEASE.md`](../RELEASE.md), ADR-142). The
   evidence: count, over the last pull requests, how many changed `libngui/libngui/help/` together with other parts of
   libngui; while that happens often, the component stays where it is.
 
@@ -4086,7 +4086,7 @@ All paths at commit `f466a2d` (2026-12-17); paths without a directory are in `li
 | No stable API yet | [`README.md:19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/README.md#L19) |
 | A repository developed together becomes a workspace package | [`docs/cmake-project-structure-p1204r0-guide.md:621`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/docs/cmake-project-structure-p1204r0-guide.md#L621) |
 | Package naming rules | [`docs/cmake-project-structure-p1204r0-guide.md:240-257`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/docs/cmake-project-structure-p1204r0-guide.md#L240-L257) |
-| Components are built by `libngui_add_library()`, targets `libngui_<name>` | [`docs/feature-toggles.md`, section 2](feature-toggles.md#2-cmake-options); [`libngui/CMakeLists.txt:580`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/CMakeLists.txt#L580)[`,604`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/CMakeLists.txt#L604) |
+| Components are built by `libngui_add_library()`, targets `libngui_<name>` | [`docs/feature-toggles.md`, section 2](../feature-toggles.md#2-cmake-options); [`libngui/CMakeLists.txt:580`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/CMakeLists.txt#L580)[`,604`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/CMakeLists.txt#L604) |
 | `TextLayout` is part of the core | [`libngui/CMakeLists.txt:256`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/CMakeLists.txt#L256) |
 | Names are optional | [`handler.hpp:45`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/handler.hpp#L45)[`,86-91`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/handler.hpp#L86-L91) |
 | `find_view()` searches depth first, itself included | [`view.cpp:201-214`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/view.cpp#L201-L214); [`window.hpp:266-268`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L266-L268) |
@@ -4105,11 +4105,11 @@ All paths at commit `f466a2d` (2026-12-17); paths without a directory are in `li
 | Common filters run before the dispatch | [`looper.cpp:274-289`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/looper.cpp#L274-L289); [`window.cpp:2016-2018`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.cpp#L2016-L2018) |
 | The point is converted to content coordinates after the filters | [`window.cpp:1820-1828`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.cpp#L1820-L1828)[`,3816-3824`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.cpp#L3816-L3824); the test kit adds the frame offset itself ([`tests/api/list_view_test.cpp:1404-1407`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/tests/api/list_view_test.cpp#L1404-L1407)) |
 | The last view the mouse moved over | [`window.hpp:278-281`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L278-L281) |
-| Window popups; no keyboard focus | [`window.hpp:701-717`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L701-L717); [ADR-057](adr/057-popups-belong-to-window.md) |
+| Window popups; no keyboard focus | [`window.hpp:701-717`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.hpp#L701-L717); [ADR-057](../adr/057-popups-belong-to-window.md) |
 | Tooltips hide when the mouse moves | [`widgets/tool_tip.hpp:34-37`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/widgets/tool_tip.hpp#L34-L37) |
 | Keys go to the menu tracking first | [`window.cpp:3293-3297`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/window.cpp#L3293-L3297) |
 | The application asks every window before it quits | [`application.cpp:632-644`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/application.cpp#L632-L644); [`message.hpp:202`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/message.hpp#L202) |
-| SDL has no help cursor; cursors from SVG | [`cursor.hpp:30-33`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L30-L33)[`,111-112`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L111-L112); [ADR-071](adr/071-cursors.md); [`libngui/data/cursors/haiku/README.md`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/data/cursors/haiku/README.md) |
+| SDL has no help cursor; cursors from SVG | [`cursor.hpp:30-33`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L30-L33)[`,111-112`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/cursor.hpp#L111-L112); [ADR-071](../adr/071-cursors.md); [`libngui/data/cursors/haiku/README.md`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/data/cursors/haiku/README.md) |
 | Application cursor | [`application.hpp:232-235`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/application.hpp#L232-L235) |
 | The PNG writer avoids zlib: "Deterministic and without dependencies" | [`gfx/private/png_writer.hpp:15-19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/gfx/private/png_writer.hpp#L15-L19) |
 | Ported foreign code keeps its notice and names source and commit | [`CONVENTION.md` N4](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n4-file-headers) |

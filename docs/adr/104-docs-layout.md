@@ -24,6 +24,8 @@ expect them; `CONVENTIONS.md`, for one, is named in 20 source files. The sources
 - The specification moved to `docs/canvas-core-profile-specification.md`, with an "As of" line (German "Stand" at
   the time); its section 23 (effort estimate) is marked as the planning state of 2026-11-22. The new feature
   overview is `docs/feature-overview.md`.
+- Concepts, documents that propose or prepare a larger change, are in `docs/concepts/` (**amended (2026-12-23):**
+  they were in `docs/` itself).
 - `toolkit-gesamtumfang.md` was removed; "the Git history contains it", and the specification says so.
 - `generate-doc-pages.py` copies only `CONVENTIONS.md` and `SECURITY.md` into `docs/project/`. Documents in `docs/`
   are ordinary pages that `--strict` checks like all others.

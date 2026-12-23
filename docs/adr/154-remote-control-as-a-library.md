@@ -11,7 +11,7 @@ dependencies), ADR-152 (order of the areas)
 Remote control and the recorder were part of the core. Both are off until someone asks for them, but every program
 carried them: the socket server, the token, the recorder, and on Windows the libraries `ws2_32`, `bcrypt` and
 `advapi32`. A program that must not contain a listening socket could not leave the code out (architecture review of
-2026-12-19, finding 2; [concept](../remote-control-and-core-boundaries.md), section 4).
+2026-12-19, finding 2; [concept](../concepts/remote-control-and-core-boundaries.md), section 4).
 
 Since the message loop tells an observer about the platform's events instead of calling the recorder, only
 `Application` reached into `remote/`.
