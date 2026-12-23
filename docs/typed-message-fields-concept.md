@@ -1,9 +1,10 @@
 # Concept: typed message fields as templates
 
-**Status:** proposal, nothing is implemented. As of `40002f5e` (2026-12-23).
+**Status:** decided on 2026-12-23 ([section 8](#8-decisions)): option A, in 0.2.0. Nothing is implemented yet. The
+figures are as of `40002f5e`.
 
 `Message` has the same seven functions for each of 20 item types. This document describes how one function template per
-operation could replace them, what that costs the programs that use NewGUI, and which decisions are open.
+operation replaces them, what that costs the programs that use NewGUI, and what was decided.
 
 ## Contents
 
@@ -14,7 +15,7 @@ operation could replace them, what that costs the programs that use NewGUI, and 
 5. [Points that need care](#5-points-that-need-care)
 6. [Recommendation](#6-recommendation)
 7. [Steps](#7-steps)
-8. [Open decisions](#8-open-decisions)
+8. [Decisions](#8-decisions)
 9. [Measurements](#9-measurements)
 
 ## 1. The problem
@@ -68,13 +69,15 @@ A concept `MessageItem` limits `T` to the 20 types. Two aliases describe how ite
 |---|---|---|---|
 | Today | 1,728 | – | – |
 | **A** Templates declared in the header, instantiated in the library | 725 | yes | as today |
-| **B** Templates defined in the header | 743 | yes | about 1.5 to 2 times as much per call |
+| **B** Templates defined in the header | 743 | yes | about 1.5 to 2 times as much in the test |
 | **C** Names stay, repeated comments become `\copydoc` | 1,183 | no | as today |
 
 - **A** keeps the bodies in `message.cpp`, with an explicit instantiation for each type. Only the 20 types link, which
   the concept already enforces when compiling.
-- **B** needs no instantiations, but every call puts code into the calling program, and changing a body then means
-  recompiling the programs.
+- **B** needs no instantiations, but the bodies become part of the calling program: once per type and function, and
+  again at each call where the compiler inlines them. The factor holds for a test that consists of such calls only; a
+  whole program grows far less. The stronger objection is that a corrected body reaches a program only when it is recompiled,
+  where A needs only a new shared library.
 - **C** removes the repeated comments only. The 140 functions and the macros stay. Doxygen fills in the text; an editor
   that shows the raw comment shows only `\copydoc add_int32`. The type-specific wording ("the new point") is lost.
 
@@ -92,9 +95,8 @@ a script can replace `.add_int32(` by `.add<std::int32_t>(`. Three things it mus
 In the repository that is about 2,050 calls in 165 files, `set_` not counted. The Liquid-Glass plugin has three. By
 type, int32 (646), string (524), bool (247), float (149) and point (138) make up most of them.
 
-A transition is possible: the old names stay for one minor version as `[[deprecated]]` functions that call the
-templates. The header would shrink only after that version. ADR-142 allows a break with a minor version, and a program
-has to be rebuilt for it in any case.
+The old names go at once, without a `[[deprecated]]` transition (decision 2). ADR-142 allows a break with a minor
+version, and a program has to be rebuilt for it in any case.
 
 ## 5. Points that need care
 
@@ -116,9 +118,9 @@ has to be rebuilt for it in any case.
 
 ## 6. Recommendation
 
-**Option A, in 0.2.0, together with the other breaking changes.** It gives the smallest header, one description per
-operation, and does not enlarge the programs. Rewriting about 2,050 calls is worthwhile only if programs have to be
-adapted for 0.2.0 anyway, for example for a possible area `messaging/`.
+**Option A, in 0.2.0, together with the other breaking changes** (decided so, [section 8](#8-decisions)). It gives
+the smallest header, one description per operation, and does not enlarge the programs. Rewriting about 2,050 calls is
+worthwhile only if programs have to be adapted for 0.2.0 anyway, for example for a possible area `messaging/`.
 
 If no breaking release is planned, option C is the better choice: it removes about a third of the header and breaks
 nothing. Doing C first and A later is not worth it, because A replaces everything C touches.
@@ -128,18 +130,22 @@ nothing. Doing C first and A later is not worth it, because A replaces everythin
 1. Add the templates beside the named functions, with tests for all 20 types, for the rejected calls and for the shared
    library on Linux, Windows and macOS.
 2. Rewrite the calls in the library, the tests, the demo and the benchmarks by script, one commit per area.
-3. Remove the named functions and the macros, or mark the functions `[[deprecated]]` (decision 2).
+3. Remove the named functions and the macros.
 4. Update the feature overview and the table of names, write an ADR, and publish the script for other programs.
 5. Adapt the Liquid-Glass plugin.
 
-## 8. Open decisions
+## 8. Decisions
 
-| # | Question | Suggestion |
-|---|---|---|
-| 1 | Option A, B, C or no change? | A |
-| 2 | Remove the old names at once, or keep them as `[[deprecated]]` for one minor version? | At once: before 1.0, with a script at hand |
-| 3 | In 0.2.0, together with a possible area `messaging/`? | Yes, so that programs are adapted once |
-| 4 | Drop `replace` without an index? | Yes: one form less, and index or value cannot be confused |
+Decided on 2026-12-23, all as suggested:
+
+| # | Question | Decision | Reason |
+|---|---|---|---|
+| 1 | Option A, B, C or no change? | **A** | smallest header, programs do not grow |
+| 2 | Keep the old names as `[[deprecated]]`? | **No, remove them at once** | before 1.0, with a script at hand |
+| 3 | When? | **In 0.2.0**, together with an area `messaging/` if that comes | programs are adapted once |
+| 4 | Keep `replace` without an index? | **No** | one form less; index and value cannot be confused |
+
+Whether there will be an area `messaging/` is not decided here.
 
 ## 9. Measurements
 
