@@ -319,7 +319,7 @@ class PrintJobPanel final : public PrintPanel {
   }
 
  private:
-  const PrinterInfo* chosen() const {
+  [[nodiscard]] const PrinterInfo* chosen() const {
     const std::int32_t index = printer_->menu()->find_marked_index();
     if (index < 0 || static_cast<std::size_t>(index) >= printers_.size()) {
       return nullptr;

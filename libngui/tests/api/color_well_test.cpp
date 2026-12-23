@@ -182,7 +182,7 @@ class WellApp {
     return open;
   }
 
-  Messenger messenger() const { return window_; }
+  [[nodiscard]] Messenger messenger() const { return window_; }
 
  private:
   FixedTextSystem text_;
