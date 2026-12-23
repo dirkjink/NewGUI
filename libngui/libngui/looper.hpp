@@ -61,7 +61,8 @@ namespace ngui {
 ///   it returns.
 /// - There is no lock: no other thread may touch a looper, so nothing could
 ///   ever wait for one (ADR-019).
-/// - The queue has no capacity limit and no priority.
+/// - The queue has no capacity limit and no priority. Only the window system's
+///   mouse moves are dropped when they come late (msg_mouse_moved).
 ///
 /// \code
 /// Messenger looper = *Looper::run(std::make_unique<MyLooper>());

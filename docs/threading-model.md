@@ -52,7 +52,7 @@ What follows from it:
 
 ## Messages between threads
 
-Every looper has a queue (`details::LooperPort`, a `std::deque` under a `std::mutex` and a `std::condition_variable`). The looper's loop takes one message at a time and dispatches it. The rules of sending:
+Every looper has a queue (`details::LooperPort`, a `std::deque` under a `std::mutex` and a `std::condition_variable`). The looper's loop takes one message at a time and dispatches it. The queue has no limit. A mouse move of the window system that waited longer than 20 ms is dropped if the next message is a newer one (ADR-072). The rules of sending:
 
 | Call | Result |
 |---|---|

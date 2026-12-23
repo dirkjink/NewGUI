@@ -501,6 +501,10 @@ void deliver(details::PlatformState& data,
              details::TranslatedEvent& translated) {
   // events of the platform, for Record & Replay
   ngui::details::PlatformEventMark::set(translated.message);
+  if (translated.message.what == msg_mouse_moved &&
+      !translated.message.get_bool("be:exited", false)) {
+    ngui::details::PlatformEventMark::set_may_drop(translated.message);
+  }
   if (translated.window == details::application_event) {
     (void)details::application_messenger().send_message(translated.message);
     return;

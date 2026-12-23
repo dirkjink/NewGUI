@@ -188,6 +188,7 @@ Message::Message(const Message& other)
       drop_offset_(other.drop_offset_),
       current_specifier_(other.current_specifier_),
       platform_event_(other.platform_event_),
+      may_drop_(other.may_drop_),
       from_remote_(other.from_remote_) {}
 
 Message::Message(Message&& other) noexcept = default;

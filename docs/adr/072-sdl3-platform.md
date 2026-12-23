@@ -68,3 +68,17 @@ The platform layer is built on **SDL3**, used only inside that layer, with nativ
   uses SDL 3.4.20 (overview 24.2). Spec section 12 listed GLFW as a possibility until PR #271 (2026-12-02).
 - Recorded in `toolkit-gesamtumfang.md` sections 2 and 7, overview sections 14 and 24.2, PR #32, PR #33 and PR #92.
   The `sdl-boundary` job was added on 2026-12-04.
+
+## Addendum: late mouse moves are dropped (2026-12-23)
+
+A window takes its events from a queue without a limit. Slow drawing is no problem, since the frames are combined: with
+1,000 moves a second and 200 ms for each frame, 200 messages waited at most. A slow `mouse_moved()` is one: at 5 ms for
+each move, 2,413 messages waited after 3 s, and the window lagged by 12 s.
+
+As Haiku's `BView` does by default, a looper drops a mouse move that waited longer than 20 ms if the next message is a
+newer one. Presses, releases and every other message keep their place and see the move right before them. A move that
+leaves the window is never dropped. In the same measurement at most 29 messages wait. A window that keeps up still gets
+every move.
+
+Only the moves of SDL may be dropped. Those of the test kit and of a replay always arrive, so that both stay
+reproducible. There is no counterpart to Haiku's `B_FULL_POINTER_HISTORY`, because no program needs it so far.

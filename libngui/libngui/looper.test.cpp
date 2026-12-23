@@ -20,6 +20,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/private/platform_event.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -923,6 +924,65 @@ TEST(LooperTest, RepliesFindTheirHandler) {
       record->all_received(),
       (std::vector<std::string>{"first:" + std::to_string(start), asked, asked,
                                 answered, answered, asked, answered}));
+}
+
+// Notes the int32 "n" of the mouse messages it gets, in order.
+class MoveLooper : public Looper {
+ public:
+  explicit MoveLooper(std::vector<std::int32_t>* got)
+      : Looper("moves"), got_(got) {}
+
+  void message_received(Message* message) override {
+    if (message->what == msg_mouse_moved || message->what == msg_mouse_down) {
+      got_->push_back(message->get_int32("n", -1));
+      return;
+    }
+    Looper::message_received(message);
+  }
+
+ private:
+  std::vector<std::int32_t>* got_;
+};
+
+TEST(LooperTest, ALateMouseMoveGivesWayToANewerOne) {
+  // What is tested: Mouse messages that wait in the queue of a looper before
+  //   it runs: move 1, late, before move 2; move 2, late, before a press (3);
+  //   move 4, late but not marked as droppable, before move 5; move 5, not
+  //   late, before move 6; move 6, late, the last one.
+  // Success criteria: The looper gets all of them but move 1.
+  // Why it matters: A view whose mouse_moved() takes longer than the moves
+  //   take to come fell behind without a limit: at 1000 moves a second and
+  //   5 ms for each, the window lagged by 12 s after 3 s. What a press comes
+  //   after, and the moves of the test kit and of a replay, must arrive.
+  //
+  // Given
+  std::vector<std::int32_t> got;
+  auto looper = std::make_unique<MoveLooper>(&got);
+  const Clock::Time now = Clock::get_default().now();
+  const auto post = [&](std::uint32_t what, std::int32_t n, Clock::Time when,
+                        bool may_drop) {
+    Message message(what);
+    (void)message.add_int32("n", n);
+    (void)message.add_int64("when", when.count());
+    if (may_drop) {
+      ngui::details::PlatformEventMark::set_may_drop(message);
+    }
+    ASSERT_TRUE(looper->post_message(message).has_value());
+  };
+  const Clock::Time late = now - 1s;
+  post(msg_mouse_moved, 1, late, true);
+  post(msg_mouse_moved, 2, late, true);
+  post(msg_mouse_down, 3, late, false);
+  post(msg_mouse_moved, 4, late, false);
+  post(msg_mouse_moved, 5, now + 1h, true);
+  post(msg_mouse_moved, 6, late, true);
+
+  // When
+  const Messenger messenger = *Looper::run(std::move(looper));
+  quit_and_wait(messenger);
+
+  // Then
+  EXPECT_EQ(got, (std::vector<std::int32_t>{2, 3, 4, 5, 6}));
 }
 
 TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {

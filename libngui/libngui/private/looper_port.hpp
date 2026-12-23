@@ -83,6 +83,9 @@ class LooperPort {
   void set_name(std::string name);
   // Whether a message waits in the queue.
   [[nodiscard]] bool has_queued() const;
+  // Whether the next message is a mouse move that may be dropped, and so
+  // newer than one just taken (PlatformEventMark::may_drop()).
+  [[nodiscard]] bool next_may_drop() const;
   [[nodiscard]] std::expected<void, Error> push(
       std::unique_ptr<Message> message);
   [[nodiscard]] std::unique_ptr<Message> pop();

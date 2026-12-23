@@ -1704,6 +1704,9 @@ class LIBNGUI_EXPORT Message {
   std::int32_t current_specifier_ = -1;
   // sent by the platform (Record & Replay), until its looper takes it
   bool platform_event_ = false;
+  // a mouse move of the window system, which its looper may drop when a newer
+  // one follows it
+  bool may_drop_ = false;
   // came from another process through remote control (is_source_remote())
   bool from_remote_ = false;
 
