@@ -23,11 +23,13 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/outline_list_view.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/spinner.hpp>
 #include <libngui/widgets/string_item.hpp>
@@ -183,7 +185,8 @@ TEST(WidgetHookTest, AViewMayEndWhileItGetsTheFocus) {
   // What is tested: In a window, make_focus() of a text view, a list, a list
   // with columns, a tab view, a menu field, a button, a spinner and a text
   // field, each while a view has the focus whose make_focus(false) destroys
-  // the one that is to get it; and a click on such a text view and list.
+  // the one that is to get it; and a click on such a text view, list and
+  // text field.
   // Success criteria: Each is gone afterwards and the window has no focus
   // view; the address sanitizer sees no access to a destroyed view.
   // Why it matters: The old focus view hears first that it loses the focus,
@@ -257,6 +260,17 @@ TEST(WidgetHookTest, AViewMayEndWhileItGetsTheFocus) {
                  frame, "victim", "Name:", "Ada", nullptr);
            },
        .act = focus},
+      {.name = "text field clicked",
+       .make =
+           [] {
+             return std::make_unique<widgets::TextField>(
+                 frame, "victim", "Name:", "Ada", nullptr);
+           },
+       .act =
+           [](View& view) {
+             dynamic_cast<widgets::TextField&>(view).text_view()->mouse_down(
+                 {5, 5});
+           }},
   };
 
   for (const Case& tested : cases) {
@@ -377,6 +391,251 @@ TEST(WidgetHookTest, AMenuBarMayEndWhileItsMenusTakeTheFocusOrAreTracked) {
     EXPECT_FALSE(reply.get_bool("bar", true)) << static_cast<int>(when);
     EXPECT_EQ(reply.get_int32("popups", -1), 0) << static_cast<int>(when);
   }
+}
+
+// A scroll bar that calls a function once when its value changes.
+class HookedScrollBar : public widgets::ScrollBar {
+ public:
+  HookedScrollBar(View* target, layout::Orientation orientation)
+      : widgets::ScrollBar(gfx::Rect{100, 0, 115, 50}, "bar", target, 0.0F,
+                           0.0F, orientation) {}
+
+  void value_changed(float new_value) override {
+    widgets::ScrollBar::value_changed(new_value);
+    if (on_change) {
+      const std::function<void()> once = std::exchange(on_change, nullptr);
+      once();
+    }
+  }
+
+  std::function<void()> on_change;
+};
+
+TEST(WidgetHookTest, AScrollBarMayEndWhenItsContentShrinks) {
+  // What is tested: In a window, a list with a vertical and one with a
+  // horizontal scroll bar and a text view with a vertical one, each scrolled
+  // to its end; then all but one item are removed and the text is set to one
+  // line. value_changed() of each bar destroys the bar.
+  // Success criteria: No bar is left; the address sanitizer sees no access to
+  // a destroyed bar.
+  // Why it matters: A smaller range moves the bar's value, and its hook runs
+  // inside the view's own update, which went on setting the proportion and the
+  // steps (defect analysis 2026-12-23T20-33-14, finding 3).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  Window window({0, 0, 300, 200}, "shrinking");
+  const auto add_bar = [&window](View* target,
+                                 layout::Orientation orientation) {
+    return dynamic_cast<HookedScrollBar*>(window.add_child(
+        std::make_unique<HookedScrollBar>(target, orientation)));
+  };
+  const auto ends = [](HookedScrollBar* bar, float value) {
+    bar->set_value(value);
+    EXPECT_GT(bar->value(), 0);
+    bar->on_change = [bar] { bar->remove_self().reset(); };
+  };
+  auto* tall = dynamic_cast<widgets::ListView*>(window.add_child(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "tall")));
+  HookedScrollBar* tall_bar = add_bar(tall, layout::Orientation::vertical);
+  auto* wide = dynamic_cast<widgets::ListView*>(window.add_child(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 60, 100, 110}, "wide")));
+  HookedScrollBar* wide_bar = add_bar(wide, layout::Orientation::horizontal);
+  for (int i = 0; i < 10; i++) {
+    tall->add_item(std::make_unique<widgets::StringItem>("item"));
+    wide->add_item(std::make_unique<widgets::StringItem>(
+        i == 1 ? "an item much wider than the list it is in" : "item"));
+  }
+  auto* lines = dynamic_cast<widgets::TextView*>(
+      window.add_child(std::make_unique<widgets::TextView>(
+          gfx::Rect{0, 120, 100, 160}, "lines", gfx::Rect{0, 0, 100, 40})));
+  HookedScrollBar* lines_bar = add_bar(lines, layout::Orientation::vertical);
+  lines->set_text("1\n2\n3\n4\n5\n6\n7\n8\n9");
+  ends(tall_bar, 1000);
+  ends(wide_bar, 1000);
+  ends(lines_bar, 1000);
+
+  // When
+  while (tall->count_items() > 1) {
+    (void)tall->remove_item(1);
+    (void)wide->remove_item(1);
+  }
+  lines->set_text("1");
+
+  // Then
+  EXPECT_EQ(window.find_view("bar"), nullptr);
+  EXPECT_EQ(tall->count_items(), 1);
+}
+
+TEST(WidgetHookTest, AListMayBecomeEmptyWhenItsScrollBarMoves) {
+  // What is tested: A list of ten items with a vertical scroll bar at its end
+  // whose value_changed() empties the list; one item is removed. The same with
+  // an outline from which a subtree of eight items is taken.
+  // Success criteria: Both lists are empty; the item and the whole subtree, in
+  // its order, are the caller's.
+  // Why it matters: The list read the height of its first item after the hook
+  // (a null pointer), and the outline had taken only a part of the subtree
+  // when the hook destroyed the rest (defect analysis 2026-12-23T20-33-14,
+  // findings 3 and 12).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  Window window({0, 0, 300, 200}, "emptied");
+  auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list")));
+  auto* outline = dynamic_cast<widgets::OutlineListView*>(
+      window.add_child(std::make_unique<widgets::OutlineListView>(
+          gfx::Rect{0, 60, 100, 110}, "outline")));
+  std::vector<std::pair<widgets::ListView*, HookedScrollBar*>> bars;
+  for (widgets::ListView* view :
+       {list, static_cast<widgets::ListView*>(outline)}) {
+    bars.emplace_back(view, dynamic_cast<HookedScrollBar*>(window.add_child(
+                                std::make_unique<HookedScrollBar>(
+                                    view, layout::Orientation::vertical))));
+  }
+  for (int i = 0; i < 10; i++) {
+    list->add_item(std::make_unique<widgets::StringItem>("item"));
+    outline->add_item(std::make_unique<widgets::StringItem>(
+        std::to_string(i), i > 1 && i < 9 ? 1U : 0U));
+  }
+  for (const auto& [view, bar] : bars) {
+    bar->set_value(1000);
+    ASSERT_GT(bar->value(), 0);
+    bar->on_change = [emptied = view] { emptied->make_empty(); };
+  }
+
+  // When
+  const std::unique_ptr<widgets::ListItem> item = list->remove_item(9);
+  const std::vector<std::unique_ptr<widgets::ListItem>> subtree =
+      outline->remove_subtree(outline->full_list_item_at(1));
+
+  // Then
+  EXPECT_NE(item, nullptr);
+  EXPECT_EQ(list->count_items(), 0);
+  EXPECT_EQ(outline->full_list_count_items(), 0);
+  std::string texts;
+  for (const std::unique_ptr<widgets::ListItem>& taken : subtree) {
+    const auto* string_item =
+        dynamic_cast<const widgets::StringItem*>(taken.get());
+    texts += string_item != nullptr ? string_item->text() : "?";
+  }
+  EXPECT_EQ(texts, "12345678");
+}
+
+// A page of a tab view that calls a function once when it comes into the
+// window, and another once when it leaves.
+class HookedPage : public View {
+ public:
+  explicit HookedPage(std::string_view name)
+      : View(name, ViewFlag::will_draw) {}
+
+  void attached_to_window() override { call(on_attached); }
+  void detached_from_window() override { call(on_detached); }
+
+  std::function<void()> on_attached;
+  std::function<void()> on_detached;
+
+ private:
+  static void call(std::function<void()>& hook) {
+    if (hook) {
+      const std::function<void()> once = std::exchange(hook, nullptr);
+      once();
+    }
+  }
+};
+
+TEST(WidgetHookTest, APageMayEndItsTabViewOrChooseAnotherTab) {
+  // What is tested: Tab views with three pages in a window, the first page
+  // shown, then the second one selected. The tab view is destroyed when the
+  // first page leaves the window or the second one arrives, by select(), as
+  // the first tab is removed, and when the tab view itself comes into the
+  // window. In one more, the second page selects the third as it arrives, in
+  // another it removes its own tab.
+  // Success criteria: The destroyed tab views are gone (the address sanitizer
+  // sees no access to them). The third tab stays selected, its page alone in
+  // the container; the removed tab's page is not, and a tab that is there is
+  // selected.
+  // Why it matters: The pages' attach and detach hooks may destroy views
+  // (ADR-150), as a page that closes its dialog; select() went on with the
+  // tab view (defect analysis 2026-12-23T20-33-14, finding 2).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  struct Built {
+    std::unique_ptr<widgets::TabView> tabs;
+    HookedPage* first;
+    HookedPage* second;
+  };
+  const auto build = [] {
+    auto tabs =
+        std::make_unique<widgets::TabView>(gfx::Rect{0, 0, 200, 100}, "tabs");
+    std::vector<HookedPage*> pages;
+    for (const char* name : {"one", "two", "three"}) {
+      auto page = std::make_unique<HookedPage>(name);
+      pages.push_back(page.get());
+      tabs->add_tab(std::move(page));
+    }
+    return Built{
+        .tabs = std::move(tabs), .first = pages[0], .second = pages[1]};
+  };
+  Window window({0, 0, 300, 200}, "tabs");
+  const auto end_tabs = [&window] {
+    window.find_view("tabs")->remove_self().reset();
+  };
+  const auto add = [&window](Built& built) {
+    return dynamic_cast<widgets::TabView*>(
+        window.add_child(std::move(built.tabs)));
+  };
+
+  // When
+  Built leaving = build();
+  leaving.first->on_detached = end_tabs;
+  add(leaving)->select(1);
+  const bool after_leaving = window.find_view("tabs") == nullptr;
+  Built arriving = build();
+  arriving.second->on_attached = end_tabs;
+  add(arriving)->select(1);
+  const bool after_arriving = window.find_view("tabs") == nullptr;
+  Built removing = build();
+  removing.second->on_attached = end_tabs;
+  const std::unique_ptr<widgets::Tab> removed = add(removing)->remove_tab(0);
+  const bool after_removing = window.find_view("tabs") == nullptr;
+  Built attaching = build();
+  attaching.first->on_attached = end_tabs;
+  (void)window.add_child(std::move(attaching.tabs));
+  const bool after_attaching = window.find_view("tabs") == nullptr;
+
+  Built choosing = build();
+  HookedPage* chooser = choosing.second;
+  widgets::TabView* chosen = add(choosing);
+  chooser->on_attached = [chosen] { chosen->select(2); };
+  chosen->select(1);
+  Built dropping = build();
+  HookedPage* dropped_page = dropping.second;
+  widgets::TabView* dropped = add(dropping);
+  std::unique_ptr<widgets::Tab> dropped_tab;
+  dropped_page->on_attached = [dropped, &dropped_tab] {
+    dropped_tab = dropped->remove_tab(1);
+  };
+  dropped->select(1);
+
+  // Then
+  EXPECT_TRUE(after_leaving);
+  EXPECT_TRUE(after_arriving);
+  EXPECT_NE(removed, nullptr);
+  EXPECT_TRUE(after_removing);
+  EXPECT_TRUE(after_attaching);
+  EXPECT_EQ(chosen->selection(), 2);
+  ASSERT_EQ(chosen->container_view()->count_children(), 1);
+  EXPECT_EQ(chosen->container_view()->child_at(0)->name(), "three");
+  EXPECT_EQ(dropped->count_tabs(), 2);
+  EXPECT_NE(dropped_tab, nullptr);
+  EXPECT_EQ(dropped_page->parent(), nullptr);
+  ASSERT_NE(dropped->tab_at(dropped->selection()), nullptr);
+  EXPECT_TRUE(dropped->tab_at(dropped->selection())->is_selected());
 }
 
 }  // namespace

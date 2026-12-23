@@ -301,18 +301,20 @@ float ColumnListView::bottom_row_height() const {
 void ColumnListView::fix_scroll_bars() {
   const gfx::Rect bounds = row_view_->bounds();
 
-  details::set_scroll_extent(*vertical_scroll_bar_, bounds.height(),
-                             content_height());
-  vertical_scroll_bar_->set_steps(std::ceil(default_row_height()),
-                                  bounds.height());
+  if (details::set_scroll_extent(*vertical_scroll_bar_, bounds.height(),
+                                 content_height())) {
+    vertical_scroll_bar_->set_steps(std::ceil(default_row_height()),
+                                    bounds.height());
+  }
 
   if (horizontal_scroll_bar_ == nullptr) {
     return;
   }
 
-  details::set_scroll_extent(*horizontal_scroll_bar_, bounds.width(),
-                             content_width());
-  horizontal_scroll_bar_->set_steps(details::text_margin, bounds.width());
+  if (details::set_scroll_extent(*horizontal_scroll_bar_, bounds.width(),
+                                 content_width())) {
+    horizontal_scroll_bar_->set_steps(details::text_margin, bounds.width());
+  }
 }
 
 float ColumnListView::content_width() const {

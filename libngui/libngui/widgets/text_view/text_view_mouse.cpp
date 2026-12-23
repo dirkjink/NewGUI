@@ -528,27 +528,30 @@ void TextView::update_scrollbars() {
   const gfx::Rect bounds = this->bounds();
   widgets::ScrollBar* horizontal_scroll_bar =
       scroll_bar(layout::Orientation::horizontal);
-  widgets::ScrollBar* vertical_scroll_bar =
-      scroll_bar(layout::Orientation::vertical);
 
   // do we have a horizontal scroll bar?
   if (horizontal_scroll_bar != nullptr) {
     const float data_width = std::ceil(text_width());
 
-    details::set_scroll_extent(*horizontal_scroll_bar, bounds.width(),
-                               data_width);
-    horizontal_scroll_bar->set_steps(details::horizontal_scroll_bar_step,
-                                     data_width / 10);
+    if (details::set_scroll_extent(*horizontal_scroll_bar, bounds.width(),
+                                   data_width)) {
+      horizontal_scroll_bar->set_steps(details::horizontal_scroll_bar_step,
+                                       data_width / 10);
+    }
   }
 
-  // how about a vertical scroll bar?
+  // how about a vertical scroll bar? Asked for now: the other one's
+  // value_changed() may have destroyed it (ADR-150)
+  widgets::ScrollBar* vertical_scroll_bar =
+      scroll_bar(layout::Orientation::vertical);
   if (vertical_scroll_bar != nullptr) {
     const float data_height = std::ceil(full_text_height());
 
-    details::set_scroll_extent(*vertical_scroll_bar, bounds.height(),
-                               data_height);
-    vertical_scroll_bar->set_steps(details::vertical_scroll_bar_step,
-                                   bounds.height());
+    if (details::set_scroll_extent(*vertical_scroll_bar, bounds.height(),
+                                   data_height)) {
+      vertical_scroll_bar->set_steps(details::vertical_scroll_bar_step,
+                                     bounds.height());
+    }
   }
 }
 

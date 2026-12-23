@@ -508,6 +508,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   ListItem* own(std::unique_ptr<ListItem> item);
   [[nodiscard]] std::unique_ptr<ListItem> release(const ListItem* item);
   void fixup_scroll_bar();
+  void take_from_list(std::int32_t index);
   void invalidate_from(std::int32_t index);
   void update_items();
   bool do_select(std::int32_t index, bool extend);

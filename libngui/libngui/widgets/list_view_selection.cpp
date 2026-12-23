@@ -411,11 +411,13 @@ void ListView::fixup_scroll_bar() {
       item_height = item_at(count - 1)->bottom() + 1;
     }
 
-    details::set_scroll_extent(*vert_scroller, bounds.height(), item_height);
+    const bool still_there = details::set_scroll_extent(
+        *vert_scroller, bounds.height(), item_height);
 
-    if (count != 0) {
-      vert_scroller->set_steps(std::ceil(first_item()->height()),
-                               bounds.height());
+    // the first item asked for now: value_changed() may have changed the items
+    if (const ListItem* const first = first_item();
+        still_there && first != nullptr) {
+      vert_scroller->set_steps(std::ceil(first->height()), bounds.height());
     }
   }
 
@@ -424,8 +426,8 @@ void ListView::fixup_scroll_bar() {
   if (horizontal_scroller != nullptr) {
     float w = 0.0F;
     get_preferred_size(&w, nullptr);
-    details::set_scroll_extent(*horizontal_scroller,
-                               horizontal_scroller->bounds().width(), w);
+    (void)details::set_scroll_extent(*horizontal_scroller,
+                                     horizontal_scroller->bounds().width(), w);
   }
 }
 

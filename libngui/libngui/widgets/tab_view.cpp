@@ -175,15 +175,21 @@ void Tab::select(View* owner) {
 }
 
 void Tab::deselect() {
+  selected_ = false;
+
   if (view_ != nullptr) {
     // NOTE: Views are not added/removed, if there is layout,
     // they are made visible/invisible in that case.
     if (!is_layouted(view_) && view_->parent() != nullptr) {
-      owned_view_ = view_->remove_self();
+      // the view's detach hooks may destroy the tab (ADR-150), and the view
+      // with it
+      const std::weak_ptr<const bool> alive = alive_;
+      std::unique_ptr<View> removed = view_->remove_self();
+      if (!alive.expired()) {
+        owned_view_ = std::move(removed);
+      }
     }
   }
-
-  selected_ = false;
 }
 
 void Tab::set_enabled(bool enable) {
@@ -446,7 +452,12 @@ void TabView::attached_to_window() {
   View::attached_to_window();
 
   if (selection_ < 0 && count_tabs() > 0) {
+    // the page's attach hooks may destroy this view or take it out (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     select(0);
+    if (watch.left_window()) {
+      return;
+    }
   }
 
   // NewGUI: the window's look may set the height of the tabs (18.13)
@@ -553,28 +564,42 @@ void TabView::select(std::int32_t index) {
     return;
   }
 
-  Tab* tab = tab_at(selection());
+  // The pages' attach and detach hooks may destroy this view, remove tabs or
+  // select another one (ADR-150). The selection is the new one before the
+  // first of them runs; what a hook made of it stays.
+  const ngui::details::ViewWatch watch(this);
+  Tab* const old_tab = tab_at(selection());
+  Tab* const new_tab = tab_at(index);
+  const auto superseded = [this, &watch, new_tab] {
+    return watch.destroyed() || tab_at(selection_) != new_tab;
+  };
+  selection_ = index;
 
-  if (tab != nullptr) {
-    tab->deselect();
+  if (old_tab != nullptr) {
+    old_tab->deselect();
+    if (superseded()) {
+      return;
+    }
   }
 
-  tab = tab_at(index);
-  if (tab != nullptr && container_view_ != nullptr) {
-    tab->select(container_view_);
-    selection_ = index;
+  new_tab->select(container_view_);
+  if (superseded()) {
+    return;
+  }
 
-    // make the view visible through the layout if there is one
-    auto* layout =
-        dynamic_cast<layout::CardLayout*>(container_view_->get_layout());
-    if (layout != nullptr) {
-      layout->set_visible_item(index);
+  // make the view visible through the layout if there is one
+  auto* layout =
+      dynamic_cast<layout::CardLayout*>(container_view_->get_layout());
+  if (layout != nullptr) {
+    layout->set_visible_item(selection_);
+    if (superseded()) {
+      return;
     }
   }
 
   invalidate();
 
-  set_focus_tab(index, true);
+  set_focus_tab(selection_, true);
 }
 
 std::int32_t TabView::selection() const { return selection_; }
@@ -878,8 +903,13 @@ std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
       std::move(tab_list_[static_cast<std::size_t>(index)]);
   tab_list_.erase(tab_list_.begin() + index);
 
+  // the detach and attach hooks of the pages may destroy this view (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   tab->deselect();
   tab->tab_view_ = nullptr;
+  if (watch.destroyed()) {
+    return tab;
+  }
 
   if (layout::Layout* cards = container_view_->get_layout()) {
     if (tab->view_ == nullptr) {
@@ -900,6 +930,9 @@ std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
     const std::int32_t next = std::max(selection_ - 1, 0);
     selection_ = -1;
     select(next);
+    if (watch.destroyed()) {
+      return tab;
+    }
   }
 
   if (focus_ >= 0) {
