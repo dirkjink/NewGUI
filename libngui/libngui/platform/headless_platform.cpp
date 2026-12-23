@@ -50,10 +50,9 @@ namespace ngui::platform {
 //   cannot go away before `lock` is released. That is why activate(),
 //   set_screen() and deactivate_all() send to the windows they found while
 //   they still hold `lock`.
-// - Lock order: `lock` first, then a window's lock_ (send() takes it in
-//   target()), never `lock` while a lock_ is held. A member of
-//   HeadlessWindow that needs both leaves lock_ before it takes `lock`, as
-//   show() does.
+// - Lock order: `lock` first, then a window's lock_, never `lock` while a
+//   lock_ is held. A member of HeadlessWindow that needs both leaves lock_
+//   before it takes `lock`, as show() does.
 struct HeadlessWindow::Shared {
   explicit Shared(const HeadlessPlatform::Options& options)
       : screen(options.screen),
@@ -308,10 +307,7 @@ std::pair<gfx::Size, gfx::Size> HeadlessWindow::size_limits() const {
   return {min_size_, max_size_};
 }
 
-Messenger HeadlessWindow::target() const {
-  const std::scoped_lock lock(lock_);
-  return target_;
-}
+Messenger HeadlessWindow::target() const { return target_; }
 
 std::shared_ptr<const HeadlessWindow::PresentedFrame>
 HeadlessWindow::last_frame() const {

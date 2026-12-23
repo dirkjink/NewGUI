@@ -294,7 +294,7 @@ std::shared_ptr<details::WindowState> register_window(
   state->fixed.parent = parent;
   state->guarded.window = window;
   state->fixed.id = SDL_GetWindowID(window);
-  state->guarded.target = spec.target;
+  state->fixed.target = spec.target;
   // the final native window: SDL made a CPU window anew for its
   // surface, if at all, already in create_cpu_window() (see there); the
   // handle and what follows (drops, accessibility) would otherwise
@@ -514,11 +514,9 @@ void deliver(details::PlatformState& data,
   if (state == nullptr) {
     return;
   }
-  Messenger target;
   {
     const std::scoped_lock lock(state->lock);
     track_window_message(*state, translated.message);
-    target = state->guarded.target;
   }
 #if LIBNGUI_IS(OS_MACOS)
   // the window in front shows its menus in the menu bar
@@ -527,7 +525,7 @@ void deliver(details::PlatformState& data,
     details::show_menus_of(data, state, true);
   }
 #endif
-  (void)target.send_message(translated.message);
+  (void)state->fixed.target.send_message(translated.message);
 }
 
 // Sends msg_screen_changed to the windows whose screen changed.
@@ -535,7 +533,6 @@ void send_screen_changes(details::PlatformState& data) {
   for (const std::shared_ptr<details::WindowState>& state :
        data.windows.all()) {
     Message changed(msg_screen_changed);
-    Messenger target;
     {
       const std::scoped_lock lock(state->lock);
       if (state->fixed.parent.lock() != nullptr ||
@@ -544,10 +541,9 @@ void send_screen_changes(details::PlatformState& data) {
       }
       (void)changed.add_rect("frame", state->main.screen_frame);
       (void)changed.add_float("scale", state->main.screen_scale);
-      target = state->guarded.target;
     }
     ngui::details::PlatformEventMark::set(changed);
-    (void)target.send_message(changed);
+    (void)state->fixed.target.send_message(changed);
   }
 }
 

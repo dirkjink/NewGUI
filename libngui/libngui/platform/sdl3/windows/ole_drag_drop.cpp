@@ -562,8 +562,7 @@ void accept_system_drops(WindowState& state, std::uint32_t /*event_type*/) {
   state.guarded.system_drops = register_drop_target(
       // the platform layer keeps the HWND as an integer
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      reinterpret_cast<void*>(state.guarded.native.window),
-      state.guarded.target,
+      reinterpret_cast<void*>(state.guarded.native.window), state.fixed.target,
       [window] { return SDL_GetWindowPixelDensity(window); });
 }
 
@@ -588,17 +587,15 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   (void)SDL_GetGlobalMouseState(&x, &y);
   Message up(msg_mouse_up);
   (void)up.add_int64("when", Clock::get_default().now().count());
-  Messenger target;
   {
     const std::scoped_lock lock(state->lock);
     const float scale = state->guarded.scale > 0 ? state->guarded.scale : 1;
     (void)up.add_point("where", {x / scale - state->guarded.frame.x0,
                                  y / scale - state->guarded.frame.y0});
-    target = state->guarded.target;
   }
   (void)up.add_int32("buttons", 0);
   ngui::details::PlatformEventMark::set(up);
-  (void)target.send_message(up);
+  (void)state->fixed.target.send_message(up);
 }
 
 void show_system_drag_cursor() {}

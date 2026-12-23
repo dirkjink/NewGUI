@@ -57,6 +57,8 @@ struct WindowState {
   // member of the SdlWindow runs any more.
   struct Fixed {
     SDL_WindowID id = 0;
+    // its Window, which gets its messages
+    Messenger target;
     // The window a popup belongs to; SDL places popups relative to it.
     std::weak_ptr<WindowState> parent;
     // assistive technology (windows, not popups): made by register_window()
@@ -75,7 +77,6 @@ struct WindowState {
   // without it.
   struct Guarded {
     SDL_Window* window = nullptr;  // nullptr once it is destroyed
-    Messenger target;
     gfx::Rect frame = {0, 0, 0, 0};
     // the window with the window system's frame, if SDL tells it
     std::optional<gfx::Rect> outer;

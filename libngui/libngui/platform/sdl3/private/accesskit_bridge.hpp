@@ -79,8 +79,10 @@ class AccessKitBridge {
 
   accesskit_tree_update* current_update();
 
+  // its window; read without a lock
+  const Messenger target_;
+  // guards what follows, up to active_
   mutable std::mutex lock_;
-  Messenger target_;
   std::string title_;
   std::optional<accessibility::AccessibleTree> tree_;
   double scale_ = 1;
