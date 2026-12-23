@@ -11,7 +11,7 @@
 // session bus, with a thread that hears the signal.
 
 #include <libngui/gfx/color.hpp>
-#include <libngui/platform/sdl3/private/dbus.hpp>
+#include <libngui/platform/sdl3/linux/private/dbus.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
 
 #include <array>

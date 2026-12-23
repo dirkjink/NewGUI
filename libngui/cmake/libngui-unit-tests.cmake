@@ -172,7 +172,7 @@ if(LIBNGUI_WITH_SDL3)
     # on Windows.
     if(WIN32)
         foreach(test IN ITEMS ole_drag_drop win_notifications win_accent)
-            libngui_add_unit_test(libngui/platform/sdl3/${test}.test.cpp
+            libngui_add_unit_test(libngui/platform/sdl3/windows/${test}.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} ole32 shell32
                 ENVIRONMENT ${libngui_sdl3_test_environment})
         endforeach()
@@ -183,7 +183,7 @@ if(LIBNGUI_WITH_SDL3)
         find_package(X11)
         if(X11_FOUND AND X11_Xext_FOUND AND LIBNGUI_XLIB_INCLUDE_DIR)
             foreach(test IN ITEMS sdl_x11_frames sdl_x11_silent_peers)
-                libngui_add_unit_test(libngui/platform/sdl3/${test}.test.cpp
+                libngui_add_unit_test(libngui/platform/sdl3/linux/${test}.test.cpp
                     LIBRARIES ${libngui_sdl3_test_libraries} X11::X11 X11::Xext
                     ENVIRONMENT ${libngui_sdl3_test_environment}
                     RESOURCE_LOCK display)
@@ -195,14 +195,14 @@ if(LIBNGUI_WITH_SDL3)
         find_library(LIBNGUI_WAYLAND_CLIENT_LIBRARY wayland-client)
         if(LIBNGUI_WAYLAND_INCLUDE_DIR AND LIBNGUI_WAYLAND_SERVER_LIBRARY
                 AND LIBNGUI_WAYLAND_CLIENT_LIBRARY)
-            libngui_add_unit_test(libngui/platform/sdl3/wayland_input_shape.test.cpp
+            libngui_add_unit_test(libngui/platform/sdl3/linux/wayland_input_shape.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries}
                     ${LIBNGUI_WAYLAND_SERVER_LIBRARY} ${LIBNGUI_WAYLAND_CLIENT_LIBRARY}
                 ENVIRONMENT ${libngui_sdl3_test_environment})
-            if(TARGET libngui.platform.sdl3.wayland_input_shape.test)
-                target_include_directories(libngui.platform.sdl3.wayland_input_shape.test
+            if(TARGET libngui.platform.sdl3.linux.wayland_input_shape.test)
+                target_include_directories(libngui.platform.sdl3.linux.wayland_input_shape.test
                     SYSTEM PRIVATE "${LIBNGUI_WAYLAND_INCLUDE_DIR}")
-                target_compile_definitions(libngui.platform.sdl3.wayland_input_shape.test
+                target_compile_definitions(libngui.platform.sdl3.linux.wayland_input_shape.test
                     PRIVATE LIBNGUI_WITH_WAYLAND_INPUT_SHAPE=1)
             endif()
         endif()
@@ -210,11 +210,11 @@ if(LIBNGUI_WITH_SDL3)
         # AccessKit's adapter on the accessibility bus: the tests need a
         # session bus (dbus-run-session in the CI) and are skipped without one.
         if(TARGET dbus-1)
-            libngui_add_unit_test(libngui/platform/sdl3/dbus_accent.test.cpp
+            libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_accent.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
                 ENVIRONMENT ${libngui_sdl3_test_environment})
             if(LIBNGUI_WITH_ACCESSKIT)
-                libngui_add_unit_test(libngui/platform/sdl3/dbus_accesskit.test.cpp
+                libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_accesskit.test.cpp
                     LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
                     ENVIRONMENT ${libngui_sdl3_test_environment})
             endif()
@@ -224,7 +224,7 @@ if(LIBNGUI_WITH_SDL3)
     # Cocoa windows (Objective-C++, with ARC).
     if(APPLE)
         foreach(test IN ITEMS sdl_cocoa_drag_drop sdl_cocoa_notifications sdl_cocoa_accent)
-            libngui_add_unit_test(libngui/platform/sdl3/${test}.test.mm
+            libngui_add_unit_test(libngui/platform/sdl3/macos/${test}.test.mm
                 LIBRARIES ${libngui_sdl3_test_libraries}
                 ENVIRONMENT ${libngui_sdl3_test_environment})
         endforeach()

@@ -9,7 +9,7 @@
 // connected to its client over a socket pair; no desktop is needed.
 
 #include <libngui/gfx/rect.hpp>
-#include <libngui/platform/sdl3/private/linux_input_shape.hpp>
+#include <libngui/platform/sdl3/linux/private/linux_input_shape.hpp>
 
 #include <gtest/gtest.h>
 #include <wayland-client-core.h>

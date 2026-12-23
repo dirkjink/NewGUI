@@ -31,7 +31,7 @@
 
 // after NewGUI's other headers, as they include Xlib's
 #include "sdl3/x11_peer.hpp"
-#include <libngui/platform/sdl3/private/x11_drag_drop_state.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp>
 
 namespace {
 

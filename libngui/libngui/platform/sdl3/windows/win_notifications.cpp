@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/platform/sdl3/private/win_notifications.hpp>
+#include <libngui/platform/sdl3/windows/private/win_notifications.hpp>
 
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>

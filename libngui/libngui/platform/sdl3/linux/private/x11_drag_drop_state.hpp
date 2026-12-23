@@ -14,7 +14,7 @@
 
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/sdl3/private/xdnd_data.hpp>
+#include <libngui/platform/sdl3/linux/private/xdnd_data.hpp>
 #include <libngui/private/foundation/function_symbol.hpp>
 #include <libngui/private/foundation/library_symbols.hpp>
 

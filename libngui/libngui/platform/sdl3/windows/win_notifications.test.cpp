@@ -10,7 +10,7 @@
 // real one needs a user's mouse); without a taskbar the icon test is
 // skipped.
 
-#include <libngui/platform/sdl3/private/win_notifications.hpp>
+#include <libngui/platform/sdl3/windows/private/win_notifications.hpp>
 
 #include "support/recording_looper.hpp"
 #include <libngui/app_defs.hpp>

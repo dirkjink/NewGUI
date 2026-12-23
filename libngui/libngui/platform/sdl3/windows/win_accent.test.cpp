@@ -8,7 +8,7 @@
 // window manager keeps it (accent_color, 0xAABBGGRR). The test writes a key of
 // its own below HKEY_CURRENT_USER, not the system's, and removes it.
 
-#include <libngui/platform/sdl3/private/win_accent.hpp>
+#include <libngui/platform/sdl3/windows/private/win_accent.hpp>
 
 #include <libngui/gfx/color.hpp>
 

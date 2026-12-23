@@ -7,7 +7,7 @@
 // Drag & drop with other programs on Windows: the OLE objects
 // of the SDL platform, driven directly (a real drag needs a user's mouse).
 
-#include <libngui/platform/sdl3/private/ole_drag_drop.hpp>
+#include <libngui/platform/sdl3/windows/private/ole_drag_drop.hpp>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/looper.hpp>

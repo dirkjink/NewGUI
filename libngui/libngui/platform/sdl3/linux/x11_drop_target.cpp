@@ -10,9 +10,9 @@
 // x11_drag_source.cpp.
 
 #include <libngui/gfx/point.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop.hpp>
+#include <libngui/platform/sdl3/linux/private/xdnd_data.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
-#include <libngui/platform/sdl3/private/xdnd_data.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -30,7 +30,7 @@
 #include <X11/Xlib.h>
 
 // after NewGUI's other headers, as it includes Xlib's
-#include <libngui/platform/sdl3/private/x11_drag_drop_state.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp>
 
 namespace ngui::platform::details {
 
