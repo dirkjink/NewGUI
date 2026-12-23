@@ -495,10 +495,9 @@ TEST(BidiTest, ParagraphsAskedAboutInTurnsKeepTheirOwnOrder) {
   // the first is right to left with "abc" leftmost on its second line,
   // the second left to right with the Hebrew last; the other thread gets
   // the same answers.
-  // Why it matters: The text subsystem keeps the analysis of the paragraph
-  // it was asked about last, because a layout asks for each line of a
-  // paragraph in turn; the answer must still follow the text, not the
-  // question before.
+  // Why it matters: An answer must follow the text asked about, not the
+  // question before; the text subsystem once kept the last analysis of a
+  // thread.
   //
   // Given
   const auto text = with_right_to_left();

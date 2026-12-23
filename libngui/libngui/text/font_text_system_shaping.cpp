@@ -212,12 +212,6 @@ std::string_view as_one_paragraph(std::string_view paragraph,
   return storage;
 }
 
-// One left-to-right run from \a start to \a end.
-std::vector<DirectionRun> left_to_right(std::size_t start, std::size_t end) {
-  return {
-      {.start = start, .end = end, .direction = TextDirection::left_to_right}};
-}
-
 // A paragraph with right-to-left text and its analysis, the same for all of
 // its lines. The paragraph must outlive this object.
 class AnalyzedParagraph final : public ParagraphOrder {
@@ -229,7 +223,9 @@ class AnalyzedParagraph final : public ParagraphOrder {
                                                std::size_t end) const override {
     std::vector<DirectionRun> runs = bidi_.line(start, end);
     if (runs.empty()) {
-      return left_to_right(start, end);
+      return {{.start = start,
+               .end = end,
+               .direction = TextDirection::left_to_right}};
     }
     return runs;
   }
@@ -246,44 +242,6 @@ class AnalyzedParagraph final : public ParagraphOrder {
   BidiText types_;
   Bidi bidi_;
 };
-
-// A paragraph without right-to-left text.
-class LeftToRightParagraph final : public ParagraphOrder {
- public:
-  [[nodiscard]] std::vector<DirectionRun> line(std::size_t start,
-                                               std::size_t end) const override {
-    return left_to_right(start, end);
-  }
-
-  [[nodiscard]] TextDirection direction() const override {
-    return TextDirection::left_to_right;
-  }
-};
-
-// The analysis of \a paragraph for visual_runs() and paragraph_direction(),
-// nullptr without right-to-left text; valid until this thread asks again. The
-// last one of the thread is kept, as a caller asks for line after line of a
-// paragraph; compared by its bytes, as at the same address the caller may have
-// another text by now. A TextLayout, for which that comparison would grow with
-// the square of a paragraph's length, keeps the analysis itself
-// (order_paragraph()).
-const AnalyzedParagraph* last_analyzed(std::string_view paragraph) {
-  struct Kept {
-    std::string text;
-    std::unique_ptr<AnalyzedParagraph> analysis;  // of text
-  };
-  thread_local Kept kept;
-  if (kept.analysis != nullptr && kept.text == paragraph) {
-    return kept.analysis.get();
-  }
-  if (!has_right_to_left(paragraph)) {
-    return nullptr;
-  }
-  kept.analysis.reset();
-  kept.text.assign(paragraph);
-  kept.analysis = std::make_unique<AnalyzedParagraph>(kept.text);
-  return kept.analysis.get();
-}
 
 void init_unibreak() {
   static std::once_flag initialized;
@@ -567,27 +525,12 @@ void FontTextSystem::set_font_runs(ShapedText* shaped,
   }
 }
 
-std::vector<DirectionRun> FontTextSystem::visual_runs(
-    std::string_view paragraph, std::size_t line_start,
-    std::size_t line_end) const {
-  const AnalyzedParagraph* analyzed = last_analyzed(paragraph);
-  return analyzed != nullptr ? analyzed->line(line_start, line_end)
-                             : left_to_right(line_start, line_end);
-}
-
-TextDirection FontTextSystem::paragraph_direction(
-    std::string_view paragraph) const {
-  const AnalyzedParagraph* analyzed = last_analyzed(paragraph);
-  return analyzed != nullptr ? analyzed->direction()
-                             : TextDirection::left_to_right;
-}
-
 std::unique_ptr<ParagraphOrder> FontTextSystem::order_paragraph(
     std::string_view paragraph) const {
   if (has_right_to_left(paragraph)) {
     return std::make_unique<AnalyzedParagraph>(paragraph);
   }
-  return std::make_unique<LeftToRightParagraph>();
+  return TextSystem::order_paragraph(paragraph);
 }
 
 float FontTextSystem::string_width(std::string_view text, FontRole role) const {
