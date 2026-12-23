@@ -232,6 +232,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-148](148-comments-and-their-carriers.md) — Comments, their terms, references and carriers (Accepted)
 - [ADR-149](149-file-size-limit.md) — A limit of 1,000 lines of code per C++ file (Accepted)
 - [ADR-008](008-same-user-peers-are-bounded.md) — Bounded allocations for same-user peers (Accepted)
+- [ADR-156](156-zensical-builds-the-site.md) — Zensical builds the documentation site (Accepted)
 
 ## Obsolete (superseded)
 

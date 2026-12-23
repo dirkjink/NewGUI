@@ -33,8 +33,9 @@ updates:
         patterns:
           - github/codeql-action*
   # The hash-pinned Python tools: codespell for the build workflow
-  # (.github/requirements.txt), MkDocs Material and gcovr for the docs
-  # workflow (.github/docs-requirements.txt), and the converters of Haiku's
+  # (.github/requirements.txt), Zensical and gcovr for the docs
+  # workflow (.github/docs-requirements.txt), MkDocs Material for its check
+  # (.github/mkdocs-requirements.txt), and the converters of Haiku's
   # icons and cursors (numpy, shapely, Pillow; requirements.in compiled to
   # requirements.txt). Pinning keeps a compromised release out, Dependabot
   # keeps the pins from going stale.

@@ -21,7 +21,7 @@ itself is third-party Python code that runs in CI. The sources record no alterna
 
 - **Content:** the project documents, the test-evidence page (ADR-092), the coverage report with its badge (gcovr,
   library code only), the API reference (Doxygen) and the benchmarks of the CPU path (ADR-093). `CONVENTIONS.md` and
-  `SECURITY.md` are copied in by `.github/scripts/generate-doc-pages.py`; the site is built with MkDocs Material.
+  `SECURITY.md` are copied in by `.github/scripts/generate-doc-pages.py`; the site is built with MkDocs Material (amended 2026-12-23: with Zensical, ADR-156).
 - **Strict at every level:** Doxygen warnings are errors, and an undocumented element of a public header fails the
   build (`CONVENTIONS.md` 8.3); `mkdocs build --strict`; a final step asserts that the generated pages exist,
   because `--strict` does not fail when a navigation entry points at an excluded file.

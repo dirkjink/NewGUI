@@ -6,9 +6,8 @@
 # documents, the test-evidence page, the coverage report with its badge, the
 # API reference and the benchmarks of the CPU path. Everything on the site
 # is generated from the commit being deployed - the site never shows numbers
-# a human typed. Built with MkDocs Material: the ADRs link into the sources,
-# which the hook .github/scripts/mkdocs_links.py rewrites, and Zensical does
-# not run MkDocs hooks.
+# a human typed. Built with Zensical; MkDocs Material builds the same
+# mkdocs.yml as a check until its end of life (ADR-156).
 #
 # Pull requests build the site without deploying it, so a change that breaks
 # the docs (a failing --strict build, a Doxygen warning) fails a required
@@ -88,9 +87,9 @@ jobs:
       # compromised or yanked release cannot silently enter the docs build.
       # Regenerate after changing the doc toolchain with:
       #   pip-compile --generate-hashes --strip-extras \
-      #     --output-file=.github/docs-requirements.txt <(printf 'mkdocs-material\ngcovr\n')
+      #     --output-file=.github/docs-requirements.txt <(printf 'zensical\ngcovr\n')
       # Dependabot keeps the pins current (pip ecosystem, /.github).
-      - name: Install MkDocs Material and gcovr
+      - name: Install Zensical and gcovr
         run: pip install --require-hashes -r .github/docs-requirements.txt
 
       # docs/naming/haiku-names.md is generated from the headers' comments
@@ -162,18 +161,36 @@ jobs:
       - name: Generate the project document pages
         run: python3 .github/scripts/generate-doc-pages.py
 
+      # --strict fails on every warning, a link to a missing page included.
+      # --clean: no cache carried over.
       - name: Build site
-        run: mkdocs build --strict
-
-      # --strict does not fail when a nav entry points at an excluded file -
-      # MkDocs only logs an INFO line and drops the page. The generated pages
-      # are asserted by path.
-      - name: Assert the generated pages made it into the site
         run: |
-          for page in tests/test-evidence benchmarks/cpu-path project/CONVENTION project/SECURITY \
-              TOOLSET VCPKG project-structure; do
-            test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
+          zensical --version
+          zensical build --clean --strict
+
+      # A nav entry pointing at a page left out of the build is no warning,
+      # so every page of the nav is asserted by path.
+      - name: Assert the pages made it into the site
+        run: |
+          pages=$(python3 .github/scripts/nav-pages.py)
+          for page in $pages; do
+            test -f "site/$page" || { echo "::error::missing page: $page"; exit 1; }
           done
+
+      # The same pages through MkDocs Material until its end of life
+      # (2027-05-05); then this step and .github/mkdocs-requirements.txt go.
+      # It also reports a relative link from docs/ to a source, which
+      # Zensical lets pass (ADR-156). In an environment of its own, since both
+      # tools pin the same packages; its site is not published.
+      # NO_MKDOCS_2_WARNING silences the end-of-life notice.
+      - name: Check the site with MkDocs Material
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/mkdocs"
+          "$RUNNER_TEMP/mkdocs/bin/pip" install --require-hashes -r .github/mkdocs-requirements.txt
+          "$RUNNER_TEMP/mkdocs/bin/mkdocs" --version
+          "$RUNNER_TEMP/mkdocs/bin/mkdocs" build --strict --site-dir "$RUNNER_TEMP/site-mkdocs"
 
       # One API reference per library package: site/api/<package>/.
       - name: Add API reference, coverage report and badge to site
