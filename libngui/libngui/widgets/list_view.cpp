@@ -251,7 +251,11 @@ void ListView::key_down(std::string_view bytes) {
 
     case keys::enter:
     case keys::space:
-      (void)invoke();
+      // NewGUI: what is selected; without a selection nothing is invoked
+      // (Haiku sent the message without an index)
+      if (first_selected_ >= 0) {
+        (void)invoke();
+      }
       break;
 
     default:
@@ -369,11 +373,18 @@ void ListView::mouse_down(gfx::Point where) {
       std::fabs(delta.y) < double_click_threshold &&
       track_.item_serial == serial;
 
-  if (double_click && index >= first_selected_ && index <= last_selected_) {
+  // NewGUI: an item; beside the items, without a selection, Haiku sent the
+  // message without an index
+  if (double_click && index >= 0 && index >= first_selected_ &&
+      index <= last_selected_) {
     track_.drag_start = {1e9F, 1e9F};
     track_.last_click_time.reset();
+    // an override may destroy the list (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     (void)invoke();
-    View::mouse_down(where);
+    if (!watch.destroyed()) {
+      View::mouse_down(where);
+    }
     return;
   }
 
