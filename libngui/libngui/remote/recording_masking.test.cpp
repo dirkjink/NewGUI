@@ -20,6 +20,7 @@
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/remote/install.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/remote/recording.hpp>
 #include <libngui/test/driver.hpp>
@@ -61,7 +62,16 @@ class PrivateListener : public View {
   std::string heard_;
 };
 
-TEST(RecordingMaskingTest, TypingIsMaskedButNotItsKeys) {
+namespace {
+
+class RecordingMaskingTest : public testing::Test {
+ protected:
+  static void SetUpTestSuite() { remote::install(); }
+};
+
+}  // namespace
+
+TEST_F(RecordingMaskingTest, TypingIsMaskedButNotItsKeys) {
   // What is tested: mask_typing() of keys with the key code 38: one typing
   // "a", one typing "\xC3\xA9" (two bytes), a space, "@" with Option, "c" with
   // Control (down and up), Backspace, Shift+F10, Command+A (down and up); of
@@ -145,7 +155,7 @@ TEST(RecordingMaskingTest, TypingIsMaskedButNotItsKeys) {
   EXPECT_FALSE(remote::details::is_typing(msg_mouse_down));
 }
 
-TEST(RecordingMaskingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
+TEST_F(RecordingMaskingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   // What is tested: mask_typing() of keys with the key code 38 whose bytes
   // are the bullet the mask itself writes ("\xE2\x80\xA2"), two bullets,
   // and a bullet after a Backspace; and of a key down and up of Backspace
@@ -195,7 +205,7 @@ TEST(RecordingMaskingTest, ATypedBulletIsMaskedLikeAnyCharacter) {
   EXPECT_EQ(backspace_up.get_int32("key", -1), code);
 }
 
-TEST(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
+TEST_F(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
   // What is tested: An application with the login form records while the
   // driver types into the password field: "p", then "@" with Option held
   // (how a Mac keyboard types it), "q" with Control held, "x" with Command
@@ -266,7 +276,7 @@ TEST(RecordingMaskingTest, TypingWithControlOrOptionIsMaskedToo) {
             (std::vector<std::string>{bullet, bullet, bullet, bullet, "\x08"}));
 }
 
-TEST(RecordingMaskingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
+TEST_F(RecordingMaskingTest, TypingThatAPrivateViewHearsIsMaskedToo) {
   // What is tested: An application with the login form and, in its window,
   // a view marked private that hears every key (EventMask::keyboard)
   // records while the driver types "ab" into the name field, which is not

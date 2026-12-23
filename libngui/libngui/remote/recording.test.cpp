@@ -21,6 +21,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/remote/install.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/test/driver.hpp>
@@ -195,7 +196,16 @@ class FileSizeLimit {
 };
 #endif
 
-TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
+namespace {
+
+class RecordingTest : public testing::Test {
+ protected:
+  static void SetUpTestSuite() { remote::install(); }
+};
+
+}  // namespace
+
+TEST_F(RecordingTest, AFormFilledInIsReplayedHeadless) {
   // What is tested: An application with the login form records into a
   // file (start_recording()) while the driver types "Ada" as the name, a
   // password with "ë" and Backspace, "4242" as the card number (a view
@@ -318,7 +328,7 @@ TEST(RecordingTest, AFormFilledInIsReplayedHeadless) {
 }
 
 #ifndef _WIN32
-TEST(RecordingTest, WriteErrorsAreReported) {
+TEST_F(RecordingTest, WriteErrorsAreReported) {
   // What is tested: A recording of the login form whose file may grow no
   // more (RLIMIT_FSIZE at its size after the start) while the driver
   // types "Ada"; then Recording::save() of that recording over an
@@ -393,7 +403,7 @@ TEST(RecordingTest, WriteErrorsAreReported) {
 }
 #endif
 
-TEST(RecordingTest, ReplayNamesWhatIsMissing) {
+TEST_F(RecordingTest, ReplayNamesWhatIsMissing) {
   // What is tested: Replaying a recording that began with two windows into
   // one, one whose event goes to a window that is never made, and one
   // whose event goes to a popup that is not open; and replaying without
@@ -442,7 +452,7 @@ TEST(RecordingTest, ReplayNamesWhatIsMissing) {
   EXPECT_EQ(code_of(popup_missing), ErrorCode::not_found);
 }
 
-TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
+TEST_F(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   // What is tested: A recording with a start and three events (one
   // masked, one of a popup, one of the application) written and read
   // back; saved and loaded; read with its last frame cut off, with the
@@ -521,7 +531,7 @@ TEST(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
   EXPECT_EQ(code_of(directory), ErrorCode::io_error);
 }
 
-TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
+TEST_F(RecordingTest, OtherFramesAndEventsAreToldApart) {
   // What is tested: Recordings that begin with a frame too large, a
   // damaged frame, a start of another format, and ones whose second frame
   // is another message or a recorded event without its event; a save into
@@ -599,7 +609,7 @@ TEST(RecordingTest, OtherFramesAndEventsAreToldApart) {
   EXPECT_EQ(masked_mouse.get_point("where", {0, 0}), (gfx::Point{1, 2}));
 }
 
-TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
+TEST_F(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   // What is tested: An application started with NGUI_RECORD naming a file,
   // and one started without it.
   // Success criteria: The first records from its start: the file is a
@@ -638,7 +648,7 @@ TEST(RecordingTest, TheEnvironmentIsTheUsersConsent) {
   EXPECT_FALSE(without);
 }
 
-TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
+TEST_F(RecordingTest, AnEventTooLargeToRecordIsReported) {
   // What is tested: A recording during which the application gets a
   // platform event of 17 MiB (as a large drop would be), then a mouse
   // click; then stop_recording().
@@ -676,7 +686,7 @@ TEST(RecordingTest, AnEventTooLargeToRecordIsReported) {
   EXPECT_TRUE(loaded->events.empty());
 }
 
-TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
+TEST_F(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   // What is tested: A recording begun while a window of the start has not
   // yet handled the recorder's request for its state (the window does not
   // run): the window records a mouse press, as it does for an event that
@@ -728,7 +738,7 @@ TEST(RecordingTest, AWindowsFirstEventsAreItsFrameAndScale) {
   EXPECT_EQ(loaded->events[2].message.what, msg_mouse_down);
 }
 
-TEST(RecordingTest, TheTimesOfARecordingNeverGoBack) {
+TEST_F(RecordingTest, TheTimesOfARecordingNeverGoBack) {
   // What is tested: A recording on a manual clock into which one thread
   // records an event of 8 MiB while another one records small events, each
   // after advancing the clock by 1 ms, until the large one is written and
@@ -791,7 +801,7 @@ TEST(RecordingTest, TheTimesOfARecordingNeverGoBack) {
 }
 
 #ifdef _WIN32
-TEST(RecordingTest, ARecordingHasTheUsersAccessListOnly) {
+TEST_F(RecordingTest, ARecordingHasTheUsersAccessListOnly) {
   // What is tested: On Windows, files made the usual way, which take the
   // access list of their directory: start_recording() into one of them,
   // Recording::save() over another, and save() into a new file.
@@ -885,7 +895,7 @@ ToolRun run_replay(const std::string& arguments) {
   return run;
 }
 
-TEST(RecordingTest, TheToolShowsWhatWasRecorded) {
+TEST_F(RecordingTest, TheToolShowsWhatWasRecorded) {
   // What is tested: The built ngui-replay with --dump of a saved
   // recording (one window, a masked key of the window, a click into its
   // popup), of a file that is not there, and without arguments.
@@ -935,7 +945,7 @@ TEST(RecordingTest, TheToolShowsWhatWasRecorded) {
   EXPECT_NE(usage.output.find("usage: ngui-replay"), std::string::npos);
 }
 
-TEST(RecordingTest, TheToolCountsAndNamesEveryKindOfStart) {
+TEST_F(RecordingTest, TheToolCountsAndNamesEveryKindOfStart) {
   // What is tested: The built ngui-replay with --dump of a recording
   // without languages, with two windows and one event of the
   // application; of one with two languages and no window; with -h, with

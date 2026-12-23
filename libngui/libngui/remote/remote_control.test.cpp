@@ -22,6 +22,7 @@
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/remote/install.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/remote_server.hpp>
 #include <libngui/test/driver.hpp>
@@ -94,7 +95,16 @@ bool hello(remote::details::Socket& socket,
   return welcome.has_value() && welcome->what == remote::remote_welcome;
 }
 
-TEST(RemoteControlTest, ItIsOffUntilAsked) {
+namespace {
+
+class RemoteControlTest : public testing::Test {
+ protected:
+  static void SetUpTestSuite() { remote::install(); }
+};
+
+}  // namespace
+
+TEST_F(RemoteControlTest, ItIsOffUntilAsked) {
   // What is tested: An application made without NGUI_REMOTE_CONTROL and
   // without enable_remote_control(); then enabled and disabled again.
   // Success criteria: Without being asked it has no socket and none is
@@ -140,7 +150,7 @@ TEST(RemoteControlTest, ItIsOffUntilAsked) {
   EXPECT_EQ(code_of(connected), ErrorCode::not_found);
 }
 
-TEST(RemoteControlTest, AFailedMoveKeepsWhatListens) {
+TEST_F(RemoteControlTest, AFailedMoveKeepsWhatListens) {
   // What is tested: enable_remote_control() a second time with the same
   //   directory, then with a directory whose socket path is too long to
   //   listen at.
@@ -176,7 +186,7 @@ TEST(RemoteControlTest, AFailedMoveKeepsWhatListens) {
   EXPECT_TRUE(client.has_value());
 }
 
-TEST(RemoteControlTest, AnotherNameOfTheSameDirectoryStartsAnew) {
+TEST_F(RemoteControlTest, AnotherNameOfTheSameDirectoryStartsAnew) {
   // What is tested: enable_remote_control() with a directory, then with
   // the same directory named with a "." at its end; a client connects to
   // the path of the second call; then remote control is disabled.
@@ -210,7 +220,7 @@ TEST(RemoteControlTest, AnotherNameOfTheSameDirectoryStartsAnew) {
   EXPECT_FALSE(socket_left);
 }
 
-TEST(RemoteControlTest, AClientScriptsTheApplication) {
+TEST_F(RemoteControlTest, AClientScriptsTheApplication) {
   // What is tested: A client connected to the socket of a running
   // application with a window: get the title of Window 0, set and get the
   // value of the check box, count the windows, all on one connection; a
@@ -289,7 +299,7 @@ TEST(RemoteControlTest, AClientScriptsTheApplication) {
   EXPECT_EQ(code_of(scripting_result(*bad_reply)), ErrorCode::bad_data);
 }
 
-TEST(RemoteControlTest, TheEnvironmentTurnsItOn) {
+TEST_F(RemoteControlTest, TheEnvironmentTurnsItOn) {
   // What is tested: An application started with NGUI_REMOTE_CONTROL=1 and
   // the user's runtime directory (XDG_RUNTIME_DIR, on Windows LOCALAPPDATA)
   // in a temporary directory; on POSIX the modes of directory and socket;
@@ -372,7 +382,7 @@ class SourceApp : public Application {
   std::vector<bool> remote_;
 };
 
-TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
+TEST_F(RemoteControlTest, MessagesFromAClientAreRemote) {
   // What is tested: The count of the windows asked for by a client over
   // remote control, then the same message sent in the process.
   // Success criteria: is_source_remote() is true for the client's message
@@ -410,7 +420,7 @@ TEST(RemoteControlTest, MessagesFromAClientAreRemote) {
   EXPECT_EQ(app.remote(), (std::vector<bool>{true, false}));
 }
 
-TEST(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
+TEST_F(RemoteControlTest, AClientThatReadsNothingDoesNotHoldUpDisabling) {
   // What is tested: A client that sends requests (msg_quit_requested, which
   // remote control answers itself) without reading the answers, until the
   // connection takes no more; then disable_remote_control().
@@ -488,7 +498,7 @@ class DisablingApp : public Application {
   std::atomic<bool> request_waited = false;
 };
 
-TEST(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
+TEST_F(RemoteControlTest, DisablingInAHandlerDoesNotWaitForARequest) {
   // What is tested: An application whose handler calls
   // disable_remote_control() on the application's thread while a client's
   // request waits in the application's queue behind that handler.
@@ -548,7 +558,7 @@ class SlowApp : public Application {
   }
 };
 
-TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
+TEST_F(RemoteControlTest, AClientIsClosedAfterAnError) {
   // What is tested: A client's request that the application answers only
   // after 600 ms, sent with a timeout of 100 ms; then a second request on
   // the same client; then a new client's request.
@@ -598,7 +608,7 @@ TEST(RemoteControlTest, AClientIsClosedAfterAnError) {
   EXPECT_TRUE(fresh->has_string("suites"));
 }
 
-TEST(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
+TEST_F(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
   // What is tested: Client::connect() with ngui::infinite_timeout, and on
   // that client a request the application answers only after 600 ms, sent
   // with ngui::infinite_timeout; on a thread.
@@ -647,7 +657,7 @@ TEST(RemoteControlTest, WithoutATimeLimitAClientWaitsForTheAnswer) {
   EXPECT_EQ(answer->get_int32("result", -1), 0);
 }
 
-TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
+TEST_F(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   // What is tested: An application listening in a directory named with
   // CJK characters ("日本"); list_applications() of that directory, then a
   // client asking for the count of the windows.
@@ -695,7 +705,7 @@ TEST(RemoteControlTest, ItListensInADirectoryWithAnyName) {
 }
 
 #ifndef _WIN32
-TEST(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
+TEST_F(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
   // What is tested: An application listening when a client connects
   // while the process may open no file (RLIMIT_NOFILE 0), so that
   // accepting fails; the limit back after 0.6 s, then the client's
@@ -761,7 +771,7 @@ int current_umask() {
   return -1;
 }
 
-TEST(RemoteControlTest, ListeningLeavesTheUmaskAlone) {
+TEST_F(RemoteControlTest, ListeningLeavesTheUmaskAlone) {
   // What is tested: Socket::listen() 300 times while another thread reads
   // the process's file mode mask (/proc/self/status) over and over.
   // Success criteria: The mask read is always the one set before (022);
@@ -803,7 +813,7 @@ TEST(RemoteControlTest, ListeningLeavesTheUmaskAlone) {
 }
 #endif
 
-TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
+TEST_F(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   // What is tested: Two common filters of the application for
   // msg_count_properties, one for remote and one for local sources; the count
   // of the windows asked for by a client over remote control, then the
@@ -864,7 +874,7 @@ TEST(RemoteControlTest, FiltersTellRemoteFromLocalMessages) {
   EXPECT_EQ(app.remote(), (std::vector<bool>{true, false}));
 }
 
-TEST(RemoteControlTest, OnlyNamesOfRunningApplicationsAreListed) {
+TEST_F(RemoteControlTest, OnlyNamesOfRunningApplicationsAreListed) {
   // What is tested: list_applications() of a directory with files named
   // like sockets of applications and not: another prefix, another
   // extension, no process, a process that is no number, process 0, a
@@ -911,7 +921,7 @@ TEST(RemoteControlTest, OnlyNamesOfRunningApplicationsAreListed) {
 }
 
 #ifndef _WIN32
-TEST(RemoteControlTest, AMissingRuntimeDirectoryAndAnUnreadableTokenFail) {
+TEST_F(RemoteControlTest, AMissingRuntimeDirectoryAndAnUnreadableTokenFail) {
   // What is tested: default_directory() with a runtime directory
   // (XDG_RUNTIME_DIR) whose parent does not exist; read_token() of a
   // token file that may not be read (mode 0). The second is skipped for

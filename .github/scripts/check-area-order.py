@@ -46,7 +46,7 @@ AREAS = (
     ("accessibility", ("accessibility/",)),
     ("platform", ("platform/", "drag_data")),
     ("toolkit", ("application", "application_*", "clipboard", "current_event", "cursor",
-                 "cursor_state", "layout/", "notification", "screen_frame",
+                 "cursor_state", "layout/", "notification", "remote_services", "screen_frame",
                  "view", "view_*", "widget_window_access", "window", "window_*")),
     ("widgets", ("widgets/",)),
     ("print", ("print/", "gfx/export_*", "gfx/pdf_*", "gfx/skia/pdf_*", "gfx/svg_export*")),
@@ -57,14 +57,6 @@ AREAS = (
 # (file, headers), both below libngui/libngui/, under the reason why the
 # includes stay or how they go.
 EXCEPTIONS = (
-    # Stays: remote control and recording start from Application's functions and
-    # environment variables, for every program (ADR-083, ADR-084).
-    ("application.cpp", (
-        "remote/private/recorder.hpp",
-        "remote/private/remote_server.hpp",
-        "remote/recording.hpp",
-        "remote/remote_control.hpp",
-    )),
     # Stays: the default button, the key menu bar, the scroll bars and the tool
     # tips are part of Haiku's window and view API (ADR-074).
     ("private/widget_window_access.hpp", ("widgets/private/tool_tip_popup.hpp",)),

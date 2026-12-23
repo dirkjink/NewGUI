@@ -388,7 +388,7 @@ own. A summary is in [docs/project-structure.md](docs/project-structure.md).
 
 | Directory | Contents |
 | --- | --- |
-| `libngui/` | the library package with all libraries (core, `text`, `svg`, `skia`, `blend2d`, `sdl3`, `testkit`) |
+| `libngui/` | the library package with all libraries (core, `remote`, `text`, `svg`, `skia`, `blend2d`, `sdl3`, `testkit`) |
 | `libngui/libngui/` | headers and sources side by side: the core in the directory itself, each namespace in the subdirectory of its name (`widgets/`, `gfx/`, `layout/` …), its `extension` in `<area>/extension/`; included as `<libngui/widgets/button.hpp>` |
 | `libngui/libngui/**/private/` | internal headers of the directory above, in its namespace's `details`; not installed, and no public header includes them |
 | `libngui/libngui/remote/details/` | public headers that only the workspace's tools need (`remote/details/hey.hpp`) |

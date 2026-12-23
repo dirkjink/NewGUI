@@ -12,6 +12,7 @@
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/remote_services.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 
 #include <atomic>
@@ -41,19 +42,19 @@ bool is_remote_command(std::uint32_t what);
 [[nodiscard]] std::expected<std::string, Error> read_token(
     const std::filesystem::path& path);
 
-class RemoteServer {
+class RemoteServer final : public ngui::details::RemoteListener {
  public:
   // Listens at \a path and passes requests to \a application.
   [[nodiscard]] static std::expected<std::unique_ptr<RemoteServer>, Error>
   start(const std::filesystem::path& path, const Messenger& application);
   // Stops the thread and removes the socket and its token file.
-  ~RemoteServer();
+  ~RemoteServer() override;
   RemoteServer(const RemoteServer&) = delete;
   RemoteServer& operator=(const RemoteServer&) = delete;
   RemoteServer(RemoteServer&&) = delete;
   RemoteServer& operator=(RemoteServer&&) = delete;
 
-  [[nodiscard]] const std::filesystem::path& path() const;
+  [[nodiscard]] const std::filesystem::path& path() const override;
 
  private:
   RemoteServer(std::filesystem::path path, std::string token, Socket listener,

@@ -14,7 +14,6 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/private/hex_color.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/locale/locale_roster.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
@@ -29,13 +28,10 @@
 #include <libngui/private/environment.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/process_info.hpp>
+#include <libngui/private/remote_services.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/property_info.hpp>
-#include <libngui/remote/private/recorder.hpp>
-#include <libngui/remote/private/remote_server.hpp>
-#include <libngui/remote/recording.hpp>
-#include <libngui/remote/remote_control.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -56,7 +52,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -1088,6 +1083,18 @@ std::expected<void, Error> Application::get_supported_suites(Message* data) {
   return Looper::get_supported_suites(data);
 }
 
+namespace {
+
+// Without the library ngui::remote, or before remote::install().
+Error without_remote_library() {
+  return {.code = ErrorCode::not_supported,
+          .message =
+              "this program has no remote control and recording: link "
+              "ngui::remote and call ngui::remote::install()"};
+}
+
+}  // namespace
+
 std::expected<std::filesystem::path, Error> Application::enable_remote_control(
     const std::filesystem::path& directory) {
   assert(on_own_thread() &&
@@ -1096,38 +1103,15 @@ std::expected<std::filesystem::path, Error> Application::enable_remote_control(
     return failure(ErrorCode::invalid_argument,
                    "Application::enable_remote_control() from another thread");
   }
-  std::filesystem::path where = directory;
-  if (where.empty()) {
-    auto found = remote::default_directory();
-    if (!found.has_value()) {
-      return std::unexpected(found.error());
-    }
-    where = std::move(*found);
+  details::RemoteServices* const services = details::remote_services();
+  if (services == nullptr) {
+    return std::unexpected(without_remote_library());
   }
-  const std::filesystem::path endpoint =
-      remote::endpoint_path(where, signature_, details::process_id());
-  // The same endpoint again starts anew, with a new token; the old server
-  // has to go first, since the new one listens at its path. NewGUI: another
-  // endpoint is started before the old one goes, so that a failure there
-  // leaves remote control as it was instead of off. The same endpoint is
-  // the same name in the same directory, whatever the directory is called
-  // this time ("dir/.", a symbolic link to it): told by the text alone, the
-  // new server took the old one's socket and token over, and the old one
-  // removed both as it went. The directories are compared, which both
-  // exist; std::filesystem::equivalent() does not compare two sockets.
-  std::error_code ignored;
-  if (remote_ != nullptr &&
-      (remote_->path() == endpoint ||
-       (remote_->path().filename() == endpoint.filename() &&
-        std::filesystem::equivalent(remote_->path().parent_path(),
-                                    endpoint.parent_path(), ignored)))) {
-    remote_.reset();
+  if (auto listening =
+          services->listen(remote_, directory, signature_, Messenger(this));
+      !listening.has_value()) {
+    return std::unexpected(listening.error());
   }
-  auto server = remote::details::RemoteServer::start(endpoint, Messenger(this));
-  if (!server.has_value()) {
-    return std::unexpected(server.error());
-  }
-  remote_ = std::move(*server);
   return remote_->path();
 }
 
@@ -1152,14 +1136,11 @@ std::expected<void, Error> Application::start_recording(
     return failure(ErrorCode::invalid_argument,
                    "Application::start_recording() from another thread");
   }
-  remote::RecordingStart start;
-  start.signature = signature_;
-  if (const auto look = look::LookRegistry::default_look()) {
-    start.look = std::string(look->info().id);
+  details::RemoteServices* const services = details::remote_services();
+  if (services == nullptr) {
+    return std::unexpected(without_remote_library());
   }
-  start.languages = locale::LocaleRoster::get_default().preferred_languages();
-  // the windows are the recorder's to tell: it numbers them as it reads them
-  if (auto started = remote::details::start_recorder(file, start);
+  if (auto started = services->start_recording(file, signature_);
       !started.has_value()) {
     return started;
   }
@@ -1182,7 +1163,8 @@ std::expected<void, Error> Application::end_recording() {
     return {};
   }
   recording_ = false;
-  return remote::details::stop_recorder();
+  // it recorded, so the services are there
+  return details::remote_services()->stop_recording();
 }
 
 bool Application::is_recording() const { return recording_; }

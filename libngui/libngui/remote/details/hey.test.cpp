@@ -17,6 +17,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/remote/install.hpp>
 #include <libngui/remote/remote_control.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/text/text_system.hpp>
@@ -75,7 +76,16 @@ Message specifier_at(const Message& message, std::int32_t index) {
   return message.find_message("specifiers", index).value_or(Message());
 }
 
-TEST(HeyTest, CommandsBecomeScriptingMessages) {
+namespace {
+
+class HeyTest : public testing::Test {
+ protected:
+  static void SetUpTestSuite() { remote::install(); }
+};
+
+}  // namespace
+
+TEST_F(HeyTest, CommandsBecomeScriptingMessages) {
   // What is tested: parse_hey_command() with hey's forms: a direct and an
   // index specifier; a quoted name of digits and a bare name; "the" and
   // a bare reverse index with BRect; a range in brackets; a string, a
@@ -149,7 +159,7 @@ TEST(HeyTest, CommandsBecomeScriptingMessages) {
   EXPECT_EQ(color->get_color("data", {}), (gfx::Color{1, 0, 0, 1}));
 }
 
-TEST(HeyTest, BadCommandsSayWhy) {
+TEST_F(HeyTest, BadCommandsSayWhy) {
   // What is tested: An unknown verb, set without a value, "of" at the
   // end, a range without "to", words after the value, no words, and a
   // field given twice with two types.
@@ -175,7 +185,7 @@ TEST(HeyTest, BadCommandsSayWhy) {
   }
 }
 
-TEST(HeyTest, RangesOfExtremeBoundsAreClamped) {
+TEST_F(HeyTest, RangesOfExtremeBoundsAreClamped) {
   // What is tested: Ranges whose bounds are the ends of int32, as a
   // shell passes them in one word each: "[<tab>-2147483648 to
   // 2147483647" (strtoll() skips the tab) and "[2147483647 to
@@ -210,7 +220,7 @@ TEST(HeyTest, RangesOfExtremeBoundsAreClamped) {
   EXPECT_EQ(specifier_at(*back, 0).get_int32("range", 0), 1);
 }
 
-TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
+TEST_F(HeyTest, RepliesArePrintedAsHeyDoes) {
   // What is tested: describe_reply() and result_text() of a reply with a
   // string, an int32 error, a rectangle and a property table, and of one
   // with two int32 results.
@@ -259,7 +269,7 @@ TEST(HeyTest, RepliesArePrintedAsHeyDoes) {
   EXPECT_EQ(indices, "1\n3\n");
 }
 
-TEST(HeyTest, ArticlesBracketsAndNamesAreRead) {
+TEST_F(HeyTest, ArticlesBracketsAndNamesAreRead) {
   // What is tested: parse_hey_command() with "of the" in front of a
   // property, a reverse index in brackets, an index closed by "]", an
   // open bracket at the end, a bare reverse index, a name with an opening
@@ -335,7 +345,7 @@ TEST(HeyTest, ArticlesBracketsAndNamesAreRead) {
   EXPECT_EQ(specifier_at(*lone_minus, 0).get_string("name", ""), "-");
 }
 
-TEST(HeyTest, EveryValueTypeIsRead) {
+TEST_F(HeyTest, EveryValueTypeIsRead) {
   // What is tested: add_hey_value() with int8(), int16(), int32(),
   // int64(), bool() of true, false, a number and 0, float(), double(),
   // BPoint(), BRect without numbers, rgb_color with three numbers, a
@@ -420,7 +430,7 @@ TEST(HeyTest, EveryValueTypeIsRead) {
   EXPECT_EQ(empty.error().code, ErrorCode::bad_script_syntax);
 }
 
-TEST(HeyTest, MoreBadCommandsSayWhy) {
+TEST_F(HeyTest, MoreBadCommandsSayWhy) {
   // What is tested: parse_hey_command() with "of" and "the" at the end,
   // "of the" at the end, an open range without its end, "with" without a
   // value, "with … and" without a value, "set … to" without a value, a
@@ -452,7 +462,7 @@ TEST(HeyTest, MoreBadCommandsSayWhy) {
   }
 }
 
-TEST(HeyTest, EveryTypeFormAndCodeIsNamed) {
+TEST_F(HeyTest, EveryTypeFormAndCodeIsNamed) {
   // What is tested: describe_reply() of a reply with a field of every
   // type (bool, int8, int16, int64, uint8, uint16, uint32, uint64, float,
   // double, point, size, color, pointer, a nested message, raw data and
@@ -613,7 +623,7 @@ HeyRun run_hey(const std::string& arguments) {
   return run;
 }
 
-TEST(HeyTest, TheToolScriptsARunningApplication) {
+TEST_F(HeyTest, TheToolScriptsARunningApplication) {
   // What is tested: The built ngui-hey against a running application with
   // remote control in the user's runtime directory (a temporary one):
   // list the applications; get the title of Window 0 with -o; set the

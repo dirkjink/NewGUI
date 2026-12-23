@@ -264,6 +264,7 @@ target_sources(libngui
         libngui/widgets/outline_list_view.cpp
         libngui/look/palette.cpp
         libngui/platform_event.cpp
+        libngui/remote_services.cpp
         libngui/gfx/picture.cpp
         libngui/widgets/picture_button.cpp
         libngui/gfx/polygon.cpp
@@ -387,11 +388,6 @@ target_sources(libngui
         libngui/platform/headless_platform.cpp
         libngui/platform/application_link.cpp
         libngui/platform/platform_registry.cpp
-        libngui/remote/recorder.cpp
-        libngui/remote/recording.cpp
-        libngui/remote/details/hey.cpp
-        libngui/remote/local_socket.cpp
-        libngui/remote/remote_control.cpp
     # The public API and its public-facing details (details/). Base dir is
     # the package root, so the include path is <libngui/...> in the build
     # tree and after installation.
@@ -477,8 +473,6 @@ target_sources(libngui
         libngui/property_info.hpp
         libngui/widgets/radio_button.hpp
         libngui/widgets/range.hpp
-        libngui/remote/recording.hpp
-        libngui/remote/remote_control.hpp
         libngui/widgets/scroll_bar.hpp
         libngui/widgets/scroll_view.hpp
         libngui/widgets/separator_item.hpp
@@ -505,7 +499,6 @@ target_sources(libngui
         libngui/window.hpp
         libngui/window_defs.hpp
         libngui/look/window_decorator.hpp
-        libngui/remote/details/hey.hpp
         libngui/gfx/extension/backend.hpp
         libngui/gfx/backend_registry.hpp
         libngui/gfx/canvas.hpp
@@ -580,7 +573,7 @@ target_sources(libngui
         libngui/print/private/print_panels.hpp
         libngui/private/process_info.hpp
         libngui/private/read_file.hpp
-        libngui/remote/private/remote_source.hpp
+        libngui/private/remote_services.hpp
         libngui/private/screen_frame.hpp
         libngui/private/scripting_support.hpp
         libngui/layout/private/split_layout.hpp
@@ -669,9 +662,6 @@ target_sources(libngui
         libngui/platform/sdl3/private/x11_drag_drop_state.hpp
         libngui/platform/sdl3/private/xdnd_data.hpp
         libngui/print/private/system_printers.hpp
-        libngui/remote/private/recorder.hpp
-        libngui/remote/private/local_socket.hpp
-        libngui/remote/private/remote_server.hpp
         libngui/svg/private/icon_gamma.hpp
         libngui/test/private/report.hpp)
 ngui_configure_target(libngui)
@@ -679,11 +669,6 @@ if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(libngui PUBLIC LIBNGUI_STATIC_DEFINE)
 endif()
 target_link_libraries(libngui PRIVATE ${CMAKE_DL_LIBS})
-# remote control over AF_UNIX sockets (Winsock); its token from the
-# system's random source (bcrypt), its file for the user only (advapi32)
-if(WIN32)
-    target_link_libraries(libngui PRIVATE ws2_32 bcrypt advapi32)
-endif()
 list(APPEND libngui_installed_targets libngui)
 
 # libngui_add_library(<name> <export name> [EXPORT_HEADER <file name>]
@@ -733,6 +718,30 @@ function(libngui_add_library name export_name)
     ngui_configure_target(libngui_${name})
 endfunction()
 
+# --- Remote control and recording ---------------------------------------------------
+# Scripting messages from another process, and input recorded for tests
+# (specification 20.7 and 20.8; ADR-154). No third-party code: always built,
+# and in a program that links it.
+libngui_add_library(remote remote EXPORT_HEADER export_remote.hpp
+    SOURCES
+        libngui/remote/install.cpp
+        libngui/remote/recorder.cpp
+        libngui/remote/recording.cpp
+        libngui/remote/details/hey.cpp
+        libngui/remote/local_socket.cpp
+        libngui/remote/remote_control.cpp
+    HEADERS
+        libngui/remote/install.hpp
+        libngui/remote/recording.hpp
+        libngui/remote/remote_control.hpp
+        libngui/remote/details/hey.hpp)
+# AF_UNIX sockets (Winsock); the token from the system's random source
+# (bcrypt), its file for the user only (advapi32)
+if(WIN32)
+    target_link_libraries(libngui_remote PRIVATE ws2_32 bcrypt advapi32)
+endif()
+list(APPEND libngui_installed_targets libngui_remote)
+
 # --- Optional libraries -------------------------------------------------------------
 # Skia, Blend2D, text and vector icons.
 include(cmake/libngui-optional-libraries.cmake)
@@ -773,7 +782,7 @@ if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING)
             libngui/test/look_calls.hpp
             libngui/test/render.hpp
             libngui/test/snapshot.hpp)
-    target_link_libraries(libngui_testkit PRIVATE PNG::PNG)
+    target_link_libraries(libngui_testkit PUBLIC ngui::remote PRIVATE PNG::PNG)
     list(APPEND libngui_installed_targets libngui_testkit)
 endif()
 if(libngui_tests OR (LIBNGUI_BUILD_TESTKIT AND LIBNGUI_BUILD_TESTKIT_MAIN))

@@ -19,6 +19,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/remote/install.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/remote_server.hpp>
 #include <libngui/remote/remote_control.hpp>
@@ -61,7 +62,16 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 using namespace ngui::test::remote_control;
 
-TEST(RemoteProtocolTest, ConnectionsNeedTheToken) {
+namespace {
+
+class RemoteProtocolTest : public testing::Test {
+ protected:
+  static void SetUpTestSuite() { remote::install(); }
+};
+
+}  // namespace
+
+TEST_F(RemoteProtocolTest, ConnectionsNeedTheToken) {
   // What is tested: An application listening in a temporary directory: a
   // connection whose first request is a scripting message, one whose
   // remote_hello has a wrong token of the right length, one without a
@@ -189,7 +199,7 @@ TEST(RemoteProtocolTest, ConnectionsNeedTheToken) {
   EXPECT_EQ(code_of(without_file), ErrorCode::not_found);
 }
 
-TEST(RemoteProtocolTest, AHelloLargerThanAHelloNeedsIsRefused) {
+TEST_F(RemoteProtocolTest, AHelloLargerThanAHelloNeedsIsRefused) {
   // What is tested: An application listening in a temporary directory; a
   // connection that announces a first frame of 1 MiB (only the length is
   // sent, no payload); then a Client asking for the count of windows with
@@ -247,7 +257,7 @@ TEST(RemoteProtocolTest, AHelloLargerThanAHelloNeedsIsRefused) {
   EXPECT_EQ(counted->get_int32("result", -1), 0);
 }
 
-TEST(RemoteProtocolTest, FramesAreChecked) {
+TEST_F(RemoteProtocolTest, FramesAreChecked) {
   // What is tested: encode_frame() and decode_frame() of a scripting
   // message; frames whose length does not match, that are too large, too
   // short, or whose payload is no message.
@@ -284,7 +294,7 @@ TEST(RemoteProtocolTest, FramesAreChecked) {
   EXPECT_FALSE(remote::details::decode_frame(no_message).has_value());
 }
 
-TEST(RemoteProtocolTest, AHelloMustComeWithinItsTimeInAll) {
+TEST_F(RemoteProtocolTest, AHelloMustComeWithinItsTimeInAll) {
   // What is tested: A connection that sends a hello frame of 1000 bytes
   // one byte every 400 ms, and looks after each byte whether the
   // application closed it, for at most 12 s.
@@ -337,7 +347,7 @@ TEST(RemoteProtocolTest, AHelloMustComeWithinItsTimeInAll) {
   EXPECT_LT(took, 11s);
 }
 
-TEST(RemoteProtocolTest, ClientsKeepTheirTimeout) {
+TEST_F(RemoteProtocolTest, ClientsKeepTheirTimeout) {
   // What is tested: Client::connect() to a socket at which nothing
   // accepts connections: with a timeout of 0; then, after its queue
   // of connections is full (raw connections of 100 ms until one fails),
@@ -396,7 +406,7 @@ TEST(RemoteProtocolTest, ClientsKeepTheirTimeout) {
 #endif
 }
 
-TEST(RemoteProtocolTest, BadPathsAndTokensAreRefused) {
+TEST_F(RemoteProtocolTest, BadPathsAndTokensAreRefused) {
   // What is tested: Sockets at an empty path, at one too long for a socket
   // address and in a missing directory; a connection to a path without
   // socket; a deadline after the longest timeout; tokens in a missing
@@ -498,7 +508,7 @@ class FalseServer {
   std::thread thread_;
 };
 
-TEST(RemoteProtocolTest, AClientNeedsAWelcome) {
+TEST_F(RemoteProtocolTest, AClientNeedsAWelcome) {
   // What is tested: Client::connect() to a server that answers the hello
   // with another message, and to one that closes the connection without
   // an answer; a server whose application messenger leads nowhere asked
@@ -561,7 +571,7 @@ TEST(RemoteProtocolTest, AClientNeedsAWelcome) {
   EXPECT_TRUE(reply->has_int32("error"));
 }
 
-TEST(RemoteProtocolTest, ALargeFrameWaitsForTheReader) {
+TEST_F(RemoteProtocolTest, ALargeFrameWaitsForTheReader) {
   // What is tested: A frame of 8 MiB written over a connection whose
   // other end reads it on another thread meanwhile.
   // Success criteria: The writer waits whenever the socket's buffer is

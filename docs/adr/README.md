@@ -53,6 +53,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-141](141-ranges.md) — One name and one rule for ranges (Accepted)
 - [ADR-152](152-order-of-the-areas.md) — A fixed order of the library's areas (Accepted)
 - [ADR-153](153-end-of-the-compatibility-layer.md) — The compatibility layer is dissolved (Accepted)
+- [ADR-154](154-remote-control-as-a-library.md) — Remote control and recording are a library of their own (Accepted)
 
 ### Threads, messaging and the end of the application
 

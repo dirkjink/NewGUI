@@ -1,7 +1,6 @@
 # Concept: taking remote control out of the core
 
-**Status:** Sections 5 and 6 decided on 2026-12-22 (ADR-152, ADR-153); option B of section 4 done; whether option C
-follows is not decided  
+**Status:** decided and done on 2026-12-22: option C of section 4 (ADR-154), section 5 (ADR-152), section 6 (ADR-153)  
 **Date:** 2026-12-22  
 **Scope:** where remote control and Record & Replay live, and two questions tied to it: the compatibility layer and the
 direction of the dependencies inside the core  
@@ -32,7 +31,7 @@ Statements about the code refer to commit `dde8818e`, before option B was done. 
 5. [Direction of the dependencies](#5-direction-of-the-dependencies) (finding 7)
 6. [The compatibility layer](#6-the-compatibility-layer) (finding 3)
 7. [Recommended order](#7-recommended-order)
-8. [Open decisions](#8-open-decisions)
+8. [Decisions](#8-decisions)
 9. [Measurements](#measurements)
 
 ## 1. The terms
@@ -201,7 +200,11 @@ tested. It also needs option B, or the core is full of `#if`.
 **Option B is done** (2026-12-22): `PlatformEventObserver` in `private/platform_event.hpp`. A program that runs one
 `Looper` has 332 KiB, `ngui-replay` 544 KiB, `ngui-hey` 620 KiB.
 
-**Recommendation: option B now.** It removes the actual defect in the structure at little risk, and options C and D
+**Option C is done** as well (2026-12-22, [ADR-154](adr/154-remote-control-as-a-library.md)): `ngui::remote`, which a
+program links and installs with `remote::install()`. The functions of `Application` stay and are `not_supported` without
+it. A program with one empty window has 2,595 KiB instead of 2,854 KiB (GCC 13, headless platform).
+
+**The recommendation before that decision: option B now.** It removes the actual defect in the structure at little risk, and options C and D
 need it anyway. Option C is worth it only if there is a program that must not contain the socket, or for which 173 KiB
 matter. No such program is known today.
 
@@ -235,12 +238,11 @@ Then the small groups were turned round:
 - `ControlLook::flags()`, which read the state of a control, is gone. `Control::look_state()` gives it (interface
   version 25 of the looks).
 
-24 includes are left, all justified:
+20 includes are left, all justified:
 
 | From | To | Includes | Why it is there | Answer |
 |---|---|---|---|---|
 | toolkit | `widgets` | 20 | see below | justified |
-| toolkit | `remote` | 4 | `application.cpp` | justified: the functions and environment variables of `Application` start both features |
 
 `.github/scripts/check-area-order.py` holds the current list, file by file, with these reasons.
 
@@ -299,14 +301,14 @@ Each step is one or more pull requests, is useful by itself, and can be reverted
 4. **The compatibility layer**, steps 1 to 3 of section 6. Done.
 5. **The other directions** of section 5, one by one. Each removes an exception.
 6. **The compatibility layer**, steps 4 to 6. Done, before step 5.
-7. **A library of its own** for remote control (option C), only if a program needs it.
+7. **A library of its own** for remote control (option C). Done, after the others.
 
-## 8. Open decisions
+## 8. Decisions
 
-1. **Remote control and recording:** option B is done. Does option C, a library of its own, follow? Recommended: only
-   when a program needs it.
-2. **`NGUI_RECORD` in every program:** is it a promise of the library? If so, option C is ruled out for the recorder,
-   and could apply to remote control only.
+1. **Remote control and recording** become a library of their own, option C
+   ([ADR-154](adr/154-remote-control-as-a-library.md)).
+2. **`NGUI_RECORD` in every program** is no promise of the library: it works where the developer linked and installed
+   `ngui::remote`.
 
 ## Measurements
 

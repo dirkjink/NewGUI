@@ -21,7 +21,7 @@ endif()
 
 add_executable(ngui_hey ngui_hey/ngui_hey.cpp)
 set_target_properties(ngui_hey PROPERTIES OUTPUT_NAME ngui-hey)
-target_link_libraries(ngui_hey PRIVATE ngui::ngui)
+target_link_libraries(ngui_hey PRIVATE ngui::remote)
 # Stripped in Release (ADR-121): GCC and Clang on ELF drop the symbol table,
 # Apple's linker the debug information and local symbols (its -s is
 # obsolete); MSVC writes no symbol table into an .exe. C++23 comes with

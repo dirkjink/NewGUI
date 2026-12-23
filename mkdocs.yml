@@ -95,6 +95,9 @@ nav:
           - "ADR-024: Pulse only while a view needs it": adr/024-pulse-on-demand.md
           - "ADR-150: Hooks that change the view tree": adr/150-hooks-that-change-the-view-tree.md
           - "ADR-151: Allocation failure and exceptions of callbacks": adr/151-allocation-failure-and-throwing-callbacks.md
+          - "ADR-152: A fixed order of the areas": adr/152-order-of-the-areas.md
+          - "ADR-153: The compatibility layer is dissolved": adr/153-end-of-the-compatibility-layer.md
+          - "ADR-154: Remote control and recording are a library of their own": adr/154-remote-control-as-a-library.md
       - Rendering:
           - "ADR-025: Recording Canvas and immutable DisplayList": adr/025-recording-canvas.md
           - "ADR-026: Backend isolation rules and capability profiles": adr/026-backend-isolation.md

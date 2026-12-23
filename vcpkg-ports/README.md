@@ -64,11 +64,11 @@ hang with Haiku's icons as the seed corpus. The port is the registry's, extended
   lets an open comment run to the end of the text, as in CSS.
 
 A second patch, `bounded-use.patch`, limits what `<use>` elements copy: groups of them that refer to each other
-multiplied the elements with every level. It is not reported upstream yet.
+multiplied the elements with every level.
 
-**Upstream:** not fixed in lunasvg 3.5.0 and in `master` (as of 2026-12-07). Reported as
-[sammycage/lunasvg#288](https://github.com/sammycage/lunasvg/issues/288) (2026-12-07, open), with the patch as a
-proposed fix.
+**Upstream:** not fixed in lunasvg 3.5.0 and in `master` (as of 2026-12-22). Both are reported,
+each with the patch as a proposed fix: [sammycage/lunasvg#288](https://github.com/sammycage/lunasvg/issues/288)
+(2026-12-07, open) and [sammycage/lunasvg#291](https://github.com/sammycage/lunasvg/issues/291) (2026-12-22, open).
 
 ## `accesskit-c`
 

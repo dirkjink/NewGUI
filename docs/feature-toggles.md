@@ -45,7 +45,7 @@ Each option builds one library of its own. The core library `ngui::ngui` contain
 | `LIBNGUI_WITH_SDL3` | OFF | `ngui::sdl3` | `sdl3` | `cmake/libngui-sdl3.cmake` |
 | `LIBNGUI_WITH_ACCESSKIT` | OFF | the AccessKit bridge inside `ngui::sdl3` | `accessibility` | `cmake/libngui-sdl3.cmake`; needs `LIBNGUI_WITH_SDL3` |
 
-An option that is ON turns its vcpkg feature on (section 1).
+An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (remote control and recording, ADR-154) needs none: it has no third-party code and is always built. A program gets it by linking it and calling `remote::install()`.
 
 ### Other options
 
@@ -145,8 +145,8 @@ Except where noted, the code is in `libngui/libngui/application.cpp`.
 | `NGUI_ACCENT_COLOR` | `system`, `look`, `#rrggbb` | `Application` constructor | `Application::set_accent_color()` | a warning, ignored | `accent_color_from_environment()` |
 | `NGUI_BLENDING` | `linear`, `encoded` | `Application` constructor | `Application::set_blending()` | a warning, ignored | `blending_from_environment()` |
 | `NGUI_COMMAND_KEY` | `ctrl`, `alt` | `Application` constructor | `Application::set_command_key()` | a warning, ignored | `command_key_from_environment()` |
-| `NGUI_REMOTE_CONTROL` | a switch | `Application` constructor | `Application::enable_remote_control()` | a warning, off | `Application` constructor |
-| `NGUI_RECORD` | file name | `Application` constructor | `Application::start_recording(file)` | an error on stderr | `:369-378` |
+| `NGUI_REMOTE_CONTROL` | a switch | `Application` constructor | `Application::enable_remote_control()` | a warning, off; without `remote::install()` a message on stderr | `Application` constructor |
+| `NGUI_RECORD` | file name | `Application` constructor | `Application::start_recording(file)` | an error on stderr, also without `remote::install()` | `:369-378` |
 | `NGUI_TRACE_FRAME` | a switch | once, at first use | none | a warning, off | `frame_trace.cpp` |
 | `NGUI_ICON_DIR` | directory of the system icons | at each icon lookup without a directory set in code | `IconUtils::set_system_icon_directory()`, which takes precedence | an icon is not found | `gfx/icon_utils.cpp:318-326` |
 | `NGUI_LANGUAGE` | list of languages, before `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`; `x-pseudo` for pseudo-localization | when the preferred languages are first needed | `LocaleRoster::set_preferred_languages()` | the next variable in the list | `locale/languages.cpp:131` |

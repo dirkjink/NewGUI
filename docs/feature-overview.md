@@ -1013,7 +1013,7 @@ All standard classes know Haiku's standard properties: applications their window
 
 ### 20.3 Remote control from another program
 
-On explicit request (`Application::enable_remote_control()` or `NGUI_REMOTE_CONTROL=1`), an application also accepts such messages from other programs of the same user, via a local socket. For security, every connection must identify itself with a random key that only the user can read. Without this opt-in, remote control is completely off.
+Remote control is in a library of its own, `ngui::remote`, which a program links and makes available with `remote::install()`. On explicit request (`Application::enable_remote_control()` or `NGUI_REMOTE_CONTROL=1`), such an application also accepts such messages from other programs of the same user, via a local socket. For security, every connection must identify itself with a random key that only the user can read. Without this opt-in, remote control is completely off.
 
 For this there is the command-line tool **`ngui-hey`**, modeled on Haiku's tool `hey`:
 
@@ -1027,7 +1027,7 @@ This lets programs be controlled from shell scripts, for example for automated w
 
 ### 20.4 Recording and replaying input
 
-A bug that occurs only for the user is hard to reproduce. NewGUI can therefore **record** all of a user's input: every mouse movement, every click, every key press, with exact timestamps. This happens only when the user has consented (`Application::start_recording()`) or the program was explicitly started with `NGUI_RECORD=file`. Input into password fields and into views that the program marks as private appears in the file only in unrecognizable form.
+A bug that occurs only for the user is hard to reproduce. NewGUI can therefore **record** all of a user's input: every mouse movement, every click, every key press, with exact timestamps. This happens only when the user has consented (`Application::start_recording()`) or the program was explicitly started with `NGUI_RECORD=file`, and only in a program with the library `ngui::remote` (20.3). Input into password fields and into views that the program marks as private appears in the file only in unrecognizable form.
 
 The developer later replays the recording in an automated test (`Driver::replay()`, chapter 21), without a screen and with a virtual clock. The bug report thus becomes a test that proves the bug is fixed and does not come back. `ngui-replay --dump` shows the content of a recording in readable form.
 
@@ -1148,6 +1148,7 @@ NewGUI is split into several libraries, so that a program only takes what it nee
 | Feature | Sub-library | What for |
 |---|---|---|
 | – | `ngui` | the core: canvas layer, messages, windows, views, controls, layout, looks, headless platform |
+| – | `ngui_remote` | remote control and recording (20.3, 20.4) |
 | `text` | `ngui_text` | text with HarfBuzz, libunibreak, SheenBidi and the bundled fonts |
 | `svg` | `ngui_svg` | vector icons with lunasvg |
 | `skia` | `ngui_skia` | the Skia renderer, PDF export and printing |

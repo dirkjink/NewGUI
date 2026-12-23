@@ -165,7 +165,8 @@ class LooperThreads {
 class ReplyWaiter {
  public:
   void deliver(Message reply);
-  [[nodiscard]] std::optional<Message> wait(std::chrono::microseconds timeout);
+  [[nodiscard]] LIBNGUI_EXPORT std::optional<Message> wait(
+      std::chrono::microseconds timeout);
 
  private:
   std::mutex lock_;
@@ -178,8 +179,9 @@ class ReplyWaiter {
 // sender gets msg_no_reply.
 class ReplyToken {
  public:
-  ReplyToken(std::weak_ptr<ReplyWaiter> waiter, Messenger reply_address);
-  ~ReplyToken();
+  LIBNGUI_EXPORT ReplyToken(std::weak_ptr<ReplyWaiter> waiter,
+                            Messenger reply_address);
+  LIBNGUI_EXPORT ~ReplyToken();
 
   ReplyToken(const ReplyToken&) = delete;
   ReplyToken& operator=(const ReplyToken&) = delete;
