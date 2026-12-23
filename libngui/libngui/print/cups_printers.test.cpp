@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The print systems of SkiaPrintService outside Windows: CUPS without its
-// library, and the stand-ins for GDI.
+// The print system of SkiaPrintService outside Windows: CUPS without its
+// library.
 
 #include <libngui/error.hpp>
 #include <libngui/print/print_job.hpp>
@@ -15,9 +15,7 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <expected>
-#include <span>
 #include <vector>
 
 namespace {
@@ -46,40 +44,6 @@ TEST(CupsPrintersTest, WithoutTheLibraryThereIsNothingToPrintOn) {
   EXPECT_TRUE(printers.empty());
   ASSERT_FALSE(printed.has_value());
   EXPECT_EQ(printed.error().code, ErrorCode::not_supported);
-}
-
-TEST(CupsPrintersTest, GdiIsNotThereOutsideWindows) {
-  // What is tested: details::gdi_printers(), details::gdi_print() and
-  // details::gdi_resolution() of a build that is not for Windows.
-  // Success criteria: No printers, a job is not_supported without asking
-  // for a raster, and the resolution is 300 dpi.
-  // Why it matters: SkiaPrintService calls the Windows print system only
-  // on Windows; elsewhere the stand-ins must answer harmlessly.
-  //
-  // Given
-  const print::PrintPage page{.size = {100, 100}, .placements = {}};
-  bool rastered = false;
-  const print::details::PageRasterizer raster =
-      [&rastered](
-          const print::PrintPage& /*page*/,
-          float /*dpi*/) -> std::expected<print::details::RasterPage, Error> {
-    rastered = true;
-    return print::details::RasterPage{};
-  };
-
-  // When
-  const std::vector<print::PrinterInfo> printers =
-      print::details::gdi_printers();
-  const auto printed = print::details::gdi_print(
-      "Office", "Job", std::span(&page, 1), print::PrintSettings{}, raster);
-  const std::int32_t dpi = print::details::gdi_resolution("Office");
-
-  // Then
-  EXPECT_TRUE(printers.empty());
-  ASSERT_FALSE(printed.has_value());
-  EXPECT_EQ(printed.error().code, ErrorCode::not_supported);
-  EXPECT_FALSE(rastered);
-  EXPECT_EQ(dpi, 300);
 }
 
 }  // namespace

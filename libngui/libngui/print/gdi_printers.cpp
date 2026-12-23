@@ -129,18 +129,6 @@ struct DeviceContext {
 
 }  // namespace
 
-std::vector<PrinterInfo> details::cups_printers(
-    const std::string& /* library*/) {
-  return {};
-}
-
-std::expected<void, Error> details::cups_print(
-    const std::string& /* library*/, std::string_view /* printer*/,
-    std::string_view /* title*/, std::span<const std::byte> /* pdf*/,
-    std::int32_t /* copies*/) {
-  return failure(ErrorCode::not_supported, "CUPS is not used on Windows");
-}
-
 std::vector<PrinterInfo> details::gdi_printers() {
   DWORD needed = 0;
   DWORD count = 0;
