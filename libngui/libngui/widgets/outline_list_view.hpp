@@ -374,6 +374,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
                  gfx::Rect item_rect, bool complete = false) override;
 
  private:
+  [[nodiscard]] bool is_outline() const override;
   [[nodiscard]] std::int32_t to_full_list_index(std::int32_t index) const;
   bool do_swap_items(std::int32_t first, std::int32_t second);
   [[nodiscard]] std::int32_t subtree_end(std::int32_t full_list_index) const;

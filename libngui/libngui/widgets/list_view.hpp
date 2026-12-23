@@ -420,7 +420,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Role list; focus.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Its items: AccessibleRole::list_item, the text of a StringItem as name,
+  /// Its items: AccessibleRole::list_item, ListItem::accessible_name(),
   /// AccessibleState::selected, AccessibleState::disabled;
   /// AccessibleAction::click.
   /// \param items Receives the items, in their order; nothing happens for
@@ -480,6 +480,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
 
  private:
   friend class OutlineListView;
+
+  // Whether the look draws it as an outline (look_kind()); an
+  // OutlineListView is one.
+  [[nodiscard]] virtual bool is_outline() const;
 
   // What mouse_down() starts (Haiku's track_data).
   struct TrackData {

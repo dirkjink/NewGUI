@@ -20,6 +20,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
 
@@ -560,6 +561,37 @@ TEST(ListViewTest, SelectionsOutsideTheListAreIgnored) {
   EXPECT_EQ(moved_before, std::vector<std::int32_t>{3});
   EXPECT_EQ(after_before, std::vector<std::int32_t>{4});
   EXPECT_EQ(last, "c");
+}
+
+TEST(ListViewTest, AnItemOfItsOwnNamesItselfToScreenReaders) {
+  // What is tested: A list with a string item, an item that overrides
+  //   accessible_name() and one that does not; its accessible items.
+  // Success criteria: They are called by the string item's text, by the
+  //   name the item gives, and not at all.
+  // Why it matters: Only string items had a name; an application with items
+  //   of its own had to override the list's whole method.
+  //
+  // Given
+  class NamedItem : public PlainItem {
+   public:
+    [[nodiscard]] std::string accessible_name() const override {
+      return "drawn text";
+    }
+  };
+  widgets::ListView list(gfx::Rect{0, 0, 100, 50}, "list");
+  list.add_item(std::make_unique<widgets::StringItem>("one"));
+  list.add_item(std::make_unique<NamedItem>());
+  list.add_item(std::make_unique<PlainItem>());
+
+  // When
+  std::vector<accessibility::AccessibleItem> items;
+  list.get_accessible_items(&items);
+
+  // Then
+  ASSERT_EQ(items.size(), 3U);
+  EXPECT_EQ(items[0].info.name, "one");
+  EXPECT_EQ(items[1].info.name, "drawn text");
+  EXPECT_EQ(items[2].info.name, "");
 }
 
 }  // namespace

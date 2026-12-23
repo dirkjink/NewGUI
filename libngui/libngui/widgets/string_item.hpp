@@ -46,6 +46,9 @@ class LIBNGUI_EXPORT StringItem : public ListItem {
   /// The text.
   /// \return The text, UTF-8; empty if none.
   [[nodiscard]] const std::string& text() const;
+  /// The text.
+  /// \return As text().
+  [[nodiscard]] std::string accessible_name() const override;
   /// As wide as the text plus the look's list_row_text_inset(), a line and 4
   /// pixels high, or higher by the look's list_row_height() with the text in
   /// the middle (18.17).

@@ -104,6 +104,8 @@ float StringItem::text_inset(const View& owner, const text::TextSystem& text) {
   return owner.look().list_row_text_inset(text, kind);
 }
 
+std::string StringItem::accessible_name() const { return text_; }
+
 float StringItem::baseline_offset() const { return baseline_offset_; }
 
 }  // namespace ngui::widgets

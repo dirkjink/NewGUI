@@ -60,9 +60,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
-#include <libngui/widgets/outline_list_view.hpp>
 #include <libngui/widgets/scroll_view.hpp>
-#include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -83,9 +81,10 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr float double_click_threshold = 6.0F;
 // Haiku's default click speed (get_click_speed())
 constexpr Clock::Time click_speed = 500ms;
+
+constexpr float double_click_threshold = 6.0F;
 
 }  // namespace
 
@@ -360,11 +359,12 @@ void ListView::mouse_down(gfx::Point where) {
   const Clock::Time now = Clock::get_default().now();
 
   // was this a double click?
-  const bool double_click = track_.last_click_time.has_value() &&
-                            now - *track_.last_click_time < click_speed &&
-                            std::fabs(delta.x) < double_click_threshold &&
-                            std::fabs(delta.y) < double_click_threshold &&
-                            track_.item_serial == serial;
+  const bool double_click =
+      track_.last_click_time.has_value() &&
+      now - *track_.last_click_time < click_speed &&
+      std::fabs(delta.x) < double_click_threshold &&
+      std::fabs(delta.y) < double_click_threshold &&
+      track_.item_serial == serial;
 
   if (double_click && index >= first_selected_ && index <= last_selected_) {
     track_.drag_start = {1e9F, 1e9F};
@@ -817,8 +817,10 @@ void ListView::set_sidebar(bool sidebar) {
 
 bool ListView::is_sidebar() const { return sidebar_; }
 
+bool ListView::is_outline() const { return false; }
+
 look::ListKind ListView::look_kind() const {
-  const bool outline = dynamic_cast<const OutlineListView*>(this) != nullptr;
+  const bool outline = is_outline();
   if (sidebar_) {
     return outline ? look::ListKind::sidebar_outline
                    : look::ListKind::sidebar_list;
@@ -874,9 +876,7 @@ void ListView::get_accessible_items(
     const ListItem* item = item_at(i);
     accessibility::AccessibleItem entry;
     entry.info.role = accessibility::AccessibleRole::list_item;
-    if (const auto* text = dynamic_cast<const StringItem*>(item)) {
-      entry.info.name = text->text();
-    }
+    entry.info.name = item->accessible_name();
     if (is_item_selected(i)) {
       entry.info.states |= accessibility::AccessibleState::selected;
     }

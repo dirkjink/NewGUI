@@ -23,6 +23,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <string>
 
 namespace ngui::widgets {
 
@@ -53,6 +54,8 @@ bool ListItem::is_enabled() const { return enabled_; }
 void ListItem::set_height(float height) { height_ = height; }
 
 void ListItem::set_width(float width) { width_ = width; }
+
+std::string ListItem::accessible_name() const { return {}; }
 
 void ListItem::update(View* owner, const text::TextSystem& text,
                       const text::Font* font) {

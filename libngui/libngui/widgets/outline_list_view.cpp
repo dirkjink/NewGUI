@@ -1211,4 +1211,6 @@ std::expected<void, Error> OutlineListView::perform_accessible_item_action(
   return {};
 }
 
+bool OutlineListView::is_outline() const { return true; }
+
 }  // namespace ngui::widgets

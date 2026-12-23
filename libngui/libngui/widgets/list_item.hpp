@@ -15,6 +15,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <string>
 
 namespace ngui {
 class View;
@@ -100,6 +101,11 @@ class LIBNGUI_EXPORT ListItem {
   /// \param font The list's font; nullptr for the plain one.
   virtual void update(View* owner, const text::TextSystem& text,
                       const text::Font* font);
+
+  /// NewGUI: what a screen reader calls it. An item that draws a text of its
+  /// own returns that text here (StringItem does).
+  /// \return The name, UTF-8; empty by default.
+  [[nodiscard]] virtual std::string accessible_name() const;
 
   /// Whether its subitems show (OutlineListView).
   /// \return Whether its subitems show; as given to the constructor, true by
