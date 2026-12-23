@@ -35,6 +35,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/press.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 #include <libngui/window.hpp>
 
@@ -210,17 +211,13 @@ void RadioButton::mouse_up(gfx::Point where) {
     return;
   }
 
-  outlined_ = bounds().contains(where);
-  if (outlined_) {
-    outlined_ = false;
-    if (value() != control_on) {
-      set_value(control_on);
-      (void)invoke();
-    }
-  }
-  invalidate();
-
   set_tracking(false);
+  outlined_ = false;
+  invalidate();
+  if (details::press_holds(*this, where) && value() != control_on) {
+    set_value(control_on);
+    (void)invoke();
+  }
 }
 
 void RadioButton::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
@@ -229,12 +226,7 @@ void RadioButton::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
     return;
   }
 
-  const bool inside = bounds().contains(where);
-
-  if (outlined_ != inside) {
-    outlined_ = inside;
-    invalidate();
-  }
+  details::follow_press(*this, where, outlined_);
 }
 
 void RadioButton::frame_resized(float new_width, float new_height) {
