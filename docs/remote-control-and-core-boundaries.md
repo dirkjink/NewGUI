@@ -299,7 +299,8 @@ Each step is one or more pull requests, is useful by itself, and can be reverted
 3. **The script** with the order and the exceptions that are left, in the Build workflow. From then on nothing gets
    worse unnoticed. Done, before step 2.
 4. **The compatibility layer**, steps 1 to 3 of section 6. Done.
-5. **The other directions** of section 5, one by one. Each removes an exception.
+5. **The other directions** of section 5, one by one. Each removes an exception. Done: the exceptions that are left are
+   justified in the script's list.
 6. **The compatibility layer**, steps 4 to 6. Done, before step 5.
 7. **A library of its own** for remote control (option C). Done, after the others.
 
