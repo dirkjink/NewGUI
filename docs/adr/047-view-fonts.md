@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-30  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-045 (the BFont façade and the role fonts of a look), ADR-046 (spacing and false bold that the
 mask can carry), ADR-050 (the looks that draw labels)
@@ -23,8 +24,8 @@ spacing, false bold), **`GetFont()`, `SetFontSize()`, `GetFontHeight()`, `String
 
 - **Default:** a view without `SetFont()` has the look's plain font and follows it; it measures exactly as before
   through the plain role, so all existing images stay pixel-identical.
-- **Drawing:** `DrawContext::font` carries the view's font while recording; the `CompatView` takes it over, so the
-  three ported looks draw labels in it without changes of their own.
+- **Drawing:** `DrawContext::font` carries the view's font while recording; the three ported looks draw labels in it
+  (until 2026-12-22 through the `CompatView` of the compatibility layer, which ADR-153 dissolved).
 - **Coverage, in four PRs:** `BStringView`, buttons, check boxes and radio buttons; then the remaining controls
   (status bar, separator, spinners, box, text control label, sliders, menu field, tab view, option pop-up, colour
   control); then list and menu items; then `BColumnListView` and `BTextView`.

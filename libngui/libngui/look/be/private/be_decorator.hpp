@@ -10,7 +10,7 @@
 #pragma once
 
 // The window frame of the look "be": Haiku's BeDecorator, the yellow tab of
-// BeOS R5, ported line by line (K3). The buttons' bitmaps are drawn directly,
+// BeOS R5, ported (K3, ADR-051). The buttons' bitmaps are drawn directly,
 // pixel by pixel, instead of through a cache of bitmaps.
 
 #include <libngui/gfx/color.hpp>

@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-30  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-044 (the bundled and system fonts next to loaded ones), ADR-045 (the BFont façade),
 ADR-017 (legacy parts kept for porting)
@@ -25,8 +26,8 @@ alternatives.
 - **`BFont::UnloadFont()`** removes the font from the list and resets the `BFont` to the plain font, as in Haiku.
   **The file stays loaded until the process ends**, "because glyph runs already drawn and the backends may still
   need it through its `FontId`". Another `BFont` of that family then measures in the plain font.
-- **Errors:** an existing family and style (bundled ones included) → `InvalidArgument`; missing file → `NotFound`;
-  no font or no such index → `BadData`; unloading a font not loaded → `NotFound`. On error the `BFont` is unchanged.
+- **Errors:** an existing family and style (bundled ones included) → `already_exists`; a file that is missing or
+  cannot be read → `io_error`; no font or no such index → `bad_data`; unloading a font not loaded → `not_found`. On error the `BFont` is unchanged.
 - **Blocks:** `BUnicodeBlock` with Haiku's 71 constants and range table, ending at U+FFFF as in Haiku.
   `Blocks()` and `IncludesBlock(start, end)` read the cmap through HarfBuzz (`hb_face_collect_unicodes`);
   `IncludesBlock()` works for any range, also beyond Haiku's list.

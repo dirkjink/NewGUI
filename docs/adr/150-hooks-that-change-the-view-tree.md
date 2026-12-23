@@ -3,7 +3,7 @@
 **Status:** Accepted  
 **Date:** 2026-12-21  
 **Deciders:** Maintainer  
-**Amended:** 2026-12-22 (hooks of the widgets, views added again)  
+**Amended:** 2026-12-22 (hooks of the widgets, views added again), 2026-12-23 (the primitives as built)  
 **Related:** ADR-138 (the failure contract, which covers bad arguments, not hooks), ADR-149 (the file-size limit
 whose refactoring this decision comes from), ADR-093 (the benchmarks)
 
@@ -80,12 +80,13 @@ We adopt option 3.
 
 ### The primitives
 
-- **Children of a view:** one primitive replaces `for_each_child_still_there()` and `visit_pending_children()`. It
+- **Children of a view:** `visit_children()`, with `for_each_child_still_there()` on top of it. It
   takes the tokens of the children before the first hook and visits each child whose token is still among the
   live children; with a `pending` predicate (attach, detach) it also visits children added meanwhile.
-- **Views of a window:** one primitive replaces `visit_views_that_stay()` and `to_listeners()`. It takes the tokens
-  of the views (or of the listeners) before the first hook; before each visit it looks the token up in the window
-  (`Window::view_with_token()`, for the listeners in the live listener list).
+- **Views of a window:** `Window::visit_views_still_there()`, which `visit_views_that_stay()` and `to_listeners()`
+  call. It takes the tokens of the views (or of the listeners) before the first hook; once a view has left the
+  window it looks the remaining tokens up among the views of the window, for the listeners before each visit in the
+  live listener list.
 - **Popups:** `for_each_popup()` as it is.
 
 `ViewWatch` and `DispatchedMessage` stay: they answer a different question (one view, one message) at the sites

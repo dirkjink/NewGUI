@@ -269,9 +269,9 @@ struct DrawContext {
 /// The methods from default_label_alignment() to scroll_bar_width() are
 /// BControlLook's methods under the project's names (ADR-135), in the
 /// order of Haiku's header, which helps when the two are compared; nothing
-/// depends on that order. Not among them are Flags(), which is flags() further
-/// down, ComposeSpacing(), which is layout::LayoutUtils::compose_spacing(), and
-/// ComposeIconSize(), SetBackgroundInfo(), ShouldDraw() and one of the
+/// depends on that order. Not among them are Flags(), which interface version
+/// 25 removed, ComposeSpacing(), which is
+/// layout::LayoutUtils::compose_spacing(), and ComposeIconSize(), SetBackgroundInfo(), ShouldDraw() and one of the
 /// DrawLabel() overloads, which have no counterpart. info() and everything
 /// after scroll_bar_width() is NewGUI's own.
 ///

@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-05  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-111 (switch and stepper), specification 18.19
 
@@ -33,7 +34,9 @@ class ControlLook {                                                             
 ```
 
 - **Picker:** a popup of the window (`BWindow::OpenPopup()`) below the well, with a `BColorControl` that sends each
-  color to the well; the well takes it and invokes its message, so the application follows the choice as it is made.
+  color to the well; the well takes it and sends its modification message, so the application can follow the choice
+  as it is made. The well's own message goes out once, when the picker closes with another color than it opened with
+  (ADR-140; until 2026-12-17 the well invoked it on every change).
   Keys reach the popup's focused view through the window, so the control's fields take numbers. Enter goes to that
   view too, not to the window's default button: in Haiku the popup would be a window of its own, without one.
 - **Closing:** a popup has no closing of its own. While its picker is open the well hears every press of the window
