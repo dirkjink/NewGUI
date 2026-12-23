@@ -12,6 +12,7 @@
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
+#include <libngui/text/private/font_weight.hpp>
 
 #include <expected>
 #include <memory>
@@ -378,21 +379,9 @@ class DirectWriteSource final : public FontSource {
         }
         seen.emplace(family_name, style);
 
-        FontFaceFlags face;
-        const DWRITE_FONT_WEIGHT weight = font->GetWeight();
-        if (weight >= DWRITE_FONT_WEIGHT_HEAVY) {
-          face |= FontFace::heavy;
-        } else if (weight >= DWRITE_FONT_WEIGHT_BOLD) {
-          face |= FontFace::bold;
-        } else if (weight <= DWRITE_FONT_WEIGHT_LIGHT) {
-          face |= FontFace::light;
-        }
-        if (font->GetStyle() != DWRITE_FONT_STYLE_NORMAL) {
-          face |= FontFace::italic;
-        }
-        if (face.is_empty()) {
-          face = FontFace::regular;
-        }
+        const FontFaceFlags face = details::face_of_weight(
+            font->GetWeight(), details::os2_weights,
+            font->GetStyle() != DWRITE_FONT_STYLE_NORMAL);
         const Com<IDWriteFont1> font1 = font.as<IDWriteFont1>();
         const bool fixed =
             font1.get() != nullptr && font1->IsMonospacedFont() != FALSE;
