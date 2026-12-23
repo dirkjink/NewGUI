@@ -41,7 +41,7 @@ namespace ngui::platform::details {
     defined(LIBNGUI_WITH_X11_INPUT_SHAPE)
 namespace {
 
-using ngui::details::bind_symbol;
+using ngui::details::SymbolBinder;
 
 // A rectangle in whole units.
 struct WholeRect {
@@ -104,37 +104,25 @@ struct WaylandClient {
     if (library == nullptr) {
       return false;
     }
-    bool complete =
-        bind_symbol(library, marshal_flags, "wl_proxy_marshal_flags");
-    complete =
-        bind_symbol(library, add_listener, "wl_proxy_add_listener") && complete;
-    complete =
-        bind_symbol(library, get_version, "wl_proxy_get_version") && complete;
-    complete =
-        bind_symbol(library, create_wrapper, "wl_proxy_create_wrapper") &&
-        complete;
-    complete =
-        bind_symbol(library, wrapper_destroy, "wl_proxy_wrapper_destroy") &&
-        complete;
-    complete =
-        bind_symbol(library, proxy_destroy, "wl_proxy_destroy") && complete;
-    complete =
-        bind_symbol(library, set_queue, "wl_proxy_set_queue") && complete;
-    complete = bind_symbol(library, create_queue, "wl_display_create_queue") &&
-               complete;
-    complete = bind_symbol(library, queue_destroy, "wl_event_queue_destroy") &&
-               complete;
-    complete =
-        bind_symbol(library, roundtrip_queue, "wl_display_roundtrip_queue") &&
-        complete;
-    complete = bind_symbol(library, flush, "wl_display_flush") && complete;
+    SymbolBinder bind(library);
+    bind(marshal_flags, "wl_proxy_marshal_flags");
+    bind(add_listener, "wl_proxy_add_listener");
+    bind(get_version, "wl_proxy_get_version");
+    bind(create_wrapper, "wl_proxy_create_wrapper");
+    bind(wrapper_destroy, "wl_proxy_wrapper_destroy");
+    bind(proxy_destroy, "wl_proxy_destroy");
+    bind(set_queue, "wl_proxy_set_queue");
+    bind(create_queue, "wl_display_create_queue");
+    bind(queue_destroy, "wl_event_queue_destroy");
+    bind(roundtrip_queue, "wl_display_roundtrip_queue");
+    bind(flush, "wl_display_flush");
     registry_interface = static_cast<const wl_interface*>(
         dlsym(library, "wl_registry_interface"));
     compositor_interface = static_cast<const wl_interface*>(
         dlsym(library, "wl_compositor_interface"));
     region_interface =
         static_cast<const wl_interface*>(dlsym(library, "wl_region_interface"));
-    return complete && registry_interface != nullptr &&
+    return bind.complete() && registry_interface != nullptr &&
            compositor_interface != nullptr && region_interface != nullptr;
   }
 };
@@ -329,15 +317,13 @@ struct XShape {
     if (library == nullptr || xlib == nullptr) {
       return false;
     }
-    bool complete =
-        bind_symbol(library, query_extension, "XShapeQueryExtension");
-    complete =
-        bind_symbol(library, combine_rectangles, "XShapeCombineRectangles") &&
-        complete;
-    complete =
-        bind_symbol(library, combine_mask, "XShapeCombineMask") && complete;
-    complete = bind_symbol(xlib, flush, "XFlush") && complete;
-    return complete;
+    SymbolBinder bind(library);
+    bind(query_extension, "XShapeQueryExtension");
+    bind(combine_rectangles, "XShapeCombineRectangles");
+    bind(combine_mask, "XShapeCombineMask");
+    SymbolBinder bind_xlib(xlib);
+    bind_xlib(flush, "XFlush");
+    return bind.complete() && bind_xlib.complete();
   }
 };
 

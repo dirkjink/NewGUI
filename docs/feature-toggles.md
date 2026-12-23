@@ -87,10 +87,9 @@ Nobody sets these by hand. CMake defines them when it finds the system headers a
 
 | Macro | Condition (Linux) | Enables |
 |---|---|---|
-| `LIBNGUI_WITH_X11_DND` | `X11/Xlib.h` found | the question whether a compositing manager runs under X11 (`has_transparent_windows()`), with the Xlib loader of `x11_drag_drop.cpp` |
+| `LIBNGUI_WITH_XLIB` | `X11/Xlib.h` found | the question whether a compositing manager runs under X11 (`has_transparent_windows()`), with the Xlib loader of `x11_drag_drop.cpp` |
 | `LIBNGUI_WITH_WAYLAND_INPUT_SHAPE` | `wayland-client-core.h` found | where transparent windows take the mouse, under Wayland |
 | `LIBNGUI_WITH_X11_INPUT_SHAPE` | `X11/extensions/shape.h` and Xlib found | the same under X11 |
-| `LIBNGUI_WITH_ACCESSKIT` | the option `LIBNGUI_WITH_ACCESSKIT` | the AccessKit bridge |
 
 The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files. Nor do the desktop's notifications and accent color on Linux: when the CMake target `dbus-1` exists, `dbus_notifications.cpp` and `dbus_accent.cpp` are compiled, else `null_notifications.cpp` and `null_accent.cpp`, which offer none. Drag and drop with other programs under X11 (XDND) and the windows' order there (`Window::send_behind()`) come with the Xlib loader of `x11_drag_drop.cpp`; without Xlib's headers `null_drag_drop.cpp` and `null_stacking.cpp` offer neither.
 

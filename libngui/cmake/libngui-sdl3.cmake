@@ -54,7 +54,8 @@ if(UNIX AND NOT APPLE)
             libngui/platform/sdl3/linux/x11_drag_source.cpp
             libngui/platform/sdl3/linux/x11_drop_target.cpp)
         target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${LIBNGUI_XLIB_INCLUDE_DIR}")
-        target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_X11_DND=1)
+        # for has_transparent_windows(): whether X11 has a compositing manager
+        target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_XLIB=1)
         target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
     else()
         target_sources(libngui_sdl3_exposed PRIVATE
@@ -105,11 +106,12 @@ if(UNIX AND NOT APPLE)
     endif()
 endif()
 # The stand-ins above are chosen where a header is missing, which no CI
-# job lacks: compiled here where they are not, so that they keep up with
+# job lacks, and that of AccessKit (below) without its option: compiled here where they are not, so that they keep up with
 # their interfaces. No program links them.
 if(UNIX AND NOT APPLE AND BUILD_TESTING)
     add_library(libngui_sdl3_stand_ins OBJECT
         libngui/platform/sdl3/null/null_accent.cpp
+        libngui/platform/sdl3/null/null_accesskit_bridge.cpp
         libngui/platform/sdl3/null/null_drag_drop.cpp
         libngui/platform/sdl3/null/null_input_shape.cpp
         libngui/platform/sdl3/null/null_notifications.cpp
@@ -145,7 +147,9 @@ if(LIBNGUI_WITH_ACCESSKIT)
     find_package(unofficial-accesskit-c CONFIG REQUIRED)
     target_sources(libngui_sdl3_exposed PRIVATE libngui/platform/sdl3/accesskit_bridge.cpp)
     target_link_libraries(libngui_sdl3_exposed PRIVATE unofficial::accesskit-c::accesskit)
-    target_compile_definitions(libngui_sdl3_exposed PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
+else()
+    target_sources(libngui_sdl3_exposed PRIVATE
+        libngui/platform/sdl3/null/null_accesskit_bridge.cpp)
 endif()
 ngui_configure_target(libngui_sdl3_exposed)
 

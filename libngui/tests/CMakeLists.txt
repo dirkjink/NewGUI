@@ -328,9 +328,6 @@ if(TARGET libngui_sdl3_exposed)
     # a time.
     libngui_tests_add(sdl3 SOURCES ${sources} LIBRARIES ${libraries}
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen" RESOURCE_LOCK display)
-    if(LIBNGUI_WITH_ACCESSKIT)
-        target_compile_definitions(libngui-tests.sdl3 PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
-    endif()
 endif()
 
 # ngui::sdl3 as applications get it, where SDL is hidden in it

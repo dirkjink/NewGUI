@@ -17,6 +17,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 
 #include <SDL3/SDL.h>
 
@@ -26,9 +27,6 @@
 #include <mutex>
 #include <optional>
 #include <vector>
-#ifdef LIBNGUI_WITH_ACCESSKIT
-#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
-#endif
 
 namespace ngui::platform::details {
 
@@ -61,12 +59,10 @@ struct WindowState {
     SDL_WindowID id = 0;
     // The window a popup belongs to; SDL places popups relative to it.
     std::weak_ptr<WindowState> parent;
-#ifdef LIBNGUI_WITH_ACCESSKIT
     // assistive technology (windows, not popups): made by register_window()
     // and freed by the task of ~SdlWindow, both on the main thread. The
     // bridge's own members may be called from any thread.
     std::unique_ptr<details::AccessKitBridge> accessibility;
-#endif
 #if LIBNGUI_IS(OS_MACOS)
     // an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
     // the application's menu bar, as its Window passed them on

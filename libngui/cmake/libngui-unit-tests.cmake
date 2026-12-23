@@ -167,10 +167,6 @@ if(LIBNGUI_WITH_SDL3)
             LIBRARIES ${libngui_sdl3_test_libraries}
                 $<COMPILE_ONLY:unofficial::accesskit-c::accesskit>
             ENVIRONMENT ${libngui_sdl3_test_environment})
-        if(TARGET libngui.platform.sdl3.accesskit_bridge.test)
-            target_compile_definitions(libngui.platform.sdl3.accesskit_bridge.test
-                PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
-        endif()
     endif()
     # Drag & drop, notifications and the accent color
     # on Windows.

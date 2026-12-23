@@ -21,6 +21,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/private/application_link.hpp>
+#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
@@ -50,9 +51,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#ifdef LIBNGUI_WITH_ACCESSKIT
-#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
-#endif
 
 namespace ngui::platform {
 
@@ -317,13 +315,11 @@ std::shared_ptr<details::WindowState> register_window(
   details::update_geometry(*state);
   state->guarded.told_scale = state->guarded.scale;
   (void)details::screen_of(*state);
-#ifdef LIBNGUI_WITH_ACCESSKIT
   // while the window is hidden, as the Windows adapter requires
   if (!spec.popup) {
     state->fixed.accessibility =
         details::AccessKitBridge::create(window, spec.target, spec.title);
   }
-#endif
   data.windows.add(state);
   return state;
 }
@@ -487,21 +483,17 @@ void track_window_message(details::WindowState& state, const Message& message) {
       state.guarded.told_scale =
           message.get_float("be:scale", state.guarded.scale);
     }
-#ifdef LIBNGUI_WITH_ACCESSKIT
     if (state.fixed.accessibility != nullptr) {
       const gfx::Rect& frame = state.guarded.frame;
       const double scale = state.guarded.scale;
       state.fixed.accessibility->set_bounds(frame.x0 * scale, frame.y0 * scale,
                                             frame.x1 * scale, frame.y1 * scale);
     }
-#endif
   }
-#ifdef LIBNGUI_WITH_ACCESSKIT
   if (message.what == msg_window_activated &&
       state.fixed.accessibility != nullptr) {
     state.fixed.accessibility->set_focused(message.get_bool("active", false));
   }
-#endif
 }
 
 // Sends a translated message to the application or its window.

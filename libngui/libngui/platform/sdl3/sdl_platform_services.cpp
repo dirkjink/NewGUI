@@ -38,7 +38,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#ifdef LIBNGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_XLIB
 #  include <libngui/platform/sdl3/linux/private/x11_drag_drop.hpp>
 #endif
 
@@ -281,7 +281,7 @@ bool SdlPlatform::has_transparent_windows() const {
   if (driver == "wayland" || driver == "windows" || driver == "cocoa") {
     return true;
   }
-#ifdef LIBNGUI_WITH_X11_DND
+#ifdef LIBNGUI_WITH_XLIB
   if (driver == "x11") {
     // on the caller's thread: it opens a display connection of its own
     return details::x11_has_compositor();

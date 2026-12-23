@@ -28,6 +28,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/cpu_presenter.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
@@ -52,9 +53,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#ifdef LIBNGUI_WITH_ACCESSKIT
-#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
-#endif
 #if LIBNGUI_IS(OS_MACOS)
 #  include <libngui/platform/sdl3/macos/private/cocoa_materials.hpp>
 #  include <libngui/platform/sdl3/macos/private/cocoa_menu_bar.hpp>
@@ -100,10 +98,8 @@ SdlWindow::~SdlWindow() {
       return;
     }
     platform->windows.remove(state->fixed.id);
-#ifdef LIBNGUI_WITH_ACCESSKIT
     // before the window it subclasses
     state->fixed.accessibility.reset();
-#endif
     details::forget_system_drops(*state);
 #if LIBNGUI_IS(OS_MACOS)
     // its menus leave the menu bar with it
@@ -284,17 +280,12 @@ void SdlWindow::activate() {
 }
 
 bool SdlWindow::is_accessibility_active() const {
-#ifdef LIBNGUI_WITH_ACCESSKIT
   return state_->fixed.accessibility != nullptr &&
          state_->fixed.accessibility->is_active();
-#else
-  return false;
-#endif
 }
 
 void SdlWindow::update_accessibility(
     const accessibility::AccessibleTree& tree) {
-#ifdef LIBNGUI_WITH_ACCESSKIT
   if (state_->fixed.accessibility == nullptr) {
     return;
   }
@@ -322,9 +313,6 @@ void SdlWindow::update_accessibility(
       bridge->push();
     }
   });
-#else
-  (void)tree;
-#endif
 }
 
 void SdlWindow::clear_composition() {
