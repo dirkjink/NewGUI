@@ -73,7 +73,7 @@ Over- and under-engineering are about balanced (9 and 10 of 22 findings). The ma
 **Known blind spots.**
 - Not read, or only in part: some layout sources (`layout_views`, `layouter`, `layout_pass`, `layout_context`, `space_layout_item`), `remote/details/hey.*`, the second half of `test/snapshot.cpp`, a third of `gfx/private/region_support.cpp`, and the documentation comments of large headers.
 - Windows and macOS behavior is inferred from source.
-- No run-time measurement was made; statements about run-time cost are open questions.
+- No run-time measurement was made for the review; statements about run-time cost were open questions. They were measured afterwards (questions 24 to 27).
 
 ## 3. Statistics
 
@@ -85,7 +85,7 @@ Over- and under-engineering are about balanced (9 and 10 of 22 findings). The ma
 | 🟢 Low | 16 | 7 | 7 | 2 |
 | **Total** | **22** | **9** | **10** | **3** |
 
-- Open questions (not counted above): 7
+- Open questions (not counted above): 7, all answered on 2026-12-23
 - Systemic patterns: 4
 
 ## 4. Ranking Table
@@ -302,43 +302,50 @@ None.
 
 ### ❔ Open Questions
 
-- [ ] 23. [Lock of the looper — ./libngui/libngui/looper.cpp:229, :643-651] {Potential severity: Low} {Open question}
+- [x] 23. [Lock of the looper — ./libngui/libngui/looper.cpp:229, :643-651] {Potential severity: Low} {Open question}
+  - **Answer:** Nothing can wait for it, and no program calls the functions (searched: NewGUI, demo, CapitalBe, Beezer, the macOS look). **Fix:** PR #519 (`refactor/assessment-2026-12-23`): `lock()`, `unlock()` and `is_locked()` are gone, with the lock itself (the maintainer's decision; ADR-019, addendum).
   - Affected unit/scope: `Looper::lock()`, `unlock()`, `is_locked()` and the lock taken for every message.
   - Unresolved premise: whether anything can ever wait for this lock. ADR-019 forbids locking from outside, and `lock()` refuses any other thread. `./docs/threading-model.md` documents the lock but names no purpose.
   - Needed evidence: a program that calls these functions, or the maintainer's reason to keep them as Haiku's API.
   - Potential impact: three public functions and one lock cycle per message without effect.
 
-- [ ] 24. [Includes of the look interface — ./libngui/libngui/look/control_look.hpp] {Potential severity: Medium} {Open question}
+- [x] 24. [Includes of the look interface — ./libngui/libngui/look/control_look.hpp] {Potential severity: Medium} {Open question}
+  - **Answer:** Too little to act on. Alone, the header costs 0.53 s more than the standard headers it needs anyway (1.09 s against 0.56 s, GCC 13, `-O3`), `view.hpp` 1.34 s. In `./build/ci` 283 of 598 translation units include it now. 227 of them get the text system, the display list and the backend through `view.hpp` in any case. Forward declarations could help the other 56: at most 56 × 0.53 s = 30 s of 5,682 s summed compile time (0.5 %). No change.
   - Affected unit/scope: 324 of 624 translation units, 69 % of the summed compile effort.
   - Unresolved premise: how much the full includes of text system, canvas and backend cost, which are used mostly by reference. For `view.hpp` the maintainer declined the change as unmeasured.
   - Needed evidence: a build outside the workdir with forward declarations, or `-ftime-trace`.
   - Potential impact: if large, the most expensive header for daily work after the drawing types.
 
-- [ ] 25. [Long text without wrapping — ./libngui/libngui/widgets/text_view.cpp:1076, :1109] {Potential severity: Low to Medium} {Open question}
+- [x] 25. [Long text without wrapping — ./libngui/libngui/widgets/text_view.cpp:1076, :1109] {Potential severity: Low to Medium} {Open question}
+  - **Answer:** Yes. One typed character took 67 ms in 200 KB of unwrapped text with lines of 80 bytes (20 KB: 6.3 ms). **Fix:** PR #519 (`refactor/assessment-2026-12-23`): the text is laid out once, and `TextLayout::set_width()` aligns the lines afterwards: 34 ms and 3.1 ms, old and new code measured side by side. Wrapped text was always laid out once per edit and takes 84 ms at 200 KB; laying out only the changed paragraph would be a separate change (ADR-042, addendum).
   - Affected unit/scope: `TextView::refresh_layout()`, every text field included.
   - Unresolved premise: whether laying out the whole text twice on each edit matters.
   - Needed evidence: a benchmark of typing into long unwrapped text. The last one measured 15.7 ms for one layout of 200 KB.
   - Potential impact: visible delay in large texts.
 
-- [ ] 26. [Queues without a limit — ./libngui/libngui/looper.hpp:64, ./libngui/libngui/platform/sdl3/private/sdl_platform_state.hpp:84] {Potential severity: Low to Medium} {Open question}
+- [x] 26. [Queues without a limit — ./libngui/libngui/looper.hpp:64, ./libngui/libngui/platform/sdl3/private/sdl_platform_state.hpp:84] {Potential severity: Low to Medium} {Open question}
+  - **Answer:** Slow drawing is harmless, a slow `mouse_moved()` is not. At 1,000 moves a second, at most 200 messages waited with 200 ms for each frame, but 2,413 after 3 s with 5 ms for each move; the window then lagged by 12 s. **Fix:** PR #519 (`refactor/assessment-2026-12-23`): a mouse move that waited longer than 20 ms gives way to a newer one right behind it, as in Haiku (the maintainer's decision; ADR-072, addendum): at most 29 messages waited in the same measurement, and the window caught up in 28 ms. The other messages keep having no limit. The work for the main thread is combined for frames and, since question 27, for accessibility. The notifications on Windows were not measured.
   - Affected unit/scope: messages of a looper, work for the main thread, notifications on Windows (those over D-Bus stop at 100).
   - Unresolved premise: whether a blocked window can collect events without bound. Updates are combined; no combining of mouse moves was found.
   - Needed evidence: queue length and memory with a view that draws slowly.
   - Potential impact: a window that catches up on old input after a pause.
 
-- [ ] 27. [Accessibility updates — ./libngui/libngui/platform/sdl3/sdl_window.cpp:297] {Potential severity: Low} {Open question}
+- [x] 27. [Accessibility updates — ./libngui/libngui/platform/sdl3/sdl_window.cpp:297] {Potential severity: Low} {Open question}
+  - **Answer:** It matters for large trees. One push takes 0.2 ms for 100 nodes, 1.9 ms for 1,000 and 10.5 ms for 5,000 on the main thread (median, Linux, assistive technology listening on a bus of the test's own, no real screen reader), and each queued one passed on the same newest tree. **Fix:** PR #519 (`refactor/assessment-2026-12-23`): one push is pending per window (ADR-081, addendum).
   - Affected unit/scope: one update with the whole tree per change, not combined as frames are.
   - Unresolved premise: whether this matters with a screen reader and a window that changes quickly.
   - Needed evidence: a measurement in that situation.
   - Potential impact: load on the main thread.
 
-- [ ] 28. [Keyboard in lists — ./libngui/libngui/widgets/list_view_selection.cpp, ./libngui/libngui/widgets/column_list_view/column_list_view_views.cpp] {Potential severity: Low} {Open question}
+- [x] 28. [Keyboard in lists — ./libngui/libngui/widgets/list_view_selection.cpp, ./libngui/libngui/widgets/column_list_view/column_list_view_views.cpp] {Potential severity: Low} {Open question}
+  - **Answer:** The difference is intended (the maintainer's decision): `ListView` follows Haiku, `ColumnListView` has a focus row of its own. **Fix:** PR #519 (`refactor/assessment-2026-12-23`): ADR-066 (addendum) and both class descriptions name the differences; the behavior stays.
   - Affected unit/scope: Shift, Page and Space in `ListView` and `ColumnListView`.
   - Unresolved premise: whether the different behavior is intended. ADR-066 does not list it.
   - Needed evidence: a decision by the maintainer.
   - Potential impact: two behaviors for the same keys in one program.
 
-- [ ] 29. [Spacing with a look per window — ./libngui/libngui/layout/layout_utils.cpp] {Potential severity: Low} {Open question}
+- [x] 29. [Spacing with a look per window — ./libngui/libngui/layout/layout_utils.cpp] {Potential severity: Low} {Open question}
+  - **Answer:** No such program was found: `Window::set_control_look()` is called only in tests (searched: NewGUI, demo, CapitalBe, Beezer). No change; ADR-062 keeps recording the limit.
   - Affected unit/scope: `compose_spacing()` uses the application's look, controls use that of their window. ADR-062 records this.
   - Unresolved premise: whether programs combine looks with different spacing.
   - Needed evidence: such a program.
