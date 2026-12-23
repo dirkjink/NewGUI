@@ -19,6 +19,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -116,11 +117,16 @@ class LIBNGUI_EXPORT LookRegistry {
   /// registered.
   [[nodiscard]] std::vector<std::string> ids() const;
 
-  /// The capabilities of the active backend, for L9.
-  /// \param caps The capabilities the active backend reports.
+  /// The capabilities to check looks against (L9) in place of those
+  /// backend_caps() finds, for a program that draws with a backend of its own
+  /// (Window::use_backend()) and for tests.
+  /// \param caps The capabilities that backend reports.
   void set_backend_caps(const gfx::extension::Caps& caps);
-  /// As set; the core profile by default.
-  /// \return The capabilities last set; the core profile if none were set.
+  /// As set; until then the capabilities of the backend the windows draw with,
+  /// which is made for the question: the preferred one of
+  /// gfx::BackendRegistry::get_default().
+  /// \return The capabilities; the core profile if none were set and no
+  /// backend can be made.
   [[nodiscard]] gfx::extension::Caps backend_caps() const;
 
   /// The looks compatible with backend_caps().
@@ -206,10 +212,14 @@ class LIBNGUI_EXPORT LookRegistry {
   };
 
   [[nodiscard]] static std::shared_ptr<const ControlLook> look(Entry& entry);
+  // set_current() for a backend with \a caps
+  [[nodiscard]] std::expected<void, Error> select(
+      std::string_view id, const gfx::extension::Caps& caps);
 
   mutable std::mutex lock_;
   mutable std::vector<Entry> entries_;
-  gfx::extension::Caps caps_;
+  // as set; nullopt: the preferred backend's
+  std::optional<gfx::extension::Caps> caps_;
   // Workaround (libc++ without __cpp_lib_atomic_shared_ptr, Xcode's): a lock
   // and a pointer, not std::atomic<std::shared_ptr>, which that libc++ does
   // not have. It can go once the oldest libc++ of the matrix (Xcode 16's)
