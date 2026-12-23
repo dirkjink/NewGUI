@@ -24,7 +24,7 @@
 #  ifndef NOMINMAX
 #    define NOMINMAX
 #  endif
-#  include <libngui/private/wide_text.hpp>
+#  include <libngui/private/foundation/wide_text.hpp>
 #  include <libngui/text/private/named_instances.hpp>
 
 #  include <algorithm>

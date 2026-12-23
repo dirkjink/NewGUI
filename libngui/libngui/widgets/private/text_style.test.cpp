@@ -11,7 +11,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>

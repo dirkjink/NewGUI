@@ -14,7 +14,7 @@
 // (libhello/fuzz/regression_main.cpp, MIT License, the same author), where
 // it carries no notice; adapted here.
 
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <algorithm>
 #include <cstddef>

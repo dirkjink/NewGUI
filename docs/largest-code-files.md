@@ -63,7 +63,7 @@ refer to each other, and the test file is at the limit.
 
 | # | File                                                                                        | Kind               |  Code | Comments | Blanks |
 |--:|---------------------------------------------------------------------------------------------|--------------------|------:|---------:|-------:|
-| 1 | [`libngui/libngui/private/mime_table.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/private/mime_table.cpp)       | library, generated | 1,074 |        7 |      6 |
+| 1 | [`libngui/libngui/private/foundation/mime_table.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/private/foundation/mime_table.cpp)       | library, generated | 1,074 |        7 |      6 |
 | 2 | [`libngui/libngui/layout/layout_builder.hpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/layout/layout_builder.hpp) | library            | 1,040 |      824 |     76 |
 | 3 | [`libngui/tests/api/text_view_keys_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/text_view_keys_test.cpp) | functional test    | 1,022 |      468 |    125 |
 

@@ -18,6 +18,7 @@ NewGUI/
 │   │   ├── message.fuzz.cpp   # fuzz target next to the code
 │   │   ├── window/ view/      # further sources of Window and View, no namespace, no public header
 │   │   ├── private/           # the core's internal headers and their sources, never installed
+│   │   │   └── foundation/    # helpers that know no other area
 │   │   ├── widgets/           # an area: namespace ngui::widgets
 │   │   │   ├── button.hpp     # #include <libngui/widgets/button.hpp>
 │   │   │   ├── button.cpp
@@ -87,7 +88,7 @@ Versions of CMake, compilers and tools: [Tools](TOOLSET.md).
 
 ## Adding code
 
-- **A source or a header:** add it to `libngui/CMakeLists.txt`, or to the part that builds its library: `libngui/cmake/libngui-sdl3.cmake` or `libngui/cmake/libngui-optional-libraries.cmake` (Skia, Blend2D, text, SVG); no `file(GLOB)`. An internal header goes to `libngui/libngui/private/` in the same substructure. A new public class or function gets the export macro of its library; only the presets `shared` and `shared-msvc` reveal a missing one.
+- **A source or a header:** add it to `libngui/CMakeLists.txt`, or to the part that builds its library: `libngui/cmake/libngui-sdl3.cmake` or `libngui/cmake/libngui-optional-libraries.cmake` (Skia, Blend2D, text, SVG); no `file(GLOB)`. An internal header goes to the `private/` of the area that uses it, `libngui/libngui/private/` if several areas do. A new public class or function gets the export macro of its library; only the presets `shared` and `shared-msvc` reveal a missing one.
 - **A unit test:** put `<Name>.test.cpp` next to the code and add it with `libngui_add_unit_test()` in `libngui/cmake/libngui-unit-tests.cmake`.
 - **A fuzz target:** put `<Name>.fuzz.cpp` next to the code, with `LIBNGUI_FUZZ_TARGET(Name)` from `libngui/fuzz/fuzz_target.hpp`, and create a corpus in `libngui/fuzz/corpus/libngui.<path>.<Name>.fuzz/`. The targets are found by file name; there is no list.
 - **A functional test:** put it as `<Name>Test.cpp` into the matching group under `libngui/tests/`. In the groups `api`, `gfx`, `layout`, `look`, `platform`, `test` and `text`, `libngui/tests/CMakeLists.txt` collects the files itself; in the others the file is added there.

@@ -9,7 +9,7 @@
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/utf8_path.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -29,7 +29,7 @@
 #include <vector>
 
 #if LIBNGUI_IS(OS_WINDOWS)
-#  include <libngui/private/byte_view.hpp>
+#  include <libngui/private/foundation/byte_view.hpp>
 
 #  ifndef NOMINMAX
 #    define NOMINMAX

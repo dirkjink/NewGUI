@@ -5,7 +5,7 @@
 # 2026-12-20; the counts are for orientation, the check reads its own.
 
 # For good: generated, or a split would cost more than it gains (ADR-149).
-libngui/libngui/private/mime_table.cpp            # 1,074, generated
+libngui/libngui/private/foundation/mime_table.cpp # 1,074, generated
 libngui/libngui/layout/layout_builder.hpp         # 1,040, public header, its templates refer to each other
 libngui/tests/api/text_view_keys_test.cpp         # 1,014, at the limit
 

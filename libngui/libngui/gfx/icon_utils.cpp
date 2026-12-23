@@ -21,9 +21,9 @@
 #include <libngui/gfx/private/embedded_icons.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/mime_type.hpp>
-#include <libngui/private/environment.hpp>
-#include <libngui/private/read_file.hpp>
-#include <libngui/private/utf8_path.hpp>
+#include <libngui/private/foundation/environment.hpp>
+#include <libngui/private/foundation/read_file.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 
 #include <algorithm>
 #include <array>

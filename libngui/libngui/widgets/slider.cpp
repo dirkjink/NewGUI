@@ -41,10 +41,10 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/range.hpp>
 
 #include <algorithm>
@@ -530,9 +530,9 @@ void Slider::draw_text(look::DrawContext& context) {
 
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
-      ngui::details::ViewText::height(own_font(), text_system);
+      details::ViewText::height(own_font(), text_system);
   const auto string_width = [&](std::string_view string) {
-    return ngui::details::ViewText::width(own_font(), text_system, string);
+    return details::ViewText::width(own_font(), text_system, string);
   };
 
   if (orientation() == layout::Orientation::horizontal) {

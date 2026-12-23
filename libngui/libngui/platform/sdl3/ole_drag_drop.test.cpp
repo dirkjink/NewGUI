@@ -12,7 +12,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <gtest/gtest.h>
 

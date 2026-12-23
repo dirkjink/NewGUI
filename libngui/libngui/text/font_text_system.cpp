@@ -11,7 +11,7 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/private/embedded_fonts.hpp>
 #include <libngui/text/private/font_text_system_font.hpp>

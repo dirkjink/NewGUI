@@ -10,8 +10,8 @@
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/read_file.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/read_file.hpp>
 
 #include <png.h>
 

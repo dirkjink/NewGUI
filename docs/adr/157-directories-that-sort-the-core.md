@@ -35,7 +35,11 @@ Options:
   Classes with one or two further sources, such as `ListView` and `Menu`, keep them beside the class.
 - **In `gfx/`** `svg_export/` and `dump/` hold the sources, unit tests and fuzz targets of these two topics, as `skia/`
   and `blend2d/` do for the backends. Their public headers stay in `gfx/`.
-- The internal headers of `Window` stay in `private/`, where other areas include them from.
+- An internal header that only one area includes lies in the `private/` of that area. `window/private/` is that of
+  `window.cpp` and `window/`: the headers of `Window` that others include, such as `window_list.hpp`, stay in the
+  core's `private/`.
+- **`private/foundation/`** holds the helpers that know no other area (UTF-8, files, the environment, symbols of system
+  libraries), the internal part of the area `foundation` (ADR-152), with their sources and unit tests.
 
 ## Consequences
 
@@ -43,7 +47,8 @@ Options:
 
 - 51 files are left in the directory, most of them the classes of the API; 95 of 116 in `widgets/`,
   52 of 66 in `gfx/`.
-- No `#include` changes, neither in the library nor in a program.
+- The core's `private/` went from 42 to 16 files, the ones that hold the core together.
+- No `#include` changes in a program. In the library only those of the internal headers that moved.
 
 **Negative:**
 
@@ -53,6 +58,7 @@ Options:
 
 **Neutral:**
 
-- `git log --follow` and `git blame` follow the files; they moved without a change.
+- `git log --follow` and `git blame` follow the files; they moved without a change, except for the names of
+  internal headers and, for three headers that changed their area, the namespace.
 - `messaging/` (option 4) would take up to 26 more files out of the directory. It breaks every program and stays open
   until the include paths change for another reason.

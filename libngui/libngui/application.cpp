@@ -35,9 +35,9 @@
 #include <libngui/platform/private/application_link.hpp>
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/cursor_state.hpp>
-#include <libngui/private/environment.hpp>
+#include <libngui/private/foundation/environment.hpp>
+#include <libngui/private/foundation/process_info.hpp>
 #include <libngui/private/looper_port.hpp>
-#include <libngui/private/process_info.hpp>
 #include <libngui/private/remote_services.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/window_list.hpp>

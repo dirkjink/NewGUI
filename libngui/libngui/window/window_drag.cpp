@@ -19,15 +19,15 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/drag_data.hpp>
+#include <libngui/platform/private/drag_data.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/private/looper_port.hpp>
-#include <libngui/private/window_drop.hpp>
-#include <libngui/private/window_internal.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_drop.hpp>
+#include <libngui/window/private/window_internal.hpp>
 
 #include <atomic>
 #include <cassert>
@@ -108,7 +108,7 @@ std::vector<platform::extension::DragItem> drag_items_of(
   }
   std::string uris;
   for (std::int32_t i = 0; auto path = message.find_string("paths", i); i++) {
-    uris += details::file_uri(*path) + "\r\n";
+    uris += platform::details::file_uri(*path) + "\r\n";
   }
   if (!uris.empty() && !message.has_data("text/uri-list", TypeCode::mime)) {
     const std::span<const std::byte> bytes = std::as_bytes(std::span(uris));
@@ -148,7 +148,7 @@ void ExternalDrop::add_data(const Message& message) {
     if (field.name == "text/uri-list") {
       const std::string_view list(
           ngui::details::byte_pointer<char>(data->data()), data->size());
-      for (std::string& path : paths_of(list)) {
+      for (std::string& path : platform::details::paths_of(list)) {
         paths_.push_back(std::move(path));
       }
     }

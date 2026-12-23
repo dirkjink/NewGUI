@@ -17,7 +17,7 @@
 #include <string>
 #include <string_view>
 
-namespace ngui::details {
+namespace ngui::widgets::details {
 
 struct ViewText {
   static text::FontHeight height(const text::Font* font,
@@ -51,4 +51,4 @@ struct ViewText {
   }
 };
 
-}  // namespace ngui::details
+}  // namespace ngui::widgets::details

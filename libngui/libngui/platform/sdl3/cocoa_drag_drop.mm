@@ -10,11 +10,11 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/drag_data.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_drag_drop.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/drag_data.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/private/platform_event.hpp>
 
 #include <SDL3/SDL.h>
@@ -114,7 +114,7 @@ NSArray<id<NSPasteboardWriting>>* writers_of(const std::vector<DragItem>& items)
       // from the bytes of the path: a path of a URI list may be no
       // UTF-8 (%FF), and fileURLWithPath: raised an exception for the
       // nil string that made
-      for (const std::string& path : ngui::details::paths_of(list)) {
+      for (const std::string& path : ngui::platform::details::paths_of(list)) {
         if (path.empty() || path.find('\0') != std::string::npos) {
           continue;
         }
@@ -330,7 +330,7 @@ std::vector<DragItem> read_drag_items(void* pasteboard) {
   std::string uris;
   for (NSURL* file in files) {
     if (const char* path = file.path.UTF8String) {
-      uris += ngui::details::file_uri(path) + "\r\n";
+      uris += ngui::platform::details::file_uri(path) + "\r\n";
     }
   }
   if (!uris.empty()) {

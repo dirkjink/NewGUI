@@ -17,8 +17,8 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 #include <libngui/private/platform_event.hpp>
-#include <libngui/private/utf8_path.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/recording.hpp>

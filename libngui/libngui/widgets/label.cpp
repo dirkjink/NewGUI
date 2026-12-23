@@ -26,10 +26,10 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -136,7 +136,7 @@ void Label::draw(look::DrawContext& context) {
 
   const text::TextSystem& text = context.text;
   const text::FontHeight font_height =
-      ngui::details::ViewText::height(own_font(), text);
+      details::ViewText::height(own_font(), text);
 
   const gfx::Rect bounds = this->bounds();
   // Haiku's inclusive bounds: the last column and row of pixels.
@@ -148,14 +148,14 @@ void Label::draw(look::DrawContext& context) {
                              context.palette.get(look::ColorRole::panel_text)};
   for (std::size_t i = 0; i < lines.size(); i++) {
     std::string line(lines[i]);
-    float width = ngui::details::ViewText::width(own_font(), text, line);
+    float width = details::ViewText::width(own_font(), text, line);
     if (truncation_.has_value() && width > bounds_width) {
       // The string needs to be truncated (on every draw; it is not cached)
       const std::string original = line;
-      line = ngui::details::ViewText::truncate(own_font(), text, line,
-                                               bounds_width, *truncation_);
+      line = details::ViewText::truncate(own_font(), text, line, bounds_width,
+                                         *truncation_);
       text::TextSystem::report_truncation(original, line);
-      width = ngui::details::ViewText::width(own_font(), text, line);
+      width = details::ViewText::width(own_font(), text, line);
     }
 
     const float y =
@@ -179,7 +179,7 @@ void Label::draw(look::DrawContext& context) {
     }
 
     const text::ShapedText shaped =
-        ngui::details::ViewText::shape(own_font(), text, line);
+        details::ViewText::shape(own_font(), text, line);
     shaped.draw(context.canvas, {x, y}, paint);
   }
 }
@@ -243,8 +243,8 @@ gfx::Size Label::validate_preferred_size() {
     preferred_size_.w = label_width(text_) + 1;
 
     // height
-    const text::FontHeight font_height = ngui::details::ViewText::height(
-        own_font(), text::TextSystem::get_default());
+    const text::FontHeight font_height =
+        details::ViewText::height(own_font(), text::TextSystem::get_default());
 
     const float lines = static_cast<float>(split_lines(text_).size());
     preferred_size_.h = std::ceil(font_height.ascent + font_height.descent +
@@ -266,7 +266,7 @@ float Label::label_width(std::string_view text) {
 
   float max_width = 0.0F;
   for (const std::string_view line : split_lines(text)) {
-    const float width = ngui::details::ViewText::width(
+    const float width = details::ViewText::width(
         own_font(), text::TextSystem::get_default(), line);
     max_width = std::max(max_width, width);
   }

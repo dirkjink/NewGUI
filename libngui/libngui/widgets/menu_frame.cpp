@@ -31,8 +31,6 @@
 #include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/screen_frame.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -40,6 +38,8 @@
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
+#include <libngui/widgets/private/screen_frame.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
@@ -135,7 +135,7 @@ gfx::Point Menu::screen_location() {
 gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   // Ported from Haiku's _CalcFrame(). NewGUI: no frameShiftedLeft yet.
   gfx::Rect frame = gfx::Rect::from_size(where, bounds().size());
-  const gfx::Rect screen_frame = ngui::details::screen_frame_at(where);
+  const gfx::Rect screen_frame = details::screen_frame_at(where);
 
   Menu* super_menu = supermenu();
   MenuItem* super_item = superitem();
@@ -221,7 +221,7 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
   relayout_if_needed();
   if (count_items() == 0) {
     // room for "<empty>"
-    const float width = ngui::details::ViewText::width(
+    const float width = details::ViewText::width(
         own_font(), text::TextSystem::get_default(), "<empty>");
     resize_to(std::ceil(width + pad_.left + pad_.right) + 1,
               font_height_ + pad_.top + pad_.bottom + 1);
@@ -235,7 +235,7 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
   if (scroll) {
     // Resize the window to fit the screen without overflowing the
     // frame, and attach scrollers.
-    frame = frame & ngui::details::screen_frame_at(screen_location());
+    frame = frame & details::screen_frame_at(screen_location());
   }
   // Haiku's border of B_BORDERED_WINDOW_LOOK around the menu, 1 pixel.
   // NewGUI (18.16): none where the look rounds menus; it draws their edge
@@ -397,12 +397,12 @@ void details::MenuFrame::draw(look::DrawContext& context) {
     float top = 0.0F;
     menu_->get_item_margins(&left, &top, nullptr, nullptr);
     const text::FontHeight height =
-        ngui::details::ViewText::height(menu_->own_font(), context.text);
+        details::ViewText::height(menu_->own_font(), context.text);
     const gfx::Color disabled =
         look::tint_color(context.palette.get(look::ColorRole::menu_background),
                          look::disabled_label_tint);
-    const text::ShapedText shaped = ngui::details::ViewText::shape(
-        menu_->own_font(), context.text, "<empty>");
+    const text::ShapedText shaped =
+        details::ViewText::shape(menu_->own_font(), context.text, "<empty>");
     shaped.draw(context.canvas, {border_ + left, border_ + top + height.ascent},
                 gfx::Paint{.color = disabled});
   }

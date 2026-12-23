@@ -8,8 +8,8 @@
 #include <libngui/error.hpp>
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/library_symbols.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/library_symbols.hpp>
 
 #include <algorithm>
 #include <cstddef>

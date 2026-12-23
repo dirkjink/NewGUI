@@ -14,7 +14,7 @@
 #include <libngui/error.hpp>
 #include <libngui/locale/catalog.hpp>
 #include <libngui/locale/private/languages.hpp>
-#include <libngui/private/utf8_path.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 
 #include <cstdint>
 #include <expected>

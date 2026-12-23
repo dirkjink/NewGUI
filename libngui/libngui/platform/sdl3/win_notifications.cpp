@@ -9,7 +9,7 @@
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
-#include <libngui/private/wide_text.hpp>
+#include <libngui/private/foundation/wide_text.hpp>
 
 #include <algorithm>
 #include <atomic>

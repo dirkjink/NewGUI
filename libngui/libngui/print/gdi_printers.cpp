@@ -8,7 +8,7 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
-#include <libngui/private/wide_text.hpp>
+#include <libngui/private/foundation/wide_text.hpp>
 
 #include <algorithm>
 #include <cmath>

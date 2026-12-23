@@ -9,7 +9,7 @@
 // up by its name with dlsym() and set into its function pointer, a missing
 // one as nullptr. POSIX only.
 
-#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/foundation/function_symbol.hpp>
 
 #include <dlfcn.h>
 

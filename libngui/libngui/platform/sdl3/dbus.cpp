@@ -7,8 +7,8 @@
 #include <libngui/platform/sdl3/private/dbus.hpp>
 
 #include <libngui/error.hpp>
-#include <libngui/private/environment.hpp>
-#include <libngui/private/library_symbols.hpp>
+#include <libngui/private/foundation/environment.hpp>
+#include <libngui/private/foundation/library_symbols.hpp>
 
 #include <expected>
 #include <filesystem>

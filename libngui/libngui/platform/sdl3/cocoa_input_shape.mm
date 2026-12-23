@@ -8,7 +8,7 @@
 
 #include <libngui/gfx/rect.hpp>
 #include <libngui/platform/sdl3/private/window_input_shape.hpp>
-#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/foundation/frame_trace.hpp>
 
 #include <SDL3/SDL.h>
 

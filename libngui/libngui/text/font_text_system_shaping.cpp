@@ -9,7 +9,7 @@
 // the boundaries of graphemes, words and lines. The other part is in
 // font_text_system.cpp.
 
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/private/font_text_system_font.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>

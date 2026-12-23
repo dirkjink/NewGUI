@@ -34,9 +34,9 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -96,7 +96,7 @@ void StatusBar::get_preferred_size(float* width, float* height) {
   if (height != nullptr) {
     float label_height = 0;
     if (has_text()) {
-      const text::FontHeight font_height = ngui::details::ViewText::height(
+      const text::FontHeight font_height = details::ViewText::height(
           own_font(), text::TextSystem::get_default());
       label_height = std::ceil(font_height.ascent + font_height.descent) + 6;
     }
@@ -137,7 +137,7 @@ void StatusBar::draw(look::DrawContext& context) {
 
   const text::TextSystem& text_system = context.text;
   const text::FontHeight font_height =
-      ngui::details::ViewText::height(own_font(), text_system);
+      details::ViewText::height(own_font(), text_system);
   const gfx::Rect outer_frame = compute_bar_frame().inset_by_copy(-2, -2);
 
   // NewGUI: the background is the parent's (no view color)
@@ -156,18 +156,18 @@ void StatusBar::draw(look::DrawContext& context) {
 
     if (!right_text.empty()) {
       const std::string original = right_text;
-      right_text = ngui::details::ViewText::truncate(
+      right_text = details::ViewText::truncate(
           own_font(), text_system, right_text, text_right - outer_frame.x0,
           text::TruncationMode::beginning);
       text::TextSystem::report_truncation(original, right_text);
       text_divider -=
-          ngui::details::ViewText::width(own_font(), text_system, right_text);
+          details::ViewText::width(own_font(), text_system, right_text);
     }
 
     if (!left_text.empty()) {
       const float width = std::max(0.0F, text_divider - outer_frame.x0);
       const std::string original = left_text;
-      left_text = ngui::details::ViewText::truncate(
+      left_text = details::ViewText::truncate(
           own_font(), text_system, left_text, width, text::TruncationMode::end);
       text::TextSystem::report_truncation(original, left_text);
     }
@@ -186,13 +186,13 @@ void StatusBar::draw(look::DrawContext& context) {
     const gfx::Paint paint{.color = text_color};
     if (!left_text.empty()) {
       const text::ShapedText shaped =
-          ngui::details::ViewText::shape(own_font(), text_system, left_text);
+          details::ViewText::shape(own_font(), text_system, left_text);
       shaped.draw(context.canvas, {outer_frame.x0, base_line}, paint);
     }
 
     if (!right_text.empty()) {
       const text::ShapedText shaped =
-          ngui::details::ViewText::shape(own_font(), text_system, right_text);
+          details::ViewText::shape(own_font(), text_system, right_text);
       shaped.draw(context.canvas, {text_divider, base_line}, paint);
     }
   }
@@ -363,8 +363,8 @@ gfx::Color StatusBar::bar_color() const {
 float StatusBar::bar_height() const {
   if (!custom_bar_height_ && bar_height_ == -1) {
     // the default bar height is as height as the label
-    const text::FontHeight font_height = ngui::details::ViewText::height(
-        own_font(), text::TextSystem::get_default());
+    const text::FontHeight font_height =
+        details::ViewText::height(own_font(), text::TextSystem::get_default());
     bar_height_ = font_height.ascent + font_height.descent + 5;
   }
 
@@ -399,8 +399,8 @@ void StatusBar::set_text_data(std::string& text, std::string_view source) {
 gfx::Rect StatusBar::compute_bar_frame() const {
   float top = 2;
   if (has_text()) {
-    const text::FontHeight height = ngui::details::ViewText::height(
-        own_font(), text::TextSystem::get_default());
+    const text::FontHeight height =
+        details::ViewText::height(own_font(), text::TextSystem::get_default());
     top = std::ceil(height.ascent + height.descent) + 6;
   }
 

@@ -26,7 +26,7 @@
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/locale/private/number_grouping.hpp>
-#include <libngui/private/utf8_text.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 
 #include <algorithm>
 #include <array>
@@ -53,7 +53,7 @@
 #  ifndef NOMINMAX
 #    define NOMINMAX
 #  endif
-#  include <libngui/private/wide_text.hpp>
+#  include <libngui/private/foundation/wide_text.hpp>
 
 #  include <vector>
 

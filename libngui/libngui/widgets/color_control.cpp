@@ -35,11 +35,11 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -305,12 +305,12 @@ void ColorControl::init_data(ColorControlLayout layout, float size) {
 
   const text::TextSystem& text = text::TextSystem::get_default();
   const auto width = [this, &text](std::string_view string) {
-    return ngui::details::ViewText::width(own_font(), text, string);
+    return details::ViewText::width(own_font(), text, string);
   };
   const float label_width =
       std::max({width(red), width(green), width(blue)}) + text_fields_h_spacing;
   const text::FontHeight font_height =
-      ngui::details::ViewText::height(own_font(), text);
+      details::ViewText::height(own_font(), text);
   const float label_height = font_height.ascent + font_height.descent;
   // enough room for 3 digits plus 3 digits of padding; NewGUI: pixel
   // counts

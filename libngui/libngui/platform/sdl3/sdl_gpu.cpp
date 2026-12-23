@@ -23,7 +23,7 @@
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl_platform.hpp>
-#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/foundation/function_symbol.hpp>
 
 #include <SDL3/SDL.h>
 

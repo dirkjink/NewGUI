@@ -10,7 +10,7 @@
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/svg/media_queries.hpp>
 #include <libngui/svg/private/icon_gamma.hpp>
 

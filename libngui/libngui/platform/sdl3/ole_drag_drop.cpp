@@ -10,12 +10,12 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/drag_data.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_drag_drop.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/drag_data.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/wide_text.hpp>
 #include <libngui/private/platform_event.hpp>
-#include <libngui/private/wide_text.hpp>
 
 #include <SDL3/SDL.h>
 
@@ -86,7 +86,7 @@ std::vector<Format> formats_of(const std::vector<extension::DragItem>& items) {
     } else if (item.type == "text/uri-list") {
       std::wstring files;
       for (const std::string& path :
-           ngui::details::paths_of(as_text(item.data))) {
+           ngui::platform::details::paths_of(as_text(item.data))) {
         std::wstring wide = to_wide(path);
         std::replace(wide.begin(), wide.end(), L'/', L'\\');
         files += wide;
@@ -514,7 +514,7 @@ std::vector<extension::DragItem> items_of(void* data_object) {
         std::wstring path(DragQueryFileW(drop, i, nullptr, 0), L'\0');
         (void)DragQueryFileW(drop, i, path.data(),
                              static_cast<UINT>(path.size() + 1));
-        uris += ngui::details::file_uri(to_utf8(path)) + "\r\n";
+        uris += ngui::platform::details::file_uri(to_utf8(path)) + "\r\n";
       }
       ReleaseStgMedium(&medium);
       if (!uris.empty()) {

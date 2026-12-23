@@ -8,7 +8,7 @@
 
 #include <libngui/gfx/rect.hpp>
 #include <libngui/platform/sdl3/private/window_input_shape.hpp>
-#include <libngui/private/library_symbols.hpp>
+#include <libngui/private/foundation/library_symbols.hpp>
 
 #include <SDL3/SDL.h>
 

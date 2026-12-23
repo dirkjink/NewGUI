@@ -10,7 +10,7 @@
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/process_info.hpp>
+#include <libngui/private/foundation/process_info.hpp>
 #include <libngui/private/remote_services.hpp>
 #include <libngui/remote/private/recorder.hpp>
 #include <libngui/remote/private/remote_server.hpp>

@@ -16,9 +16,9 @@
 #include <libngui/widgets/list_item.hpp>
 
 #include <libngui/look/control_look.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <atomic>
 #include <cmath>
@@ -56,7 +56,7 @@ void ListItem::set_width(float width) { width_ = width; }
 
 void ListItem::update(View* owner, const text::TextSystem& text,
                       const text::Font* font) {
-  const text::FontHeight fh = ngui::details::ViewText::height(font, text);
+  const text::FontHeight fh = details::ViewText::height(font, text);
   set_width(owner->bounds().width());
   // NewGUI (18.17): as high as the look makes the row
   set_height(owner->look().list_row_height(

@@ -4,14 +4,14 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/drag_data.hpp>
+#include <libngui/platform/private/drag_data.hpp>
 
 #include <cstddef>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace ngui::details {
+namespace ngui::platform::details {
 
 namespace {
 
@@ -113,4 +113,4 @@ std::vector<std::string> paths_of(std::string_view list, bool drives) {
   return paths;
 }
 
-}  // namespace ngui::details
+}  // namespace ngui::platform::details

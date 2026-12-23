@@ -6,7 +6,7 @@
 
 #include <libngui/platform/sdl3/private/cocoa_materials.hpp>
 
-#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/foundation/frame_trace.hpp>
 
 #include <cstdlib>
 #include <format>

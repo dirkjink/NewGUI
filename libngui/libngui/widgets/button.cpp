@@ -37,10 +37,10 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -402,8 +402,7 @@ gfx::Size Button::validate_preferred_size() {
     const bool has_label = !label().empty();
     if (has_label) {
       width = std::max(width, std::ceil(label_spacing * 3.3F));
-      width +=
-          std::ceil(ngui::details::ViewText::width(own_font(), text, label()));
+      width += std::ceil(details::ViewText::width(own_font(), text, label()));
     }
 
     const gfx::Bitmap* icon = icon_bitmap(IconState::inactive);
@@ -422,7 +421,7 @@ gfx::Size Button::validate_preferred_size() {
 
     if (has_label) {
       const text::FontHeight font_height =
-          ngui::details::ViewText::height(own_font(), text);
+          details::ViewText::height(own_font(), text);
       const float text_height = font_height.ascent + font_height.descent;
       height = std::ceil(text_height * 1.8F);
       const float margins = height - std::ceil(text_height);

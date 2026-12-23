@@ -12,9 +12,9 @@
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/environment.hpp>
+#include <libngui/private/foundation/environment.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 #include <libngui/private/looper_port.hpp>
-#include <libngui/private/utf8_path.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/remote_server.hpp>

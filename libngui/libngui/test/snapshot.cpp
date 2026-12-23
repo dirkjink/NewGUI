@@ -7,8 +7,8 @@
 #include <libngui/test/snapshot.hpp>
 
 #include <libngui/error.hpp>
-#include <libngui/private/environment.hpp>
-#include <libngui/private/read_file.hpp>
+#include <libngui/private/foundation/environment.hpp>
+#include <libngui/private/foundation/read_file.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/private/report.hpp>

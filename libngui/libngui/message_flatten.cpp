@@ -17,7 +17,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/private/looper_port.hpp>  // IWYU pragma: keep, destroys a Message
 #include <libngui/private/message_fields.hpp>
 

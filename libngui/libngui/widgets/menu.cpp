@@ -46,7 +46,6 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/private/window_menus.hpp>
 #include <libngui/text/font.hpp>
@@ -56,6 +55,7 @@
 #include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
@@ -806,8 +806,8 @@ bool Menu::relayout_if_needed() {
 }
 
 void Menu::cache_font_info() {
-  const text::FontHeight fh = ngui::details::ViewText::height(
-      own_font(), text::TextSystem::get_default());
+  const text::FontHeight fh =
+      details::ViewText::height(own_font(), text::TextSystem::get_default());
   ascent_ = fh.ascent;
   descent_ = fh.descent;
   font_height_ = std::ceil(fh.ascent + fh.descent + fh.leading);

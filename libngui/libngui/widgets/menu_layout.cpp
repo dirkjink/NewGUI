@@ -26,7 +26,6 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -36,6 +35,7 @@
 #include <libngui/widgets/private/menu_private.hpp>
 #include <libngui/widgets/private/menu_symbols.hpp>
 #include <libngui/widgets/private/menu_tracker.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -375,8 +375,8 @@ void Menu::compute_column_layout(std::int32_t /* index*/, bool /* best_fit*/,
 
 void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
                               bool move_items, gfx::Rect& frame) {
-  const text::FontHeight fh = ngui::details::ViewText::height(
-      own_font(), text::TextSystem::get_default());
+  const text::FontHeight fh =
+      details::ViewText::height(own_font(), text::TextSystem::get_default());
   frame = {0.0F, 0.0F, 0.0F,
            std::ceil(fh.ascent + fh.descent + pad_.top + pad_.bottom)};
 

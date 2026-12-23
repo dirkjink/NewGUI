@@ -12,7 +12,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 #include <libngui/platform/sdl3/private/xdnd_data.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <algorithm>
 #include <cstddef>

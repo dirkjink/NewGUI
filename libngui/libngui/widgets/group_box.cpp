@@ -40,9 +40,9 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <array>
@@ -149,7 +149,7 @@ std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {
 
   // NewGUI: the attach hooks of the label view and layout_invalidated() may
   // destroy this group box; then nothing is touched afterwards.
-  const details::ViewWatch watch(this);
+  const ngui::details::ViewWatch watch(this);
   if (view_label) {
     view_label->move_to({10.0F, 0.0F});
     // NewGUI: not into the layout
@@ -202,8 +202,8 @@ void GroupBox::draw(look::DrawContext& context) {
   canvas.restore();
 
   if (!label_.empty()) {
-    const text::FontHeight font_height = ngui::details::ViewText::height(
-        context.font, context.text, font_role());
+    const text::FontHeight font_height =
+        details::ViewText::height(context.font, context.text, font_role());
 
     // offset label up by 1/6 the font height
     const float line_height = font_height.ascent + font_height.descent;
@@ -211,7 +211,7 @@ void GroupBox::draw(look::DrawContext& context) {
 
     const gfx::Paint paint{
         .color = context.palette.get(look::ColorRole::panel_text)};
-    const text::ShapedText shaped = ngui::details::ViewText::shape(
+    const text::ShapedText shaped = details::ViewText::shape(
         context.font, context.text, label_, font_role());
     shaped.draw(canvas, {10.0F, font_height.ascent - y_offset}, paint);
   }
@@ -298,7 +298,7 @@ layout::Layout* GroupBox::set_layout(std::unique_ptr<layout::Layout> layout) {
   // NewGUI: the label view stays out of the layout; View::set_layout()
   // adds all children. The hooks that removing, setting and attaching run
   // may destroy this group box; then nothing is touched afterwards.
-  const details::ViewWatch watch(this);
+  const ngui::details::ViewWatch watch(this);
   std::unique_ptr<View> label_view;
   if (label_view_ != nullptr) {
     label_view = remove_child(label_view_);
@@ -490,11 +490,10 @@ void GroupBox::validate_layout_data() {
     // the frame and the text on either side
     const text::TextSystem& text = text::TextSystem::get_default();
     const text::FontHeight font_height =
-        ngui::details::ViewText::height(own_font(), text, font_role());
+        details::ViewText::height(own_font(), text, font_role());
     layout_data_.label_box = {
         6.0F, 0,
-        15.0F + ngui::details::ViewText::width(own_font(), text, label_,
-                                               font_role()),
+        15.0F + details::ViewText::width(own_font(), text, label_, font_role()),
         std::ceil(font_height.ascent) + 1};
     label_height = std::ceil(font_height.ascent + font_height.descent) + 1;
   } else if (label_view_ != nullptr) {

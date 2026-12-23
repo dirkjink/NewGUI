@@ -41,9 +41,9 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/screen_frame.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/screen_frame.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -536,7 +536,7 @@ void details::ToolTipPopup::reset_frame(gfx::Point screen_where) {
   float height = preferred.h - 2;
   gfx::Point where = screen_where;
   const gfx::Rect screen_frame =
-      ngui::details::screen_frame_at(screen_where).inset_by_copy(2, 2);
+      details::screen_frame_at(screen_where).inset_by_copy(2, 2);
   const gfx::Point offset = tip_->mouse_relative_location();
 
   // Ensure that the tip can be placed on screen completely

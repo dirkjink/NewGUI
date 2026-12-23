@@ -11,7 +11,7 @@
 // (xdnd_data.fuzz.cpp); x11_drop_target.cpp and x11_drag_source.cpp get the
 // properties from the X server.
 
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <cstddef>
 #include <deque>

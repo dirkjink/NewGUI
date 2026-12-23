@@ -30,11 +30,8 @@ INCLUDE = re.compile(r'^\s*#\s*(?:include|import)\s*[<"]libngui/([^>"]+)[>"]', r
 # name of a file directly in libngui/ or in private/ without its suffix; a
 # trailing * stands for any rest. The longest match counts.
 AREAS = (
-    ("foundation", ("byte_view", "clock", "details/", "environment", "error", "export*",
-                    "flags", "frame_trace", "function_symbol", "interface_defs",
-                    "library_symbols", "mime_table", "process_info", "read_file",
-                    "standard_cursor", "utf8_path", "utf8_text", "version", "wide_text",
-                    "window_defs")),
+    ("foundation", ("clock", "details/", "error", "export*", "flags", "foundation/",
+                    "interface_defs", "standard_cursor", "version", "window_defs")),
     ("gfx", ("gfx/", "mime_type")),
     ("messaging", ("app_defs", "autolock", "handler", "invoker", "locker", "looper", "looper_port",
                    "message", "message_*", "messenger", "platform_event", "property_info",
@@ -44,10 +41,9 @@ AREAS = (
     ("svg", ("svg/",)),
     ("look", ("look/",)),
     ("accessibility", ("accessibility/",)),
-    ("platform", ("platform/", "drag_data")),
+    ("platform", ("platform/",)),
     ("toolkit", ("application", "application_*", "clipboard", "current_event", "cursor",
-                 "cursor_state", "layout/", "notification", "remote_services", "screen_frame",
-                 "view", "view/", "view_*", "widget_window_access", "window",
+                 "cursor_state", "layout/", "notification", "remote_services", "view", "view/", "view_*", "widget_window_access", "window",
                  "window/", "window_*")),
     ("widgets", ("widgets/",)),
     ("print", ("print/", "gfx/export_*", "gfx/pdf_*", "gfx/skia/pdf_*", "gfx/svg_export*")),

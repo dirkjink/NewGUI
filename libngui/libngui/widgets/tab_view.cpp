@@ -57,9 +57,9 @@
 #include <libngui/message.hpp>
 #include <libngui/private/current_event.hpp>
 #include <libngui/private/view_private.hpp>
-#include <libngui/private/view_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -265,7 +265,7 @@ void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
   }
 
   const float width =
-      ngui::details::ViewText::width(context.font, context.text, label());
+      details::ViewText::width(context.font, context.text, label());
   const gfx::Color color =
       context.palette.get(look::ColorRole::keyboard_navigation);
   // a line as long as the label, in the middle of the tab, from and to a pixel
@@ -1022,7 +1022,7 @@ void TabView::init_object(bool layouted, ButtonWidth width) {
   set_view_color(look::ColorRole::panel_background);
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  const text::FontHeight fh = ngui::details::ViewText::height(own_font(), text);
+  const text::FontHeight fh = details::ViewText::height(own_font(), text);
   tab_height_ = std::ceil(fh.ascent + fh.descent + fh.leading +
                           (look().default_label_spacing(text) * 1.3F));
 
