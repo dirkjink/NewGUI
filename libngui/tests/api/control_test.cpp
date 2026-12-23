@@ -28,6 +28,7 @@
 #include <libngui/widgets/radio_button.hpp>
 #include <libngui/widgets/slider.hpp>
 #include <libngui/widgets/status_bar.hpp>
+#include <libngui/widgets/tab_view.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -907,6 +908,72 @@ TEST(StatusBarTest, ANewMaximumKeepsTheValueWithinIt) {
   EXPECT_EQ(negative_max, 0);
   EXPECT_EQ(emptied, 0);
   EXPECT_EQ(bar.current_value(), 30);
+}
+
+// Text metrics whose height the test changes, as another look's fonts do.
+class GrowingText : public FixedTextSystem {
+ public:
+  [[nodiscard]] text::FontHeight height(
+      text::FontRole /*role*/) const override {
+    return {.ascent = ascent, .descent = 3, .leading = 1};
+  }
+
+  float ascent = 9;
+};
+
+TEST(StatusBarTest, ItsHeightFollowsTheFontOfTheLook) {
+  // What is tested: A status bar 200 wide with a label and one with
+  //   set_bar_height(10), then a font 4 higher and msg_look_changed.
+  // Success criteria: The bar goes from 17 to 21 and the view with it from 36
+  //   to 44, the label and the bar 4 each; the bar height that was set stays
+  //   10.
+  // Why it matters: Switching the look must be like starting in it (18.7): the
+  //   bar kept the height of the first font it was measured with.
+  //
+  // Given
+  GrowingText text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  widgets::StatusBar bar({0, 0, 200, 36}, "bar", "Copying");
+  widgets::StatusBar own("own", "Copying");
+  own.set_bar_height(10);
+  const float before = bar.bar_height();
+  Message changed(msg_look_changed);
+  bar.message_received(&changed);
+  const float view_before = bar.bounds().height();
+
+  // When
+  text.ascent = 13;
+  bar.message_received(&changed);
+
+  // Then
+  EXPECT_EQ(before, 17);
+  EXPECT_EQ(view_before, 36);
+  EXPECT_EQ(bar.bar_height(), 21);
+  EXPECT_EQ(bar.bounds().height(), 44);
+  EXPECT_EQ(own.bar_height(), 10);
+}
+
+TEST(TabViewTest, ItsTabsFollowTheFontOfTheLook) {
+  // What is tested: The tab height of a tab view, then with a font 4 higher,
+  //   and after set_tab_height(20).
+  // Success criteria: 4 more with the new font; 20 when set.
+  // Why it matters: As ItsHeightFollowsTheFontOfTheLook; the tabs kept the
+  //   height of the font at the view's construction.
+  //
+  // Given
+  GrowingText text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  widgets::TabView tabs({0, 0, 200, 100}, "tabs");
+  const float before = tabs.tab_height();
+
+  // When
+  text.ascent = 13;
+  const float after = tabs.tab_height();
+  tabs.set_tab_height(20);
+
+  // Then
+  EXPECT_EQ(after, before + 4);
+  EXPECT_EQ(tabs.tab_height(), 20);
 }
 
 TEST(StatusBarTest, FillsNoBackgroundOfItsOwn) {

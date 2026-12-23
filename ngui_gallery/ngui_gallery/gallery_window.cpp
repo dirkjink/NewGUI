@@ -84,7 +84,6 @@ constexpr std::uint32_t msg_look = four_char_code("GLOK");
 constexpr std::uint32_t msg_dark = four_char_code("GDRK");
 constexpr std::uint32_t msg_file_chosen = four_char_code("GFIL");
 constexpr std::uint32_t msg_about = four_char_code("GABT");
-constexpr std::uint32_t msg_relayout = four_char_code("GRLY");
 // The menu items and controls that only show themselves.
 constexpr std::uint32_t msg_shown = four_char_code("GSHW");
 
@@ -566,11 +565,6 @@ void GalleryWindow::message_received(Message* message) {
     case msg_file_chosen:
       show_selection();
       return;
-    case msg_relayout:
-      // another look measures otherwise: its fonts and frames may need
-      // other room
-      root_view()->invalidate_layout(true);
-      return;
     case msg_about: {
       auto alert = std::make_unique<widgets::Alert>(
           LIBNGUI_TRANSLATE("About NewGUI Gallery"),
@@ -605,10 +599,8 @@ void GalleryWindow::dispatch_message(Message* message, Handler* target) {
   if (target != this) {
     return;
   }
-  if (message->what == msg_look_changed) {
-    (void)post_message(msg_relayout);
-    show_look_and_colors();
-  } else if (message->what == msg_colors_updated) {
+  if (message->what == msg_look_changed ||
+      message->what == msg_colors_updated) {
     show_look_and_colors();
   }
 }

@@ -162,9 +162,9 @@ class LIBNGUI_EXPORT StatusBar : public View {
   std::string trailing_text_;
   float max_ = 100.0F;
   float current_ = 0.0F;
-  mutable float bar_height_ = -1.0F;
+  // set_bar_height(); none for the height of the label
+  std::optional<float> bar_height_;
   std::optional<gfx::Color> bar_color_;
-  bool custom_bar_height_ = false;
 };
 
 }  // namespace ngui::widgets
