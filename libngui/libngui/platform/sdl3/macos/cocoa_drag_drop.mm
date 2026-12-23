@@ -375,22 +375,22 @@ std::vector<DragItem> read_drag_items(void* pasteboard) {
 }
 
 void accept_system_drops(WindowState& state, std::uint32_t event_type) {
-  SDL_Window* const window = state.window;
-  state.system_drops = nullptr;
+  SDL_Window* const window = state.guarded.window;
+  state.guarded.system_drops = nullptr;
   if (SDL_GetPointerProperty(SDL_GetWindowProperties(window), SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
                              nullptr) == nullptr) {
     return;
   }
   accept_cocoa_drops(window, event_type);
-  state.system_drops = window;
+  state.guarded.system_drops = window;
 }
 
 void forget_system_drops(WindowState& state) {
-  if (state.system_drops == nullptr) {
+  if (state.guarded.system_drops == nullptr) {
     return;
   }
-  forget_cocoa_drops(state.window);
-  state.system_drops = nullptr;
+  forget_cocoa_drops(state.guarded.window);
+  state.guarded.system_drops = nullptr;
 }
 
 void start_system_drag(const std::shared_ptr<WindowState>& state,
@@ -401,8 +401,8 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   Messenger target;
   {
     const std::scoped_lock lock(state->lock);
-    window = state->window;
-    target = state->target;
+    window = state->guarded.window;
+    target = state->guarded.target;
   }
   if (window != nullptr) {
     (void)start_cocoa_drag(window, items, target);

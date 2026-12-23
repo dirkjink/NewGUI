@@ -18,10 +18,12 @@
 namespace ngui::platform::details {
 
 void accept_system_drops(WindowState& state, std::uint32_t /*event_type*/) {
-  state.system_drops = nullptr;
+  state.guarded.system_drops = nullptr;
 }
 
-void forget_system_drops(WindowState& state) { state.system_drops = nullptr; }
+void forget_system_drops(WindowState& state) {
+  state.guarded.system_drops = nullptr;
+}
 
 void start_system_drag(const std::shared_ptr<WindowState>& /*state*/,
                        const std::vector<extension::DragItem>& /*items*/) {}

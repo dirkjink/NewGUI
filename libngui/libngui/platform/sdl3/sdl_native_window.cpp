@@ -79,32 +79,36 @@ void update_geometry(WindowState& state) {
   int y = 0;
   int width = 0;
   int height = 0;
-  SDL_GetWindowPosition(state.window, &x, &y);
+  SDL_GetWindowPosition(state.guarded.window, &x, &y);
   // A popup's position is relative to its parent's content area.
-  if (const std::shared_ptr<WindowState> parent = state.parent.lock()) {
+  if (const std::shared_ptr<WindowState> parent = state.fixed.parent.lock()) {
     const std::scoped_lock lock(parent->lock);
-    x += static_cast<int>(std::lround(parent->frame.x0));
-    y += static_cast<int>(std::lround(parent->frame.y0));
+    x += static_cast<int>(std::lround(parent->guarded.frame.x0));
+    y += static_cast<int>(std::lround(parent->guarded.frame.y0));
   }
-  SDL_GetWindowSize(state.window, &width, &height);
-  const float density = SDL_GetWindowPixelDensity(state.window);
-  state.scale = density > 0 ? density : 1;
-  state.frame = {static_cast<float>(x), static_cast<float>(y),
-                 static_cast<float>(x + width), static_cast<float>(y + height)};
-  state.native.size = {static_cast<float>(width), static_cast<float>(height)};
-  state.native.scale = state.scale;
+  SDL_GetWindowSize(state.guarded.window, &width, &height);
+  const float density = SDL_GetWindowPixelDensity(state.guarded.window);
+  state.guarded.scale = density > 0 ? density : 1;
+  state.guarded.frame = {static_cast<float>(x), static_cast<float>(y),
+                         static_cast<float>(x + width),
+                         static_cast<float>(y + height)};
+  state.guarded.native.size = {static_cast<float>(width),
+                               static_cast<float>(height)};
+  state.guarded.native.scale = state.guarded.scale;
   // the window system's frame (not under every window system, e.g. not
   // under Wayland)
   int top = 0;
   int left = 0;
   int bottom = 0;
   int right = 0;
-  state.outer.reset();
-  if (SDL_GetWindowBordersSize(state.window, &top, &left, &bottom, &right)) {
-    state.outer = gfx::Rect{state.frame.x0 - static_cast<float>(left),
-                            state.frame.y0 - static_cast<float>(top),
-                            state.frame.x1 + static_cast<float>(right),
-                            state.frame.y1 + static_cast<float>(bottom)};
+  state.guarded.outer.reset();
+  if (SDL_GetWindowBordersSize(state.guarded.window, &top, &left, &bottom,
+                               &right)) {
+    state.guarded.outer =
+        gfx::Rect{state.guarded.frame.x0 - static_cast<float>(left),
+                  state.guarded.frame.y0 - static_cast<float>(top),
+                  state.guarded.frame.x1 + static_cast<float>(right),
+                  state.guarded.frame.y1 + static_cast<float>(bottom)};
   }
 }
 
@@ -112,10 +116,10 @@ void update_geometry(WindowState& state) {
 // it then knows the new one. On the main thread, with state's lock or
 // before others see it.
 bool screen_of(WindowState& state) {
-  if (state.window == nullptr) {
+  if (state.guarded.window == nullptr) {
     return false;
   }
-  const SDL_DisplayID display = SDL_GetDisplayForWindow(state.window);
+  const SDL_DisplayID display = SDL_GetDisplayForWindow(state.guarded.window);
   SDL_Rect bounds{};
   if (display == 0 || !SDL_GetDisplayBounds(display, &bounds)) {
     return false;
@@ -126,11 +130,11 @@ bool screen_of(WindowState& state) {
                            static_cast<float>(bounds.x + bounds.w),
                            static_cast<float>(bounds.y + bounds.h)};
   const float scale = content_scale > 0 ? content_scale : 1;
-  if (frame == state.screen_frame && scale == state.screen_scale) {
+  if (frame == state.main.screen_frame && scale == state.main.screen_scale) {
     return false;
   }
-  state.screen_frame = frame;
-  state.screen_scale = scale;
+  state.main.screen_frame = frame;
+  state.main.screen_scale = scale;
   return true;
 }
 
@@ -156,12 +160,12 @@ SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
                                          const SDL_Point* area,
                                          void* data) noexcept {
   auto* state = static_cast<WindowState*>(data);
-  const std::scoped_lock lock(state->frame_lock);
+  const std::scoped_lock lock(state->hits.lock);
   const SDL_HitTestResult hit = details::hit_of(
-      state->frame_layout,
+      state->hits.layout,
       {static_cast<float>(area->x), static_cast<float>(area->y)});
   // NGUI_TRACE_FRAME: what the window system does there, when it changes
-  if (hit != state->last_hit && ngui::details::frame_trace_on()) {
+  if (hit != state->hits.last && ngui::details::frame_trace_on()) {
     static constexpr auto hits = std::to_array<const char*>(
         {"normal", "move", "resize left top", "resize top", "resize right top",
          "resize right", "resize right bottom", "resize bottom",
@@ -171,7 +175,7 @@ SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* /* window*/,
         std::format("window system at ({}, {}): {}", area->x, area->y,
                     index < std::size(hits) ? hits.at(index) : "?"));
   }
-  state->last_hit = hit;
+  state->hits.last = hit;
   return hit;
 }
 
@@ -245,11 +249,11 @@ void apply_input_shape(SDL_Window* window,
 // Copies the dirty areas of the last frame into the window; main thread.
 void show_frame(WindowState& state) {
   const std::scoped_lock lock(state.lock);
-  state.show_queued = false;
-  if (state.window == nullptr || state.dirty.empty()) {
+  state.guarded.show_queued = false;
+  if (state.guarded.window == nullptr || state.guarded.dirty.empty()) {
     return;
   }
-  SDL_Surface* surface = SDL_GetWindowSurface(state.window);
+  SDL_Surface* surface = SDL_GetWindowSurface(state.guarded.window);
   if (surface == nullptr) {
     return;
   }
@@ -263,10 +267,11 @@ void show_frame(WindowState& state) {
   // on such a desktop with a window resized before it is shown.
   int pixel_width = 0;
   int pixel_height = 0;
-  if (SDL_GetWindowSizeInPixels(state.window, &pixel_width, &pixel_height) &&
+  if (SDL_GetWindowSizeInPixels(state.guarded.window, &pixel_width,
+                                &pixel_height) &&
       (surface->w != pixel_width || surface->h != pixel_height)) {
-    (void)SDL_DestroyWindowSurface(state.window);
-    surface = SDL_GetWindowSurface(state.window);
+    (void)SDL_DestroyWindowSurface(state.guarded.window);
+    surface = SDL_GetWindowSurface(state.guarded.window);
     if (surface == nullptr) {
       return;
     }
@@ -274,19 +279,21 @@ void show_frame(WindowState& state) {
 
   // A new surface (the window's size changed, under Wayland after the
   // frame was drawn) holds nothing yet: all of the frame goes into it.
-  if (surface->w != state.surface_width || surface->h != state.surface_height) {
-    state.surface_width = surface->w;
-    state.surface_height = surface->h;
-    state.dirty.assign(
-        1,
-        gfx::IntRect{.x0 = 0, .y0 = 0, .x1 = state.width, .y1 = state.height});
+  if (surface->w != state.main.surface_width ||
+      surface->h != state.main.surface_height) {
+    state.main.surface_width = surface->w;
+    state.main.surface_height = surface->h;
+    state.guarded.dirty.assign(1, gfx::IntRect{.x0 = 0,
+                                               .y0 = 0,
+                                               .x1 = state.guarded.width,
+                                               .y1 = state.guarded.height});
   }
 
-  const gfx::extension::CpuPixels source{.width = state.width,
-                                         .height = state.height,
-                                         .stride = state.stride,
-                                         .format = state.format,
-                                         .bytes = state.pixels};
+  const gfx::extension::CpuPixels source{.width = state.guarded.width,
+                                         .height = state.guarded.height,
+                                         .stride = state.guarded.stride,
+                                         .format = state.guarded.format,
+                                         .bytes = state.guarded.pixels};
   const std::optional<gfx::extension::PixelFormat> format =
       format_of(surface->format);
   if (format.has_value() && SDL_LockSurface(surface)) {
@@ -298,19 +305,19 @@ void show_frame(WindowState& state) {
         .bytes = std::span(static_cast<std::byte*>(surface->pixels),
                            static_cast<std::size_t>(surface->pitch) *
                                static_cast<std::size_t>(surface->h))};
-    copy_pixels(source, target, state.dirty);
+    copy_pixels(source, target, state.guarded.dirty);
     SDL_UnlockSurface(surface);
   } else {
     // Another format: SDL converts.
     SDL_Surface* frame = SDL_CreateSurfaceFrom(
-        state.width, state.height,
-        state.format == gfx::extension::PixelFormat::bgra8_premul
+        state.guarded.width, state.guarded.height,
+        state.guarded.format == gfx::extension::PixelFormat::bgra8_premul
             ? SDL_PIXELFORMAT_BGRA32
             : SDL_PIXELFORMAT_RGBA32,
-        state.pixels.data(), static_cast<int>(state.stride));
+        state.guarded.pixels.data(), static_cast<int>(state.guarded.stride));
     if (frame != nullptr) {
       SDL_SetSurfaceBlendMode(frame, SDL_BLENDMODE_NONE);
-      for (const gfx::IntRect& area : state.dirty) {
+      for (const gfx::IntRect& area : state.guarded.dirty) {
         const SDL_Rect rect{area.x0, area.y0, area.width(), area.height()};
         SDL_BlitSurface(frame, &rect, surface, &rect);
       }
@@ -319,13 +326,13 @@ void show_frame(WindowState& state) {
   }
 
   std::vector<SDL_Rect> rects;
-  rects.reserve(state.dirty.size());
-  for (const gfx::IntRect& area : state.dirty) {
+  rects.reserve(state.guarded.dirty.size());
+  for (const gfx::IntRect& area : state.guarded.dirty) {
     rects.push_back({area.x0, area.y0, area.width(), area.height()});
   }
-  SDL_UpdateWindowSurfaceRects(state.window, rects.data(),
+  SDL_UpdateWindowSurfaceRects(state.guarded.window, rects.data(),
                                static_cast<int>(rects.size()));
-  state.dirty.clear();
+  state.guarded.dirty.clear();
 }
 
 }  // namespace ngui::platform::details

@@ -242,19 +242,19 @@ void show_x11_drag_cursor() {
 }
 
 void accept_system_drops(WindowState& state, std::uint32_t event_type) {
-  state.system_drops =
-      state.native.kind == gfx::extension::NativeWindow::Kind::x11 &&
-              accept_x11_drops(state.window, event_type)
-          ? state.window
+  state.guarded.system_drops =
+      state.guarded.native.kind == gfx::extension::NativeWindow::Kind::x11 &&
+              accept_x11_drops(state.guarded.window, event_type)
+          ? state.guarded.window
           : nullptr;
 }
 
 void forget_system_drops(WindowState& state) {
-  if (state.system_drops == nullptr) {
+  if (state.guarded.system_drops == nullptr) {
     return;
   }
-  forget_x11_drops(state.window);
-  state.system_drops = nullptr;
+  forget_x11_drops(state.guarded.window);
+  state.guarded.system_drops = nullptr;
 }
 
 void start_system_drag(const std::shared_ptr<WindowState>& state,
@@ -264,7 +264,7 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   SDL_Window* window = nullptr;
   {
     const std::scoped_lock lock(state->lock);
-    window = state->window;
+    window = state->guarded.window;
   }
   if (window != nullptr) {
     (void)start_x11_drag(window, items);

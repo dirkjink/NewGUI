@@ -13,6 +13,7 @@ find_package(SDL3 CONFIG REQUIRED)
 add_library(libngui_sdl3_exposed STATIC)
 target_sources(libngui_sdl3_exposed
     PRIVATE
+        libngui/platform/sdl3/cursor_cache.cpp
         libngui/platform/sdl3/sdl_events.cpp
         libngui/platform/sdl3/sdl_gpu.cpp
         libngui/platform/sdl3/sdl_native_window.cpp

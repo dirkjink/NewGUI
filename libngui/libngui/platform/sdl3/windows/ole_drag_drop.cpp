@@ -554,27 +554,29 @@ void* make_drop_target(Messenger target, ScreenToContent to_content) {
 }
 
 void accept_system_drops(WindowState& state, std::uint32_t /*event_type*/) {
-  state.system_drops = nullptr;
-  if (state.native.window == 0) {
+  state.guarded.system_drops = nullptr;
+  if (state.guarded.native.window == 0) {
     return;
   }
-  SDL_Window* const window = state.window;
-  state.system_drops = register_drop_target(
+  SDL_Window* const window = state.guarded.window;
+  state.guarded.system_drops = register_drop_target(
       // the platform layer keeps the HWND as an integer
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      reinterpret_cast<void*>(state.native.window), state.target,
+      reinterpret_cast<void*>(state.guarded.native.window),
+      state.guarded.target,
       [window] { return SDL_GetWindowPixelDensity(window); });
 }
 
 void forget_system_drops(WindowState& state) {
-  if (state.system_drops == nullptr) {
+  if (state.guarded.system_drops == nullptr) {
     return;
   }
   revoke_drop_target(
       // the platform layer keeps the HWND as an integer
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      reinterpret_cast<void*>(state.native.window), state.system_drops);
-  state.system_drops = nullptr;
+      reinterpret_cast<void*>(state.guarded.native.window),
+      state.guarded.system_drops);
+  state.guarded.system_drops = nullptr;
 }
 
 void start_system_drag(const std::shared_ptr<WindowState>& state,
@@ -589,10 +591,10 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   Messenger target;
   {
     const std::scoped_lock lock(state->lock);
-    const float scale = state->scale > 0 ? state->scale : 1;
-    (void)up.add_point(
-        "where", {x / scale - state->frame.x0, y / scale - state->frame.y0});
-    target = state->target;
+    const float scale = state->guarded.scale > 0 ? state->guarded.scale : 1;
+    (void)up.add_point("where", {x / scale - state->guarded.frame.x0,
+                                 y / scale - state->guarded.frame.y0});
+    target = state->guarded.target;
   }
   (void)up.add_int32("buttons", 0);
   ngui::details::PlatformEventMark::set(up);

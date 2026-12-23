@@ -154,6 +154,7 @@ endif()
 if(LIBNGUI_WITH_SDL3)
     set(libngui_sdl3_test_libraries libngui_sdl3_exposed $<COMPILE_ONLY:SDL3::SDL3>)
     set(libngui_sdl3_test_environment "SDL_VIDEODRIVER=offscreen")
+    libngui_add_unit_test(libngui/platform/sdl3/main_thread_queue.test.cpp)
     libngui_add_unit_test(libngui/platform/sdl3/sdl_events.test.cpp
         LIBRARIES ${libngui_sdl3_test_libraries}
         ENVIRONMENT ${libngui_sdl3_test_environment})

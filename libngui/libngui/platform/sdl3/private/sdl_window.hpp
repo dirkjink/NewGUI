@@ -92,10 +92,10 @@ class SdlWindow final : public extension::PlatformWindow {
  private:
   template <typename Task>
   void run_on_main(Task task) {
-    if (platform_->on_main_thread()) {
+    if (platform_->main_thread.on_main_thread()) {
       task();
     } else {
-      platform_->queue(std::move(task));
+      platform_->main_thread.queue(std::move(task));
     }
   }
 

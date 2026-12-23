@@ -76,11 +76,11 @@ void show_menus_of(details::PlatformState& platform,
   Messenger target;
   {
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr || !state->cocoa) {
+    if (state->guarded.window == nullptr || !state->fixed.cocoa) {
       return;
     }
-    menus = state->system_menus;
-    target = state->target;
+    menus = state->guarded.system_menus;
+    target = state->guarded.target;
   }
   platform.menu_owner = state;
   details::install_menu_bar(menus, target);
@@ -96,16 +96,13 @@ SdlWindow::~SdlWindow() {
   const std::shared_ptr<details::PlatformState> platform = platform_;
   run_on_main([state, platform] {
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr) {
+    if (state->guarded.window == nullptr) {
       return;
     }
-    {
-      const std::scoped_lock guard(platform->lock);
-      platform->windows.erase(state->id);
-    }
+    platform->windows.remove(state->fixed.id);
 #ifdef LIBNGUI_WITH_ACCESSKIT
     // before the window it subclasses
-    state->accessibility.reset();
+    state->fixed.accessibility.reset();
 #endif
     details::forget_system_drops(*state);
 #if LIBNGUI_IS(OS_MACOS)
@@ -116,22 +113,22 @@ SdlWindow::~SdlWindow() {
     }
 #endif
     // the GPU surface with its context current, then the context
-    if (state->gl != nullptr) {
-      (void)SDL_GL_MakeCurrent(state->window, state->gl);
-      state->gpu_surface.reset();
-      state->pending_frame.reset();
-      state->shown_frame.reset();
-      (void)SDL_GL_DestroyContext(state->gl);
-      state->gl = nullptr;
+    if (state->guarded.gl != nullptr) {
+      (void)SDL_GL_MakeCurrent(state->guarded.window, state->guarded.gl);
+      state->main.gpu_surface.reset();
+      state->guarded.pending_frame.reset();
+      state->main.shown_frame.reset();
+      (void)SDL_GL_DestroyContext(state->guarded.gl);
+      state->guarded.gl = nullptr;
     }
-    SDL_DestroyWindow(state->window);
-    state->window = nullptr;
+    SDL_DestroyWindow(state->guarded.window);
+    state->guarded.window = nullptr;
   });
 }
 
 bool SdlWindow::can_drag_to_system() const {
   const std::scoped_lock lock(state_->lock);
-  return state_->system_drops != nullptr;
+  return state_->guarded.system_drops != nullptr;
 }
 
 std::expected<void, Error> SdlWindow::start_system_drag(
@@ -150,7 +147,7 @@ std::expected<void, Error> SdlWindow::start_system_drag(
 bool SdlWindow::has_system_menu_bar() const {
 #if LIBNGUI_IS(OS_MACOS)
   const std::scoped_lock lock(state_->lock);
-  return state_->cocoa;
+  return state_->fixed.cocoa;
 #else
   return false;
 #endif
@@ -164,7 +161,7 @@ void SdlWindow::set_materials(
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);
-      window = state->window;
+      window = state->guarded.window;
     }
     if (window == nullptr) {
       return;
@@ -183,17 +180,17 @@ void SdlWindow::set_materials(
 void SdlWindow::set_frame_layout(const extension::WindowFrameLayout& layout) {
   bool install = false;
   {
-    const std::scoped_lock lock(state_->frame_lock);
-    state_->frame_layout = layout;
-    install = !state_->hit_test;
-    state_->hit_test = true;
+    const std::scoped_lock lock(state_->hits.lock);
+    state_->hits.layout = layout;
+    install = !state_->hits.installed;
+    state_->hits.installed = true;
   }
   // NewGUI (18.16): clicks through a shadow around the frame
   run_on_main([state = state_, input = layout.input] {
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);
-      window = state->window;
+      window = state->guarded.window;
     }
     apply_input_shape(window, input);
   });
@@ -205,7 +202,7 @@ void SdlWindow::set_frame_layout(const extension::WindowFrameLayout& layout) {
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);
-      window = state->window;
+      window = state->guarded.window;
     }
     if (window != nullptr) {
       (void)SDL_SetWindowHitTest(window, &frame_hit_test, state.get());
@@ -218,7 +215,7 @@ void SdlWindow::set_system_menu_bar(
 #if LIBNGUI_IS(OS_MACOS)
   {
     const std::scoped_lock lock(state_->lock);
-    state_->system_menus = std::move(menus);
+    state_->guarded.system_menus = std::move(menus);
   }
   run_on_main([state = state_, platform = platform_] {
     show_menus_of(*platform, state, false);
@@ -230,35 +227,35 @@ void SdlWindow::set_system_menu_bar(
 
 bool SdlWindow::draws_lists() const {
   const std::scoped_lock lock(state_->lock);
-  return state_->gl != nullptr;
+  return state_->guarded.gl != nullptr;
 }
 
 std::expected<void, Error> SdlWindow::present_list(gfx::DisplayListRef frame,
                                                    const gfx::Color& clear) {
   {
     const std::scoped_lock lock(state_->lock);
-    if (state_->window == nullptr) {
+    if (state_->guarded.window == nullptr) {
       return failure(ErrorCode::not_found, "the window is closed");
     }
-    if (state_->gl == nullptr) {
+    if (state_->guarded.gl == nullptr) {
       return failure(ErrorCode::not_supported, "the window draws on the CPU");
     }
     // only the newest frame is drawn
-    state_->pending_frame = std::move(frame);
-    state_->pending_clear = clear;
-    if (state_->render_queued) {
+    state_->guarded.pending_frame = std::move(frame);
+    state_->guarded.pending_clear = clear;
+    if (state_->guarded.render_queued) {
       return {};
     }
-    state_->render_queued = true;
+    state_->guarded.render_queued = true;
   }
-  platform_->queue([state = state_, platform = platform_] {
+  platform_->main_thread.queue([state = state_, platform = platform_] {
     show_gpu_frame(*platform, *state);
   });
   return {};
 }
 
 std::expected<extension::ShownFrame, Error> SdlWindow::read_shown_frame() {
-  return platform_->on_main([state = state_, platform = platform_] {
+  return platform_->main_thread.on_main([state = state_, platform = platform_] {
     return read_gpu_frame(*platform, *state);
   });
 }
@@ -266,29 +263,30 @@ std::expected<extension::ShownFrame, Error> SdlWindow::read_shown_frame() {
 void SdlWindow::set_text_input_area(gfx::Rect rect, std::int32_t cursor) {
   run_on_main([state = state_, rect, cursor] {
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr) {
+    if (state->guarded.window == nullptr) {
       return;
     }
     const SDL_Rect area{static_cast<int>(std::lround(rect.x0)),
                         static_cast<int>(std::lround(rect.y0)),
                         static_cast<int>(std::lround(rect.width())),
                         static_cast<int>(std::lround(rect.height()))};
-    (void)SDL_SetTextInputArea(state->window, &area, cursor);
+    (void)SDL_SetTextInputArea(state->guarded.window, &area, cursor);
   });
 }
 
 void SdlWindow::activate() {
   run_on_main([state = state_] {
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      (void)SDL_RaiseWindow(state->window);
+    if (state->guarded.window != nullptr) {
+      (void)SDL_RaiseWindow(state->guarded.window);
     }
   });
 }
 
 bool SdlWindow::is_accessibility_active() const {
 #ifdef LIBNGUI_WITH_ACCESSKIT
-  return state_->accessibility != nullptr && state_->accessibility->is_active();
+  return state_->fixed.accessibility != nullptr &&
+         state_->fixed.accessibility->is_active();
 #else
   return false;
 #endif
@@ -297,21 +295,21 @@ bool SdlWindow::is_accessibility_active() const {
 void SdlWindow::update_accessibility(
     const accessibility::AccessibleTree& tree) {
 #ifdef LIBNGUI_WITH_ACCESSKIT
-  if (state_->accessibility == nullptr) {
+  if (state_->fixed.accessibility == nullptr) {
     return;
   }
   float scale = 1;
   {
     const std::scoped_lock lock(state_->lock);
-    scale = state_->scale;
+    scale = state_->guarded.scale;
   }
-  state_->accessibility->set_tree(tree, scale);
+  state_->fixed.accessibility->set_tree(tree, scale);
   run_on_main([state = state_] {
     details::AccessKitBridge* bridge = nullptr;
     {
       const std::scoped_lock lock(state->lock);
-      if (state->window != nullptr) {
-        bridge = state->accessibility.get();
+      if (state->guarded.window != nullptr) {
+        bridge = state->fixed.accessibility.get();
       }
     }
     // Without the window's lock, which window threads wait for: the
@@ -332,8 +330,8 @@ void SdlWindow::update_accessibility(
 void SdlWindow::clear_composition() {
   run_on_main([state = state_] {
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      (void)SDL_ClearComposition(state->window);
+    if (state->guarded.window != nullptr) {
+      (void)SDL_ClearComposition(state->guarded.window);
     }
   });
 }
@@ -341,8 +339,8 @@ void SdlWindow::clear_composition() {
 void SdlWindow::set_title(std::string_view title) {
   run_on_main([state = state_, text = std::string(title)] {
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      SDL_SetWindowTitle(state->window, text.c_str());
+    if (state->guarded.window != nullptr) {
+      SDL_SetWindowTitle(state->guarded.window, text.c_str());
     }
   });
 }
@@ -350,8 +348,8 @@ void SdlWindow::set_title(std::string_view title) {
 void SdlWindow::show() {
   run_on_main([state = state_] {
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      SDL_ShowWindow(state->window);
+    if (state->guarded.window != nullptr) {
+      SDL_ShowWindow(state->guarded.window);
     }
   });
 }
@@ -359,8 +357,8 @@ void SdlWindow::show() {
 void SdlWindow::hide() {
   run_on_main([state = state_] {
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      SDL_HideWindow(state->window);
+    if (state->guarded.window != nullptr) {
+      SDL_HideWindow(state->guarded.window);
     }
   });
 }
@@ -380,7 +378,7 @@ std::expected<void, Error> SdlWindow::send_behind(
       gfx::extension::NativeWindow::Kind::none;
   {
     const std::scoped_lock lock(state_->lock);
-    kind = state_->native.kind;
+    kind = state_->guarded.native.kind;
   }
   if (!can_restack(kind)) {
     return failure(ErrorCode::not_supported,
@@ -391,14 +389,14 @@ std::expected<void, Error> SdlWindow::send_behind(
     if (behind != nullptr) {
       const std::scoped_lock lock(behind->lock);
       // destroyed since: its handle names no window any more
-      if (behind->window == nullptr) {
+      if (behind->guarded.window == nullptr) {
         return;
       }
-      sibling = behind->native.window;
+      sibling = behind->guarded.native.window;
     }
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      (void)stack_behind(state->native, sibling);
+    if (state->guarded.window != nullptr) {
+      (void)stack_behind(state->guarded.native, sibling);
     }
   });
   return {};
@@ -407,8 +405,8 @@ std::expected<void, Error> SdlWindow::send_behind(
 void SdlWindow::set_always_on_top(bool on_top) {
   run_on_main([state = state_, on_top] {
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      (void)SDL_SetWindowAlwaysOnTop(state->window, on_top);
+    if (state->guarded.window != nullptr) {
+      (void)SDL_SetWindowAlwaysOnTop(state->guarded.window, on_top);
     }
   });
 }
@@ -416,8 +414,8 @@ void SdlWindow::set_always_on_top(bool on_top) {
 void SdlWindow::set_decorated(bool decorated) {
   run_on_main([state = state_, decorated] {
     const std::scoped_lock lock(state->lock);
-    if (state->window != nullptr) {
-      SDL_SetWindowBordered(state->window, decorated);
+    if (state->guarded.window != nullptr) {
+      SDL_SetWindowBordered(state->guarded.window, decorated);
     }
   });
 }
@@ -425,13 +423,13 @@ void SdlWindow::set_decorated(bool decorated) {
 void SdlWindow::minimize(bool minimize) {
   run_on_main([state = state_, minimize] {
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr) {
+    if (state->guarded.window == nullptr) {
       return;
     }
     if (minimize) {
-      SDL_MinimizeWindow(state->window);
+      SDL_MinimizeWindow(state->guarded.window);
     } else {
-      SDL_RestoreWindow(state->window);
+      SDL_RestoreWindow(state->guarded.window);
     }
   });
 }
@@ -439,16 +437,18 @@ void SdlWindow::minimize(bool minimize) {
 void SdlWindow::move_to(gfx::Point where) {
   run_on_main([state = state_, where] {
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr) {
+    if (state->guarded.window == nullptr) {
       return;
     }
     // A popup is placed relative to its parent's content area.
     gfx::Point position = where;
-    if (const std::shared_ptr<WindowState> parent = state->parent.lock()) {
+    if (const std::shared_ptr<WindowState> parent =
+            state->fixed.parent.lock()) {
       const std::scoped_lock parent_lock(parent->lock);
-      position = {where.x - parent->frame.x0, where.y - parent->frame.y0};
+      position = {where.x - parent->guarded.frame.x0,
+                  where.y - parent->guarded.frame.y0};
     }
-    SDL_SetWindowPosition(state->window,
+    SDL_SetWindowPosition(state->guarded.window,
                           static_cast<int>(std::lround(position.x)),
                           static_cast<int>(std::lround(position.y)));
     update_geometry(*state);
@@ -458,7 +458,7 @@ void SdlWindow::move_to(gfx::Point where) {
 void SdlWindow::set_size_limits(gfx::Size min, gfx::Size max) {
   run_on_main([state = state_, min, max] {
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr) {
+    if (state->guarded.window == nullptr) {
       return;
     }
     // SDL: 0 is no limit; sizes beyond int are no limit either.
@@ -467,7 +467,7 @@ void SdlWindow::set_size_limits(gfx::Size min, gfx::Size max) {
                  ? 0
                  : static_cast<int>(std::lround(size));
     };
-    SDL_SetWindowMinimumSize(state->window, limit(min.w), limit(min.h));
+    SDL_SetWindowMinimumSize(state->guarded.window, limit(min.w), limit(min.h));
     // Workaround (SDL 3.4.20 of the vcpkg baseline, GNOME 46):
     // With one side limited, SDL tells X11's window manager 0 for
     // the other, which it takes as 0 (GNOME's Mutter then keeps the
@@ -484,17 +484,18 @@ void SdlWindow::set_size_limits(gfx::Size min, gfx::Size max) {
     } else if (max_height == 0 && max_width != 0) {
       max_height = largest_side;
     }
-    SDL_SetWindowMaximumSize(state->window, max_width, max_height);
+    SDL_SetWindowMaximumSize(state->guarded.window, max_width, max_height);
   });
 }
 
 void SdlWindow::resize_to(gfx::Size size) {
   run_on_main([state = state_, size] {
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr) {
+    if (state->guarded.window == nullptr) {
       return;
     }
-    SDL_SetWindowSize(state->window, static_cast<int>(std::lround(size.w)),
+    SDL_SetWindowSize(state->guarded.window,
+                      static_cast<int>(std::lround(size.w)),
                       static_cast<int>(std::lround(size.h)));
     update_geometry(*state);
   });
@@ -505,7 +506,7 @@ void SdlWindow::resize_to(gfx::Size size) {
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);
-      window = state->window;
+      window = state->guarded.window;
     }
     if (window == nullptr) {
       return;
@@ -523,9 +524,9 @@ void SdlWindow::resize_to(gfx::Size size) {
     {
       const std::scoped_lock lock(state->lock);
       update_geometry(*state);
-      target = state->target;
-      scale = state->scale > 0 ? state->scale : 1;
-      state->told_scale = scale;
+      target = state->guarded.target;
+      scale = state->guarded.scale > 0 ? state->guarded.scale : 1;
+      state->guarded.told_scale = scale;
     }
     Message resized(msg_window_resized);
     (void)resized.add_float("width", static_cast<float>(width));
@@ -538,22 +539,22 @@ void SdlWindow::resize_to(gfx::Size size) {
 
 gfx::Rect SdlWindow::frame() const {
   const std::scoped_lock lock(state_->lock);
-  return state_->frame;
+  return state_->guarded.frame;
 }
 
 std::optional<gfx::Rect> SdlWindow::outer_frame() const {
   const std::scoped_lock lock(state_->lock);
-  return state_->outer;
+  return state_->guarded.outer;
 }
 
 float SdlWindow::scale() const {
   const std::scoped_lock lock(state_->lock);
-  return state_->scale;
+  return state_->guarded.scale;
 }
 
 gfx::extension::NativeWindow SdlWindow::native() const {
   const std::scoped_lock lock(state_->lock);
-  return state_->native;
+  return state_->guarded.native;
 }
 
 const std::shared_ptr<WindowState>& SdlWindow::state() const { return state_; }
@@ -562,11 +563,11 @@ void SdlWindow::set_target(Messenger target) {
   const std::scoped_lock lock(state_->lock);
 #ifdef LIBNGUI_WITH_ACCESSKIT
   // the requests of assistive technology follow the window's events
-  if (state_->accessibility != nullptr) {
-    state_->accessibility->set_target(target);
+  if (state_->fixed.accessibility != nullptr) {
+    state_->fixed.accessibility->set_target(target);
   }
 #endif
-  state_->target = std::move(target);
+  state_->guarded.target = std::move(target);
 }
 
 std::expected<void, Error> SdlWindow::present(
@@ -574,33 +575,35 @@ std::expected<void, Error> SdlWindow::present(
     std::span<const gfx::IntRect> dirty) {
   {
     const std::scoped_lock lock(state_->lock);
-    if (state_->window == nullptr) {
+    if (state_->guarded.window == nullptr) {
       return failure(ErrorCode::not_found, "the window is closed");
     }
-    if (pixels.width != state_->width || pixels.height != state_->height ||
-        pixels.format != state_->format) {
-      state_->width = pixels.width;
-      state_->height = pixels.height;
-      state_->format = pixels.format;
-      state_->stride = static_cast<std::size_t>(pixels.width) * 4;
-      state_->pixels.assign(
-          state_->stride * static_cast<std::size_t>(pixels.height),
+    if (pixels.width != state_->guarded.width ||
+        pixels.height != state_->guarded.height ||
+        pixels.format != state_->guarded.format) {
+      state_->guarded.width = pixels.width;
+      state_->guarded.height = pixels.height;
+      state_->guarded.format = pixels.format;
+      state_->guarded.stride = static_cast<std::size_t>(pixels.width) * 4;
+      state_->guarded.pixels.assign(
+          state_->guarded.stride * static_cast<std::size_t>(pixels.height),
           std::byte{0});
-      state_->dirty.clear();
+      state_->guarded.dirty.clear();
     }
-    const PixelTarget staging{.width = state_->width,
-                              .height = state_->height,
-                              .stride = state_->stride,
-                              .format = state_->format,
-                              .bytes = state_->pixels};
+    const PixelTarget staging{.width = state_->guarded.width,
+                              .height = state_->guarded.height,
+                              .stride = state_->guarded.stride,
+                              .format = state_->guarded.format,
+                              .bytes = state_->guarded.pixels};
     copy_pixels(pixels, staging, dirty);
-    state_->dirty.insert(state_->dirty.end(), dirty.begin(), dirty.end());
-    if (state_->show_queued) {
+    state_->guarded.dirty.insert(state_->guarded.dirty.end(), dirty.begin(),
+                                 dirty.end());
+    if (state_->guarded.show_queued) {
       return {};
     }
-    state_->show_queued = true;
+    state_->guarded.show_queued = true;
   }
-  platform_->queue([state = state_] { show_frame(*state); });
+  platform_->main_thread.queue([state = state_] { show_frame(*state); });
   return {};
 }
 

@@ -34,116 +34,129 @@ namespace ngui::platform::details {
 
 // The state of one window, shared by the window object, the work queued
 // for the main thread and the event routing, so that none of them outlives
-// what it uses. SDL objects are touched on the main thread only.
+// what it uses. SDL objects are touched on the main thread only. Each field
+// is in the part whose rule for its use it follows.
 //
-// Invariant: the locks of this file and their order, which nothing checks:
-// - WindowState::lock guards the fields of its window, except those that
-//   belong to frame_lock or to the main thread alone, as they say. What
-//   only the main thread writes (window, gl, the geometry) it writes under
-//   the lock and may read without it; other threads read it under the lock.
-// - A third kind is set before register_window() publishes the window and
-//   not changed while its SdlWindow lives (id, parent, the kind, display and
-//   window of native, the accessibility pointer): any thread may read it
-//   without the lock through the SdlWindow. native's size and scale are
-//   geometry, written with every change of it. Only the task of ~SdlWindow
-//   resets one of them, when no member of the SdlWindow runs any more.
+// Invariant: the order of the locks, which nothing checks:
 // - Only the main thread holds two of these locks at once. Any other thread
 //   takes one at a time: present() and present_list() leave the window's
-//   lock before they queue work, which takes PlatformState::lock.
+//   lock before they queue work, which takes the queue's.
 // - On the main thread a popup's lock comes before its parent's
-//   (update_geometry(), move_to()) and a window's lock before
-//   PlatformState::lock (~SdlWindow). The locks of two windows that are not
+//   (update_geometry(), move_to()) and a window's lock before the
+//   WindowTable's (~SdlWindow). The locks of two windows that are not
 //   popup and parent are never held together (send_behind()).
-// - PlatformState::lock is a leaf: nothing is locked while it is held, so
-//   send_screen_changes() collects the windows under it and locks each one
-//   afterwards. frame_lock is a leaf too; SDL's hit test takes it while the
-//   main thread may hold the window's lock, never the other way round.
-// - PlatformState's accent_lock and notify_lock guard only what their
-//   comments name and are not held together with any of the locks above.
-//
-// The fields stay grouped by their use; there is one per window.
-// NOLINTNEXTLINE(clang-analyzer-optin.performance.Padding)
+// - The locks of WindowTable and MainThreadQueue are leaves: nothing is
+//   locked while they are held, so send_screen_changes() asks for the
+//   windows first and locks each one afterwards. FrameHits::lock is a leaf
+//   too; SDL's hit test takes it while the main thread may hold the window's
+//   lock, never the other way round.
+// - The locks of NotificationService and AccentService guard only their own
+//   fields and are not held together with any of the locks above.
 struct WindowState {
-  std::mutex lock;
-  SDL_Window* window = nullptr;
-  SDL_WindowID id = 0;
-  // The window a popup belongs to; SDL places popups relative to it.
-  std::weak_ptr<WindowState> parent;
-  Messenger target;
-  gfx::Rect frame = {0, 0, 0, 0};
-  // the window with the window system's frame, if SDL tells it
-  std::optional<gfx::Rect> outer;
-  float scale = 1;
-  // the scale its window knows: scale() when the window was made, then the
-  // "be:scale" of the last msg_window_resized sent to it. A pixel density
-  // that differs from it is told (translation_context()).
-  float told_scale = 1;
-  gfx::extension::NativeWindow native;
-  // the screen it is on, as msg_screen_changed told it last (main thread)
-  gfx::Rect screen_frame = {0, 0, 0, 0};
-  float screen_scale = 0;
-
-  // The pixels of the last frame, as present() copied them, and the
-  // device-pixel areas not shown yet.
-  std::vector<std::byte> pixels;
-  std::int32_t width = 0;
-  std::int32_t height = 0;
-  std::size_t stride = 0;
-  gfx::extension::PixelFormat format =
-      gfx::extension::PixelFormat::bgra8_premul;
-  std::vector<gfx::IntRect> dirty;
-  bool show_queued = false;
-  // The size of SDL's window surface the last frame went into: SDL makes
-  // a new, empty one when the window's size changes.
-  int surface_width = 0;
-  int surface_height = 0;
-
-  // Phase G: a window whose lists the main thread renders on the GPU,
-  // through the window's OpenGL context (SDL allows OpenGL only there).
-  // gl is set before the window is published and reset on the main thread
-  // under `lock` when the window closes; as a context only the main thread
-  // uses it, other threads only test it for nullptr, under `lock`
-  // (draws_lists(), present_list()). gpu_surface belongs to the main thread
-  // alone. The window thread hands over the next frame (present_list()).
-  SDL_GLContext gl = nullptr;
-  gfx::extension::SurfaceRef gpu_surface;
-  gfx::DisplayListRef pending_frame;
-  gfx::Color pending_clear = {1, 1, 1, 1};
-  bool render_queued = false;
-  // the frame shown last, for read_shown_frame() and to show it again;
-  // main thread only
-  gfx::DisplayListRef shown_frame;
-  gfx::Color shown_clear = {1, 1, 1, 1};
+  // Set before register_window() publishes the window and not changed while
+  // its SdlWindow lives: any thread may read it through the SdlWindow,
+  // without a lock. Only the task of ~SdlWindow resets one of them, when no
+  // member of the SdlWindow runs any more.
+  struct Fixed {
+    SDL_WindowID id = 0;
+    // The window a popup belongs to; SDL places popups relative to it.
+    std::weak_ptr<WindowState> parent;
 #ifdef LIBNGUI_WITH_ACCESSKIT
-  // assistive technology (windows, not popups): made by register_window()
-  // before the window is published and freed by the task of ~SdlWindow,
-  // both on the main thread. The pointer is read without the lock on the
-  // caller's thread (is_accessibility_active(), update_accessibility()),
-  // since it does not change while the SdlWindow lives; the bridge's own
-  // members may be called from any thread.
-  std::unique_ptr<details::AccessKitBridge> accessibility;
+    // assistive technology (windows, not popups): made by register_window()
+    // and freed by the task of ~SdlWindow, both on the main thread. The
+    // bridge's own members may be called from any thread.
+    std::unique_ptr<details::AccessKitBridge> accessibility;
 #endif
-  // what accept_system_drops() registered for drag and drop with other
-  // programs (windows, not popups), nullptr if nothing: NewGUI's OLE drop
-  // target in place of SDL's on Windows, the SDL window elsewhere
-  // (system_drag_drop.hpp). Set on the main thread, under `lock` once the
-  // state is shared; other threads test it for nullptr under `lock`
-  // (can_drag_to_system())
-  void* system_drops = nullptr;
-  // the frame its Window draws (WindowFrames::look), for SDL's hit test,
-  // under a lock of its own: SDL asks while it handles events, when the
-  // main thread may hold the window's
-  std::mutex frame_lock;
-  extension::WindowFrameLayout frame_layout;
-  bool hit_test = false;
-  // the last answer of frame_hit_test(), for NGUI_TRACE_FRAME
-  SDL_HitTestResult last_hit = SDL_HITTEST_NORMAL;
 #if LIBNGUI_IS(OS_MACOS)
-  // an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
-  // the application's menu bar, as its Window passed them on
-  bool cocoa = false;
-  std::vector<extension::SystemMenuItem> system_menus;
+    // an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
+    // the application's menu bar, as its Window passed them on
+    bool cocoa = false;
 #endif
+  };
+
+  // Under WindowState::lock. What only the main thread writes (window, gl,
+  // system_drops and the geometry) it writes under the lock and may read
+  // without it.
+  struct Guarded {
+    SDL_Window* window = nullptr;  // nullptr once it is destroyed
+    Messenger target;
+    gfx::Rect frame = {0, 0, 0, 0};
+    // the window with the window system's frame, if SDL tells it
+    std::optional<gfx::Rect> outer;
+    float scale = 1;
+    // the scale its window knows: scale() when the window was made, then the
+    // "be:scale" of the last msg_window_resized sent to it. A pixel density
+    // that differs from it is told (translation_context()).
+    float told_scale = 1;
+    // its kind, display and window do not change; size and scale are
+    // geometry, written with every change of it
+    gfx::extension::NativeWindow native;
+
+    // The pixels of the last frame, as present() copied them, and the
+    // device-pixel areas not shown yet.
+    std::vector<std::byte> pixels;
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    std::size_t stride = 0;
+    gfx::extension::PixelFormat format =
+        gfx::extension::PixelFormat::bgra8_premul;
+    std::vector<gfx::IntRect> dirty;
+    bool show_queued = false;
+
+    // Phase G: a window whose lists the main thread renders on the GPU,
+    // through the window's OpenGL context (SDL allows OpenGL only there).
+    // gl is set before the window is published and reset when it closes; as
+    // a context only the main thread uses it, other threads only test it for
+    // nullptr (draws_lists(), present_list()). The window thread hands over
+    // the next frame (present_list()).
+    SDL_GLContext gl = nullptr;
+    gfx::DisplayListRef pending_frame;
+    gfx::Color pending_clear = {1, 1, 1, 1};
+    bool render_queued = false;
+
+    // what accept_system_drops() registered for drag and drop with other
+    // programs (windows, not popups), nullptr if nothing: NewGUI's OLE drop
+    // target in place of SDL's on Windows, the SDL window elsewhere
+    // (system_drag_drop.hpp). Other threads test it for nullptr
+    // (can_drag_to_system()).
+    void* system_drops = nullptr;
+#if LIBNGUI_IS(OS_MACOS)
+    std::vector<extension::SystemMenuItem> system_menus;
+#endif
+  };
+
+  // The main thread's alone, without a lock.
+  struct MainThread {
+    // the screen it is on, as msg_screen_changed told it last
+    gfx::Rect screen_frame = {0, 0, 0, 0};
+    float screen_scale = 0;
+    // The size of SDL's window surface the last frame went into: SDL makes
+    // a new, empty one when the window's size changes.
+    int surface_width = 0;
+    int surface_height = 0;
+    // Phase G: the surface over Guarded::gl
+    gfx::extension::SurfaceRef gpu_surface;
+    // the frame shown last, for read_shown_frame() and to show it again
+    gfx::DisplayListRef shown_frame;
+    gfx::Color shown_clear = {1, 1, 1, 1};
+  };
+
+  // The frame its Window draws (WindowFrames::look), for SDL's hit test,
+  // under a lock of its own: SDL asks while it handles events, when the
+  // main thread may hold the window's.
+  struct FrameHits {
+    std::mutex lock;
+    extension::WindowFrameLayout layout;
+    bool installed = false;
+    // the last answer of frame_hit_test(), for NGUI_TRACE_FRAME
+    SDL_HitTestResult last = SDL_HITTEST_NORMAL;
+  };
+
+  Fixed fixed;
+  std::mutex lock;
+  Guarded guarded;
+  MainThread main;
+  FrameHits hits;
 };
 
 }  // namespace ngui::platform::details
