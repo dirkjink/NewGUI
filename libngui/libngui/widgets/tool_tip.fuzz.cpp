@@ -21,23 +21,15 @@ namespace {
 
 using namespace ngui;
 
-// The bytes of a fuzz input, taken one after the other; zeros at the end.
-class Bytes {
+// What the target reads besides bytes.
+class Bytes : public test::FuzzBytes {
  public:
-  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
-
-  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
-
-  std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
+  using FuzzBytes::FuzzBytes;
 
   std::uint16_t next16() {
     const std::uint16_t high = next();
     return static_cast<std::uint16_t>((high << 8) | next());
   }
-
- private:
-  std::span<const std::uint8_t> data_;
-  std::size_t next_ = 0;
 };
 
 // A tooltip whose content has a size that can change.

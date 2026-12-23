@@ -18,23 +18,15 @@ namespace {
 
 using namespace ngui;
 
-// The bytes of a fuzz input, taken one after the other; zeros at the end.
-class Bytes {
+// What the target reads besides bytes.
+class Bytes : public test::FuzzBytes {
  public:
-  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
-
-  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
-
-  std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
+  using FuzzBytes::FuzzBytes;
 
   // A signed small value, -32 .. 95.
   float coordinate() {
     return static_cast<float>(static_cast<int>(next() % 128) - 32);
   }
-
- private:
-  std::span<const std::uint8_t> data_;
-  std::size_t next_ = 0;
 };
 
 gfx::ColorSpace space_from(std::uint8_t byte) {

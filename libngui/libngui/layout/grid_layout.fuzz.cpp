@@ -22,19 +22,7 @@ namespace {
 
 using namespace ngui;
 
-// Reads the input byte by byte; 0 once it is used up.
-class Bytes {
- public:
-  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
-
-  int next() { return next_ < data_.size() ? data_[next_++] : 0; }
-
-  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
-
- private:
-  std::span<const std::uint8_t> data_;
-  std::size_t next_ = 0;
-};
+using Bytes = test::FuzzBytes;
 
 bool overlap(const gfx::Rect& a, const gfx::Rect& b) {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;

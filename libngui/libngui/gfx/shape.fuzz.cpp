@@ -20,14 +20,10 @@ namespace {
 
 using namespace ngui;
 
-// The bytes of a fuzz input, taken one after the other; zeros at the end.
-class Bytes {
+// What the target reads besides bytes.
+class Bytes : public test::FuzzBytes {
  public:
-  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
-
-  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
-
-  std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
+  using FuzzBytes::FuzzBytes;
 
   // A float from four bytes: any value, NaN and infinity included.
   float next_float() {
@@ -55,10 +51,6 @@ class Bytes {
     const float x = small();
     return {x, small()};
   }
-
- private:
-  std::span<const std::uint8_t> data_;
-  std::size_t next_ = 0;
 };
 
 // Counts the points the iterator hands out.

@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 
@@ -13,6 +14,21 @@ namespace ngui::test {
 /// The body of a fuzz target: receives one input and checks the invariants of
 /// the code under test with LIBNGUI_FUZZ_CHECK.
 using FuzzFunction = void (*)(std::span<const std::uint8_t> data);
+
+/// The bytes of a fuzz input, taken one after the other; zeros at the end. A
+/// target that needs more than bytes derives from it.
+class FuzzBytes {
+ public:
+  explicit FuzzBytes(std::span<const std::uint8_t> data) : data_(data) {}
+
+  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
+
+  std::uint8_t next() { return next_ < data_.size() ? data_[next_++] : 0; }
+
+ private:
+  std::span<const std::uint8_t> data_;
+  std::size_t next_ = 0;
+};
 
 /// Registers a fuzz target: libfuzzer_main.cpp makes it the function behind
 /// LLVMFuzzerTestOneInput, which libFuzzer calls in the fuzz build and
