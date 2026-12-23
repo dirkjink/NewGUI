@@ -289,8 +289,11 @@ later. They apply to all code, ported code included.
    Haiku's `be_app`; other threads reach the application through
    `app_messenger()`, the counterpart of `be_app_messenger`.
 5. **Enumerations** are `enum class`. Sets of flags are `XxxFlag` plus
-   `XxxFlags = Flags<XxxFlag>` (specification L5). Haiku's `B_` constants
-   become enumerators: `B_CONTROL_ON` → `BControlValue::On`.
+   `XxxFlags = Flags<XxxFlag>` (specification L5). Where one value is a
+   thing with a name of its own, the enumeration takes that name without
+   `Flag`: `Modifier` with `ModifierFlags`, `Border` with `BorderFlags`. The
+   enumeration is singular, the set ends in `Flags`. Haiku's `B_` constants
+   become enumerators: `B_SHIFT_KEY` → `Modifier::shift`.
 6. **Types in signatures** come from the standard library: `std::string` and
    `std::string_view` for `BString`, `std::vector` and `std::span` for `BList`
    and `BObjectList`, `std::function` for callbacks.
@@ -360,6 +363,13 @@ the header names the source and the starting commit:
  *      ...
  */
 ```
+
+**File ported in parts.** A file that contains any code ported from Haiku
+carries this header too, however much of it is new, with `in parts` after the
+commit; a comment at each ported part names it. A file of parts from several
+sources names each. No Haiku notice goes into a file that only behaves as
+Haiku does: its comments name Haiku in prose, without "Ported from". Code that
+Haiku has in the public domain (`hey`) needs no notice, only its origin.
 
 **Code Haiku itself took over** (so far only `RegionSupport` from X11,
 `libngui/libngui/gfx/region_support.cpp` and

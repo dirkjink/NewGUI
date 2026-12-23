@@ -146,7 +146,7 @@ TEST(Blend2DBackendTest, HugeCoordinatesAreClampedAsInSkia) {
 
 TEST(Blend2DBackendTest, AxisParallelLinesFollowRuleA3) {
   // What is tested: draw_lines with a horizontal line through pixel centers
-  // (as the compatibility layer passes Haiku's StrokeLine) with butt and
+  // (as gfx/private/pixel_line.hpp passes Haiku's lines) with butt and
   // with square caps.
   // Success criteria: Width 1 at y = 2.5 covers exactly row 2; butt ends at
   // the end points, square extends half the width beyond both.

@@ -35,7 +35,8 @@ ownership.** That is a result of type:
 
 A caller that ignores a result on purpose writes `(void)`. The `.clang-tidy` comment against the attribute goes;
 `bugprone-unused-return-value` keeps checking the standard library's results. Virtual functions carry the
-attribute on the base and on every override.
+attribute on the base and on every override. Overrides in test doubles (stub looks, fake platforms) are not part of
+the public API and need no attribute (2026-12-23); tests call them through the base, which has it.
 
 ## Consequences
 

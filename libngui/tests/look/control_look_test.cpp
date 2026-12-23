@@ -134,8 +134,8 @@ TEST(ControlLookTest, VocabularyMatchesHaiku) {
   // materials of 18.20, the focus room around a check box's box of 18.14 and
   // the joined list rows of 18.17 were added (L8); NewGUI's own
   // ControlState::selected_below lies between Haiku's bits.
-  // Why it matters: The compatibility layer maps Haiku's constants onto
-  // these (specification 17, L5); equal values keep that mapping trivial.
+  // Why it matters: The ported looks test these flags as Haiku's test its
+  // constants (specification 17, L5); equal values keep the two comparable.
   //
   // When / Then
   static_assert(look::ControlStateFlags(look::ControlState::focused).raw() ==
