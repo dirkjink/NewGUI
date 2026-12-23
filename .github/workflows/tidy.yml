@@ -1,0 +1,74 @@
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
+# clang-tidy over every file a Linux build compiles (preset "tidy"), for main
+# and weekly. A pull request is analyzed by build.yml, only the files it can
+# affect; what that selection misses surfaces here. A workflow with a
+# concurrency group of its own, because the run takes 75 to 130 minutes: in
+# build.yml's group it held back all other jobs, and a waiting run is
+# replaced by the next push. Here too a push replaces the run that waits, not
+# the one under way.
+#
+# All actions are pinned to commit SHAs, as in build.yml.
+
+name: Tidy
+
+on:
+  push:
+    branches: [main]
+  # Weekly, as build.yml: a new runner image can change the result.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+# bash with -e and -o pipefail for every run step (GitHub's default shell
+# leaves pipefail off): a failing command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tidy:
+    name: clang-tidy, every file
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md;
+      # the window system's headers as in build.yml's job "presets".
+      - name: Install clang-tidy and the window system headers
+        run: |
+          .github/scripts/apt-install.sh clang-tidy-20 libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libxtst-dev libxfixes-dev
+          clang-tidy-20 --version
+
+      # the cache of build.yml's job "skia", so that Skia is built once
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: skia-gcc-13
+
+      - name: Configure and analyze
+        run: |
+          cmake --version
+          cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+          cmake --build --preset tidy
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always() && env.VCPKG_ROOT != ''
+        uses: ./.github/actions/save-vcpkg

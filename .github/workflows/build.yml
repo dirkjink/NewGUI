@@ -14,10 +14,10 @@
 # Skia on Windows run alongside, outside the required check.
 # The job "Build" summarizes the others and is the required status check
 # for "main". A pull request that changes only documentation skips the
-# jobs that build, test or scan the code (job "Changes"); in a pull request
-# "tidy" analyzes only the files the change can affect
-# (.github/scripts/tidy-changed.py), a push to main and the scheduled run
-# every file. Every job that configures gets vcpkg at the registry baseline
+# jobs that build, test or scan the code (job "Changes"). "tidy" runs here
+# in pull requests only and analyzes the files the change can affect
+# (.github/scripts/tidy-changed.py); tidy.yml analyzes every file for a push
+# to main and weekly. Every job that configures gets vcpkg at the registry baseline
 # (.github/actions/setup-vcpkg, docs/VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
@@ -303,16 +303,16 @@ jobs:
   # headers for ngui_platform_macro_check (ADR-129), as in the job "linux".
   # "tidy" builds all backends of Linux, the demo and the benchmarks, so that
   # clang-tidy sees all code a Linux build compiles: it shares the job
-  # "skia"'s headers and vcpkg cache (Skia is built once). The whole run
-  # takes 75 to 120 minutes, depending on the runner, hence the limit of
-  # 180; in a pull request the job only configures and runs clang-tidy on
-  # the changed source files and on those that include a changed header
+  # "skia"'s headers and vcpkg cache (Skia is built once). It runs in pull
+  # requests only, where the job configures and runs clang-tidy on the
+  # changed source files and on those that include a changed header
   # (.github/scripts/tidy-changed.py: a build file of a program
   # package or of a library's tests adds that directory's files; one
   # of the root or a library, .clang-tidy, the presets or vcpkg build the
-  # whole preset; changed comments in CMake files count for
-  # nothing). A push to main, the weekly and a manual run build the whole
-  # preset, so what the selection misses surfaces there.
+  # whole preset, 75 to 130 minutes, hence the limit of 180; changed comments
+  # in CMake files count for nothing). The whole run for a push to main is
+  # tidy.yml's: here it would hold this workflow's concurrency group for two
+  # hours, and most states of main would never be built as a whole.
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
     needs: changes
@@ -322,17 +322,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: [multi, shared, asan, tidy]
+        preset: ${{ fromJSON(github.event_name == 'pull_request' && '["multi", "shared", "asan", "tidy"]' || '["multi", "shared", "asan"]') }}
     env:
       CC: gcc-13
       CXX: g++-13
     steps:
-      # tidy in a pull request diffs against the base branch: whole history.
+      # tidy diffs against the base branch: whole history.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: ${{ (matrix.preset == 'tidy' && github.event_name == 'pull_request') && '0' || '1' }}
+          fetch-depth: ${{ matrix.preset == 'tidy' && '0' || '1' }}
 
       # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md; the
       # preset calls the unversioned name, which the image may not provide.
@@ -361,7 +361,6 @@ jobs:
       - name: Configure, build and test
         env:
           PRESET: ${{ matrix.preset }}
-          EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -374,12 +373,8 @@ jobs:
               cmake --workflow --preset multi ;;
             tidy)
               cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
-              if [ "$EVENT" = pull_request ]; then
-                python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
-                  --base "$BASE" --head "$HEAD" --clang-tidy clang-tidy-20
-              else
-                cmake --build --preset tidy
-              fi ;;
+              python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
+                --base "$BASE" --head "$HEAD" --clang-tidy clang-tidy-20 ;;
             *)
               cmake --preset "$PRESET" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --build --preset "$PRESET"
