@@ -51,7 +51,7 @@ Kind: *library* is production code of `libngui`, *functional test* is a file und
 | 14 | [`libngui/tests/api/tab_view_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/tab_view_test.cpp)                         | functional test |  917 |      272 |     78 |
 | 15 | [`libngui/libngui/application.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/application.cpp)                                 | library         |  912 |      137 |     91 |
 | 16 | [`libngui/libngui/gfx/blend2d/blend2d_backend.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/gfx/blend2d/blend2d_backend.cpp) | library         |  904 |       81 |     73 |
-| 17 | [`libngui/libngui/gfx/svg_export_backend.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/gfx/svg_export_backend.cpp)           | library         |  887 |       60 |     35 |
+| 17 | [`libngui/libngui/gfx/svg_export/svg_export_backend.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/gfx/svg_export/svg_export_backend.cpp)           | library         |  887 |       60 |     35 |
 | 18 | [`libngui/tests/api/list_rows_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/list_rows_test.cpp)                       | functional test |  866 |      241 |     93 |
 | 19 | [`libngui/tests/api/outline_list_view_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/outline_list_view_test.cpp)       | functional test |  864 |      314 |     93 |
 | 20 | [`libngui/libngui/widgets/private/menu_tracker.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/widgets/private/menu_tracker.cpp) | library         |  859 |      175 |    118 |
