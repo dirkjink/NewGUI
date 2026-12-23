@@ -519,7 +519,7 @@ zensical==0.1.6 \
     --hash=sha256:e1a4f3f0e8a62c05ac88d821f6646d8011721bb49f07b0ecad5fbbbefec65dc0 \
     --hash=sha256:eb6893cdbf06c522230fd15fefe866e8b61078cd6c9e21e52a47e1fac19f8956
     # via -r /dev/fd/63
-zensical-ui==0.0.45 \
-    --hash=sha256:281ec055651e3cf47ea8a6fb6cbe5772823a03352d0956829bf677dd77760ca2 \
-    --hash=sha256:d894cc122af985b27631336d7220a54fe2ecfc809fc52125d467d6b0dee46503
+zensical-ui==0.0.46 \
+    --hash=sha256:ba90f90210f3856fc6a82e82cab720cb285df26c22f395f9b9fd1a026fd4155d \
+    --hash=sha256:fcd32f439e61b19e4afcfc18ddc93824923dc1a7ee55257c6e29d21b8c08294d
     # via zensical
