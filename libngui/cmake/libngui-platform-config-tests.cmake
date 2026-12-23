@@ -44,40 +44,43 @@ if(MSVC)
 endif()
 
 set(libngui_platform_source "${PROJECT_SOURCE_DIR}/libngui/details/platform_config_targets.cpp")
-# libngui_expect_compile_error(<name> <source> <options> <diagnostic>)
-function(libngui_expect_compile_error name source options expected)
-    add_test(NAME libngui.details.platform_config.${name}
-        COMMAND ${CMAKE_COMMAND}
-            "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DINCLUDE_DIR=${PROJECT_SOURCE_DIR}"
-            "-DOPTIONS=${options}" "-DSOURCE=${source}" "-DEXPECTED=${expected}"
-            -P "${PROJECT_SOURCE_DIR}/cmake/NguiExpectCompileError.cmake")
-endfunction()
+set(libngui_compile_check ${CMAKE_COMMAND}
+    "-DCOMPILER=${CMAKE_CXX_COMPILER}" "-DINCLUDE_DIR=${PROJECT_SOURCE_DIR}")
+set(libngui_compile_check_script -P "${PROJECT_SOURCE_DIR}/cmake/NguiExpectCompileError.cmake")
 
 # What is tested: a flag name that does not exist, read in #if.
 # Success criteria: the source does not compile, with the preprocessor's
 #   diagnostic (GCC: "missing binary operator", Clang names the flag).
 # Why it matters: with #ifdef, a mistyped name is false and the code silently
 #   takes the other branch.
-libngui_expect_compile_error(unknown-flag "${libngui_platform_source}"
-    "-DLIBNGUI_TEST_EXPECTED_OS=OS_LINUXX -DLIBNGUI_TEST_EXPECTED_COMPILER=${libngui_expected_compiler}"
-    "missing binary operator|LIBNGUI_FLAG_OS_LINUXX")
+add_test(NAME libngui.details.platform_config.unknown-flag
+    COMMAND ${libngui_compile_check}
+        "-DOPTIONS=-DLIBNGUI_TEST_EXPECTED_OS=OS_LINUXX -DLIBNGUI_TEST_EXPECTED_COMPILER=${libngui_expected_compiler}"
+        "-DSOURCE=${libngui_platform_source}"
+        "-DEXPECTED=missing binary operator|LIBNGUI_FLAG_OS_LINUXX"
+        ${libngui_compile_check_script})
 
 # What is tested: a file that reads a flag without including the header.
 # Success criteria: it does not compile, with the preprocessor's diagnostic.
 # Why it matters: a forgotten include would otherwise make every flag false in
 #   that file.
-libngui_expect_compile_error(not-included
-    "${PROJECT_SOURCE_DIR}/libngui/details/platform_config_not_included.cpp" ""
-    "missing binary operator|LIBNGUI_IS")
+add_test(NAME libngui.details.platform_config.not-included
+    COMMAND ${libngui_compile_check}
+        "-DSOURCE=${PROJECT_SOURCE_DIR}/libngui/details/platform_config_not_included.cpp"
+        "-DEXPECTED=missing binary operator|LIBNGUI_IS"
+        ${libngui_compile_check_script})
 
 # What is tested: the header on a target it does not know, simulated by
 #   removing the macros it recognizes an operating system by.
 # Success criteria: it stops with its message "unsupported operating system".
 # Why it matters: an unknown target must stop the build, not leave every flag
 #   of an operating system false.
-libngui_expect_compile_error(unsupported-os "${libngui_platform_source}"
-    "-nostdinc -nostdinc++ -U__linux__ -U__APPLE__ -U_WIN32 -U__FreeBSD__ -DLIBNGUI_TEST_EXPECTED_OS=${libngui_expected_os} -DLIBNGUI_TEST_EXPECTED_COMPILER=${libngui_expected_compiler}"
-    "unsupported operating system")
+add_test(NAME libngui.details.platform_config.unsupported-os
+    COMMAND ${libngui_compile_check}
+        "-DOPTIONS=-nostdinc -nostdinc++ -U__linux__ -U__APPLE__ -U_WIN32 -U__FreeBSD__ -DLIBNGUI_TEST_EXPECTED_OS=${libngui_expected_os} -DLIBNGUI_TEST_EXPECTED_COMPILER=${libngui_expected_compiler}"
+        "-DSOURCE=${libngui_platform_source}"
+        "-DEXPECTED=unsupported operating system"
+        ${libngui_compile_check_script})
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "^(Clang|AppleClang)$")
     # What is tested: the header compiled for Linux, macOS, Windows and
