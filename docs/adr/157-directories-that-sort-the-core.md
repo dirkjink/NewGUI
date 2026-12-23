@@ -29,17 +29,20 @@ Options:
   parts. They open no namespace: the code defines members of `ngui::Window` and `ngui::View`. `window.hpp`,
   `window.cpp`, `view.hpp` and `view.cpp` stay where they are.
 - **No public header lies in such a directory**, so the path of an `#include` still names the namespace.
-- A source whose header is in `private/` lies there as well, with its unit test. This holds for the core
-  and for `widgets/`; the other areas follow when they are touched.
+- A source whose header is in `private/` lies there as well, with its unit test. This holds for the core,
+  for `widgets/` and for `gfx/`; the other areas follow when they are touched.
 - **In `widgets/`** `text_view/` and `column_list_view/` hold the further sources of these two classes in the same way.
   Classes with one or two further sources, such as `ListView` and `Menu`, keep them beside the class.
+- **In `gfx/`** `svg_export/` and `dump/` hold the sources, unit tests and fuzz targets of these two topics, as `skia/`
+  and `blend2d/` do for the backends. Their public headers stay in `gfx/`.
 - The internal headers of `Window` stay in `private/`, where other areas include them from.
 
 ## Consequences
 
 **Positive:**
 
-- 51 files are left in the directory, most of them the classes of the API; 95 of 116 in `widgets/`.
+- 51 files are left in the directory, most of them the classes of the API; 95 of 116 in `widgets/`,
+  52 of 66 in `gfx/`.
 - No `#include` changes, neither in the library nor in a program.
 
 **Negative:**

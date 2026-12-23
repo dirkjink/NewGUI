@@ -202,8 +202,8 @@ target_sources(libngui
         libngui/clipboard.cpp
         libngui/clock.cpp
         libngui/widgets/color_control.cpp
-        libngui/gfx/color_conversion.cpp
-        libngui/gfx/hex_color.cpp
+        libngui/gfx/private/color_conversion.cpp
+        libngui/gfx/private/hex_color.cpp
         libngui/widgets/color_well.cpp
         libngui/widgets/column_list_view.cpp
         libngui/widgets/column_list_view/column_list_view_accessibility.cpp
@@ -333,17 +333,17 @@ target_sources(libngui
         libngui/gfx/backend_registry.cpp
         libngui/gfx/canvas.cpp
         libngui/gfx/display_list.cpp
-        libngui/gfx/display_list_builder.cpp
-        libngui/gfx/dump.cpp
-        libngui/gfx/dump_backend.cpp
+        libngui/gfx/private/display_list_builder.cpp
+        libngui/gfx/dump/dump.cpp
+        libngui/gfx/dump/dump_backend.cpp
         libngui/gfx/image_registry.cpp
         libngui/gfx/linear_gradient.cpp
         libngui/gfx/path.cpp
-        libngui/gfx/png_writer.cpp
+        libngui/gfx/private/png_writer.cpp
         libngui/gfx/rrect.cpp
         libngui/gfx/region.cpp
-        libngui/gfx/region_support.cpp
-        libngui/gfx/svg_export_backend.cpp
+        libngui/gfx/private/region_support.cpp
+        libngui/gfx/svg_export/svg_export_backend.cpp
         libngui/layout/collapsing_layouter.cpp
         libngui/layout/complex_layouter.cpp
         libngui/layout/layout_optimizer.cpp
