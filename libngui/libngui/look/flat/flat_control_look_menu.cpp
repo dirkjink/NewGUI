@@ -33,6 +33,8 @@
 #include <libngui/look/private/pixel_drawing.hpp>
 #include <libngui/look/private/shared_parts.hpp>
 
+#include <optional>
+
 namespace ngui::look::details {
 
 void FlatControlLook::draw_menu_bar_background(DrawContext& context,
@@ -56,68 +58,28 @@ void FlatControlLook::draw_menu_bar_background(DrawContext& context,
   }
 }
 
-void FlatControlLook::draw_menu_field_frame(DrawContext& context,
-                                            gfx::Rect& rect,
-                                            const gfx::Color& base,
-                                            const gfx::Color& background,
-                                            ControlStateFlags flags,
-                                            BorderFlags borders) const {
-  draw_menu_field_frame(context, rect, flat_radius, base, background, flags,
-                        borders);
-}
-
-void FlatControlLook::draw_menu_field_frame(DrawContext& context,
-                                            gfx::Rect& rect, float radius,
-                                            const gfx::Color& base,
-                                            const gfx::Color& background,
-                                            ControlStateFlags flags,
-                                            BorderFlags borders) const {
-  draw_flat_frame(context, rect, gfx::Radii::uniform(radius), base, background,
-                  flags, borders);
-}
-
-void FlatControlLook::draw_menu_field_frame(
-    DrawContext& context, gfx::Rect& rect, float left_top_radius,
-    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
-    const gfx::Color& base, const gfx::Color& background,
-    ControlStateFlags flags, BorderFlags borders) const {
+void FlatControlLook::do_draw_menu_field_frame(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+    const gfx::Color& background, ControlStateFlags flags,
+    BorderFlags borders) const {
   draw_flat_frame(context, rect,
-                  {.tl = left_top_radius,
-                   .tr = right_top_radius,
-                   .br = right_bottom_radius,
-                   .bl = left_bottom_radius},
-                  base, background, flags, borders);
+                  radii.value_or(gfx::Radii::uniform(flat_radius)), base,
+                  background, flags, borders);
 }
 
-void FlatControlLook::draw_menu_field_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+void FlatControlLook::do_draw_menu_field_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
     bool popup_indicator, ControlStateFlags flags) const {
-  draw_menu_field_face(context, rect, gfx::Radii::uniform(flat_radius), base,
-                       popup_indicator, flags);
-}
-
-void FlatControlLook::draw_menu_field_background(DrawContext& context,
-                                                 gfx::Rect& rect,
-                                                 const gfx::Color& base,
-                                                 ControlStateFlags flags,
-                                                 BorderFlags borders) const {
-  fill_flat_menu_field(context.canvas, rect, gfx::Radii::uniform(flat_radius),
-                       base, flags, borders);
-}
-
-void FlatControlLook::draw_menu_field_face(DrawContext& context,
-                                           gfx::Rect& rect,
-                                           const gfx::Radii& radii,
-                                           const gfx::Color& base,
-                                           bool popup_indicator,
-                                           ControlStateFlags flags) const {
   if (!has_pixels(rect)) {
     return;
   }
 
+  const gfx::Radii corners = radii.value_or(gfx::Radii::uniform(flat_radius));
   gfx::Canvas& canvas = context.canvas;
   if (!popup_indicator) {
-    fill_flat_menu_field(canvas, rect, radii, base, flags,
+    fill_flat_menu_field(canvas, rect, corners, base, flags,
                          Border::top | Border::right | Border::bottom);
     return;
   }
@@ -126,10 +88,11 @@ void FlatControlLook::draw_menu_field_face(DrawContext& context,
   const gfx::Color indicator = tint_color(base, is_dark ? 0.95F : 1.05F);
   MenuFieldParts parts = split_menu_field(rect, 11);
   fill_flat_menu_field(canvas, parts.field,
-                       {.tl = radii.tl, .tr = 0, .br = 0, .bl = radii.bl}, base,
-                       flags, Border::left | Border::top | Border::bottom);
+                       {.tl = corners.tl, .tr = 0, .br = 0, .bl = corners.bl},
+                       base, flags,
+                       Border::left | Border::top | Border::bottom);
   fill_flat_menu_field(canvas, parts.indicator,
-                       {.tl = 0, .tr = radii.tr, .br = radii.br, .bl = 0},
+                       {.tl = 0, .tr = corners.tr, .br = corners.br, .bl = 0},
                        indicator, flags,
                        Border::top | Border::right | Border::bottom);
   draw_flat_marker(context, parts.indicator);
@@ -137,6 +100,13 @@ void FlatControlLook::draw_menu_field_face(DrawContext& context,
                             rect.width(),
                             tint_color(indicator, is_dark ? 0.9F : 1.3F));
   rect = parts.field;
+}
+
+void FlatControlLook::do_draw_plain_menu_field_background(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags borders) const {
+  fill_flat_menu_field(context.canvas, rect, gfx::Radii::uniform(flat_radius),
+                       base, flags, borders);
 }
 
 void FlatControlLook::draw_menu_background(DrawContext& context,

@@ -14,6 +14,7 @@
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -22,6 +23,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 namespace ngui::look::details {
@@ -35,85 +37,9 @@ class BeControlLook final : public ControlLook {
       const text::TextSystem& text) const override;
   [[nodiscard]] float default_item_spacing(
       const text::TextSystem& text) const override;
-  void draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                         const gfx::Color& base, const gfx::Color& background,
-                         ControlStateFlags flags,
-                         BorderFlags borders) const override;
-  void draw_button_frame(DrawContext& context, gfx::Rect& rect, float radius,
-                         const gfx::Color& base, const gfx::Color& background,
-                         ControlStateFlags flags,
-                         BorderFlags borders) const override;
-  void draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                         float left_top_radius, float right_top_radius,
-                         float left_bottom_radius, float right_bottom_radius,
-                         const gfx::Color& base, const gfx::Color& background,
-                         ControlStateFlags flags,
-                         BorderFlags borders) const override;
-  void draw_button_background(DrawContext& context, gfx::Rect& rect,
-                              const gfx::Color& base, ControlStateFlags flags,
-                              BorderFlags borders,
-                              layout::Orientation orientation) const override;
-  void draw_button_background(DrawContext& context, gfx::Rect& rect,
-                              float radius, const gfx::Color& base,
-                              ControlStateFlags flags, BorderFlags borders,
-                              layout::Orientation orientation) const override;
-  void draw_button_background(DrawContext& context, gfx::Rect& rect,
-                              float left_top_radius, float right_top_radius,
-                              float left_bottom_radius,
-                              float right_bottom_radius, const gfx::Color& base,
-                              ControlStateFlags flags, BorderFlags borders,
-                              layout::Orientation orientation) const override;
-  void draw_button_with_pop_up_background(
-      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      ControlStateFlags flags, BorderFlags borders,
-      layout::Orientation orientation) const override;
-  void draw_button_with_pop_up_background(
-      DrawContext& context, gfx::Rect& rect, float radius,
-      const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
-      layout::Orientation orientation) const override;
-  void draw_button_with_pop_up_background(
-      DrawContext& context, gfx::Rect& rect, float left_top_radius,
-      float right_top_radius, float left_bottom_radius,
-      float right_bottom_radius, const gfx::Color& base,
-      ControlStateFlags flags, BorderFlags borders,
-      layout::Orientation orientation) const override;
   void draw_menu_bar_background(DrawContext& context, gfx::Rect& rect,
                                 const gfx::Color& base, ControlStateFlags flags,
                                 BorderFlags borders) const override;
-  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
-                             const gfx::Color& base,
-                             const gfx::Color& background,
-                             ControlStateFlags flags,
-                             BorderFlags borders) const override;
-  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
-                             float radius, const gfx::Color& base,
-                             const gfx::Color& background,
-                             ControlStateFlags flags,
-                             BorderFlags borders) const override;
-  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
-                             float left_top_radius, float right_top_radius,
-                             float left_bottom_radius,
-                             float right_bottom_radius, const gfx::Color& base,
-                             const gfx::Color& background,
-                             ControlStateFlags flags,
-                             BorderFlags borders) const override;
-  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
-                                  const gfx::Color& base, bool popup_indicator,
-                                  ControlStateFlags flags) const override;
-  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
-                                  float radius, const gfx::Color& base,
-                                  bool popup_indicator,
-                                  ControlStateFlags flags) const override;
-  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
-                                  float left_top_radius, float right_top_radius,
-                                  float left_bottom_radius,
-                                  float right_bottom_radius,
-                                  const gfx::Color& base, bool popup_indicator,
-                                  ControlStateFlags flags) const override;
-  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
-                                  const gfx::Color& base,
-                                  ControlStateFlags flags,
-                                  BorderFlags borders) const override;
   void draw_menu_background(DrawContext& context, gfx::Rect& rect,
                             const gfx::Color& base, ControlStateFlags flags,
                             BorderFlags borders) const override;
@@ -241,6 +167,40 @@ class BeControlLook final : public ControlLook {
       ControlStateFlags flags) const override;
   [[nodiscard]] std::unique_ptr<WindowDecorator> create_window_decorator(
       const text::TextSystem& text) const override;
+
+ protected:
+  void do_draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                            const std::optional<gfx::Radii>& radii,
+                            const gfx::Color& base,
+                            const gfx::Color& background,
+                            ControlStateFlags flags,
+                            BorderFlags borders) const override;
+  void do_draw_button_background(
+      DrawContext& context, gfx::Rect& rect,
+      const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+      ControlStateFlags flags, BorderFlags borders,
+      layout::Orientation orientation) const override;
+  void do_draw_button_with_pop_up_background(
+      DrawContext& context, gfx::Rect& rect,
+      const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+      ControlStateFlags flags, BorderFlags borders,
+      layout::Orientation orientation) const override;
+  void do_draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                                const std::optional<gfx::Radii>& radii,
+                                const gfx::Color& base,
+                                const gfx::Color& background,
+                                ControlStateFlags flags,
+                                BorderFlags borders) const override;
+  void do_draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                     const std::optional<gfx::Radii>& radii,
+                                     const gfx::Color& base,
+                                     bool popup_indicator,
+                                     ControlStateFlags flags) const override;
+  void do_draw_plain_menu_field_background(DrawContext& context,
+                                           gfx::Rect& rect,
+                                           const gfx::Color& base,
+                                           ControlStateFlags flags,
+                                           BorderFlags borders) const override;
 };
 
 }  // namespace ngui::look::details

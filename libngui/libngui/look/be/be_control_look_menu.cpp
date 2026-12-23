@@ -26,6 +26,7 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -34,6 +35,7 @@
 #include <libngui/look/private/shared_parts.hpp>
 
 #include <array>
+#include <optional>
 
 namespace ngui::look::details {
 
@@ -81,11 +83,11 @@ void BeControlLook::draw_menu_bar_background(DrawContext& context,
   lines.draw(canvas);
 }
 
-void BeControlLook::draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
-                                          const gfx::Color& base,
-                                          const gfx::Color& /* background*/,
-                                          ControlStateFlags flags,
-                                          BorderFlags /* borders*/) const {
+void BeControlLook::do_draw_menu_field_frame(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& base,
+    const gfx::Color& /*background*/, ControlStateFlags flags,
+    BorderFlags /*borders*/) const {
   if (!has_pixels(rect)) {
     return;
   }
@@ -112,62 +114,24 @@ void BeControlLook::draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
   }
 }
 
-void BeControlLook::draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
-                                          float /* radius*/,
-                                          const gfx::Color& base,
-                                          const gfx::Color& background,
-                                          ControlStateFlags flags,
-                                          BorderFlags borders) const {
-  draw_menu_field_frame(context, rect, base, background, flags, borders);
-}
-
-void BeControlLook::draw_menu_field_frame(
-    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
-    float /* right_top_radius*/, float /* left_bottom_radius*/,
-    float /* right_bottom_radius*/, const gfx::Color& base,
-    const gfx::Color& background, ControlStateFlags flags,
-    BorderFlags borders) const {
-  draw_menu_field_frame(context, rect, base, background, flags, borders);
-}
-
-void BeControlLook::draw_menu_field_background(DrawContext& context,
-                                               gfx::Rect& rect,
-                                               const gfx::Color& base,
-                                               bool popup_indicator,
-                                               ControlStateFlags flags) const {
+void BeControlLook::do_draw_menu_field_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& base,
+    bool popup_indicator, ControlStateFlags flags) const {
   if (!has_pixels(rect)) {
     return;
   }
 
   const gfx::Rect whole = rect;
-  draw_menu_field_background(context, rect, base, flags, all_borders);
+  do_draw_plain_menu_field_background(context, rect, base, flags, all_borders);
   if (popup_indicator) {
     draw_pop_up_marker(context.canvas, whole, base, flags);
   }
 }
 
-void BeControlLook::draw_menu_field_background(DrawContext& context,
-                                               gfx::Rect& rect,
-                                               float /* radius*/,
-                                               const gfx::Color& base,
-                                               bool popup_indicator,
-                                               ControlStateFlags flags) const {
-  draw_menu_field_background(context, rect, base, popup_indicator, flags);
-}
-
-void BeControlLook::draw_menu_field_background(
-    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
-    float /* right_top_radius*/, float /* left_bottom_radius*/,
-    float /* right_bottom_radius*/, const gfx::Color& base,
-    bool popup_indicator, ControlStateFlags flags) const {
-  draw_menu_field_background(context, rect, base, popup_indicator, flags);
-}
-
-void BeControlLook::draw_menu_field_background(DrawContext& context,
-                                               gfx::Rect& rect,
-                                               const gfx::Color& base,
-                                               ControlStateFlags flags,
-                                               BorderFlags /* borders*/) const {
+void BeControlLook::do_draw_plain_menu_field_background(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags /*borders*/) const {
   if (!has_pixels(rect)) {
     return;
   }

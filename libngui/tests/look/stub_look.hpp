@@ -5,10 +5,12 @@
  */
 #pragma once
 
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/look/control_look.hpp>
 
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,128 +50,11 @@ class StubLook : public look::ControlLook {
     return 5;
   }
 
-  void draw_button_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
-                         const gfx::Color& /*base*/,
-                         const gfx::Color& /*background*/,
-                         look::ControlStateFlags /*flags*/,
-                         look::BorderFlags /*borders*/) const override {
-    record("DrawButtonFrame");
-    rect.inset_by(1, 1);
-  }
-
-  void draw_button_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
-                         float /*radius*/, const gfx::Color& /*base*/,
-                         const gfx::Color& /*background*/,
-                         look::ControlStateFlags /*flags*/,
-                         look::BorderFlags /*borders*/) const override {
-    record("DrawButtonFrame");
-    rect.inset_by(1, 1);
-  }
-
-  void draw_button_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
-                         float /*left_top_radius*/, float /*right_top_radius*/,
-                         float /*left_bottom_radius*/,
-                         float /*right_bottom_radius*/,
-                         const gfx::Color& /*base*/,
-                         const gfx::Color& /*background*/,
-                         look::ControlStateFlags /*flags*/,
-                         look::BorderFlags /*borders*/) const override {
-    record("DrawButtonFrame");
-    rect.inset_by(1, 1);
-  }
-
-  void draw_button_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
-      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
-      look::BorderFlags /*borders*/,
-      layout::Orientation /*orientation*/) const override {
-    record("DrawButtonBackground");
-  }
-
-  void draw_button_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/, float /*radius*/,
-      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
-      look::BorderFlags /*borders*/,
-      layout::Orientation /*orientation*/) const override {
-    record("DrawButtonBackground");
-  }
-
-  void draw_button_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
-      float /*left_top_radius*/, float /*right_top_radius*/,
-      float /*left_bottom_radius*/, float /*right_bottom_radius*/,
-      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
-      look::BorderFlags /*borders*/,
-      layout::Orientation /*orientation*/) const override {
-    record("DrawButtonBackground");
-  }
-
   void draw_menu_bar_background(look::DrawContext& /*context*/,
                                 gfx::Rect& /*rect*/, const gfx::Color& /*base*/,
                                 look::ControlStateFlags /*flags*/,
                                 look::BorderFlags /*borders*/) const override {
     record("DrawMenuBarBackground");
-  }
-
-  void draw_menu_field_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
-                             const gfx::Color& /*base*/,
-                             const gfx::Color& /*background*/,
-                             look::ControlStateFlags /*flags*/,
-                             look::BorderFlags /*borders*/) const override {
-    record("DrawMenuFieldFrame");
-    rect.inset_by(1, 1);
-  }
-
-  void draw_menu_field_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
-                             float /*radius*/, const gfx::Color& /*base*/,
-                             const gfx::Color& /*background*/,
-                             look::ControlStateFlags /*flags*/,
-                             look::BorderFlags /*borders*/) const override {
-    record("DrawMenuFieldFrame");
-    rect.inset_by(1, 1);
-  }
-
-  void draw_menu_field_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
-                             float /*left_top_radius*/,
-                             float /*right_top_radius*/,
-                             float /*left_bottom_radius*/,
-                             float /*right_bottom_radius*/,
-                             const gfx::Color& /*base*/,
-                             const gfx::Color& /*background*/,
-                             look::ControlStateFlags /*flags*/,
-                             look::BorderFlags /*borders*/) const override {
-    record("DrawMenuFieldFrame");
-    rect.inset_by(1, 1);
-  }
-
-  void draw_menu_field_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
-      const gfx::Color& /*base*/, bool /*popup_indicator*/,
-      look::ControlStateFlags /*flags*/) const override {
-    record("DrawMenuFieldBackground");
-  }
-
-  void draw_menu_field_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/, float /*radius*/,
-      const gfx::Color& /*base*/, bool /*popup_indicator*/,
-      look::ControlStateFlags /*flags*/) const override {
-    record("DrawMenuFieldBackground");
-  }
-
-  void draw_menu_field_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
-      float /*left_top_radius*/, float /*right_top_radius*/,
-      float /*left_bottom_radius*/, float /*right_bottom_radius*/,
-      const gfx::Color& /*base*/, bool /*popup_indicator*/,
-      look::ControlStateFlags /*flags*/) const override {
-    record("DrawMenuFieldBackground");
-  }
-
-  void draw_menu_field_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
-      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
-      look::BorderFlags /*borders*/) const override {
-    record("DrawMenuFieldBackground");
   }
 
   void draw_menu_background(look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
@@ -390,32 +275,6 @@ class StubLook : public look::ControlLook {
     return {.left = 1, .top = 2, .right = 3, .bottom = 4};
   }
 
-  void draw_button_with_pop_up_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
-      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
-      look::BorderFlags /*borders*/,
-      layout::Orientation /*orientation*/) const override {
-    record("DrawButtonWithPopUpBackground");
-  }
-
-  void draw_button_with_pop_up_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/, float /*radius*/,
-      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
-      look::BorderFlags /*borders*/,
-      layout::Orientation /*orientation*/) const override {
-    record("DrawButtonWithPopUpBackground");
-  }
-
-  void draw_button_with_pop_up_background(
-      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
-      float /*left_top_radius*/, float /*right_top_radius*/,
-      float /*left_bottom_radius*/, float /*right_bottom_radius*/,
-      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
-      look::BorderFlags /*borders*/,
-      layout::Orientation /*orientation*/) const override {
-    record("DrawButtonWithPopUpBackground");
-  }
-
   void draw_tab_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
                       const gfx::Color& /*base*/,
                       look::ControlStateFlags /*flags*/,
@@ -454,6 +313,58 @@ class StubLook : public look::ControlLook {
   float scroll_bar_width(const text::TextSystem& /*text*/,
                          layout::Orientation /*orientation*/) const override {
     return 5;
+  }
+
+ protected:
+  void do_draw_button_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
+                            const std::optional<gfx::Radii>& /*radii*/,
+                            const gfx::Color& /*base*/,
+                            const gfx::Color& /*background*/,
+                            look::ControlStateFlags /*flags*/,
+                            look::BorderFlags /*borders*/) const override {
+    record("DrawButtonFrame");
+    rect.inset_by(1, 1);
+  }
+
+  void do_draw_button_background(
+      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
+      const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& /*base*/,
+      look::ControlStateFlags /*flags*/, look::BorderFlags /*borders*/,
+      layout::Orientation /*orientation*/) const override {
+    record("DrawButtonBackground");
+  }
+
+  void do_draw_button_with_pop_up_background(
+      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
+      const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& /*base*/,
+      look::ControlStateFlags /*flags*/, look::BorderFlags /*borders*/,
+      layout::Orientation /*orientation*/) const override {
+    record("DrawButtonWithPopUpBackground");
+  }
+
+  void do_draw_menu_field_frame(look::DrawContext& /*context*/, gfx::Rect& rect,
+                                const std::optional<gfx::Radii>& /*radii*/,
+                                const gfx::Color& /*base*/,
+                                const gfx::Color& /*background*/,
+                                look::ControlStateFlags /*flags*/,
+                                look::BorderFlags /*borders*/) const override {
+    record("DrawMenuFieldFrame");
+    rect.inset_by(1, 1);
+  }
+
+  void do_draw_menu_field_background(
+      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
+      const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& /*base*/,
+      bool /*popup_indicator*/,
+      look::ControlStateFlags /*flags*/) const override {
+    record("DrawMenuFieldBackground");
+  }
+
+  void do_draw_plain_menu_field_background(
+      look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
+      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
+      look::BorderFlags /*borders*/) const override {
+    record("DrawMenuFieldBackground");
   }
 
  private:

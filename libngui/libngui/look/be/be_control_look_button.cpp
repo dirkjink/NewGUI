@@ -25,6 +25,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be/private/be_control_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -32,6 +33,8 @@
 #include <libngui/look/private/brightness.hpp>
 #include <libngui/look/private/pixel_drawing.hpp>
 #include <libngui/look/private/shared_parts.hpp>
+
+#include <optional>
 
 namespace ngui::look::details {
 
@@ -79,11 +82,11 @@ void add_gloss(PixelLines& lines, gfx::Rect& rect, const gfx::Color& light,
 
 }  // namespace
 
-void BeControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                      const gfx::Color& base,
-                                      const gfx::Color& /* background*/,
-                                      ControlStateFlags flags,
-                                      BorderFlags borders) const {
+void BeControlLook::do_draw_button_frame(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& base,
+    const gfx::Color& /*background*/, ControlStateFlags flags,
+    BorderFlags borders) const {
   if (!has_pixels(rect)) {
     return;
   }
@@ -155,27 +158,11 @@ void BeControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
   lines.draw(canvas);
 }
 
-void BeControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                      float /* radius*/, const gfx::Color& base,
-                                      const gfx::Color& background,
-                                      ControlStateFlags flags,
-                                      BorderFlags borders) const {
-  draw_button_frame(context, rect, base, background, flags, borders);
-}
-
-void BeControlLook::draw_button_frame(
-    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
-    float /* right_top_radius*/, float /* left_bottom_radius*/,
-    float /* right_bottom_radius*/, const gfx::Color& base,
-    const gfx::Color& background, ControlStateFlags flags,
-    BorderFlags borders) const {
-  draw_button_frame(context, rect, base, background, flags, borders);
-}
-
-void BeControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-    ControlStateFlags flags, BorderFlags /* borders*/,
-    layout::Orientation /* orientation*/) const {
+void BeControlLook::do_draw_button_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags /*borders*/,
+    layout::Orientation /*orientation*/) const {
   if (!has_pixels(rect)) {
     return;
   }
@@ -193,43 +180,13 @@ void BeControlLook::draw_button_background(
   }
 }
 
-void BeControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, float /* radius*/,
-    const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_background(context, rect, base, flags, borders, orientation);
-}
-
-void BeControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
-    float /* right_top_radius*/, float /* left_bottom_radius*/,
-    float /* right_bottom_radius*/, const gfx::Color& base,
+void BeControlLook::do_draw_button_with_pop_up_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
     ControlStateFlags flags, BorderFlags borders,
     layout::Orientation orientation) const {
-  draw_button_background(context, rect, base, flags, borders, orientation);
-}
-
-void BeControlLook::draw_button_with_pop_up_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-    ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_background(context, rect, base, flags, borders, orientation);
-}
-
-void BeControlLook::draw_button_with_pop_up_background(
-    DrawContext& context, gfx::Rect& rect, float /* radius*/,
-    const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_background(context, rect, base, flags, borders, orientation);
-}
-
-void BeControlLook::draw_button_with_pop_up_background(
-    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
-    float /* right_top_radius*/, float /* left_bottom_radius*/,
-    float /* right_bottom_radius*/, const gfx::Color& base,
-    ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_background(context, rect, base, flags, borders, orientation);
+  do_draw_button_background(context, rect, radii, base, flags, borders,
+                            orientation);
 }
 
 }  // namespace ngui::look::details

@@ -18,6 +18,7 @@
 #include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
@@ -271,9 +272,10 @@ struct DrawContext {
 /// order of Haiku's header, which helps when the two are compared; nothing
 /// depends on that order. Not among them are Flags(), which interface version
 /// 25 removed, ComposeSpacing(), which is
-/// layout::LayoutUtils::compose_spacing(), and ComposeIconSize(), SetBackgroundInfo(), ShouldDraw() and one of the
-/// DrawLabel() overloads, which have no counterpart. info() and everything
-/// after scroll_bar_width() is NewGUI's own.
+/// layout::LayoutUtils::compose_spacing(), and ComposeIconSize(),
+/// SetBackgroundInfo(), ShouldDraw() and one of the DrawLabel() overloads,
+/// which have no counterpart. info() and everything after scroll_bar_width() is
+/// NewGUI's own.
 ///
 /// The hooks are of two kinds, wherever they stand in the class: one that
 /// returns a size, an inset, a spacing, a height or an alignment is a metric
@@ -364,6 +366,10 @@ struct DrawContext {
 ///   still called.
 /// - Interface version 25 removed flags(): a control gives its state itself
 ///   (widgets::Control::look_state()).
+/// - Interface version 26 made one virtual function of the overloads with and
+///   without radii of a button's and a menu field's frame and background: a
+///   look overrides do_draw_button_frame() and its neighbors, and the
+///   overloads call them.
 ///
 /// Methods added later go to the end of the class with a default
 /// implementation, and interface_version grows (L8, 18.6). Each of them states
@@ -371,7 +377,7 @@ struct DrawContext {
 class LIBNGUI_EXPORT ControlLook {
  public:
   /// Version of this interface, checked by look plugins (L12).
-  static constexpr std::uint32_t interface_version = 25;
+  static constexpr std::uint32_t interface_version = 26;
 
   ControlLook() = default;
   virtual ~ControlLook() = default;
@@ -416,11 +422,10 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  virtual void draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                 const gfx::Color& base,
-                                 const gfx::Color& background,
-                                 ControlStateFlags flags = {},
-                                 BorderFlags borders = all_borders) const = 0;
+  void draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                         const gfx::Color& base, const gfx::Color& background,
+                         ControlStateFlags flags = {},
+                         BorderFlags borders = all_borders) const;
   /// The frame of a button with corner \a radius.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
@@ -433,11 +438,10 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  virtual void draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                 float radius, const gfx::Color& base,
-                                 const gfx::Color& background,
-                                 ControlStateFlags flags = {},
-                                 BorderFlags borders = all_borders) const = 0;
+  void draw_button_frame(DrawContext& context, gfx::Rect& rect, float radius,
+                         const gfx::Color& base, const gfx::Color& background,
+                         ControlStateFlags flags = {},
+                         BorderFlags borders = all_borders) const;
   /// The frame of a button with a radius per corner.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
@@ -457,14 +461,12 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  virtual void draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                 float left_top_radius, float right_top_radius,
-                                 float left_bottom_radius,
-                                 float right_bottom_radius,
-                                 const gfx::Color& base,
-                                 const gfx::Color& background,
-                                 ControlStateFlags flags = {},
-                                 BorderFlags borders = all_borders) const = 0;
+  void draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                         float left_top_radius, float right_top_radius,
+                         float left_bottom_radius, float right_bottom_radius,
+                         const gfx::Color& base, const gfx::Color& background,
+                         ControlStateFlags flags = {},
+                         BorderFlags borders = all_borders) const;
 
   /// The background of a button.
   /// \param context What to draw with (DrawContext), valid for this call only.
@@ -477,11 +479,10 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param borders The sides to draw; the others are left open.
   /// \param orientation The direction of the button's gradient: horizontal for
   /// a button that is wider than high.
-  virtual void draw_button_background(
+  void draw_button_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) const = 0;
+      layout::Orientation orientation = layout::Orientation::horizontal) const;
   /// The background of a button with corner \a radius.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -494,12 +495,11 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param borders The sides to draw; the others are left open.
   /// \param orientation The direction of the button's gradient: horizontal for
   /// a button that is wider than high.
-  virtual void draw_button_background(
+  void draw_button_background(
       DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags = {},
       BorderFlags borders = all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) const = 0;
+      layout::Orientation orientation = layout::Orientation::horizontal) const;
   /// The background of a button with a radius per corner.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -519,13 +519,12 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param borders The sides to draw; the others are left open.
   /// \param orientation The direction of the button's gradient: horizontal for
   /// a button that is wider than high.
-  virtual void draw_button_background(
+  void draw_button_background(
       DrawContext& context, gfx::Rect& rect, float left_top_radius,
       float right_top_radius, float left_bottom_radius,
       float right_bottom_radius, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) const = 0;
+      layout::Orientation orientation = layout::Orientation::horizontal) const;
 
   /// The background of a menu bar.
   /// \param context What to draw with (DrawContext), valid for this call only.
@@ -552,10 +551,11 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  virtual void draw_menu_field_frame(
-      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      const gfx::Color& background, ControlStateFlags flags = {},
-      BorderFlags borders = all_borders) const = 0;
+  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                             const gfx::Color& base,
+                             const gfx::Color& background,
+                             ControlStateFlags flags = {},
+                             BorderFlags borders = all_borders) const;
   /// The frame of a menu field with corner \a radius.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
@@ -568,11 +568,11 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  virtual void draw_menu_field_frame(
-      DrawContext& context, gfx::Rect& rect, float radius,
-      const gfx::Color& base, const gfx::Color& background,
-      ControlStateFlags flags = {},
-      BorderFlags borders = all_borders) const = 0;
+  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                             float radius, const gfx::Color& base,
+                             const gfx::Color& background,
+                             ControlStateFlags flags = {},
+                             BorderFlags borders = all_borders) const;
   /// The frame of a menu field with a radius per corner.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area of the frame, in the view's coordinates; on return
@@ -592,12 +592,13 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  virtual void draw_menu_field_frame(
-      DrawContext& context, gfx::Rect& rect, float left_top_radius,
-      float right_top_radius, float left_bottom_radius,
-      float right_bottom_radius, const gfx::Color& base,
-      const gfx::Color& background, ControlStateFlags flags = {},
-      BorderFlags borders = all_borders) const = 0;
+  void draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                             float left_top_radius, float right_top_radius,
+                             float left_bottom_radius,
+                             float right_bottom_radius, const gfx::Color& base,
+                             const gfx::Color& background,
+                             ControlStateFlags flags = {},
+                             BorderFlags borders = all_borders) const;
 
   /// The background of a menu field, with a pop-up indicator if
   /// \a popup_indicator.
@@ -609,9 +610,9 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param popup_indicator Whether to draw the pop-up indicator at the right.
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
-  virtual void draw_menu_field_background(
-      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      bool popup_indicator, ControlStateFlags flags = {}) const = 0;
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  const gfx::Color& base, bool popup_indicator,
+                                  ControlStateFlags flags = {}) const;
   /// As above, with corner \a radius.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -622,10 +623,10 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param popup_indicator Whether to draw the pop-up indicator at the right.
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
-  virtual void draw_menu_field_background(
-      DrawContext& context, gfx::Rect& rect, float radius,
-      const gfx::Color& base, bool popup_indicator,
-      ControlStateFlags flags = {}) const = 0;
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  float radius, const gfx::Color& base,
+                                  bool popup_indicator,
+                                  ControlStateFlags flags = {}) const;
   /// As above, with a radius per corner.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -643,11 +644,12 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param popup_indicator Whether to draw the pop-up indicator at the right.
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
-  virtual void draw_menu_field_background(
-      DrawContext& context, gfx::Rect& rect, float left_top_radius,
-      float right_top_radius, float left_bottom_radius,
-      float right_bottom_radius, const gfx::Color& base, bool popup_indicator,
-      ControlStateFlags flags = {}) const = 0;
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  float left_top_radius, float right_top_radius,
+                                  float left_bottom_radius,
+                                  float right_bottom_radius,
+                                  const gfx::Color& base, bool popup_indicator,
+                                  ControlStateFlags flags = {}) const;
   /// The background of a menu field without indicator.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -657,10 +659,10 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param flags The state to draw (ControlState), e.g. disabled, focused or
   /// clicked.
   /// \param borders The sides to draw; the others are left open.
-  virtual void draw_menu_field_background(
-      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-      ControlStateFlags flags = {},
-      BorderFlags borders = all_borders) const = 0;
+  void draw_menu_field_background(DrawContext& context, gfx::Rect& rect,
+                                  const gfx::Color& base,
+                                  ControlStateFlags flags = {},
+                                  BorderFlags borders = all_borders) const;
 
   /// The background of a menu.
   /// \param context What to draw with (DrawContext), valid for this call only.
@@ -1123,11 +1125,10 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param borders The sides to draw; the others are left open.
   /// \param orientation The direction of the button's gradient: horizontal for
   /// a button that is wider than high.
-  virtual void draw_button_with_pop_up_background(
+  void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) const = 0;
+      layout::Orientation orientation = layout::Orientation::horizontal) const;
   /// As above, with corner \a radius.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -1140,12 +1141,11 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param borders The sides to draw; the others are left open.
   /// \param orientation The direction of the button's gradient: horizontal for
   /// a button that is wider than high.
-  virtual void draw_button_with_pop_up_background(
+  void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, float radius,
       const gfx::Color& base, ControlStateFlags flags = {},
       BorderFlags borders = all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) const = 0;
+      layout::Orientation orientation = layout::Orientation::horizontal) const;
   /// As above, with a radius per corner.
   /// \param context What to draw with (DrawContext), valid for this call only.
   /// \param rect The area to draw in, in the view's coordinates; the look may
@@ -1165,13 +1165,12 @@ class LIBNGUI_EXPORT ControlLook {
   /// \param borders The sides to draw; the others are left open.
   /// \param orientation The direction of the button's gradient: horizontal for
   /// a button that is wider than high.
-  virtual void draw_button_with_pop_up_background(
+  void draw_button_with_pop_up_background(
       DrawContext& context, gfx::Rect& rect, float left_top_radius,
       float right_top_radius, float left_bottom_radius,
       float right_bottom_radius, const gfx::Color& base,
       ControlStateFlags flags = {}, BorderFlags borders = all_borders,
-      layout::Orientation orientation =
-          layout::Orientation::horizontal) const = 0;
+      layout::Orientation orientation = layout::Orientation::horizontal) const;
 
   /// The frame around the tabs of a tab view.
   /// \param context What to draw with (DrawContext), valid for this call only.
@@ -1702,6 +1701,120 @@ class LIBNGUI_EXPORT ControlLook {
   /// default.
   [[nodiscard]] virtual Insets mark_focus_insets(
       const text::TextSystem& text) const;
+
+ protected:
+  /// The frame of a button, for every overload of draw_button_frame(). A look
+  /// whose corners have a fixed shape ignores \a radii.
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area to draw in, in the view's coordinates; on return
+  /// the area inside the border drawn, for the background.
+  /// \param radii The radius of each corner, in logical pixels; std::nullopt
+  /// for the look's own.
+  /// \param base The base color the look derives its shades from, usually the
+  /// panel background.
+  /// \param background The color around the frame, which its outer edge blends
+  /// into.
+  /// \param flags The state to draw (ControlState), e.g. disabled, focused or
+  /// clicked.
+  /// \param borders The sides to draw; the others are left open.
+  virtual void do_draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                                    const std::optional<gfx::Radii>& radii,
+                                    const gfx::Color& base,
+                                    const gfx::Color& background,
+                                    ControlStateFlags flags,
+                                    BorderFlags borders) const = 0;
+
+  /// The background of a button, for every overload of
+  /// draw_button_background().
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area to draw in, in the view's coordinates; the look may
+  /// change it, as Haiku's do.
+  /// \param radii The radius of each corner, in logical pixels; std::nullopt
+  /// for the look's own.
+  /// \param base The base color the look derives its shades from, usually the
+  /// panel background.
+  /// \param flags The state to draw (ControlState), e.g. disabled, focused or
+  /// clicked.
+  /// \param borders The sides to draw; the others are left open.
+  /// \param orientation The direction of the button's gradient: horizontal for
+  /// a button that is wider than high.
+  virtual void do_draw_button_background(
+      DrawContext& context, gfx::Rect& rect,
+      const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+      ControlStateFlags flags, BorderFlags borders,
+      layout::Orientation orientation) const = 0;
+
+  /// The background of a button with a pop-up marker, for every overload of
+  /// draw_button_with_pop_up_background().
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area to draw in, in the view's coordinates; the look may
+  /// change it, as Haiku's do.
+  /// \param radii The radius of each corner, in logical pixels; std::nullopt
+  /// for the look's own.
+  /// \param base The base color the look derives its shades from, usually the
+  /// panel background.
+  /// \param flags The state to draw (ControlState), e.g. disabled, focused or
+  /// clicked.
+  /// \param borders The sides to draw; the others are left open.
+  /// \param orientation The direction of the button's gradient: horizontal for
+  /// a button that is wider than high.
+  virtual void do_draw_button_with_pop_up_background(
+      DrawContext& context, gfx::Rect& rect,
+      const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+      ControlStateFlags flags, BorderFlags borders,
+      layout::Orientation orientation) const = 0;
+
+  /// The frame of a menu field, for every overload of draw_menu_field_frame().
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area to draw in, in the view's coordinates; on return
+  /// the area inside the border drawn, for the background.
+  /// \param radii The radius of each corner, in logical pixels; std::nullopt
+  /// for the look's own.
+  /// \param base The base color the look derives its shades from, usually the
+  /// panel background.
+  /// \param background The color around the frame, which its outer edge blends
+  /// into.
+  /// \param flags The state to draw (ControlState), e.g. disabled, focused or
+  /// clicked.
+  /// \param borders The sides to draw; the others are left open.
+  virtual void do_draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                                        const std::optional<gfx::Radii>& radii,
+                                        const gfx::Color& base,
+                                        const gfx::Color& background,
+                                        ControlStateFlags flags,
+                                        BorderFlags borders) const = 0;
+
+  /// The background of a menu field, with a pop-up indicator if
+  /// \a popup_indicator, for the overloads of draw_menu_field_background() that
+  /// take one.
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area to draw in, in the view's coordinates; the look may
+  /// change it, as Haiku's do.
+  /// \param radii The radius of each corner, in logical pixels; std::nullopt
+  /// for the look's own.
+  /// \param base The base color the look derives its shades from, usually the
+  /// panel background.
+  /// \param popup_indicator Whether to draw the pop-up indicator at the right.
+  /// \param flags The state to draw (ControlState), e.g. disabled, focused or
+  /// clicked.
+  virtual void do_draw_menu_field_background(
+      DrawContext& context, gfx::Rect& rect,
+      const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+      bool popup_indicator, ControlStateFlags flags) const = 0;
+
+  /// The background of a menu field without indicator, for the overload of
+  /// draw_menu_field_background() that takes the sides to draw.
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area to draw in, in the view's coordinates; the look may
+  /// change it, as Haiku's do.
+  /// \param base The base color the look derives its shades from, usually the
+  /// panel background.
+  /// \param flags The state to draw (ControlState), e.g. disabled, focused or
+  /// clicked.
+  /// \param borders The sides to draw; the others are left open.
+  virtual void do_draw_plain_menu_field_background(
+      DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+      ControlStateFlags flags, BorderFlags borders) const = 0;
 };
 
 }  // namespace ngui::look
