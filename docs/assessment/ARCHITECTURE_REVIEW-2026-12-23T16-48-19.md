@@ -117,7 +117,8 @@ None.
 
 ### 🟡 Medium
 
-- [ ] 1. [Text width and truncation — ./libngui/libngui/text/font_text_system_shaping.cpp:539-579, ./libngui/libngui/text/truncate_string.cpp, ./libngui/libngui/look/shared_parts.cpp:366-377, ./libngui/libngui/look/decorator.cpp:729-748, ./ngui_gallery/ngui_gallery/gallery_window.cpp:423-429] {Medium} {Confidence: high} {Under-engineering} {Consistency}
+- [x] 1. [Text width and truncation — ./libngui/libngui/text/font_text_system_shaping.cpp:539-579, ./libngui/libngui/text/truncate_string.cpp, ./libngui/libngui/look/shared_parts.cpp:366-377, ./libngui/libngui/look/decorator.cpp:729-748, ./ngui_gallery/ngui_gallery/gallery_window.cpp:423-429] {Medium} {Confidence: high} {Under-engineering} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `truncate()` returns a text whole if its shaped width fits, so a control that takes the width `string_width()` gave it is never cut. The search in `Decorator::title_width()`, the comparisons in the text columns and the workaround of the gallery's two check boxes are gone.
   - The text system answers "how wide is this text" in two ways, and its callers have to know it.
     - Actual structure: `string_width()` gives the shaped width, with kerning. `truncate()` adds up the advances of the single characters, without kerning. A text whose sum is larger is cut although it fits.
     - Solved problem / justifying force: the summed advances are Haiku's algorithm, where measuring and cutting use the same advances. ADR-053:66 records the difference, but only as a consequence for the tab of a window; no ADR decides it for controls.
@@ -126,7 +127,8 @@ None.
     - Proportionate alternative: one rule in the text system: a text whose shaped width fits is returned whole, and only then is it cut. The loop, the separate comparisons and the gallery's workaround can go. Additional cost: one shaping per call, which most callers do anyway.
     - Reversibility: good; no interface changes. Some reference images may change.
 
-- [ ] 2. [Icons at the screen's scale — ./libngui/libngui/widgets/control.hpp:140-166, ./libngui/libngui/widgets/private/control_icon.hpp, ./libngui/libngui/widgets/column_types.cpp:428-442, ./libngui/libngui/widgets/alert.cpp:209-229, ./ngui_gallery/ngui_gallery/gallery_views.cpp:83-108, ./ngui_demo/ngui_demo/ngui_demo.cpp:260-275] {Medium} {Confidence: high for the structure, medium for the weight} {Under-engineering} {Boundaries & Responsibilities}
+- [x] 2. [Icons at the screen's scale — ./libngui/libngui/widgets/control.hpp:140-166, ./libngui/libngui/widgets/private/control_icon.hpp, ./libngui/libngui/widgets/column_types.cpp:428-442, ./libngui/libngui/widgets/alert.cpp:209-229, ./ngui_gallery/ngui_gallery/gallery_views.cpp:83-108, ./ngui_demo/ngui_demo/ngui_demo.cpp:260-275] {Medium} {Confidence: high for the structure, medium for the weight} {Under-engineering} {Boundaries & Responsibilities}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `gfx::Icon` (`gfx/icon.hpp`) draws itself at the scale of the window. Controls, `BitmapField`, `Alert`, the demo and the gallery take it; the gallery's `IconCache` is gone. ADR-068 has an addendum.
   - Icons are vectors, but a control can only take a bitmap of a fixed size.
     - Actual structure: `Control::set_icon()` and `BitmapColumn` take a `Bitmap` whose pixels count as logical pixels. On a screen with scale 2 such an icon is enlarged. Whoever wants it sharp draws it in a class of its own, for the scale of the current drawing.
     - Solved problem / justifying force: ADR-068 chose SVG, ADR-031 supports any scale. The bitmap interface is Haiku's (ADR-017), which carries the existing functions, not the lack of a second way. No ADR names the gap.
@@ -135,7 +137,8 @@ None.
     - Proportionate alternative: one small value in the library that names an icon (system name or SVG data) with its logical size and gives the bitmap for a scale, cached; controls and the column accept it beside the bitmap. No icon theme, no registry. Additional cost: one public type and one overload each; benefit: sharp icons in every program without own classes.
     - Reversibility: good; an addition to the API.
 
-- [ ] 3. [End of a press — ./libngui/libngui/widgets/control.cpp:143, ./libngui/libngui/window.cpp:979-992, ./libngui/libngui/widgets/slider.cpp:314-329, ./libngui/libngui/widgets/color_control.cpp:867-872] {Medium} {Confidence: high for the structure, medium for the effect} {Under-engineering} {Runtime Responsibility}
+- [x] 3. [End of a press — ./libngui/libngui/widgets/control.cpp:143, ./libngui/libngui/window.cpp:979-992, ./libngui/libngui/widgets/slider.cpp:314-329, ./libngui/libngui/widgets/color_control.cpp:867-872] {Medium} {Confidence: high for the structure, medium for the effect} {Under-engineering} {Runtime Responsibility}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): A press ends when its control leaves the window, for every control in the same way.
   - Nobody in `Control` ends a press when the control leaves its window.
     - Actual structure: `Control` holds the tracking state but only offers a setter. When a view leaves the window, `Window::view_detached()` drops the capture, so the release never arrives. Six other views end their press themselves in `detached_from_window()`. The nine controls that track do not (`Button`, `CheckBox`, `RadioButton`, `Switch`, `PictureButton`, `Slider`, `ChannelSlider`, `ColorControl`, `ColorWell`).
     - Solved problem / justifying force: ADR-060 requires asynchronous tracking and says nothing about its end.
@@ -146,98 +149,114 @@ None.
 
 ### 🟢 Low
 
-- [ ] 4. [Label and divider — ./libngui/libngui/widgets/text_field.cpp:404-450, :602, :637, ./libngui/libngui/widgets/menu_field.cpp:398-446, :652, :701, ./libngui/libngui/widgets/abstract_spinner.cpp:406-456, :556, :716, :756] {Low} {Confidence: high for the copies, medium for the value} {Under-engineering} {Coupling & Cohesion}
+- [x] 4. [Label and divider — ./libngui/libngui/widgets/text_field.cpp:404-450, :602, :637, ./libngui/libngui/widgets/menu_field.cpp:398-446, :652, :701, ./libngui/libngui/widgets/abstract_spinner.cpp:406-456, :556, :716, :756] {Low} {Confidence: high for the copies, medium for the value} {Under-engineering} {Coupling & Cohesion}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `FieldLabel` (`widgets/private/field_label.hpp`) measures label and divider for the three views. The spinner takes the sizes of the other two: it had not rounded the width up, had added the leading to the height and had let a centered label run into its field.
   - The layout of "label, divider, field" is still written three times.
     - Evidence: `is_valid_frame()` is defined three times, and each control has its own `validate_layout_data()`. The copies differ: `TextField` and `MenuField` react to a change of look, the spinner does not; the spinner places its label itself, and a centered label then lies across the divider. The review of 2026-12-19 (finding 14) named this logic; PR #478 shared only the layout items.
     - Justifying force: only the method-by-method port. Cost: three places per correction, about 60 lines each (estimate).
     - Proportionate alternative: one private function for the label's size and one for the divider. No common base class. Reversibility: good, private.
 
-- [ ] 5. [Invariant of the text selection — ./libngui/libngui/widgets/private/text_selection.hpp:23-26, ./libngui/libngui/widgets/text_view.cpp:699, ./libngui/libngui/widgets/text_view/text_view_accessibility.cpp:341] {Low} {Confidence: high for the comment, medium for the effect} {Drift} {Consistency}
+- [x] 5. [Invariant of the text selection — ./libngui/libngui/widgets/private/text_selection.hpp:23-26, ./libngui/libngui/widgets/text_view.cpp:699, ./libngui/libngui/widgets/text_view/text_view_accessibility.cpp:341] {Low} {Confidence: high for the comment, medium for the effect} {Drift} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `TextSelection::set_range()` keeps the caret at one of the ends. A selection made by assistive technology moves the caret to its focus.
   - The new type states a rule that its main caller does not keep.
     - Evidence: the comment says that the caret is at one end of a selection. `TextView::select(a, b)` sets the range and leaves the caret where it was; only `select_all()` and the key and mouse handlers move it first. A selection made by a program or a screen reader therefore extends from the old caret (by reading). The behavior is older than PR #519; the comment is new.
     - Justifying force: none found. Cost: a reader relies on a rule that does not hold.
     - Proportionate alternative: one transition that sets range and caret together, used by `select()`; otherwise correct the comment. Reversibility: good, private.
 
-- [ ] 6. [Window harness in tests — ./libngui/tests/api/spinner_test.cpp:112-176, ./libngui/tests/api/color_control_test.cpp:121-180, ./libngui/libngui/widgets/pop_up_menu.test.cpp:194-250] {Low} {Confidence: high for the count, medium for how much can be shared} {Under-engineering} {Testability & Test Architecture}
+- [x] 6. [Window harness in tests — ./libngui/tests/api/spinner_test.cpp:112-176, ./libngui/tests/api/color_control_test.cpp:121-180, ./libngui/libngui/widgets/pop_up_menu.test.cpp:194-250] {Low} {Confidence: high for the count, medium for how much can be shared} {Under-engineering} {Testability & Test Architecture}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `test::RunningWindow` (`tests/support/running_window.hpp`) starts and ends the window and sends mouse and keys; ten test classes use it. Those with an application, a platform or a backend of their own stay as they are and move when they are touched.
   - 32 test classes in 31 files start a window, send it input and check that it ends.
     - Evidence: count by script (destructor that waits for a looper, outside `tests/support/`); `mouse()` is identical in six files, `key()` in four. `tests/support/control_window.hpp` serves this purpose but always creates an application and a platform; six files use it.
     - Justifying force: none found. Cost: a changed rule reaches them all: `f0b0fbb8` ("Fail a test whose looper does not end") touched 62 files, 27 of the 31 among them.
     - Proportionate alternative: a small class in `tests/support/` with messenger, checked end, and mouse and key input; what a test asks stays in the test. Move files when they are touched. Reversibility: trivial.
 
-- [ ] 7. [Rules for notifications — ./libngui/libngui/platform/sdl3/linux/dbus_notifications.cpp:209-219, ./libngui/libngui/platform/sdl3/windows/win_notifications.cpp:69-76, :125-131, ./libngui/libngui/platform/sdl3/macos/cocoa_notifications.mm:58-63, :139-143] {Low} {Confidence: high} {Under-engineering} {Consistency}
+- [x] 7. [Rules for notifications — ./libngui/libngui/platform/sdl3/linux/dbus_notifications.cpp:209-219, ./libngui/libngui/platform/sdl3/windows/win_notifications.cpp:69-76, :125-131, ./libngui/libngui/platform/sdl3/macos/cocoa_notifications.mm:58-63, :139-143] {Low} {Confidence: high} {Under-engineering} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `platform/private/notification_parts.hpp` reads a notification for the three systems, with unit tests.
   - What the systems have in common is written per system.
     - Evidence: the check of the icon's size and "group, else application" three times, the progress as text twice; only two of three clamp the progress. This morning's pattern P2 named the icon check, but no finding covered it.
     - Justifying force: ADR-079 justifies three mechanisms, not three copies. Cost: two of the copies can be tested only on Windows and macOS.
     - Proportionate alternative: two or three private functions beside the interface, tested on Linux. Reversibility: good.
 
-- [ ] 8. [MIME names of foreign data — ./libngui/libngui/platform/sdl3/linux/private/xdnd_data.hpp:59-70, ./libngui/libngui/platform/sdl3/windows/ole_drag_drop.cpp:532-539, ./libngui/libngui/platform/sdl3/sdl_platform_services.cpp:206-210] {Low} {Confidence: medium} {Under-engineering} {Consistency}
+- [x] 8. [MIME names of foreign data — ./libngui/libngui/platform/sdl3/linux/private/xdnd_data.hpp:59-70, ./libngui/libngui/platform/sdl3/windows/ole_drag_drop.cpp:532-539, ./libngui/libngui/platform/sdl3/sdl_platform_services.cpp:206-210] {Low} {Confidence: medium} {Under-engineering} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `mime_of()` in `platform/private/mime_type_names.hpp` serves XDND, the clipboard and OLE. On Windows a type loses its parameters now, too. ADR-078 has an addendum.
   - Three rules turn a foreign type name into the name of a message field.
     - Evidence: X11 drops parameters (`text/html;charset=x` becomes `text/html`), Windows and the clipboard keep them, except for spellings of plain text they know. By the code, the same data arrives under different names. No observed case.
     - Justifying force: ADR-078 promises one field per MIME type and gives no reason for a difference. Cost: a program that accepts drops has to know the system.
     - Proportionate alternative: move X11's function to `platform/private/` and use it for all three. Reversibility: good.
 
-- [ ] 9. [Weight of a font — ./libngui/libngui/text/font_text_system.cpp:105-125, ./libngui/libngui/text/fontconfig_source.cpp:278-284, ./libngui/libngui/text/directwrite_source.cpp:383-389, ./libngui/libngui/text/core_text_source.cpp:426-433] {Low} {Confidence: high for the difference, medium for the effect} {Under-engineering} {Consistency}
+- [x] 9. [Weight of a font — ./libngui/libngui/text/font_text_system.cpp:105-125, ./libngui/libngui/text/fontconfig_source.cpp:278-284, ./libngui/libngui/text/directwrite_source.cpp:383-389, ./libngui/libngui/text/core_text_source.cpp:426-433] {Low} {Confidence: high for the difference, medium for the effect} {Under-engineering} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `face_of_weight()` (`text/private/font_weight.hpp`) decides for all four sources. A font loaded by the program is bold from 700 and heavy from 900, like an installed one. ADR-048 has an addendum.
   - Four rules say when a font counts as bold, and one differs.
     - Evidence: `face_of()` for fonts a program loads takes 600 and 800 as limits, DirectWrite 700 and 900, the other two sources their system's bold and heavy. Its comment says "as the font sources tell it". A semibold font is bold when loaded and regular when the system lists it.
     - Justifying force: ADR-044, 045 and 048 name no limits. Cost: a font found under different faces, depending on its way in.
     - Proportionate alternative: one private function from the CSS weight to the face; each source converts its scale first. Reversibility: good.
 
-- [ ] 10. [Paths as text — ./libngui/libngui/look/look_plugins.cpp:82-204, ./libngui/libngui/test/snapshot.cpp:126-305, ./libngui/libngui/test/image.cpp:233, :272] {Low} {Confidence: high for the code, medium for the effect} {Under-engineering} {Consistency}
+- [x] 10. [Paths as text — ./libngui/libngui/look/look_plugins.cpp:82-204, ./libngui/libngui/test/snapshot.cpp:126-305, ./libngui/libngui/test/image.cpp:233, :272] {Low} {Confidence: high for the code, medium for the effect} {Under-engineering} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `utf8_from_path()` writes the paths in the messages of the look plugins, the snapshots and the images.
   - The shared helper for paths is not used in two areas.
     - Evidence: eight calls of `path.string()` in the plugin loader, eight in the test kit. `./libngui/libngui/private/foundation/utf8_path.hpp:30-34` says why not: MSVC throws for characters the code page lacks. The loader applies it to the extension of every file in the plugin directory (`look_plugins.cpp:197`), while the application starts.
     - Justifying force: none found. Leftover of this morning's finding 8. Whether it throws in practice belongs to a defect analysis.
     - Proportionate alternative: call the helper; compare extensions as paths. Reversibility: trivial.
 
-- [ ] 11. [Target of a platform window — ./libngui/libngui/platform/sdl3/private/sdl_window_state.hpp:78, ./libngui/libngui/platform/sdl3/accesskit_bridge.cpp:685, :709, ./libngui/libngui/platform/headless_platform.hpp:281] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+- [x] 11. [Target of a platform window — ./libngui/libngui/platform/sdl3/private/sdl_window_state.hpp:78, ./libngui/libngui/platform/sdl3/accesskit_bridge.cpp:685, :709, ./libngui/libngui/platform/headless_platform.hpp:281] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): The target is a constant of the platform window (`WindowState::fixed.target`), read without a lock; the same in the AccessKit bridge and `HeadlessWindow`.
   - The target can no longer change, but it is still guarded as if it could.
     - Evidence: `guarded.target` is written once, before the window is published (`sdl_platform.cpp:297`), and read in six places. The header says that each field is in the part whose rule it follows. The bridge and the headless window lock for it too.
     - Justifying force: `set_target()`, removed in PR #519. Cost: locks without a purpose and a wrong statement in the header that was written to make the rules visible.
     - Proportionate alternative: move it to `fixed`, make the others constant. Reversibility: trivial, private.
 
-- [ ] 12. [Leftovers in `Decorator` — ./libngui/libngui/look/private/decorator.hpp:58, :228-235, ./libngui/libngui/look/decorator.cpp:100, :142] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+- [x] 12. [Leftovers in `Decorator` — ./libngui/libngui/look/private/decorator.hpp:58, :228-235, ./libngui/libngui/look/decorator.cpp:100, :142] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): The members that `Decorator` kept twice or no longer read are gone.
   - Three members still repeat what is known elsewhere.
     - Evidence: the text system is also in the base class, `title_bar_rect_` is a copy of the tab's rectangle, and `frame_` follows from `content_size()`. `truncated_title()` and `tab_location()` are called only by `window_frames.test.cpp`.
     - Justifying force: none found; the rest of the copied state went with this morning's finding 13. Cost: small; three values to keep in step.
     - Proportionate alternative: use the originals; let the tests ask through the public interface. Reversibility: free, private.
 
-- [ ] 13. [Stand-ins of the print systems — ./libngui/libngui/print/cups_printers.cpp:238-250, ./libngui/libngui/print/gdi_printers.cpp:130-142, ./libngui/libngui/print/cups_printers.test.cpp:52-75] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+- [x] 13. [Stand-ins of the print systems — ./libngui/libngui/print/cups_printers.cpp:238-250, ./libngui/libngui/print/gdi_printers.cpp:130-142, ./libngui/libngui/print/cups_printers.test.cpp:52-75] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): Only the print system of the platform is built; the stand-ins are gone.
   - The other system's functions are stubbed, and the caller leaves them out by `#if` as well.
     - Evidence: CMake compiles one of the two files (`./libngui/cmake/libngui-optional-libraries.cmake:27-30`); `skia_print_service.cpp` also chooses by `#if`. Of five stubs only `cups_print` is needed to link on Windows. One test checks only the GDI stubs.
     - Justifying force: ADR-086 explains two print systems, not both mechanisms. Cost: five functions and one test.
     - Proportionate alternative: keep one of the two mechanisms. Reversibility: trivial.
 
-- [ ] 14. [Hooks for spanning items — ./libngui/libngui/layout/two_dimensional_layout.hpp:153-156, ./libngui/libngui/layout/grid_layout.cpp:290-293, :321-324, :357-359] {Low} {Confidence: high} {Over-engineering} {Speculative Generality}
+- [x] 14. [Hooks for spanning items — ./libngui/libngui/layout/two_dimensional_layout.hpp:153-156, ./libngui/libngui/layout/grid_layout.cpp:290-293, :321-324, :357-359] {Low} {Confidence: high} {Over-engineering} {Speculative Generality}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `has_multi_column_items()` and `has_multi_row_items()` are removed.
   - Two virtual functions and two counters that nobody asks.
     - Evidence: no caller in library, tests, programs, CapitalBe or Beezer (`grep`). The layouter finds spans itself.
     - Justifying force: the shape is Haiku's (ADR-017), whose layouter calls one of them; that use is gone here. Cost: two functions with overrides, two members, four updates.
     - Proportionate alternative: remove them with the other breaks of 0.2.0. Reversibility: source break for a subclass that overrides them.
 
-- [ ] 15. [Spacing that is no number — ./libngui/libngui/layout/split_layout.cpp:138-143, ./libngui/libngui/layout/group_layout.cpp:40-46, ./libngui/libngui/layout/grid_layout.cpp:96-119] {Low} {Confidence: high} {Drift} {Consistency}
+- [x] 15. [Spacing that is no number — ./libngui/libngui/layout/split_layout.cpp:138-143, ./libngui/libngui/layout/group_layout.cpp:40-46, ./libngui/libngui/layout/grid_layout.cpp:96-119] {Low} {Confidence: high} {Drift} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `layout/private/spacing.hpp` decides for the three layouts: a spacing that is no number keeps the old one, any other is limited to what a layout can hold.
   - `SplitLayout` follows ADR-138, group and grid do not.
     - Evidence: ADR-138 says "NaN keeps the old value". Group and grid store it and count it as 0, which their headers document and tests cover. By reading, `spacing()` then returns NaN, and each repeated call lays out anew.
     - Justifying force: documented behavior, but no reason for the difference. Cost: two rules for one parameter.
     - Proportionate alternative: use `SplitLayout`'s function in all three, or name the exception in ADR-138. Reversibility: changes documented behavior; fits 0.2.0.
 
-- [ ] 16. [Description of the gallery's window — ./ngui_gallery/ngui_gallery/gallery_window.ngui, ./ngui_gallery/docs/ui-description.md, ADR-146] {Low} {Confidence: medium} {Over-engineering} {Speculative Generality}
+- [x] 16. [Description of the gallery's window — ./ngui_gallery/ngui_gallery/gallery_window.ngui, ./ngui_gallery/docs/ui-description.md, ADR-146] {Low} {Confidence: medium} {Over-engineering} {Speculative Generality}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): The file and its page say that they describe the window as of commit `90cb9dca` and need not follow it until `ngui_uic` exists.
   - The window is described a second time, in a language without a compiler, and must be kept in step by hand.
     - Evidence: 363 lines beside the C++ that builds the same tree, plus 107 lines on how the two compare. No CI job reads the file; the grammar check is a script in the document, and the program that compared the trees is not in the repository.
     - Justifying force: ADR-146 (Proposed) names the window as its acceptance test, and writing the file found 13 points and three more questions for the ADR. That carries the work done, not the promise that both stay equal until a compiler exists.
     - Cost: every change to the gallery has to be made twice, or the document becomes wrong unnoticed.
     - Proportionate alternative: declare the file the state of one commit until `ngui_uic` exists; or, if it should stay current, run the grammar check and the comparison in CI. Reversibility: free.
 
-- [ ] 17. [Small duties in `Window` — ./libngui/libngui/window/window_frame.cpp:125-130, :210-214, ./libngui/libngui/window/window_drag.cpp:448-462] {Low} {Confidence: medium} {Under-engineering} {Boundaries & Responsibilities}
+- [x] 17. [Small duties in `Window` — ./libngui/libngui/window/window_frame.cpp:125-130, :210-214, ./libngui/libngui/window/window_drag.cpp:448-462] {Low} {Confidence: medium} {Under-engineering} {Boundaries & Responsibilities}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `Window::fit_platform_window()` fits the platform window in one place; publishing the place of a window belongs to the window registry.
   - The split of the window left two loose ends.
     - Evidence: "move and resize the platform's window around the content, then set the limits" is written twice. A changed frame must be announced with `frame_changed()`, by hand after each of 11 changes; no missing call was found. `publish_place()` writes the window's registry record but stands in the drag source, which never calls it.
     - Justifying force: none found for the duplicate; the announcement needs the window's own state. Cost: small.
     - Proportionate alternative: one private function for the block; move `publish_place()` to `window_registry.cpp`. No new class. Reversibility: trivial.
 
-- [ ] 18. [Reader of fuzz input — ./libngui/libngui/layout/grid_layout.fuzz.cpp, ./libngui/libngui/layout/layouter.fuzz.cpp, ./libngui/libngui/widgets/tool_tip.fuzz.cpp, ./libngui/libngui/gfx/shape.fuzz.cpp, ./libngui/libngui/gfx/bitmap.fuzz.cpp] {Low} {Confidence: high} {Under-engineering} {Testability & Test Architecture}
+- [x] 18. [Reader of fuzz input — ./libngui/libngui/layout/grid_layout.fuzz.cpp, ./libngui/libngui/layout/layouter.fuzz.cpp, ./libngui/libngui/widgets/tool_tip.fuzz.cpp, ./libngui/libngui/gfx/shape.fuzz.cpp, ./libngui/libngui/gfx/bitmap.fuzz.cpp] {Low} {Confidence: high} {Under-engineering} {Testability & Test Architecture}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): `test::FuzzBytes` (`fuzz/fuzz_target.hpp`) reads the input of the fuzz targets.
   - The class `Bytes` is written in 5 of 38 fuzz targets.
     - Evidence: the two in `layout/` are identical; all five share constructor, end and next byte.
     - Justifying force: none found. Cost: small.
     - Proportionate alternative: put the common part into `./libngui/fuzz/fuzz_target.hpp`. Reversibility: trivial.
 
-- [ ] 19. [Comments behind the code — ./libngui/libngui/locker.hpp:28, ./docs/threading-model.md:190, ./libngui/libngui/gfx/region.hpp:28, :67] {Low} {Confidence: high} {Drift} {Consistency}
+- [x] 19. [Comments behind the code — ./libngui/libngui/locker.hpp:28, ./docs/threading-model.md:190, ./libngui/libngui/gfx/region.hpp:28, :67] {Low} {Confidence: high} {Drift} {Consistency}
+  - **Fix:** PR #523 (`refactor/assessment-2026-12-23-b`): The comments and the threading model say what the code does.
   - Sentences that PR #519 made wrong.
     - Evidence:
       - `locker.hpp:28` (public): "Loopers and windows build on it." The looper's lock is gone.
@@ -249,13 +268,15 @@ None.
 
 ### ❔ Open Questions
 
-- [ ] 20. [Layout after a change of look — ./ngui_gallery/ngui_gallery/gallery_window.cpp:577-582, :611-622, ./libngui/libngui/window/window_popup.cpp:66-78] {Potential severity: Low to Medium} {Open question}
+- [x] 20. [Layout after a change of look — ./ngui_gallery/ngui_gallery/gallery_window.cpp:577-582, :611-622, ./libngui/libngui/window/window_popup.cpp:66-78] {Potential severity: Low to Medium} {Open question}
+  - **Answer:** PR #523 (`refactor/assessment-2026-12-23-b`): The message was superfluous: between all pairs of the looks `be`, `haiku` and `flat`, the layout is the same with and without it, and it is gone. The comparison with a new window found a gap in the library instead: `StatusBar` and `TabView` kept the height measured with the first font and were 3 pixels off. Both measure each time now (ADR-110, addendum). What still differs are text fields on pages of a `TabView` that are hidden and have no size yet; they are laid out when their page is shown.
   - Affected unit/scope: the gallery sends itself a message after each change of look and lays the window out again.
   - Unresolved premise: whether that is needed. The window already does it (`invalidate_all_views()`, rule L11 of the specification), but before the views hear of the change, and some views take new sizes only then.
   - Needed evidence: the gallery without the message, switched between all looks.
   - Potential impact: either five superfluous lines in the program that people will copy from, or a gap in the library that every program with a look switch meets.
 
-- [ ] 21. [Notifications on Windows — ./libngui/libngui/platform/sdl3/windows/win_notifications.cpp:367] {Potential severity: Low} {Open question}
+- [x] 21. [Notifications on Windows — ./libngui/libngui/platform/sdl3/windows/win_notifications.cpp:367] {Potential severity: Low} {Open question}
+  - **Answer:** PR #523 (`refactor/assessment-2026-12-23-b`): The queue has the limit of the one for D-Bus, 100; a notification beyond it is reported as `timed_out`. Not measured on Windows.
   - Affected unit/scope: the queue to the tray's thread has no limit; the one for D-Bus stops at 100.
   - Unresolved premise: whether a program can fill it faster than the system shows balloons. This morning's question 26 left it unmeasured.
   - Needed evidence: a measurement on Windows, or the decision to use the same limit.
