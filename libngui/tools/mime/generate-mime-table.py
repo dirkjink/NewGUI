@@ -2,7 +2,7 @@
 # Copyright 2026, The NewGUI Authors. All rights reserved.
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-"""Writes libngui/libngui/mime_table.cpp from Haiku's MIME database
+"""Writes libngui/libngui/private/mime_table.cpp from Haiku's MIME database
 (src/data/mime_db).
 
 Usage: generate-mime-table.py <haiku checkout> <output file>

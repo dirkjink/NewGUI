@@ -98,6 +98,7 @@ nav:
           - "ADR-153: The compatibility layer is dissolved": adr/153-end-of-the-compatibility-layer.md
           - "ADR-154: Remote control and recording are a library of their own": adr/154-remote-control-as-a-library.md
           - "ADR-155: One header tests the build target": adr/155-one-header-tests-the-build-target.md
+          - "ADR-157: Directories that sort the core's sources": adr/157-directories-that-sort-the-core.md
       - Rendering:
           - "ADR-025: Recording Canvas and immutable DisplayList": adr/025-recording-canvas.md
           - "ADR-026: Backend isolation rules and capability profiles": adr/026-backend-isolation.md

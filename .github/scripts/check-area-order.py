@@ -47,7 +47,8 @@ AREAS = (
     ("platform", ("platform/", "drag_data")),
     ("toolkit", ("application", "application_*", "clipboard", "current_event", "cursor",
                  "cursor_state", "layout/", "notification", "remote_services", "screen_frame",
-                 "view", "view_*", "widget_window_access", "window", "window_*")),
+                 "view", "view/", "view_*", "widget_window_access", "window",
+                 "window/", "window_*")),
     ("widgets", ("widgets/",)),
     ("print", ("print/", "gfx/export_*", "gfx/pdf_*", "gfx/skia/pdf_*", "gfx/svg_export*")),
     ("remote", ("remote/",)),
@@ -65,20 +66,20 @@ EXCEPTIONS = (
         "widgets/scroll_bar.hpp",
         "widgets/tool_tip.hpp",
     )),
-    ("view_geometry.cpp", ("widgets/range.hpp", "widgets/scroll_bar.hpp")),
+    ("view/view_geometry.cpp", ("widgets/range.hpp", "widgets/scroll_bar.hpp")),
     ("window.cpp", (
         "widgets/button.hpp",
         "widgets/menu_bar.hpp",
         "widgets/private/tool_tip_popup.hpp",
     )),
-    ("window_geometry.cpp", ("widgets/private/tool_tip_popup.hpp",)),
-    ("window_keyboard.cpp", (
+    ("window/window_geometry.cpp", ("widgets/private/tool_tip_popup.hpp",)),
+    ("window/window_keyboard.cpp", (
         "widgets/button.hpp",
         "widgets/menu_bar.hpp",
         "widgets/private/tool_tip_popup.hpp",
     )),
-    ("window_mouse.cpp", ("widgets/private/tool_tip_popup.hpp", "widgets/tool_tip.hpp")),
-    ("window_popup.cpp", ("widgets/private/tool_tip_popup.hpp",)),
+    ("window/window_mouse.cpp", ("widgets/private/tool_tip_popup.hpp", "widgets/tool_tip.hpp")),
+    ("window/window_popup.cpp", ("widgets/private/tool_tip_popup.hpp",)),
     # Stays: the layout builder offers menus and text fields. It is a header of
     # templates for programs and for the areas above the widgets; nothing in the
     # toolkit includes it, so no circle arises (ADR-152).

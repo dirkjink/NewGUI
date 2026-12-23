@@ -123,7 +123,7 @@ An application that never calls `use_platform()` runs without a platform: its lo
 
 ### Environment variables
 
-All of them are read through `ngui::details::environment_variable()` ([`libngui/libngui/environment.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/environment.cpp)), the test kit's too. Under MSVC it uses `_dupenv_s`, because `std::getenv` raises warning C4996.
+All of them are read through `ngui::details::environment_variable()` ([`libngui/libngui/private/environment.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/private/environment.cpp)), the test kit's too. Under MSVC it uses `_dupenv_s`, because `std::getenv` raises warning C4996.
 
 One rule for the values (since finding 76), in `environment.cpp`:
 - **Words** (`light`, `gpu`, …) are compared without regard to case (`environment_choice()`).
