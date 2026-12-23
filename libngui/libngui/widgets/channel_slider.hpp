@@ -229,6 +229,7 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
       const Message& data) override;
 
  private:
+  void cancel_press() override;
   void init_data();
   void finish_change(bool update = false);
   void update_font_dimens();

@@ -80,6 +80,17 @@ void Control::attached_to_window() {
   View::attached_to_window();
 }
 
+void Control::detached_from_window() {
+  if (tracking_) {
+    tracking_ = false;
+    cancel_press();
+  }
+
+  View::detached_from_window();
+}
+
+void Control::cancel_press() {}
+
 void Control::make_focus(bool focus) {
   if (focus == is_focus()) {
     return;

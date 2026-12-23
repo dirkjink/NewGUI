@@ -116,6 +116,8 @@ void Switch::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
   details::follow_press(*this, where, pressed_);
 }
 
+void Switch::cancel_press() { pressed_ = false; }
+
 void Switch::attached_to_window() {
   Control::attached_to_window();
   // the window's look may size it otherwise (18.14, L18)

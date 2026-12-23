@@ -190,6 +190,7 @@ class LIBNGUI_EXPORT Button : public Control {
   void layout_invalidated(bool descendants) override;
 
  private:
+  void cancel_press() override;
   bool grow_frame(float grown);
   void show_press(bool holds);
   gfx::Size validate_preferred_size();

@@ -150,6 +150,7 @@ class LIBNGUI_EXPORT CheckBox : public Control {
   void layout_invalidated(bool descendants) override;
 
  private:
+  void cancel_press() override;
   [[nodiscard]] gfx::Rect check_box_frame(
       const text::FontHeight& font_height) const;
   [[nodiscard]] gfx::Rect check_box_frame() const;

@@ -151,6 +151,7 @@ class LIBNGUI_EXPORT PictureButton : public Control {
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
 
  private:
+  void cancel_press() override;
   [[nodiscard]] const gfx::Picture* picture_now() const;
 
   gfx::Picture enabled_off_;

@@ -79,6 +79,9 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   void window_activated(bool active) override;
   /// Makes the window the target if none is set.
   void attached_to_window() override;
+  /// NewGUI: a press ends here without a click; no release reaches a view that
+  /// left its window. An override calls it.
+  void detached_from_window() override;
 
   /// Draws the focus anew.
   /// \param focus true to take the keyboard focus, false to give it up.
@@ -211,6 +214,9 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   void set_value_no_update(std::int32_t value);
 
  private:
+  // The control left its window while it followed the mouse; it no longer
+  // does. Overrides take back what the press shows and send nothing.
+  virtual void cancel_press();
   void init_data();
   [[nodiscard]] std::optional<std::expected<void, Error>> script_property(
       const Message& message, std::string_view property, bool get,

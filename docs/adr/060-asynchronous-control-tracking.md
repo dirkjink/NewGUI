@@ -45,3 +45,10 @@ Schleife". There is no `snooze()` before invoking.
 **Neutral:**
 
 - Recorded in PR #44, PR #45, PR #46 and PR #48.
+
+## Addendum: how a press ends (2026-12-23)
+
+A press ends with the release, or when the control leaves its window: no release reaches a view that is in no window.
+`Control::detached_from_window()` ends the tracking and calls the private hook `cancel_press()`, in which a control
+takes back what the press shows; it sends no message. A control that is disabled during a press does not act on the
+moves that follow.

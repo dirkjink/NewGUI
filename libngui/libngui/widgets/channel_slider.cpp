@@ -291,6 +291,13 @@ void ChannelSlider::mouse_moved(gfx::Point where, MouseTransit transit,
   }
 }
 
+void ChannelSlider::cancel_press() {
+  changing_ = false;
+  all_channels_ = false;
+  drag_channel_ = -1;
+  hide_tool_tip();
+}
+
 void ChannelSlider::key_down(std::string_view bytes) {
   // NewGUI: Haiku's BChannelSlider took no keys; as Slider here (API
   // consistency analysis 2026-12-16T15-02-14, finding 82). The arrows along the

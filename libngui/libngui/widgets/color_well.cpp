@@ -338,6 +338,8 @@ void ColorWell::message_received(Message* message) {
   Control::message_received(message);
 }
 
+void ColorWell::cancel_press() { pressed_ = false; }
+
 void ColorWell::set_enabled(bool enabled) {
   if (!enabled) {
     close_picker();

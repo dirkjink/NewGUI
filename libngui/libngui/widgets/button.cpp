@@ -333,6 +333,8 @@ void Button::mouse_up(gfx::Point where) {
   }
 }
 
+void Button::cancel_press() { show_press(false); }
+
 void Button::set_value(std::int32_t value) {
   // NewGUI: on or off, as every two-state control (API consistency
   // analysis 2026-12-16T15-02-14, finding 72)

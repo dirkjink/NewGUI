@@ -173,6 +173,8 @@ void CheckBox::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
   details::follow_press(*this, where, outlined_);
 }
 
+void CheckBox::cancel_press() { outlined_ = false; }
+
 void CheckBox::get_preferred_size(float* width, float* height) {
   validate_preferred_size();
 

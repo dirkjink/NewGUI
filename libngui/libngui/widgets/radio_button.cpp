@@ -229,6 +229,8 @@ void RadioButton::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
   details::follow_press(*this, where, outlined_);
 }
 
+void RadioButton::cancel_press() { outlined_ = false; }
+
 void RadioButton::frame_resized(float new_width, float new_height) {
   invalidate();
   Control::frame_resized(new_width, new_height);

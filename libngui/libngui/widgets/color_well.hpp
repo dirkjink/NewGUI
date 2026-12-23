@@ -182,6 +182,7 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   void layout_invalidated(bool descendants) override;
 
  private:
+  void cancel_press() override;
   class PickerView;
   friend class PickerView;
 
