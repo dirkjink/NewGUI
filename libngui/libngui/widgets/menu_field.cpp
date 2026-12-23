@@ -333,6 +333,10 @@ void MenuField::set_alignment(layout::HorizontalAlignment label) {
 layout::HorizontalAlignment MenuField::alignment() const { return align_; }
 
 void MenuField::set_divider(float position) {
+  // NewGUI: a position that is no finite number keeps the divider (ADR-138)
+  if (!std::isfinite(position)) {
+    return;
+  }
   position = std::round(position);
 
   const float delta = divider_ - position;
