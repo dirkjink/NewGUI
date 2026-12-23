@@ -149,7 +149,7 @@ std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {
 
   // NewGUI: the attach hooks of the label view and layout_invalidated() may
   // destroy this group box; then nothing is touched afterwards.
-  const details::ViewWatch watch(this);
+  const ngui::details::ViewWatch watch(this);
   if (view_label) {
     view_label->move_to({10.0F, 0.0F});
     // NewGUI: not into the layout
@@ -298,7 +298,7 @@ layout::Layout* GroupBox::set_layout(std::unique_ptr<layout::Layout> layout) {
   // NewGUI: the label view stays out of the layout; View::set_layout()
   // adds all children. The hooks that removing, setting and attaching run
   // may destroy this group box; then nothing is touched afterwards.
-  const details::ViewWatch watch(this);
+  const ngui::details::ViewWatch watch(this);
   std::unique_ptr<View> label_view;
   if (label_view_ != nullptr) {
     label_view = remove_child(label_view_);
