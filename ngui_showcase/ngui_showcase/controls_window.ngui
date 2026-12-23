@@ -1,0 +1,118 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Controls" in the user interface description
+// language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
+// compiles this file: ControlsWindow builds the same tree by hand, with the
+// same names, into the frame's topic_content (showcase_window.ngui). The
+// package's docs/ui-description.md compares the two.
+using ngui 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// Boxes of controls, with a switch on top that enables them all.
+component ControlsContent : VGroup {
+  Switch enable_all {
+    label: _("All controls enabled");
+    message: 'CENA';
+    value: control_on;
+  }
+  HGroup {
+    GroupBox buttons_box {
+      label: _("Buttons and marks");
+
+      VGroup {
+        insets: item;
+
+        HGroup {
+          Button push {
+            label: _("Push me");
+            message: 'CPSH';
+            tool_tip: _("The default button: Enter pushes it");
+            default: true;
+          }
+          Button disabled {
+            label: _("Disabled");
+            message: 'CPSH';
+            enabled: false;
+          }
+          Glue {}
+        }
+        CheckBox check { label: _("Check me"); message: 'CCHK'; }
+        Switch switch_me { label: _("Switch me"); message: 'CSWT'; }
+        // siblings, so that one of them is on; the window reads the label
+        // of the one that sent the message
+        HGroup sizes {
+          RadioButton small_size { label: _("Small"); message: 'CSIZ'; }
+          RadioButton medium_size { label: _("Medium"); message: 'CSIZ'; value: control_on; }
+          RadioButton large_size { label: _("Large"); message: 'CSIZ'; }
+          Glue {}
+        }
+      }
+    }
+    GroupBox choices_box {
+      label: _("Choices");
+
+      VGroup {
+        insets: item;
+
+        // a menu field is a view with a menu, not a control; the window
+        // reads the label of the item that sent the message
+        MenuField fruit {
+          label: _("Fruit:");
+
+          PopUpMenu fruits {
+            MenuItem { label: _("Apple"); message: 'CFRT'; marked: true; }
+            MenuItem { label: _("Pear"); message: 'CFRT'; }
+            MenuItem { label: _("Plum"); message: 'CFRT'; }
+            MenuItem { label: _("Quince"); message: 'CFRT'; }
+          }
+        }
+        // The options "First", "Second" and "Third" with the values 1 to 3:
+        // C++ adds them (OptionPopUp::add_option()) after setup(), since the
+        // language has no property for them.
+        OptionPopUp option { label: _("Option:"); message: 'COPT'; }
+        Glue {}
+      }
+    }
+  }
+  GroupBox values_box {
+    label: _("Values");
+
+    VGroup {
+      insets: item;
+
+      Slider level {
+        label: _("Level");
+        message: 'CSLD';
+        modification_message: 'CSLM';
+        range: [0, 100];
+        orientation: horizontal;
+        limit_labels: ["0", "100"];
+        hash_marks: bottom_or_right;
+        hash_mark_count: 11;
+      }
+      HGroup {
+        Spinner exact_level {
+          label: _("Exact level:");
+          message: 'CSPN';
+          range: [0, 100];
+        }
+        DecimalSpinner factor {
+          label: _("Factor:");
+          message: 'CDEC';
+          range: [0.0, 2.0];
+          step: 0.05;
+          precision: 2;
+          value: 1.0;
+        }
+      }
+      // "0" beside it: C++ shows the level as the slider moves
+      // (StatusBar::set_to())
+      StatusBar level_bar { label: _("Level: "); trailing_label: " %"; }
+    }
+  }
+  Glue {}
+}

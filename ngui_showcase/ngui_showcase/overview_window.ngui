@@ -1,0 +1,85 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "NewGUI Showcase" in the user interface description
+// language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
+// compiles this file: OverviewWindow builds the same tree by hand, with the
+// same names, into the frame's topic_content (showcase_window.ngui). The
+// package's docs/ui-description.md compares the two.
+using ngui 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// A button per topic with what it shows, and the application's look and
+/// colors.
+component OverviewContent : VGroup {
+  // The buttons' messages carry the int32 "topic": message fields are not in
+  // version 1, so C++ gives each its message after setup().
+  Grid topics {
+    Button controls_button {
+      label: _("Controls");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 0; column: 0; }
+    }
+    Label { text: _("Buttons, check boxes, switches, radio buttons, sliders, spinners and menu fields."); layout { row: 0; column: 1; } }
+    Button text_button {
+      label: _("Text");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 1; column: 0; }
+    }
+    Label { text: _("Text fields, a stylable text view, the clipboard and the user's formats."); layout { row: 1; column: 1; } }
+    Button lists_button {
+      label: _("Lists and tables");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 2; column: 0; }
+    }
+    Label { text: _("A list to reorder by dragging, an outline and a sortable table."); layout { row: 2; column: 1; } }
+    Button layout_button {
+      label: _("Layout");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 3; column: 0; }
+    }
+    Label { text: _("Groups, grids, split views, cards and tabs that follow the window's size."); layout { row: 3; column: 1; } }
+    Button looks_button {
+      label: _("Looks and colors");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 4; column: 0; }
+    }
+    Label { text: _("The looks, a look loaded as a plugin, light and dark, the accent and the palette."); layout { row: 4; column: 1; } }
+    Button messaging_button {
+      label: _("Messaging");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 5; column: 0; }
+    }
+    Label { text: _("Messages between windows, replies, message runners and alerts."); layout { row: 5; column: 1; } }
+    Button drawing_button {
+      label: _("Drawing");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 6; column: 0; }
+    }
+    Label { text: _("A view that draws itself: shapes, gradients, paths and icons."); layout { row: 6; column: 1; } }
+    Button drag_drop_button {
+      label: _("Drag and drop");
+      explicit_max_size: size(unlimited, unset);
+      layout { row: 7; column: 0; }
+    }
+    Label { text: _("Drags between views and windows, and text and files to and from other applications."); layout { row: 7; column: 1; } }
+  }
+  GroupBox appearance_box {
+    label: _("Appearance");
+
+    VGroup {
+      insets: item;
+
+      // "Look: Haiku (haiku)   Colors: light": C++ writes it, and anew when
+      // the look or the colors change
+      Label appearance {}
+      Label plugin_hint {
+        text: _("Look \u{25B8} Load look plugin\u{2026} loads a look from a shared library made with\nLIBNGUI_LOOK_PLUGIN() and built like this program.");
+      }
+    }
+  }
+  Glue {}
+}

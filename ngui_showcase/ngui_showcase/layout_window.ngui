@@ -1,0 +1,214 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Layout" in the user interface description
+// language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
+// compiles this file: LayoutWindow builds the same tree by hand, with the
+// same names, into the frame's topic_content (showcase_window.ngui). The
+// package's docs/ui-description.md compares the two.
+using ngui 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// A page each for groups, a grid, split views and cards. The panes with a
+/// label in their middle are written out each time: the language has no
+/// parameters for components, so a pane cannot be a component with its
+/// label as an argument.
+component LayoutContent : VGroup {
+  TabView layouts {
+    layout { weight: 1.0; }
+
+    // glue, the weights 1, 2 and 1, and a vertical group
+    VGroup groups_page {
+      insets: window;
+      layout { tab_label: _("Groups"); }
+
+      Label { text: _("Glue pushes the buttons apart; below, the weights 1, 2 and 1 share the width."); }
+      HGroup {
+        Button { label: _("Left"); }
+        Glue {}
+        Button { label: _("Middle"); }
+        Glue {}
+        Button { label: _("Right"); }
+      }
+      Separator { orientation: horizontal; border: fancy; }
+      HGroup {
+        Button { label: _("Weight 1"); explicit_max_size: size(unlimited, unset); layout { weight: 1.0; } }
+        Button { label: _("Weight 2"); explicit_max_size: size(unlimited, unset); layout { weight: 2.0; } }
+        Button { label: _("Weight 1"); explicit_max_size: size(unlimited, unset); layout { weight: 1.0; } }
+      }
+      Separator { orientation: horizontal; border: fancy; }
+      HGroup {
+        GroupBox {
+          explicit_max_size: size(unlimited, unlimited);
+          layout { weight: 1.0; }
+
+          VGroup {
+            insets: item;
+
+            Glue {}
+            HGroup {
+              Glue {}
+              Label { text: _("A vertical group\nfills the height"); }
+              Glue {}
+            }
+            Glue {}
+          }
+        }
+        VGroup {
+          Button { label: _("Top"); explicit_max_size: size(unlimited, unset); }
+          Glue {}
+          Button { label: _("Bottom"); explicit_max_size: size(unlimited, unset); }
+        }
+      }
+    }
+
+    // a form: labels and fields in two columns
+    Grid form {
+      insets: window;
+      layout { tab_label: _("Grid"); }
+
+      TextField name { label: _("Name:"); layout { row: 0; label_column: 0; column: 1; } }
+      TextField street { label: _("Street:"); layout { row: 1; label_column: 0; column: 1; } }
+      TextField city { label: _("Postal code and city:"); layout { row: 2; label_column: 0; column: 1; } }
+      MenuField country {
+        label: _("Country:");
+        layout { row: 3; label_column: 0; column: 1; }
+
+        PopUpMenu countries {
+          MenuItem { label: _("Germany"); marked: true; }
+          MenuItem { label: _("Austria"); }
+          MenuItem { label: _("Switzerland"); }
+        }
+      }
+      Button send { label: _("Send"); message: 'YFRM'; layout { row: 4; column: 1; } }
+      Glue { layout { row: 5; column: 0; column_span: 2; } }
+    }
+
+    // split views, one inside the other
+    SplitView splits_page {
+      orientation: horizontal;
+      insets: window;
+      layout { tab_label: _("Split views"); }
+
+      GroupBox {
+        explicit_max_size: size(unlimited, unlimited);
+        layout { weight: 1.0; }
+
+        VGroup {
+          insets: item;
+
+          Glue {}
+          HGroup {
+            Glue {}
+            Label { text: _("Left: drag the splitters"); }
+            Glue {}
+          }
+          Glue {}
+        }
+      }
+      SplitView {
+        orientation: vertical;
+        layout { weight: 2.0; }
+
+        GroupBox {
+          explicit_max_size: size(unlimited, unlimited);
+          layout { weight: 1.0; }
+
+          VGroup {
+            insets: item;
+
+            Glue {}
+            HGroup {
+              Glue {}
+              Label { text: _("Top right"); }
+              Glue {}
+            }
+            Glue {}
+          }
+        }
+        GroupBox {
+          explicit_max_size: size(unlimited, unlimited);
+          layout { weight: 1.0; }
+
+          VGroup {
+            insets: item;
+
+            Glue {}
+            HGroup {
+              Glue {}
+              Label { text: _("Bottom right"); }
+              Glue {}
+            }
+            Glue {}
+          }
+        }
+      }
+    }
+
+    // three cards, chosen by radio buttons; the window shows the card of
+    // the one that sent the message
+    VGroup cards_page {
+      insets: window;
+      layout { tab_label: _("Cards"); }
+
+      HGroup {
+        RadioButton first_card { label: _("First"); message: 'YCRD'; value: control_on; }
+        RadioButton second_card { label: _("Second"); message: 'YCRD'; }
+        RadioButton third_card { label: _("Third"); message: 'YCRD'; }
+        Glue {}
+      }
+      CardView cards {
+        layout { weight: 1.0; }
+
+        GroupBox {
+          explicit_max_size: size(unlimited, unlimited);
+
+          VGroup {
+            insets: item;
+
+            Glue {}
+            HGroup {
+              Glue {}
+              Label { text: _("The first card"); }
+              Glue {}
+            }
+            Glue {}
+          }
+        }
+        GroupBox {
+          explicit_max_size: size(unlimited, unlimited);
+
+          VGroup {
+            insets: item;
+
+            Glue {}
+            HGroup {
+              Glue {}
+              Label { text: _("The second card"); }
+              Glue {}
+            }
+            Glue {}
+          }
+        }
+        GroupBox {
+          explicit_max_size: size(unlimited, unlimited);
+
+          VGroup {
+            insets: item;
+
+            Glue {}
+            HGroup {
+              Glue {}
+              Label { text: _("The third card"); }
+              Glue {}
+            }
+            Glue {}
+          }
+        }
+      }
+    }
+  }
+}

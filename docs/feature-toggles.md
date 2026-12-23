@@ -58,7 +58,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | `LIBNGUI_BUILD_API_DOCS` | OFF | the target `libngui_api_docs` (Doxygen) | `libngui/CMakeLists.txt` |
 | `LIBNGUI_CHECK_EACH_HEADER` | OFF | compiles each public header in a source of its own in the check of ADR-129; on in the CI job "Default options" | `libngui/tests/platform_macros/CMakeLists.txt` |
 | `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `libngui/CMakeLists.txt` |
-| `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo` and `ngui-gallery`; the demo needs text, SVG, Skia and SDL3, the gallery text, SVG and Skia or Blend2D, and each names a missing one (`ngui_demo/CMakeLists.txt:21-26`, `ngui_gallery/CMakeLists.txt:24-33`) | `CMakeLists.txt:34` |
+| `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo`, `ngui-gallery` and `ngui-showcase`; the demo needs text, SVG, Skia and SDL3, the gallery and the showcase text, SVG and Skia or Blend2D, and each names a missing one (`ngui_demo/CMakeLists.txt:21-26`, `ngui_gallery/CMakeLists.txt:24-33`, `ngui_showcase/CMakeLists.txt:24-33`) | `CMakeLists.txt:34` |
 | `NEWGUI_BUILD_GALLERY` | OFF | `ngui-gallery` alone, for its screenshots without a screen (preset `docs`) | `CMakeLists.txt:37` |
 | `NEWGUI_BUILD_BENCHMARKS` | OFF | `ngui-bench`; turns on the test kit without its main | `CMakeLists.txt:40` |
 
@@ -100,6 +100,7 @@ Programs outside the library:
 |---|---|---|
 | `NGUI_DEMO_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_demo/CMakeLists.txt:43-46` |
 | `NGUI_GALLERY_WITH_SKIA`, `NGUI_GALLERY_WITH_BLEND2D`, `NGUI_GALLERY_WITH_SDL3` | the target `ngui::skia`, `ngui::blend2d` or `ngui::sdl3` exists | `ngui_gallery/CMakeLists.txt:47-53` |
+| `NGUI_SHOWCASE_WITH_SKIA`, `NGUI_SHOWCASE_WITH_BLEND2D`, `NGUI_SHOWCASE_WITH_SDL3` | the target `ngui::skia`, `ngui::blend2d` or `ngui::sdl3` exists | `ngui_showcase/CMakeLists.txt:57-63` |
 | `NGUI_BENCH_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_bench/CMakeLists.txt:52` |
 | `LIBNGUI_TEST_HEY`, `LIBNGUI_TEST_REPLAY`, `LIBNGUI_HAIKU_ICONS_DIR` | tests only: paths of tools and data | `libngui/cmake/libngui-unit-tests.cmake` |
 

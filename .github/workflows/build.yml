@@ -467,11 +467,12 @@ jobs:
         if: always() && env.VCPKG_ROOT != ''
         uses: ./.github/actions/save-vcpkg
 
-  # The demo and the benchmarks on their own, against an installation of
-  # libngui with Skia, SDL3, Blend2D and the test kit (without GoogleTest's
-  # main, as the workspace builds it for the benchmarks). Like the job
-  # "standalone", only this build catches a program that uses the
-  # library's private headers or a target the installed package lacks.
+  # The demo, the gallery, the showcase and the benchmarks on their own,
+  # against an installation of libngui with Skia, SDL3, Blend2D and the test
+  # kit (without GoogleTest's main, as the workspace builds it for the
+  # benchmarks). Like the job "standalone", only this build catches a
+  # program that uses the library's private headers or a target the
+  # installed package lacks.
   # Same compiler and cache as the job "skia", so that Skia is built once.
   standalone-programs:
     name: Standalone demo and benchmarks against an installation (skia, gcc-13)
@@ -509,29 +510,35 @@ jobs:
           cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
 
       # No program is installed (they read their files from beside them);
-      # each runs from its build tree: the demo on the headless platform
-      # until timeout ends it (exit status 124), the gallery takes its
-      # screenshots of one look and quits, the benchmarks list what they
-      # registered.
-      - name: Build the demo, the gallery and the benchmarks against the installation
+      # each runs from its build tree: the demo and the showcase on the
+      # headless platform until timeout ends them (exit status 124), the
+      # gallery takes its screenshots of one look and quits, the benchmarks
+      # list what they registered.
+      - name: Build the demo, the gallery, the showcase and the benchmarks against the installation
         run: |
           # Haiku's icons from the installation (its component libngui_icons,
           # the directory the package names in LIBNGUI_ICON_DIR)
           test -f "$RUNNER_TEMP/prefix/share/libngui/icons/haiku/App_Generic_2.svg"
-          # (only the demo and the gallery take them: the benchmarks would
-          # warn about a variable they do not use)
+          # (only the demo, the gallery and the showcase take them: the
+          # benchmarks would warn about a variable they do not use)
           cmake -S ngui_demo -B build/ngui_demo -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
             -DNGUI_DEMO_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
           cmake -S ngui_gallery -B build/ngui_gallery -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
             -DNGUI_GALLERY_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
+          cmake -S ngui_showcase -B build/ngui_showcase -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
+            -DNGUI_SHOWCASE_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
           cmake -S ngui_bench -B build/ngui_bench -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
-          for program in ngui_demo ngui_gallery ngui_bench; do
+          for program in ngui_demo ngui_gallery ngui_showcase ngui_bench; do
             cmake --build build/$program
           done
           test -n "$(ls -A build/ngui_demo/icons/haiku)"
           test -n "$(ls -A build/ngui_gallery/icons/haiku)"
+          test -n "$(ls -A build/ngui_showcase/icons/haiku)"
           status=0
           NGUI_PLATFORM=headless timeout 5 build/ngui_demo/ngui-demo || status=$?
+          test "$status" -eq 124
+          status=0
+          NGUI_PLATFORM=headless timeout 5 build/ngui_showcase/ngui-showcase || status=$?
           test "$status" -eq 124
           build/ngui_gallery/ngui-gallery --snapshot build/gallery --look haiku
           test -s build/gallery/gallery-haiku-light.png

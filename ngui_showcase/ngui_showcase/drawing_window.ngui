@@ -1,0 +1,42 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Drawing" in the user interface description
+// language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
+// compiles this file: DrawingWindow builds the same tree by hand, with the
+// same names, into the frame's topic_content (showcase_window.ngui). The
+// package's docs/ui-description.md compares the two.
+using ngui 1;
+// The showcase's own types: CanvasView, a view that draws shapes, gradients,
+// paths, arcs, lines and icons with its canvas, and marks where it is
+// clicked.
+using showcase 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// The canvas, with the radius of its rounded rect and switches for
+/// anti-aliasing and linear blending.
+component DrawingContent : VGroup {
+  CanvasView canvas {
+    accessible_name: _("Canvas");
+    layout { weight: 1.0; }
+  }
+  Slider radius {
+    label: _("Corner radius");
+    message: 'DRAD';
+    modification_message: 'DRAD';
+    range: [0, 50];
+    orientation: horizontal;
+    value: 12;
+  }
+  HGroup {
+    CheckBox antialias { label: _("Anti-aliasing"); message: 'DAAL'; value: control_on; }
+    // on if the application blends linearly: C++ reads it
+    // (Application::blending())
+    CheckBox blending { label: _("Linear blending (all windows)"); message: 'DBLN'; }
+    Glue {}
+    Button clear_marks { label: _("Clear marks"); message: 'DCLR'; }
+  }
+}

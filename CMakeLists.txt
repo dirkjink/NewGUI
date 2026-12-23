@@ -29,9 +29,9 @@ include(CTest)
 # workspace we want all of them.
 set(LIBNGUI_BUILD_TESTS ON)
 # The demo needs Skia, SDL3, SVG and the text subsystem of libngui, the
-# gallery SVG, text and Skia or Blend2D; the presets skia and skia-msvc build
-# both.
-option(NEWGUI_BUILD_DEMO "Build the demo ngui-demo and the gallery ngui-gallery (need Skia, SDL3, SVG and text)" OFF)
+# gallery and the showcase SVG, text and Skia or Blend2D; the presets skia and
+# skia-msvc build all three.
+option(NEWGUI_BUILD_DEMO "Build the demo ngui-demo, the gallery ngui-gallery and the showcase ngui-showcase (need Skia, SDL3, SVG and text)" OFF)
 # The gallery alone, for its screenshots without a screen: SVG, text and Skia
 # or Blend2D; the preset docs builds it, the Docs workflow publishes them.
 option(NEWGUI_BUILD_GALLERY "Build the gallery ngui-gallery (needs Skia or Blend2D, SVG and text)" OFF)
@@ -49,6 +49,7 @@ add_subdirectory(ngui_hey)
 add_subdirectory(ngui_replay)
 if(NEWGUI_BUILD_DEMO)
     add_subdirectory(ngui_demo)
+    add_subdirectory(ngui_showcase)
 endif()
 if(NEWGUI_BUILD_DEMO OR NEWGUI_BUILD_GALLERY)
     add_subdirectory(ngui_gallery)

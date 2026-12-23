@@ -1,0 +1,146 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Looks and colors" in the user interface
+// description language of ADR-146 (proposed). ngui_uic does not exist yet,
+// so nothing compiles this file: LooksWindow builds the same tree by hand,
+// with the same names, into the frame's topic_content
+// (showcase_window.ngui). The package's docs/ui-description.md compares the
+// two.
+using ngui 1;
+// The showcase's own types: Swatch, a small view that fills itself with the
+// color of a role of the palette it is drawn with.
+using showcase 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// The registered looks and a look plugin on the left; light and dark, the
+/// accent color and the palette of the window on the right.
+component LooksContent : HGroup {
+  VGroup {
+    layout { weight: 1.0; }
+
+    GroupBox looks_box {
+      label: _("Looks");
+      layout { weight: 1.0; }
+
+      VGroup {
+        insets: item;
+
+        ScrollView {
+          vertical_scroll_bar: true;
+          explicit_min_size: size(unset, 90px);
+          layout { weight: 1.0; }
+
+          // The looks the backend can draw, known only at run time
+          // (LookRegistry::available()): C++ adds them after setup() and
+          // anew when a plugin is loaded.
+          ListView looks {
+            accessible_name: _("Looks");
+            selection_message: 'KSEL';
+            invocation_message: 'KALL';
+          }
+        }
+        // the selected look's id, version and level: C++ writes it
+        Label look_info { text: " "; }
+        HGroup {
+          Button for_all { label: _("For all windows"); message: 'KALL'; }
+          Button for_window { label: _("Only this window"); message: 'KWIN'; }
+          Button like_others { label: _("Like the others"); message: 'KOTH'; }
+          Glue {}
+        }
+      }
+    }
+    GroupBox plugin_box {
+      label: _("Look plugin");
+
+      VGroup {
+        insets: item;
+
+        Label {
+          text: _("A look plugin is a shared library made with\nLIBNGUI_LOOK_PLUGIN(), built with the same compiler,\nstandard library and NewGUI version as this program;\nthe loader refuses others and says why.");
+        }
+        TextField plugin_file {
+          label: _("File:");
+          message: 'KLOD';
+          tool_tip: _("The plugin's path; Enter loads it");
+        }
+        HGroup {
+          Glue {}
+          Button browse { label: _("Browse\u{2026}"); message: 'KBRW'; }
+          Button load { label: _("Load"); message: 'KLOD'; }
+        }
+      }
+    }
+  }
+  VGroup {
+    layout { weight: 1.0; }
+
+    GroupBox colors_box {
+      label: _("Colors");
+
+      VGroup {
+        insets: item;
+
+        // Every window handles their message, which carries the int32
+        // "scheme": message fields are not in version 1, so C++ gives each
+        // its message after setup() and marks the application's scheme.
+        HGroup {
+          RadioButton light_radio { label: _("Light"); }
+          RadioButton dark_radio { label: _("Dark"); }
+          RadioButton system_radio { label: _("As the system"); }
+          Glue {}
+        }
+        Label { text: _("Accent color:"); }
+        HGroup {
+          RadioButton system_accent { label: _("The system's"); message: 'KAST'; value: control_on; }
+          RadioButton look_accent { label: _("The look's"); message: 'KALK'; }
+          RadioButton own_accent { label: _("Own:"); message: 'KAOW'; }
+          // An orange at first: C++ sets it, since version 1 has no color
+          // literals (S8).
+          ColorWell accent { message: 'KACC'; accessible_name: _("Accent color"); }
+          Glue {}
+        }
+      }
+    }
+    GroupBox palette_box {
+      label: _("The palette of this window");
+
+      Grid palette {
+        insets: item;
+
+        Swatch { role: panel_background; layout { row: 0; column: 0; } }
+        Label { text: "panel_background"; layout { row: 0; column: 1; } }
+        Swatch { role: panel_text; layout { row: 0; column: 2; } }
+        Label { text: "panel_text"; layout { row: 0; column: 3; } }
+        Swatch { role: document_background; layout { row: 1; column: 0; } }
+        Label { text: "document_background"; layout { row: 1; column: 1; } }
+        Swatch { role: document_text; layout { row: 1; column: 2; } }
+        Label { text: "document_text"; layout { row: 1; column: 3; } }
+        Swatch { role: control_background; layout { row: 2; column: 0; } }
+        Label { text: "control_background"; layout { row: 2; column: 1; } }
+        Swatch { role: control_border; layout { row: 2; column: 2; } }
+        Label { text: "control_border"; layout { row: 2; column: 3; } }
+        Swatch { role: control_highlight; layout { row: 3; column: 0; } }
+        Label { text: "control_highlight"; layout { row: 3; column: 1; } }
+        Swatch { role: control_mark; layout { row: 3; column: 2; } }
+        Label { text: "control_mark"; layout { row: 3; column: 3; } }
+        Swatch { role: menu_selected_background; layout { row: 4; column: 0; } }
+        Label { text: "menu_selected_background"; layout { row: 4; column: 1; } }
+        Swatch { role: list_selected_background; layout { row: 4; column: 2; } }
+        Label { text: "list_selected_background"; layout { row: 4; column: 3; } }
+        Swatch { role: status_bar; layout { row: 5; column: 0; } }
+        Label { text: "status_bar"; layout { row: 5; column: 1; } }
+        Swatch { role: keyboard_navigation; layout { row: 5; column: 2; } }
+        Label { text: "keyboard_navigation"; layout { row: 5; column: 3; } }
+        Swatch { role: success; layout { row: 6; column: 0; } }
+        Label { text: "success"; layout { row: 6; column: 1; } }
+        Swatch { role: failure; layout { row: 6; column: 2; } }
+        Label { text: "failure"; layout { row: 6; column: 3; } }
+      }
+    }
+    Glue {}
+  }
+}

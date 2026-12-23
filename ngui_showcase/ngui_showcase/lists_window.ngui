@@ -1,0 +1,97 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The topic of the window "Lists and tables" in the user interface
+// description language of ADR-146 (proposed). ngui_uic does not exist yet,
+// so nothing compiles this file: ListsWindow builds the same tree by hand,
+// with the same names, into the frame's topic_content
+// (showcase_window.ngui). The package's docs/ui-description.md compares the
+// two.
+using ngui 1;
+// The showcase's own types: ReorderList, a list view whose items are dragged
+// to another place in it.
+using showcase 1;
+
+namespace ngui_showcase_app::ui;
+translation_context "Showcase";
+
+/// A list to reorder by dragging, an outline and a sortable table. Their
+/// items and rows are data that stays in C++: it adds them after setup().
+component ListsContent : VGroup {
+  SplitView {
+    orientation: vertical;
+    layout { weight: 1.0; }
+
+    SplitView {
+      orientation: horizontal;
+      layout { weight: 1.0; }
+
+      VGroup {
+        layout { weight: 1.0; }
+
+        ScrollView {
+          vertical_scroll_bar: true;
+          layout { weight: 1.0; }
+
+          // the kits of Haiku, "Game Kit" disabled
+          ReorderList kits {
+            accessible_name: _("Kits");
+            selection_message: 'LSEL';
+            invocation_message: 'LINV';
+          }
+        }
+        HGroup {
+          Button add_button { label: _("Add"); message: 'LADD'; }
+          Button remove_button { label: _("Remove"); message: 'LREM'; }
+          Glue {}
+        }
+      }
+      ScrollView {
+        vertical_scroll_bar: true;
+        layout { weight: 1.0; }
+
+        // classes of the Interface Kit and the Application Kit
+        OutlineListView classes {
+          sidebar: true;
+          accessible_name: _("Classes");
+          selection_message: 'LSEL';
+          invocation_message: 'LINV';
+        }
+      }
+    }
+    // Folders with their files; C++ sorts it by name_column
+    // (ColumnListView::set_sort_column()) and opens the first folder.
+    ColumnListView files {
+      flags: navigable;
+      border: plain;
+      accessible_name: _("Files");
+      selection_message: 'LSEL';
+      invocation_message: 'LINV';
+      layout { weight: 1.0; }
+
+      StringColumn name_column {
+        title: _("Name");
+        width: 200px;
+        min_width: 80px;
+        max_width: 420px;
+        layout { field: 0; }
+      }
+      SizeColumn {
+        title: _("Size");
+        width: 90px;
+        min_width: 50px;
+        max_width: 200px;
+        alignment: right;
+        layout { field: 1; }
+      }
+      DateColumn {
+        title: _("Modified");
+        width: 170px;
+        min_width: 60px;
+        max_width: 400px;
+        layout { field: 2; }
+      }
+    }
+  }
+}
