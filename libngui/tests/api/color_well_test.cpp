@@ -30,6 +30,7 @@
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/color_control.hpp>
 #include <libngui/widgets/color_well.hpp>
+#include <libngui/widgets/control.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -76,6 +77,13 @@ std::atomic<int>& modified_count() {
   return value;
 }
 
+// A color well whose tracking a test can ask for.
+class TrackedWell : public widgets::ColorWell {
+ public:
+  using ColorWell::ColorWell;
+  using ColorWell::is_tracking;
+};
+
 // A window "Wells" of 300 x 200 with the color well "well" at (10, 10),
 // red, sending msg_changed to the window, which counts it into changed_count,
 // and as modification message msg_modified, counted into modified_count;
@@ -85,9 +93,9 @@ class WellWindow : public Window {
  public:
   explicit WellWindow(bool with_default_button)
       : Window({100, 100, 400, 300}, "Wells") {
-    auto well = std::make_unique<widgets::ColorWell>(
-        gfx::Rect{10, 10, 60, 34}, "well",
-        std::make_unique<Message>(msg_changed));
+    auto well =
+        std::make_unique<TrackedWell>(gfx::Rect{10, 10, 60, 34}, "well",
+                                      std::make_unique<Message>(msg_changed));
     well->set_value(red_color);
     well->set_modification_message(std::make_unique<Message>(msg_modified));
     (void)add_child(std::move(well));
@@ -811,6 +819,51 @@ TEST(ColorWellTest, TheDefaultsAreHaikusButtons) {
   EXPECT_EQ(released, (std::vector<bool>{false}));
   EXPECT_EQ(pressed, (std::vector<bool>{true}));
   EXPECT_EQ(active, (std::vector<bool>{true, true}));
+}
+
+TEST(ColorWellTest, APressThatClosesThePickerEndsWithTheReleaseOutside) {
+  // What is tested: The open color well pressed, which closes its picker; the
+  //   mouse dragged off the well and released in the window; then a click on
+  //   the well.
+  // Success criteria: After the release the well does not track the mouse any
+  //   more, and the click opens the picker.
+  // Why it matters: Without the pointer events the release outside never
+  //   arrived, and the well stayed pressed (defect analysis
+  //   2026-12-23T20-33-14, finding 20).
+  //
+  // Given
+  WellApp app;
+  app.with([](widgets::ColorWell& well) { well.open_picker(); });
+  const auto send = [&app](std::uint32_t what, gfx::Point where,
+                           std::int32_t buttons) {
+    Message event(what);
+    (void)event.add_point("where", where);
+    (void)event.add_int32("buttons", buttons);
+    ASSERT_TRUE(app.messenger().send_message(event).has_value());
+    (void)app.drive().wait_for_idle();
+  };
+  const auto tracking = [&app] {
+    bool result = false;
+    app.with([&result](widgets::ColorWell& well) {
+      result = dynamic_cast<TrackedWell&>(well).is_tracking();
+    });
+    return result;
+  };
+
+  // When
+  send(msg_mouse_down, {20, 20}, 1);
+  const bool pressed = tracking();
+  const bool closed = !app.open();
+  send(msg_mouse_moved, {200, 150}, 1);
+  send(msg_mouse_up, {200, 150}, 0);
+  const bool released = !tracking();
+  ASSERT_TRUE(app.drive().click(app.well()).has_value());
+
+  // Then
+  EXPECT_TRUE(pressed);
+  EXPECT_TRUE(closed);
+  EXPECT_TRUE(released);
+  EXPECT_TRUE(app.open());
 }
 
 }  // namespace
