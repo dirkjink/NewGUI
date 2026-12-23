@@ -216,12 +216,12 @@ target_sources(libngui
         libngui/look/control_look.cpp
         libngui/cursor.cpp
         libngui/widgets/decimal_spinner.cpp
-        libngui/drag_data.cpp
-        libngui/environment.cpp
+        libngui/private/drag_data.cpp
+        libngui/private/environment.cpp
         libngui/error.cpp
         libngui/widgets/file_panel.cpp
         libngui/text/font.cpp
-        libngui/frame_trace.cpp
+        libngui/private/frame_trace.cpp
         libngui/layout/grid_layout.cpp
         libngui/layout/group_layout.cpp
         libngui/handler.cpp
@@ -242,7 +242,7 @@ target_sources(libngui
         libngui/look/look_registry.cpp
         libngui/look/appearance_listener.cpp
         libngui/looper.cpp
-        libngui/looper_port.cpp
+        libngui/private/looper_port.cpp
         libngui/widgets/menu.cpp
         libngui/widgets/menu_bar.cpp
         libngui/widgets/menu_field.cpp
@@ -258,22 +258,22 @@ target_sources(libngui
         libngui/message_runner.cpp
         libngui/message_text.cpp
         libngui/messenger.cpp
-        libngui/mime_table.cpp
+        libngui/private/mime_table.cpp
         libngui/mime_type.cpp
         libngui/notification.cpp
         libngui/widgets/option_control.cpp
         libngui/widgets/option_pop_up.cpp
         libngui/widgets/outline_list_view.cpp
         libngui/look/palette.cpp
-        libngui/platform_event.cpp
-        libngui/remote_services.cpp
+        libngui/private/platform_event.cpp
+        libngui/private/remote_services.cpp
         libngui/gfx/picture.cpp
         libngui/widgets/picture_button.cpp
         libngui/gfx/polygon.cpp
         libngui/widgets/pop_up_menu.cpp
         libngui/print/print_job.cpp
         libngui/print/print_panels.cpp
-        libngui/process_info.cpp
+        libngui/private/process_info.cpp
         libngui/property_info.cpp
         libngui/widgets/radio_button.cpp
         libngui/widgets/scroll_bar.cpp
@@ -309,23 +309,23 @@ target_sources(libngui
         libngui/layout/two_dimensional_layout.cpp
         libngui/version.cpp
         libngui/view.cpp
-        libngui/view_drawing.cpp
-        libngui/view_geometry.cpp
-        libngui/view_layout.cpp
-        libngui/view_scripting.cpp
+        libngui/view/view_drawing.cpp
+        libngui/view/view_geometry.cpp
+        libngui/view/view_layout.cpp
+        libngui/view/view_scripting.cpp
         libngui/layout/view_layout_item.cpp
         libngui/window.cpp
-        libngui/window_accessibility.cpp
-        libngui/window_drag.cpp
-        libngui/window_frame.cpp
-        libngui/window_frame_mouse.cpp
-        libngui/window_geometry.cpp
-        libngui/window_keyboard.cpp
-        libngui/window_mouse.cpp
-        libngui/window_popup.cpp
-        libngui/window_registry.cpp
-        libngui/window_scripting.cpp
-        libngui/window_surface.cpp
+        libngui/window/window_accessibility.cpp
+        libngui/window/window_drag.cpp
+        libngui/window/window_frame.cpp
+        libngui/window/window_frame_mouse.cpp
+        libngui/window/window_geometry.cpp
+        libngui/window/window_keyboard.cpp
+        libngui/window/window_mouse.cpp
+        libngui/window/window_popup.cpp
+        libngui/window/window_registry.cpp
+        libngui/window/window_scripting.cpp
+        libngui/window/window_surface.cpp
         libngui/look/window_decorator.cpp
         libngui/look/decorator.cpp
         libngui/look/shared_parts.cpp

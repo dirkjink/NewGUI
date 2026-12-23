@@ -1,0 +1,52 @@
+# ADR-157: Directories that sort the core's sources
+
+**Status:** Accepted  
+**Date:** 2026-12-23  
+**Deciders:** Maintainer  
+**Related:** ADR-130 (namespaces by subject), ADR-149 (file size limit, which split `Window` and `View`), ADR-152
+(order of the areas)
+
+## Context
+
+`libngui/libngui/` held 78 files. A subdirectory stands for a namespace there (`widgets/` for `ngui::widgets`), and
+the core has none of its own, so everything of the core lay in the directory itself: 11 sources of the class
+`Window` beside `window.cpp`, 4 of `View` beside `view.cpp`, and 8 sources whose header is in `private/`. The classes
+of the API were hard to see among them.
+
+Options:
+
+1. **Leave it.**
+2. **Merge sources.** They were split to stay below 1,000 lines of code (ADR-149).
+3. **Directories that sort** for the parts of `Window` and `View`; internal sources beside their headers.
+4. **Areas with a namespace of their own**, such as `messaging/`. The public headers move, and every program changes
+   its `#include` lines and names.
+
+## Decision
+
+**Option 3.**
+
+- `window/` and `view/` hold the sources `window_<topic>.cpp` and `view_<topic>.cpp` and the unit tests of these
+  parts. They open no namespace: the code defines members of `ngui::Window` and `ngui::View`. `window.hpp`,
+  `window.cpp`, `view.hpp` and `view.cpp` stay where they are.
+- **No public header lies in such a directory**, so the path of an `#include` still names the namespace.
+- A source whose header is in `private/` lies there as well, with its unit test. So far this holds for the core's
+  `private/`; the areas follow when they are touched.
+- The internal headers of `Window` stay in `private/`, where other areas include them from.
+
+## Consequences
+
+**Positive:**
+
+- 51 files are left in the directory, most of them the classes of the API.
+- No `#include` changes, neither in the library nor in a program.
+
+**Negative:**
+
+- A subdirectory alone no longer says that there is a namespace; `CONVENTION.md` (N1, N5.1) names the exceptions.
+- Unit tests that moved have a new program name (`libngui.window.window_snapshot.test`).
+
+**Neutral:**
+
+- `git log --follow` and `git blame` follow the files; they moved without a change.
+- `messaging/` (option 4) would take up to 26 more files out of the directory. It breaks every program and stays open
+  until the include paths change for another reason.
