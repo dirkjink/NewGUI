@@ -12,6 +12,7 @@ A cross-platform UI toolkit in C++23. Its architecture follows the Interface Kit
 | [Canvas layer specification](canvas-core-profile-specification.md) | canvas layer, backends, looks, export, screenshots and test kit |
 | [Concept: browser platform](browser-platform-concept.md) | draft: using an application from a browser on the LAN through pixel streaming |
 | [Concept: remote control outside the core](remote-control-and-core-boundaries.md) | draft: why the message loop pulls in the whole toolkit, and what to do about it, the compatibility layer and the dependencies between the areas |
+| [Concept: typed message fields as templates](typed-message-fields-concept.md) | proposal: `add<T>()` instead of one function per item type in `Message`, options, measurements and open decisions |
 | [Project structure at a glance](project-structure.md) | layout of the packages and their rules on one page |
 | [Feature toggles](feature-toggles.md) | every build option and environment variable that turns a part on or off, and where it is implemented |
 | [Conventions](project/CONVENTION.md) | the code: the template's conventions with NewGUI's deviations and API rules |
