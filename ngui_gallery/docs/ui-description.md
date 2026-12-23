@@ -8,6 +8,11 @@ construction and to the precise rules S3, S4 and S6 (History, 2026-12-22 and
 2026-12-23). The file follows the ADR as revised.
 Nothing compiles it; `GalleryWindow` builds the same tree by hand.
 
+The file describes the window as of commit `90cb9dca` and need not follow later changes of the window until
+`ngui_uic` exists: keeping it in step by hand would cost work that nothing checks. Whoever writes the compiler brings
+it up to date first. Since that commit the window's `IconCache` and `set_icons()` are gone (a view takes a
+`gfx::Icon`, which draws itself at the scale of the window); this page describes them as the file does.
+
 The ADR names this window as its acceptance test: the tree that generated code builds and the tree built by hand
 must give the same `test::layout_text()` (Placement). This page says what the file and the C++ share, how the file
 was checked, which finding the ADR settles where, and what is still open. The libngui API the file was written

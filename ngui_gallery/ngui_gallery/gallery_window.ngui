@@ -6,7 +6,8 @@
 // language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
 // compiles this file: GalleryWindow builds the same tree by hand, with the
 // same names. The package's docs/ui-description.md compares the two; what
-// stays in C++ is named in comments here.
+// stays in C++ is named in comments here. It describes the window as of
+// commit 90cb9dca and need not follow it until ngui_uic exists.
 using ngui 1;
 // The gallery's own types: ToolButton, InfoHeader and NameColumn. Each takes
 // the window's IconCache through set_icons(), which GalleryWindow calls on
@@ -318,14 +319,19 @@ component GalleryContent : VGroup {
               }
             }
 
+            // Stretched by explicit_max_size: a workaround for the labels of
+            // these check boxes in the looks haiku and flat (see
+            // make_appearance_page()).
             CheckBox hidden_check {
               label: _("Show hidden files");
               message: 'GSHW';
+              explicit_max_size: size(unlimited, unset);
             }
             CheckBox extensions_check {
               label: _("Show extensions of some files");
               message: 'GSHW';
               value: control_partially_on;
+              explicit_max_size: size(unlimited, unset);
             }
             Switch sync_switch { label: _("Sync automatically"); message: 'GSHW'; value: control_on; }
 
