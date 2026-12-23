@@ -557,6 +557,7 @@ target_sources(libngui
         libngui/platform/private/drag_data.hpp
         libngui/text/private/embedded_fonts.hpp
         libngui/gfx/private/embedded_icons.hpp
+        libngui/private/foundation/decimal_text.hpp
         libngui/private/foundation/environment.hpp
         libngui/widgets/private/field_layout_item.hpp
         libngui/text/private/font_text_system_font.hpp

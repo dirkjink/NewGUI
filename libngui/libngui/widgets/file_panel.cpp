@@ -80,11 +80,6 @@ std::filesystem::path path_of(std::string_view path) {
   return ngui::details::path_from_utf8(path).value_or(std::filesystem::path());
 }
 
-std::string utf8(const std::filesystem::path& path) {
-  const std::u8string text = path.u8string();
-  return {text.begin(), text.end()};
-}
-
 // Whether every filter of \a filters is one every platform's dialog takes
 // (is_filter_pattern()).
 std::expected<void, Error> check_filters(
@@ -113,7 +108,7 @@ std::string save_location(const std::string& directory,
     return save_text;
   }
   if (!directory_path.empty() && !name.empty()) {
-    return utf8(directory_path / name);
+    return ngui::details::utf8_from_path(directory_path / name);
   }
   return directory;
 }
@@ -127,8 +122,10 @@ void send_dialog_result(const Messenger& target, const Message& message,
     Message chosen = message;
     if (mode == FilePanelMode::save) {
       const std::filesystem::path path = path_of(result->front());
-      (void)chosen.add_string("directory", utf8(path.parent_path()));
-      (void)chosen.add_string("name", utf8(path.filename()));
+      (void)chosen.add_string(
+          "directory", ngui::details::utf8_from_path(path.parent_path()));
+      (void)chosen.add_string("name",
+                              ngui::details::utf8_from_path(path.filename()));
     } else {
       for (const std::string& path : *result) {
         (void)chosen.add_string("paths", path);

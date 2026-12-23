@@ -12,6 +12,7 @@
 #include <libngui/message.hpp>
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
+#include <libngui/private/foundation/decimal_text.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/label.hpp>
@@ -27,6 +28,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -67,34 +69,14 @@ std::optional<std::int32_t> integer(std::string_view text) {
 }
 
 // \a text as a decimal number ("150", "87.5", "87,5"); std::nullopt unless
-// it is one.
-// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
-// from_chars() for floats, and strtof() would follow the locale.
+// it is one that a float holds.
 std::optional<float> decimal(std::string_view text) {
-  text = trimmed(text);
-  float value = 0;
-  float scale = 0;
-  bool digits = false;
-  for (const char c : text) {
-    if (c >= '0' && c <= '9') {
-      const auto digit = static_cast<float>(c - '0');
-      if (scale == 0) {
-        value = value * 10 + digit;
-      } else {
-        scale /= 10;
-        value += digit * scale;
-      }
-      digits = true;
-    } else if ((c == '.' || c == ',') && scale == 0) {
-      scale = 1;
-    } else {
-      return std::nullopt;
-    }
-  }
-  if (!digits || !std::isfinite(value)) {
+  const std::optional<double> value =
+      ngui::details::decimal_from_text(trimmed(text), ".,");
+  if (!value.has_value() || *value > std::numeric_limits<float>::max()) {
     return std::nullopt;
   }
-  return value;
+  return static_cast<float>(*value);
 }
 
 std::string format(float value) {

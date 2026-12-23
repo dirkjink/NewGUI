@@ -59,6 +59,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/private/window_menus.hpp>
@@ -71,7 +72,6 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -85,9 +85,10 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr Clock::Time navigation_area_timeout = 1s;
 // Haiku's default click speed (get_click_speed())
 constexpr Clock::Time click_speed = 500ms;
+
+constexpr Clock::Time navigation_area_timeout = 1s;
 constexpr float nav_area_threshold = 8;
 // While the mouse is over a scroller, a step every 5 ms (Haiku's
 // snooze(5000) in BMenuWindow::_Scroll())
@@ -106,33 +107,9 @@ std::uint32_t trigger_of(std::string_view bytes) {
   if (bytes.empty()) {
     return 0;
   }
-  const auto lead = static_cast<unsigned char>(bytes[0]);
-  if (lead < 0x80) {
-    return static_cast<std::uint32_t>(
-        (lead >= 'A' && lead <= 'Z') ? lead - 'A' + 'a' : lead);
-  }
-
-  std::size_t length = 0;
-  std::uint32_t c = 0;
-  if ((lead & 0xe0) == 0xc0) {
-    length = 2;
-    c = lead & 0x1fU;
-  } else if ((lead & 0xf0) == 0xe0) {
-    length = 3;
-    c = lead & 0x0fU;
-  } else if ((lead & 0xf8) == 0xf0) {
-    length = 4;
-    c = lead & 0x07U;
-  } else {
-    return 0;
-  }
-  if (bytes.size() < length) {
-    return 0;
-  }
-  for (std::size_t i = 1; i < length; i++) {
-    c = (c << 6) | (static_cast<unsigned char>(bytes[i]) & 0x3fU);
-  }
-  return c;
+  // 0, no trigger, for bytes that are no UTF-8
+  const std::uint32_t c = ngui::details::utf8_character_at(bytes, 0).code_point;
+  return c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c;
 }
 
 }  // namespace

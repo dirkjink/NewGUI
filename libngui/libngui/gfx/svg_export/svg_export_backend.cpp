@@ -23,6 +23,7 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/axis_line.hpp>
+#include <libngui/gfx/private/device_box.hpp>
 #include <libngui/gfx/private/dump_number.hpp>
 #include <libngui/gfx/private/png_writer.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -635,13 +636,8 @@ void Writer::write_stroke_rect(const Op& op) {
 // A stroked rounded rectangle, inset by half the stroke width.
 void Writer::write_stroke_rrect(const Op& op) {
   const auto& record = op.as<RRectRecord>();
-  const float half = record.paint.stroke_width / 2;
-  const Radii& radii = record.rrect.radii;
-  const RRect inset = {.rect = record.rrect.rect.inset_by_copy(half, half),
-                       .radii = {.tl = std::max(0.0F, radii.tl - half),
-                                 .tr = std::max(0.0F, radii.tr - half),
-                                 .br = std::max(0.0F, radii.br - half),
-                                 .bl = std::max(0.0F, radii.bl - half)}};
+  const RRect inset =
+      details::frame_center(record.rrect, record.paint.stroke_width);
   if (inset.rect.is_empty()) {
     return;
   }

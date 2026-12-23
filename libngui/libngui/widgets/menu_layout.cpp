@@ -26,6 +26,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -69,34 +70,22 @@ class TriggerList {
   std::set<std::uint32_t> list_;
 };
 
+constexpr std::uint32_t replacement_character = 0xfffd;
+
 // The next code point of the UTF-8 \a text at \a position, which moves on;
-// 0 at the end.
+// 0 at the end. A byte that is no UTF-8 gives U+FFFD, which is no trigger.
 std::uint32_t next_code_point(std::string_view text, std::size_t& position) {
   if (position >= text.size()) {
     return 0;
   }
-  const auto lead = static_cast<unsigned char>(text[position]);
-  std::size_t length = 1;
-  std::uint32_t c = lead;
-  if ((lead & 0xe0) == 0xc0) {
-    length = 2;
-    c = lead & 0x1f;
-  } else if ((lead & 0xf0) == 0xe0) {
-    length = 3;
-    c = lead & 0x0f;
-  } else if ((lead & 0xf8) == 0xf0) {
-    length = 4;
-    c = lead & 0x07;
+  const ngui::details::Utf8Character character =
+      ngui::details::utf8_character_at(text, position);
+  if (character.length == 0) {
+    position++;
+    return replacement_character;
   }
-  if (position + length > text.size()) {
-    position = text.size();
-    return 0;
-  }
-  for (std::size_t i = 1; i < length; i++) {
-    c = (c << 6) | (static_cast<unsigned char>(text[position + i]) & 0x3f);
-  }
-  position += length;
-  return c;
+  position += character.length;
+  return character.code_point;
 }
 
 bool is_space(std::uint32_t c) {
@@ -136,7 +125,7 @@ bool choose_trigger(std::string_view title, std::int32_t& index,
   next_character = 0;
   character = next_character;
   while ((c = next_code_point(title, next_character)) != 0) {
-    if (is_space(c) || triggers.has_trigger(c)) {
+    if (is_space(c) || c == replacement_character || triggers.has_trigger(c)) {
       character = next_character;
       continue;
     }
