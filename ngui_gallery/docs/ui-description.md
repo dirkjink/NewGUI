@@ -4,9 +4,8 @@
 compiler, `ngui_uic`, turns into C++. It is not implemented: there is no `ngui_uic`, no `libngui_dsl` and no schema.
 [`gallery_window.ngui`](../ngui_gallery/gallery_window.ngui) describes the content of the gallery's window in that
 language. It was the first real window written in it, and its findings led to the ADR's sections Schema and Order of
-construction and to the precise rules S3, S4 and S6 (History, 2026-12-22 and
-2026-12-23). The file follows the ADR as revised.
-Nothing compiles it; `GalleryWindow` builds the same tree by hand.
+construction and to the precise rules S3, S4 and S6 (History, 2026-12-22 and 2026-12-23). The file follows the ADR
+as revised. Nothing compiles it; `GalleryWindow` builds the same tree by hand.
 
 The ADR names this window as its acceptance test: the tree that generated code builds and the tree built by hand
 must give the same `test::layout_text()` (Placement). This page says what the file and the C++ share, how the file
@@ -55,18 +54,22 @@ against is that of commit `958793a`.
   EOF
   ```
 
-- **Names (S4):** 56 named instances among 102 objects of 36 types, each name once; no `MenuItem` has a name.
+- **Names (S4):** 56 named instances among 102 objects of 36 types, each name once; no `MenuItem` has a name. None
+  is a C++ keyword or the name of a generated function (`setup`, `take_focus`).
+- **First focus:** one view sets `focus: true;`, the named `files_list`, which is on no page of a `TabView`.
 - **Layout (S6):** every child of the three grids has `row` and `column`, no two share a cell, the label columns
-  counted; the one `Strut` is in an `HGroup`. A script checked this on the syntax tree, and finds the cases it
-  should when a cell is shared, a column is missing or a strut is put into a grid.
+  counted; the one `Strut` is in an `HGroup`; each of the three pages of `inspector_tabs` has a `tab_label`. A script
+  checked the cells and the strut on the syntax tree, and finds the cases it should when a cell is shared, a column is
+  missing or a strut is put into a grid.
 - **Root (S3):** the only property of the component's root is `spacing`, which goes to its layout, not to a
   constructor.
 - **Tree:** the 62 views that the file describes (without layout items, menus, menu items and columns, which are no
   views) have the same class, name and nesting, in the same order, as the views of `test::layout_text()` of the window
-  that `GalleryWindow` builds on the headless platform at `958793a`, the views that libngui makes inside its own
-  widgets left out. This is the comparison of the acceptance test, with the file in place of the generated code. It
-  was made with a program linked to the test kit and a script, neither of which is in the repository; renaming a view
-  or leaving one out in the file makes the script report the first difference.
+  that `GalleryWindow` builds on the headless platform, the views that libngui makes inside its own widgets left out:
+  at `958793a`, and again at `90cb9dca` in the looks `be`, `haiku` and `flat`. This is the comparison of the
+  acceptance test, with the file in place of the generated code. It was made with a program linked to the test kit
+  and a script, neither of which is in the repository; renaming a view or leaving one out in the file makes the
+  script report the first difference.
 - **Not checked:** everything a schema would decide. The types, properties and symbols are those the gallery needs,
   named after libngui's setters, constructor parameters and functions at `958793a`; whether each binding is the one
   the schema will give is open until the schema exists.
