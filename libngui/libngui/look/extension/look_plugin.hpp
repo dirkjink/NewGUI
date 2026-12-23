@@ -42,9 +42,13 @@ namespace ngui::look::extension {
 [[nodiscard]] inline std::string look_plugin_build_key() {
   std::string key = "ngui " + std::to_string(version_major) + "." +
                     std::to_string(version_minor);
-  key += ngui::details::compiler_clang ? "; clang "
-         : ngui::details::compiler_gcc ? "; gcc "
-                                       : "; msvc ";
+#if LIBNGUI_IS(COMPILER_CLANG)
+  key += "; clang ";
+#elif LIBNGUI_IS(COMPILER_GCC)
+  key += "; gcc ";
+#else
+  key += "; msvc ";
+#endif
   key += std::to_string(ngui::details::compiler_major_version);
 #if LIBNGUI_IS(STDLIB_LIBCXX)
   key += "; libc++";
