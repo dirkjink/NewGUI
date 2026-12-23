@@ -971,12 +971,12 @@ class LIBNGUI_EXPORT TextView : public View {
   // before \a offset; the ends of the text where there is none.
   [[nodiscard]] std::int32_t next_grapheme_start(std::int32_t offset) const;
   [[nodiscard]] std::int32_t previous_grapheme_start(std::int32_t offset) const;
-  std::int32_t previous_line_start(std::int32_t offset);
-  std::int32_t next_line_end(std::int32_t offset);
-  std::int32_t previous_word_boundary(std::int32_t offset);
-  std::int32_t next_word_boundary(std::int32_t offset);
-  std::int32_t previous_word_start(std::int32_t offset);
-  std::int32_t next_word_end(std::int32_t offset);
+  [[nodiscard]] std::int32_t previous_line_start(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t next_line_end(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t previous_word_boundary(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t next_word_boundary(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t previous_word_start(std::int32_t offset) const;
+  [[nodiscard]] std::int32_t next_word_end(std::int32_t offset) const;
   [[nodiscard]] bool is_on_empty_last_line(std::int32_t offset) const;
   void update_insets(const gfx::Rect& rect);
   [[nodiscard]] float text_width() const;

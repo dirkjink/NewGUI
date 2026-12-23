@@ -132,7 +132,7 @@ std::int32_t TextView::previous_grapheme_start(std::int32_t offset) const {
   return std::clamp(previous, 0, offset - 1);
 }
 
-std::int32_t TextView::previous_line_start(std::int32_t offset) {
+std::int32_t TextView::previous_line_start(std::int32_t offset) const {
   if (offset <= 0) {
     return 0;
   }
@@ -148,7 +148,7 @@ std::int32_t TextView::previous_line_start(std::int32_t offset) {
   return offset;
 }
 
-std::int32_t TextView::next_line_end(std::int32_t offset) {
+std::int32_t TextView::next_line_end(std::int32_t offset) const {
   const std::int32_t text_len = text_length();
   if (offset >= text_len) {
     return text_len;
@@ -165,7 +165,7 @@ std::int32_t TextView::next_line_end(std::int32_t offset) {
   return offset;
 }
 
-std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
+std::int32_t TextView::previous_word_boundary(std::int32_t offset) const {
   const CharClass char_type = char_classification(offset);
   std::int32_t previous = 0;
   while (offset > 0) {
@@ -179,7 +179,7 @@ std::int32_t TextView::previous_word_boundary(std::int32_t offset) {
   return offset;
 }
 
-std::int32_t TextView::next_word_boundary(std::int32_t offset) {
+std::int32_t TextView::next_word_boundary(std::int32_t offset) const {
   const std::int32_t text_len = text_length();
   const CharClass char_type = char_classification(offset);
   while (offset < text_len) {
@@ -192,7 +192,7 @@ std::int32_t TextView::next_word_boundary(std::int32_t offset) {
   return offset;
 }
 
-std::int32_t TextView::previous_word_start(std::int32_t offset) {
+std::int32_t TextView::previous_word_start(std::int32_t offset) const {
   if (offset <= 1) {
     return 0;
   }
@@ -220,7 +220,7 @@ std::int32_t TextView::previous_word_start(std::int32_t offset) {
   return offset;
 }
 
-std::int32_t TextView::next_word_end(std::int32_t offset) {
+std::int32_t TextView::next_word_end(std::int32_t offset) const {
   const std::int32_t text_len = text_length();
   if (char_classification(offset) != CharClass::plain) {
     // skip non-word characters

@@ -500,7 +500,7 @@ void ChannelSlider::draw_thumb(look::DrawContext& context,
   look().draw_slider_thumb(context, rect, base, flags, orientation());
 }
 
-gfx::Rect ChannelSlider::thumb_frame_for(std::int32_t channel) {
+gfx::Rect ChannelSlider::thumb_frame_for(std::int32_t channel) const {
   const gfx::Rect area = channel_area();
   const gfx::Size thumb = thumb_size();
   const float lane = static_cast<float>(channel) * lane_width;
@@ -511,7 +511,7 @@ gfx::Rect ChannelSlider::thumb_frame_for(std::int32_t channel) {
   return {area.x0, area.y0 + lane, area.x0 + thumb.w, area.y0 + lane + thumb.h};
 }
 
-float ChannelSlider::thumb_delta_for(std::int32_t channel) {
+float ChannelSlider::thumb_delta_for(std::int32_t channel) const {
   float delta = 0.0;
   if (channel >= 0 && channel < count_channels()) {
     const auto at = static_cast<std::size_t>(channel);
@@ -533,14 +533,13 @@ float ChannelSlider::thumb_delta_for(std::int32_t channel) {
   return delta;
 }
 
-float ChannelSlider::thumb_range_for(std::int32_t /* channel*/) {
-  update_font_dimens();
-
+float ChannelSlider::thumb_range_for(std::int32_t /* channel*/) const {
   const gfx::Rect bounds = this->bounds();
   const gfx::Size thumb = thumb_size();
   float range = 0.0F;
   if (is_vertical_) {
-    range = bounds.height() - thumb.h - (line_feed_ * 3.0F) - (padding * 2.0F);
+    range = bounds.height() - thumb.h - (label_line_height() * 3.0F) -
+            (padding * 2.0F);
   } else {
     range = bounds.width() - thumb.w - (padding * 2.0F);
   }
@@ -569,8 +568,7 @@ void ChannelSlider::get_accessible_items(
   if (items == nullptr) {
     return;
   }
-  // the thumb frames are computed by non-const hooks; NewGUI keeps the
-  // lanes in channel_area(), which only reads
+  // an item covers the whole lane of its channel, not only the thumb
   const gfx::Rect area = channel_area();
   const gfx::Size thumb = thumb_size();
   const std::span<const std::int32_t> values = value_list();
@@ -677,14 +675,18 @@ void ChannelSlider::update_font_dimens() {
   line_feed_ = base_line_ + height.descent;
 }
 
+float ChannelSlider::label_line_height() const {
+  const text::FontHeight height = ngui::details::ViewText::height(
+      own_font(), text::TextSystem::get_default());
+  return height.ascent + height.leading + height.descent;
+}
+
 // NewGUI: where the channels are (Haiku: the backing bitmap's frame,
 // drawHere): centered, above the minimum label.
 gfx::Rect ChannelSlider::channel_area() const {
   const gfx::Rect bounds = this->bounds();
   const gfx::Size thumb = thumb_size();
-  const text::FontHeight height = ngui::details::ViewText::height(
-      own_font(), text::TextSystem::get_default());
-  const float line_feed = height.ascent + height.leading + height.descent;
+  const float line_feed = label_line_height();
   const float lanes =
       static_cast<float>(std::max(count_channels() - 1, 0)) * lane_width;
 
@@ -715,7 +717,8 @@ gfx::Size ChannelSlider::thumb_size() const {
 // NewGUI: the value where the mouse is along \a channel's groove, within
 // its limits (Haiku's _MouseMovedCommon() arithmetic, which was off for
 // horizontal sliders).
-std::int32_t ChannelSlider::value_at(std::int32_t channel, gfx::Point where) {
+std::int32_t ChannelSlider::value_at(std::int32_t channel,
+                                     gfx::Point where) const {
   const auto at = static_cast<std::size_t>(channel);
   const gfx::Rect frame = thumb_frame_for(channel);
   const float range = thumb_range_for(channel);
