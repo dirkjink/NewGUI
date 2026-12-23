@@ -5,6 +5,7 @@
  */
 
 #include "region_invariants.hpp"
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/region.hpp>
@@ -17,9 +18,9 @@
 #include <limits>
 #include <utility>
 
-#if defined(__linux__)
-#include <sys/resource.h>
-#include <unistd.h>
+#if LIBNGUI_IS(OS_LINUX)
+#  include <sys/resource.h>
+#  include <unistd.h>
 #endif
 
 namespace {
@@ -29,7 +30,7 @@ using ngui::gfx::Point;
 using ngui::gfx::Region;
 using ngui::test::is_canonical;
 
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
 // Ends a death-test child with \a code: with std::exit(), not
 // std::_Exit(), so that the handlers at exit run, which in coverage builds
 // write the counters of the code under test the child ran.
@@ -261,14 +262,14 @@ TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
   // Region documents that a failed allocation leaves the region empty.
   //
   // Given
-#if !defined(__linux__) || defined(__SANITIZE_ADDRESS__)
+#if !LIBNGUI_IS(OS_LINUX) || defined(__SANITIZE_ADDRESS__)
   GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
 #elif defined(__has_feature)
-#if __has_feature(address_sanitizer)
+#  if __has_feature(address_sanitizer)
   GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
+#  endif
 #endif
-#endif
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
   Region rows;
   Region columns;
   for (std::int32_t i = 0; i < 1000; i++) {
@@ -331,14 +332,14 @@ TEST(RegionTest, AFailedAllocationEmptiesASingleRectangleRegion) {
   // wrote through a null pointer.
   //
   // Given
-#if !defined(__linux__) || defined(__SANITIZE_ADDRESS__)
+#if !LIBNGUI_IS(OS_LINUX) || defined(__SANITIZE_ADDRESS__)
   GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
 #elif defined(__has_feature)
-#if __has_feature(address_sanitizer)
+#  if __has_feature(address_sanitizer)
   GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
+#  endif
 #endif
-#endif
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
   Region grid;
   Region columns;
   for (std::int32_t i = 0; i < 1000; i++) {

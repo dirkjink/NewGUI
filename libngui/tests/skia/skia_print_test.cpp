@@ -11,6 +11,7 @@
 #include "look/look_gallery.hpp"
 #include "poppler.hpp"
 #include "support/scoped_environment.hpp"
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -40,9 +41,9 @@
 #include <system_error>
 #include <vector>
 
-#ifndef _WIN32
-#include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
-#include <sys/resource.h>
+#if !LIBNGUI_IS(OS_WINDOWS)
+#  include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
+#  include <sys/resource.h>
 #endif
 
 namespace {
@@ -348,13 +349,13 @@ TEST(SkiaPrintTest, CupsListsWhatItHasAndSaysWhyItFails) {
   EXPECT_EQ(unfinished.error().message, "CUPS: FAKE_CUPS_DIR is not set");
   EXPECT_EQ(stalled.error().message, "CUPS: the printer stalled");
   EXPECT_EQ(silent.error().message, "CUPS: unknown error");
-#if defined(__linux__)
+#  if LIBNGUI_IS(OS_LINUX)
   const print::SkiaPrintService not_cups(nullptr,
                                          {.cups_library = "libm.so.6"});
   const std::vector<print::PrinterInfo> without = not_cups.printers();
   ASSERT_EQ(without.size(), 1U);
   EXPECT_EQ(without[0].name, print::pdf_file_printer);
-#endif
+#  endif
 }
 #endif
 
@@ -369,7 +370,7 @@ TEST(SkiaPrintTest, WithoutCupsThereIsOnlyThePdfPrinter) {
   // program learns why its printer is not there.
   //
   // Given
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   print::SkiaPrintService service(nullptr, {.system_printers = false});
 #else
   print::SkiaPrintService service(
@@ -578,7 +579,7 @@ TEST(SkiaPrintTest, PrintRefusesWhatItCannotPrint) {
   ASSERT_FALSE(empty_area.has_value());
   EXPECT_EQ(empty_area.error().code, ErrorCode::invalid_argument);
   EXPECT_TRUE(by_default.has_value());
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
   if (std::filesystem::exists("/dev/full")) {
     print::PrintSettings full = settings;
     full.file = "/dev/full";
@@ -641,7 +642,7 @@ TEST(SkiaPrintTest, ARefusedJobLeavesTheFileAsItWas) {
   EXPECT_TRUE(after_print.starts_with("%PDF-")) << after_print.size();
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST(SkiaPrintTest, AWriteThatFailsLeavesTheFileAsItWas) {
   // What is tested: print() of the PDF printer to a link to "kept.pdf", which
   // holds "an earlier document" and is only for its owner, while no file may

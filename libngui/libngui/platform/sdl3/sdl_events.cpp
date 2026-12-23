@@ -7,6 +7,7 @@
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
@@ -129,7 +130,7 @@ std::int32_t byte_offset(std::string_view text, std::int32_t characters) {
 }  // namespace
 
 ModifierFlags modifiers_of(SDL_Keymod modifiers) {
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // Mac keyboards: Cmd (SDL's GUI) is Command and Option (SDL's Alt) is
   // Option, as in Haiku's keymaps for them; Ctrl is Control.
   const auto command = static_cast<SDL_Keymod>(SDL_KMOD_GUI);
@@ -243,7 +244,7 @@ Message key_message(std::span<const SDL_Event> events, std::size_t& i,
     i++;
   }
   SDL_Keymod held = key.mod;
-#ifndef __APPLE__
+#if !LIBNGUI_IS(OS_MACOS)
   // A key that typed text was no shortcut: on PC keyboards only AltGr types
   // with Alt or Ctrl held. SDL reports it as the right Alt under Windows
   // (Ctrl+Alt, which Windows takes for AltGr, as both), and the window would

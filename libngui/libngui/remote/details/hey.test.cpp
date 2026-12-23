@@ -12,6 +12,7 @@
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -42,12 +43,12 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
-#include <process.h>
+#if LIBNGUI_IS(OS_WINDOWS)
+#  include <process.h>
 #else
-#include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
-#include <unistd.h>
+#  include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
+#  include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
+#  include <unistd.h>
 #endif
 
 namespace {
@@ -600,11 +601,11 @@ struct HeyRun {
 HeyRun run_hey(const std::string& arguments) {
   const std::string command =
       std::string("\"") + LIBNGUI_TEST_HEY + "\" " + arguments;
-#ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   FILE* pipe = _popen(command.c_str(), "r");
-#else
+#  else
   FILE* pipe = popen(command.c_str(), "r");
-#endif
+#  endif
   HeyRun run{.output = {}, .status = -1};
   if (pipe == nullptr) {
     return run;
@@ -614,12 +615,12 @@ HeyRun run_hey(const std::string& arguments) {
          nullptr) {
     run.output += buffer.data();
   }
-#ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   run.status = _pclose(pipe);
-#else
+#  else
   const int status = pclose(pipe);
   run.status = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-#endif
+#  endif
   return run;
 }
 
@@ -647,22 +648,22 @@ TEST_F(HeyTest, TheToolScriptsARunningApplication) {
   const TestEnvironment environment;
   FixedTextSystem text;
   const ScopedDefault<text::TextSystem> scoped_text(&text);
-#ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   const std::int64_t process = _getpid();
-#else
+#  else
   const std::int64_t process = getpid();
-#endif
+#  endif
   const std::filesystem::path runtime =
       std::filesystem::temp_directory_path() / ("nh" + std::to_string(process));
   std::error_code ignored;
   std::filesystem::remove_all(runtime, ignored);
   std::filesystem::create_directories(runtime);
-#ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   const ScopedEnvironment place("LOCALAPPDATA", runtime.string().c_str());
-#else
+#  else
   std::filesystem::permissions(runtime, std::filesystem::perms::owner_all);
   const ScopedEnvironment place("XDG_RUNTIME_DIR", runtime.string().c_str());
-#endif
+#  endif
   Application app("application/x-vnd.nh-test");
   Driver driver(app);
   auto window = std::make_unique<Window>(gfx::Rect{0, 0, 200, 100}, "Settings",

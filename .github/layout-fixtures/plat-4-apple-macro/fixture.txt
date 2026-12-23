@@ -1,0 +1,4 @@
+base: valid-flat
+expect: PLAT-4
+A source that tests Apple's deployment target macro for macOS itself
+instead of reading a flag of the platform configuration header.

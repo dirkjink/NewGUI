@@ -3,6 +3,9 @@ BasedOnStyle: Google
 DerivePointerAlignment: false
 PointerAlignment: Left
 InsertBraces: true
+# Nested preprocessor directives show their nesting after the '#', which
+# stays in the first column.
+IndentPPDirectives: AfterHash
 # The include order of the template's rule CODE-10, sorted and grouped by
 # clang-format 19 or newer (MainIncludeChar): the header the file
 # implements alone first (found by its name: button.cpp, button.test.cpp

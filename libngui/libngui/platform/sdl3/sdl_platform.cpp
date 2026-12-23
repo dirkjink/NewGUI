@@ -8,6 +8,7 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/extension/native_window.hpp>
@@ -52,7 +53,7 @@
 #include <utility>
 #include <vector>
 #ifdef LIBNGUI_WITH_ACCESSKIT
-#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
 
 namespace ngui::platform {
@@ -309,7 +310,7 @@ std::shared_ptr<details::WindowState> register_window(
   state->native = details::native_of(window);
   state->gl = created.gl;
   state->gpu_surface = std::move(created.gpu_surface);
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   state->cocoa = !spec.popup &&
                  SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                                         SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
@@ -544,7 +545,7 @@ void deliver(details::PlatformState& data,
     track_window_message(*state, translated.message);
     target = state->target;
   }
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // the window in front shows its menus in the menu bar
   if (translated.message.what == msg_window_activated &&
       translated.message.get_bool("active", false)) {

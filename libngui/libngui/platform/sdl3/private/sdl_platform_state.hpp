@@ -9,6 +9,7 @@
 // the parts of the platform use: sdl_platform.cpp and the other
 // sdl_*.cpp files.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
@@ -90,7 +91,7 @@ class details::PlatformState {
   bool gpu_backend_tried = false;
   std::unordered_set<gfx::FontId> gpu_fonts;
   bool gpu_warned = false;
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // the window whose menus the menu bar shows (main thread only)
   std::weak_ptr<WindowState> menu_owner;
 #endif

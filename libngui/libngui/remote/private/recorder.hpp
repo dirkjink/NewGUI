@@ -11,6 +11,7 @@
 // (those PlatformEventMark marks) as they dispatch them.
 
 #include <libngui/app_defs.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/remote/recording.hpp>
@@ -108,7 +109,7 @@ using File = std::unique_ptr<std::FILE, FileClose>;
 //   and not opened.
 [[nodiscard]] File open_private(const std::filesystem::path& path);
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 // A security descriptor whose access list grants only the user, all of it,
 // and inherits nothing (SDDL "D:P(A;;FA;;;<the user's SID>)"); LocalFree()
 // it. A PSECURITY_DESCRIPTOR, which is a void*: so this header needs no

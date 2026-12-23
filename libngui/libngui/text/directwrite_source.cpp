@@ -9,43 +9,44 @@
 // collection for the list; the font files through the local font file
 // loader, as paths for HarfBuzz and the backends.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
 
 #include <expected>
 #include <memory>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <libngui/private/wide_text.hpp>
-#include <libngui/text/private/named_instances.hpp>
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <libngui/private/wide_text.hpp>
+#  include <libngui/text/private/named_instances.hpp>
 
-#include <algorithm>
-#include <array>
-#include <bit>
-#include <cstdint>
-#include <map>
-#include <mutex>
-#include <set>
-#include <string>
-#include <tuple>
-#include <utility>
-#include <vector>
+#  include <algorithm>
+#  include <array>
+#  include <bit>
+#  include <cstdint>
+#  include <map>
+#  include <mutex>
+#  include <set>
+#  include <string>
+#  include <tuple>
+#  include <utility>
+#  include <vector>
 
-#include <windows.h>
-#include <dwrite_3.h>
+#  include <windows.h>
+#  include <dwrite_3.h>
 
 #endif
 
 namespace ngui::text {
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 
 namespace {
 

@@ -6,6 +6,7 @@
 
 #include <libngui/remote/private/local_socket.hpp>
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/utf8_path.hpp>
@@ -27,33 +28,33 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
-#include <libngui/private/byte_view.hpp>
+#if LIBNGUI_IS(OS_WINDOWS)
+#  include <libngui/private/byte_view.hpp>
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <winsock2.h>
-#include <afunix.h>
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <winsock2.h>
+#  include <afunix.h>
 #else
-#include <cerrno>
+#  include <cerrno>
 
-#include <poll.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/un.h>
-#include <unistd.h>
+#  include <poll.h>
+#  include <sys/socket.h>
+#  include <sys/stat.h>
+#  include <sys/types.h>
+#  include <sys/un.h>
+#  include <unistd.h>
 #endif
-#ifdef __APPLE__
-#include <fcntl.h>
+#if LIBNGUI_IS(OS_MACOS)
+#  include <fcntl.h>
 #endif
 
 namespace ngui::remote::details {
 
 namespace {
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 const NativeSocket invalid_socket = static_cast<NativeSocket>(INVALID_SOCKET);
 
 // Winsock is started once and never stopped: the process may use sockets
@@ -83,20 +84,20 @@ constexpr std::chrono::milliseconds slice(200);
 
 // Whether the last call failed only because it would have blocked.
 bool would_block() {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   return WSAGetLastError() == WSAEWOULDBLOCK;
 #else
   const int error = errno;
-#if EAGAIN != EWOULDBLOCK
+#  if EAGAIN != EWOULDBLOCK
   if (error == EWOULDBLOCK) {
     return true;
   }
-#endif
+#  endif
   return error == EAGAIN;
 #endif
 }
 
-#if defined(_WIN32) || defined(__APPLE__)
+#if LIBNGUI_IS(OS_WINDOWS) || LIBNGUI_IS(OS_MACOS)
 // \a native, made non-blocking: every wait is a poll() with a deadline (a
 // client that reads nothing must not hold a thread for ever). Linux makes
 // the sockets so (SOCK_NONBLOCK).
@@ -104,15 +105,15 @@ NativeSocket non_blocking(NativeSocket native) {
   if (native == invalid_socket) {
     return native;
   }
-#ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   u_long on = 1;
   (void)ioctlsocket(handle(native), FIONBIO, &on);
-#else
+#  else
   const int flags = fcntl(native, F_GETFL);
   if (flags >= 0) {
     (void)fcntl(native, F_SETFL, flags | O_NONBLOCK);
   }
-#endif
+#  endif
   return native;
 }
 #endif
@@ -145,7 +146,7 @@ std::expected<sockaddr_un, Error> address_of(
   return address;
 }
 
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 // What Linux sets when making a socket: closed on exec, no SIGPIPE when the
 // peer is gone (macOS has neither SOCK_CLOEXEC nor MSG_NOSIGNAL), and
 // non-blocking.
@@ -160,13 +161,13 @@ int prepared(int native) {
 #endif
 
 NativeSocket new_socket() {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   if (!start_winsock()) {
     return invalid_socket;
   }
   return non_blocking(
       static_cast<NativeSocket>(socket(AF_UNIX, SOCK_STREAM, 0)));
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
   return prepared(socket(AF_UNIX, SOCK_STREAM, 0));
 #else
   return socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
@@ -180,7 +181,7 @@ std::expected<bool, Error> wait(NativeSocket native, bool write,
   const auto milliseconds =
       static_cast<int>(std::clamp<std::chrono::milliseconds::rep>(
           timeout.count(), 0, std::numeric_limits<int>::max()));
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   WSAPOLLFD entry{handle(native),
                   static_cast<SHORT>(write ? POLLWRNORM : POLLRDNORM), 0};
   const int ready = WSAPoll(&entry, 1, milliseconds);
@@ -202,7 +203,7 @@ std::expected<bool, Error> wait(NativeSocket native, bool write,
 // The error of the connection \a native has been making; 0 once it is made.
 int connect_error(NativeSocket native) {
   int error = 0;
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   int size = static_cast<int>(sizeof(error));
   if (getsockopt(handle(native), SOL_SOCKET, SO_ERROR,
                  // Winsock takes the option as char*
@@ -220,7 +221,7 @@ int connect_error(NativeSocket native) {
 }
 
 void close_native(NativeSocket native) {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   (void)closesocket(handle(native));
 #else
   (void)close(native);
@@ -288,7 +289,7 @@ std::expected<Socket, Error> Socket::listen(const std::filesystem::path& path) {
   if (!listener.is_valid()) {
     return failure(ErrorCode::io_error, "socket: " + last_error());
   }
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   if (bind(handle(listener.native_), socket_address(&*address),
            sizeof(*address)) != 0 ||
       ::listen(handle(listener.native_), 4) != 0) {
@@ -332,7 +333,7 @@ std::expected<Socket, Error> Socket::connect(
         "connect " + name + ": the application takes no more connections");
   };
   while (true) {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
     if (::connect(handle(connection.native_), socket_address(&*address),
                   sizeof(*address)) == 0) {
       return connection;
@@ -360,7 +361,7 @@ std::expected<Socket, Error> Socket::connect(
       }
       return connection;
     }
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
     // Linux: the application's queue of connections is full, and there
     // is no waiting for room but trying again
     if (error == EAGAIN) {
@@ -386,10 +387,10 @@ std::expected<std::optional<Socket>, Error> Socket::accept(
   if (!*readable) {
     return std::nullopt;
   }
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   Socket accepted(non_blocking(
       static_cast<NativeSocket>(::accept(handle(native_), nullptr, nullptr))));
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
   Socket accepted(prepared(::accept(native_, nullptr, nullptr)));
 #else
   Socket accepted(
@@ -406,14 +407,14 @@ std::expected<std::optional<Socket>, Error> Socket::accept(
 }
 
 bool Socket::peer_is_same_user() const {
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
   ucred credentials{};
   socklen_t size = sizeof(credentials);
   if (getsockopt(native_, SOL_SOCKET, SO_PEERCRED, &credentials, &size) != 0) {
     return false;
   }
   return credentials.uid == getuid();
-#elif defined(__APPLE__) || defined(__FreeBSD__)
+#elif LIBNGUI_IS(OS_MACOS) || LIBNGUI_IS(OS_FREEBSD)
   uid_t user = 0;
   gid_t group = 0;
   if (getpeereid(native_, &user, &group) != 0) {
@@ -435,19 +436,19 @@ std::expected<void, Error> Socket::write_all(
     if (stop != nullptr && stop->load()) {
       return failure(ErrorCode::timed_out, "stopped");
     }
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
     const int chunk =
         static_cast<int>(std::min<std::size_t>(bytes.size(), 1u << 20));
     const int sent =
         send(handle(native_), ngui::details::byte_pointer<char>(bytes.data()),
              chunk, 0);
 #else
-#ifdef MSG_NOSIGNAL
+#  ifdef MSG_NOSIGNAL
     const ssize_t sent =
         ::send(native_, bytes.data(), bytes.size(), MSG_NOSIGNAL);
-#else
+#  else
     const ssize_t sent = ::send(native_, bytes.data(), bytes.size(), 0);
-#endif
+#  endif
     if (sent < 0 && errno == EINTR) {
       continue;
     }
@@ -492,7 +493,7 @@ std::expected<void, Error> Socket::read_exact(
       }
       continue;
     }
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
     const int chunk =
         static_cast<int>(std::min<std::size_t>(bytes.size(), 1u << 20));
     const int got =

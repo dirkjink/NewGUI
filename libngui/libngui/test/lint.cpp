@@ -11,6 +11,7 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -42,8 +43,8 @@
 #include <utility>
 #include <vector>
 
-#if defined(__GNUC__) || defined(__clang__)
-#include <cxxabi.h>
+#if !LIBNGUI_IS(STDLIB_MSVC)
+#  include <cxxabi.h>
 #endif
 
 namespace ngui::test {
@@ -58,7 +59,7 @@ constexpr float slack = 0.5F;
 // The class of \a view without namespaces, the same with every compiler.
 std::string class_name(const View& view) {
   std::string name = typeid(view).name();
-#if defined(__GNUC__) || defined(__clang__)
+#if !LIBNGUI_IS(STDLIB_MSVC)
   int status = 0;
   char* demangled =
       abi::__cxa_demangle(name.c_str(), nullptr, nullptr, &status);

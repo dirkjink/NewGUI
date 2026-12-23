@@ -1,0 +1,4 @@
+base: valid-flat
+expect: PLAT-4
+A source that tests __ANDROID__ on the continuation line of an #if that
+starts with a flag of the platform configuration header.

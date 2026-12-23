@@ -13,6 +13,7 @@
 // mouse (ignoresMouseEvents) while the mouse is outside the given parts, so
 // that clicks there reach what lies below. Main thread only.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/rect.hpp>
 
 #include <cstdint>
@@ -20,7 +21,7 @@
 
 namespace ngui::platform::details {
 
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 // The NSWindow \a window takes the mouse only in \a input (rectangles in
 // points, the top left of its content at 0, 0); everywhere with \a input
 // empty.

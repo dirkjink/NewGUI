@@ -1,0 +1,4 @@
+base: valid-flat
+A library and a program, each with a platform configuration header in
+private/ that tests the compiler's and the platform's macros, and a source
+that reads the flags with <PKG>_IS() and uses standard feature tests.

@@ -8,6 +8,7 @@
 
 #include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/mime_type.hpp>
@@ -707,7 +708,7 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   };
   const std::filesystem::path zip = touch("a.zip");
   touch("notes");
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   const std::filesystem::path program = touch("tool.exe");
 #else
   const std::filesystem::path program = touch("tool");

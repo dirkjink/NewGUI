@@ -101,7 +101,7 @@
 #include <string>
 #include <utility>
 #ifdef NGUI_DEMO_WITH_BLEND2D
-#include <libngui/gfx/blend2d_backend.hpp>
+#  include <libngui/gfx/blend2d_backend.hpp>
 #endif
 
 // The context of this file's texts, for LIBNGUI_TRANSLATE().

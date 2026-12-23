@@ -5,6 +5,7 @@
  */
 
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 
 #include <gtest/gtest.h>
 
@@ -100,7 +101,7 @@ TEST(ClockTest, SystemClockRunsActionsOnItsThread) {
   EXPECT_FALSE(cancelled_ran);
 }
 
-#if !defined(_WIN32)
+#if !LIBNGUI_IS(OS_WINDOWS)
 // What a system clock with a timer at the end of Clock::Time's range did
 // in 500 ms.
 struct FarTimerOutcome {
@@ -145,7 +146,7 @@ TEST(ClockTest, ATimerBeyondTheSteadyClocksRangeLetsTheClockSleep) {
   // starved everyone who needed its lock.
   //
   // Given
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   GTEST_SKIP() << "std::clock() measures wall time on Windows";
 #else
   auto outcome = std::make_shared<std::promise<FarTimerOutcome>>();

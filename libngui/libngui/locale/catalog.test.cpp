@@ -7,6 +7,7 @@
 #include <libngui/locale/catalog.hpp>
 
 #include "support/mo_file.hpp"
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/locale/locale_roster.hpp>
 #include <libngui/locale/private/languages.hpp>
@@ -30,8 +31,8 @@
 #include <utility>
 #include <vector>
 
-#ifndef _WIN32
-#include <sys/stat.h>
+#if !LIBNGUI_IS(OS_WINDOWS)
+#  include <sys/stat.h>
 #endif
 
 // The context of this file's texts, for LIBNGUI_TRANSLATE().
@@ -335,7 +336,7 @@ TEST(CatalogTest, LoadReadsRegularFilesOfACatalogsSizeOnly) {
 
   // When
   const auto too_large = locale::Catalog::load(large);
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
   const std::filesystem::path fifo = directory / "fifo.mo";
   ASSERT_EQ(::mkfifo(fifo.c_str(), 0600), 0);
   const auto endless = locale::Catalog::load("/dev/zero");
@@ -347,7 +348,7 @@ TEST(CatalogTest, LoadReadsRegularFilesOfACatalogsSizeOnly) {
   // Then
   ASSERT_FALSE(too_large.has_value());
   EXPECT_EQ(too_large.error().code, ErrorCode::io_error);
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
   ASSERT_FALSE(endless.has_value());
   EXPECT_EQ(endless.error().code, ErrorCode::io_error);
   ASSERT_FALSE(unwritten.has_value());

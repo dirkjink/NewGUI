@@ -8,6 +8,7 @@
 // The state of one window of SdlPlatform, which the parts of the
 // platform share: sdl_platform.cpp and the other sdl_*.cpp files.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -26,7 +27,7 @@
 #include <optional>
 #include <vector>
 #ifdef LIBNGUI_WITH_ACCESSKIT
-#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
 
 namespace ngui::platform::details {
@@ -137,7 +138,7 @@ struct WindowState {
   bool hit_test = false;
   // the last answer of frame_hit_test(), for NGUI_TRACE_FRAME
   SDL_HitTestResult last_hit = SDL_HITTEST_NORMAL;
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // an NSWindow of SDL's Cocoa driver (not a popup): its menus go into
   // the application's menu bar, as its Window passed them on
   bool cocoa = false;

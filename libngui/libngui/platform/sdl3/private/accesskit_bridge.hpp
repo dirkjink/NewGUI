@@ -11,6 +11,7 @@
 // SDL's window is an NSWindow, not with the offscreen driver).
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/messenger.hpp>
 
 #include <SDL3/SDL.h>
@@ -34,7 +35,7 @@ struct accesskit_windows_subclassing_adapter;
 
 namespace ngui::platform::details {
 
-#if defined(_WIN32) || defined(__linux__) || defined(__APPLE__)
+#if LIBNGUI_IS(OS_WINDOWS) || LIBNGUI_IS(OS_LINUX) || LIBNGUI_IS(OS_MACOS)
 inline constexpr bool has_accesskit_adapter = true;
 #else
 inline constexpr bool has_accesskit_adapter = false;
@@ -89,11 +90,11 @@ class AccessKitBridge {
   // what the adapter's handlers get to find the bridge, not its address
   // (accesskit_bridge.cpp, live_bridges)
   std::uintptr_t number_ = 0;
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   accesskit_windows_subclassing_adapter* adapter_ = nullptr;
-#elif defined(__linux__)
+#elif LIBNGUI_IS(OS_LINUX)
   accesskit_unix_adapter* adapter_ = nullptr;
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
   accesskit_macos_subclassing_adapter* adapter_ = nullptr;
 #endif
 };

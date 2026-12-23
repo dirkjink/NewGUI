@@ -141,7 +141,7 @@ foreach(icon IN ITEMS
     list(GET parts 0 file)
     list(GET parts 1 symbol)
     set(input "${PROJECT_SOURCE_DIR}/data/icons/haiku/svg/${file}.svg")
-    set(output "${PROJECT_BINARY_DIR}/icons/${file}.cpp")
+    set(output "${PROJECT_BINARY_DIR}/generated/data/icons/haiku/svg/${file}.svg.cpp")
     add_custom_command(
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
@@ -402,6 +402,7 @@ target_sources(libngui
         libngui/app_defs.hpp
         libngui/application.hpp
         libngui/autolock.hpp
+        libngui/details/platform_config.hpp
         libngui/look/be_look.hpp
         libngui/gfx/bitmap.hpp
         libngui/widgets/group_box.hpp

@@ -10,6 +10,7 @@
 // window's content view, blending what lies behind the window, so that a
 // menu is blurred glass as macOS's are. Main thread only.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/platform/extension/platform.hpp>
 
 #include <cstdint>
@@ -17,7 +18,7 @@
 
 namespace ngui::platform::details {
 
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 // The NSWindow \a window shows \a areas (window coordinates in points, the
 // top left of its content at 0, 0) behind its pixels; none for \a areas
 // empty.

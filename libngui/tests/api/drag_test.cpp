@@ -14,6 +14,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
@@ -677,7 +678,7 @@ TEST(DragTest, DataFromOtherApplicationsIsDropped) {
   // Then
   EXPECT_EQ(with_files.what, msg_simple_data);
   EXPECT_TRUE(with_files.was_dropped());
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   EXPECT_EQ(with_files.get_string("paths", ""), "C:/x y.txt");
 #else
   EXPECT_EQ(with_files.get_string("paths", ""), "/C:/x y.txt");

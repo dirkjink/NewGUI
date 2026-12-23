@@ -9,6 +9,7 @@
 // (build key, interface version, L12) and registered; it stays loaded while
 // its look lives.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/extension/look_plugin.hpp>
@@ -27,16 +28,16 @@
 #include <utility>
 #include <vector>
 
-#if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#if LIBNGUI_IS(OS_WINDOWS)
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
 #else
-#include <dlfcn.h>
+#  include <dlfcn.h>
 #endif
 
 namespace ngui::look {
@@ -49,9 +50,9 @@ using BuildKeyFunction = const char* (*)();
 
 // The file name extensions of plugins; on macOS also CMake's for MODULE
 // libraries.
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
 constexpr std::array<std::string_view, 1> library_extensions = {".dll"};
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
 constexpr std::array<std::string_view, 2> library_extensions = {".dylib",
                                                                 ".so"};
 #else
@@ -63,7 +64,7 @@ class PluginLibrary {
  public:
   static std::expected<std::shared_ptr<PluginLibrary>, Error> open(
       const std::filesystem::path& file) {
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
     // only the plugin's own directory and the system's, not the current
     // one or PATH, for the libraries it depends on; that needs an
     // absolute path with backslashes
@@ -97,7 +98,7 @@ class PluginLibrary {
   PluginLibrary& operator=(const PluginLibrary&) = delete;
 
   ~PluginLibrary() {
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
     ::FreeLibrary(static_cast<HMODULE>(handle_));
 #else
     ::dlclose(handle_);
@@ -109,7 +110,7 @@ class PluginLibrary {
   // The function \a name exports, or nullptr.
   template <typename Function>
   Function symbol(const char* name) const {
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
     // over void (*)(), the generic function pointer, which casts to any
     // other without -Wcast-function-type
     const FARPROC symbol =

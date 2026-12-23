@@ -1,0 +1,4 @@
+base: valid-flat
+expect: PLAT-4
+A package with a platform configuration header in details/ and another in
+private/: two files would test the build target.

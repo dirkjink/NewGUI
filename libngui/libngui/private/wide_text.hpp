@@ -8,20 +8,22 @@
 // UTF-8 to UTF-16 and back for the Win32 API, which takes and gives text as
 // UTF-16 (wchar_t). Windows only.
 
-#ifdef _WIN32
+#include <libngui/details/platform_config.hpp>
 
-#include <algorithm>
-#include <cstddef>
-#include <string>
-#include <string_view>
+#if LIBNGUI_IS(OS_WINDOWS)
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
+#  include <algorithm>
+#  include <cstddef>
+#  include <string>
+#  include <string_view>
+
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>
 
 namespace ngui::details {
 

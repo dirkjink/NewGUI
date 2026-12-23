@@ -77,7 +77,7 @@
 #include <utility>
 #include <vector>
 #if LIBNGUI_TEST_WITH_SVG
-#include <libngui/gfx/icon_utils.hpp>
+#  include <libngui/gfx/icon_utils.hpp>
 #endif
 
 namespace {

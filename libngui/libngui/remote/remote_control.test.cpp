@@ -15,6 +15,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
@@ -52,13 +53,13 @@
 #include <utility>
 #include <vector>
 
-#ifndef _WIN32
-#include <sys/resource.h>
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <sys/un.h>
-#include <unistd.h>
+#if !LIBNGUI_IS(OS_WINDOWS)
+#  include <sys/resource.h>
+#  include <sys/socket.h>
+#  include <sys/stat.h>
+#  include <sys/types.h>
+#  include <sys/un.h>
+#  include <unistd.h>
 #endif
 
 namespace {
@@ -314,7 +315,7 @@ TEST_F(RemoteControlTest, TheEnvironmentTurnsItOn) {
   // Given
   const TestEnvironment environment;
   const TemporaryDirectory runtime;
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   const ScopedEnvironment place("LOCALAPPDATA",
                                 runtime.path().string().c_str());
 #else
@@ -335,7 +336,7 @@ TEST_F(RemoteControlTest, TheEnvironmentTurnsItOn) {
   ASSERT_TRUE(directory.has_value()) << directory.error().message;
   EXPECT_EQ(path, remote::endpoint_path(*directory, signature, this_process()));
   EXPECT_FALSE(std::filesystem::exists(path));
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
   struct stat status{};
   ASSERT_EQ(stat(directory->c_str(), &status), 0);
   EXPECT_EQ(status.st_mode & 0777, 0700U);
@@ -704,7 +705,7 @@ TEST_F(RemoteControlTest, ItListensInADirectoryWithAnyName) {
   EXPECT_EQ(answer->get_int32("result", -1), 0);
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST_F(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
   // What is tested: An application listening when a client connects
   // while the process may open no file (RLIMIT_NOFILE 0), so that
@@ -758,7 +759,7 @@ TEST_F(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
 }
 #endif
 
-#ifdef __linux__
+#if LIBNGUI_IS(OS_LINUX)
 // The process's file mode mask, from /proc/self/status ("Umask: 0022");
 // -1 if it cannot be read.
 int current_umask() {
@@ -899,7 +900,7 @@ TEST_F(RemoteControlTest, OnlyNamesOfRunningApplicationsAreListed) {
     std::ofstream(directory.path() / name) << "x";
   }
   std::ofstream(runtime.path() / "ngui") << "a file, no directory";
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   const ScopedEnvironment place("LOCALAPPDATA",
                                 runtime.path().string().c_str());
 #else
@@ -920,7 +921,7 @@ TEST_F(RemoteControlTest, OnlyNamesOfRunningApplicationsAreListed) {
   EXPECT_TRUE(nothing.empty());
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST_F(RemoteControlTest, AMissingRuntimeDirectoryAndAnUnreadableTokenFail) {
   // What is tested: default_directory() with a runtime directory
   // (XDG_RUNTIME_DIR) whose parent does not exist; read_token() of a

@@ -87,7 +87,7 @@ if(LIBNGUI_WITH_TEXT)
         list(GET parts 0 file)
         list(GET parts 1 symbol)
         set(input "${PROJECT_SOURCE_DIR}/data/fonts/${file}.ttf")
-        set(output "${PROJECT_BINARY_DIR}/fonts/${file}.cpp")
+        set(output "${PROJECT_BINARY_DIR}/generated/data/fonts/${file}.ttf.cpp")
         add_custom_command(
             OUTPUT "${output}"
             COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"

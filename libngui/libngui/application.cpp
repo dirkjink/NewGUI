@@ -18,6 +18,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/cursor.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -206,7 +207,7 @@ void load_look_plugins_from_environment() {
   if (const std::optional<std::string> path =
           details::environment_variable("NGUI_LOOK_PATH");
       path.has_value() && !path->empty()) {
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
     constexpr char separator = ';';
 #else
     constexpr char separator = ':';

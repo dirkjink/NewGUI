@@ -10,6 +10,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -319,7 +320,7 @@ TEST(FilePanelTest, TextThatIsNoUtf8IsNoPathOnWindowsOnly) {
   const auto accented = ngui::details::path_from_utf8("a\xC3\xA9");
 
   // Then
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   EXPECT_FALSE(broken.has_value());
   ASSERT_TRUE(accented.has_value());
   EXPECT_EQ(accented->native(), std::wstring(L"a\u00e9"));
@@ -358,7 +359,7 @@ TEST(FilePanelTest, ASaveNameThatIsNoUtf8IsLeftOutOnWindows) {
 
   // Then
   ASSERT_EQ(dialogs.size(), 1U);
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   EXPECT_EQ(dialogs[0].location, "/tmp/x");
 #else
   EXPECT_EQ(dialogs[0].location, "/tmp/x/a\xFF.txt");

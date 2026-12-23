@@ -1,0 +1,4 @@
+base: valid-flat
+expect: PLAT-4
+A source that tests __linux__ itself instead of reading a flag of the
+package's platform configuration header.

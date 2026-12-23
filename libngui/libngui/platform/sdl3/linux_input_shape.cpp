@@ -23,16 +23,16 @@
 #include <dlfcn.h>
 
 #ifdef LIBNGUI_WITH_WAYLAND_INPUT_SHAPE
-#include <wayland-client-core.h>
-#include <wayland-util.h>
+#  include <wayland-client-core.h>
+#  include <wayland-util.h>
 #endif
 
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
 #ifdef LIBNGUI_WITH_X11_INPUT_SHAPE
-#include <X11/X.h>
-#include <X11/Xlib.h>
-#include <X11/extensions/shapeconst.h>
+#  include <X11/X.h>
+#  include <X11/Xlib.h>
+#  include <X11/extensions/shapeconst.h>
 #endif
 
 namespace ngui::platform::details {

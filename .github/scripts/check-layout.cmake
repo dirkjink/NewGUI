@@ -9,7 +9,8 @@
 # final message differ from the template's file.
 #
 # Checks the layout rules of the specification (docs/spec/layout.md,
-# presets.md, dependencies.md, and CODE-38 of code.md) on the layout
+# presets.md, dependencies.md, CODE-38 of code.md, and PLAT-4 and PLAT-5 of
+# platform.md) on the layout
 # layout.cmake finds. Every finding is printed with the ID of the rule it
 # violates,
 #   layout: [<rule ID>] <path>: <what is wrong>
@@ -59,11 +60,21 @@
 # CODE-38 every package has a .clang-format that names its own include
 #         prefix ('^<<name>/'), so clang-format sorts its headers into
 #         their group
+# PLAT-4  the macros a compiler or platform predefines for the build target
+#         (_WIN32, __linux__, __clang__, __GNUC__, ...) are tested in the
+#         #if, #elif, #ifdef and #ifndef lines of a package only in its
+#         <name>/details/platform_config.hpp or
+#         <name>/private/platform_config.hpp (.h in C), and a package has at
+#         most one of them
+# PLAT-5  outside that header, no #ifdef, #ifndef or defined() of the
+#         package's flags <PKG>_FLAG_*
 #
-# The checks of LAY-6 and LAY-13 are heuristics on the text
-# (layout_read_cmake() drops comments line by line; paths built from
+# The checks of LAY-6, LAY-13, PLAT-4 and PLAT-5 are heuristics on the
+# text (layout_read_cmake() drops comments line by line; paths built from
 # variables are not followed; LAY-13 sees only the names of find_package()
-# and find_dependency() calls).
+# and find_dependency() calls; PLAT-4 and PLAT-5 see the preprocessor
+# lines only, with their continuation lines, and drop a // comment at
+# their end).
 #
 # Usage: cmake [-D LAYOUT_ROOT=<dir>] -P .github/scripts/check-layout.cmake
 
@@ -643,6 +654,81 @@ foreach(file IN LISTS source_files)
   endif()
 endforeach()
 
+# --- PLAT-4, PLAT-5: one header knows the build target ------------------------------
+# The macros that compilers, platforms and their C and C++ libraries
+# predefine to name the build target. Standard feature tests (__has_include,
+# __has_cpp_attribute, __cplusplus, __cpp_*, __cpp_lib_*) name a feature,
+# not a target, and are no such macros.
+set(target_macros
+  _WIN32 _WIN64 __CYGWIN__ __MINGW32__ __MINGW64__
+  __linux__ __linux __gnu_linux__ __ANDROID__ __unix__ __unix
+  __APPLE__ __MACH__ __FreeBSD__ __NetBSD__ __OpenBSD__ __DragonFly__ __EMSCRIPTEN__
+  __clang__ __clang_major__ __clang_minor__ __clang_patchlevel__
+  __GNUC__ __GNUC_MINOR__ __GNUC_PATCHLEVEL__
+  _MSC_VER _MSC_FULL_VER __INTEL_COMPILER __INTEL_LLVM_COMPILER __NVCC__
+  __x86_64__ __amd64__ _M_X64 _M_AMD64 __i386__ _M_IX86
+  __aarch64__ _M_ARM64 __arm__ _M_ARM __riscv __powerpc64__ __s390x__
+  __GLIBC__ __GLIBCXX__ _LIBCPP_VERSION _MSVC_STL_VERSION)
+list(JOIN target_macros "|" target_macro_alternatives)
+# Apple targets: the TARGET_OS_* of <TargetConditionals.h>, which newer Clang
+# predefines as well, and the deployment target macros __ENVIRONMENT_*__.
+set(target_macro_re "${word_start}(${target_macro_alternatives}|TARGET_OS_[A-Z0-9_]+|__ENVIRONMENT_[A-Z0-9_]+__)([^A-Za-z0-9_]|$)")
+foreach(path IN LISTS packages)
+  layout_id(id "${path}")
+  layout_get(name LAYOUT_PKG_${id}_NAME)
+  string(TOUPPER "${name}" upper_name)
+  set(flag_prefix "${upper_name}_FLAG_")
+  string(LENGTH "${path}/" path_length)
+  set(headers "")
+  set(package_sources "")
+  foreach(file IN LISTS source_files)
+    string(FIND "${file}" "${path}/" position)
+    if(NOT position EQUAL 0)
+      continue()
+    endif()
+    string(SUBSTRING "${file}" ${path_length} -1 rest)
+    if(rest STREQUAL "${name}/details/platform_config.hpp" OR rest STREQUAL "${name}/private/platform_config.hpp"
+       OR rest STREQUAL "${name}/details/platform_config.h" OR rest STREQUAL "${name}/private/platform_config.h")
+      list(APPEND headers "${file}")
+    else()
+      list(APPEND package_sources "${file}")
+    endif()
+  endforeach()
+  list(LENGTH headers header_count)
+  if(header_count GREATER 1)
+    list(JOIN headers ", " header_list)
+    finding(PLAT-4 "${path}" "has more than one platform configuration header (${header_list}), one tests the build target")
+  endif()
+  foreach(file IN LISTS package_sources)
+    file(READ "${root}/${file}" text)
+    # A directive continued on the next line is one line.
+    string(REGEX REPLACE "\\\\[ \t]*\r?\n" " " text "${text}")
+    string(REGEX MATCHALL "\n[ \t]*#[ \t]*(el)?if(n?def)?[ \t(!][^\n]*" directives "\n${text}")
+    set(raw_macro "")
+    set(flag_test "")
+    foreach(directive IN LISTS directives)
+      string(REGEX REPLACE "//.*" "" directive "${directive}")
+      if(raw_macro STREQUAL "" AND directive MATCHES "${target_macro_re}")
+        set(raw_macro "${CMAKE_MATCH_2}")
+      endif()
+      # One MATCHES per if(): if() evaluates both sides of an OR, and the
+      # one that fails clears CMAKE_MATCH_<n> of the one that matched.
+      if(flag_test STREQUAL "" AND directive MATCHES "#[ \t]*(el)?ifn?def[ \t]+(${flag_prefix}[A-Za-z0-9_]*)")
+        set(flag_test "${CMAKE_MATCH_2}")
+      endif()
+      if(flag_test STREQUAL "" AND directive MATCHES "${word_start}defined[ \t]*\\(?[ \t]*(${flag_prefix}[A-Za-z0-9_]*)")
+        set(flag_test "${CMAKE_MATCH_2}")
+      endif()
+    endforeach()
+    if(NOT raw_macro STREQUAL "")
+      finding(PLAT-4 "${file}" "tests ${raw_macro}, which only ${path}/${name}/private/platform_config.hpp (details/ if a public header needs it) tests, read its flag with ${upper_name}_IS(<flag>)")
+    endif()
+    if(NOT flag_test STREQUAL "")
+      finding(PLAT-5 "${file}" "tests ${flag_test} with #ifdef, #ifndef or defined(), which is always true, read it with #if ${upper_name}_IS(<flag>)")
+    endif()
+  endforeach()
+endforeach()
+
 # --- LAY-11, LAY-13: dependency direction ---------------------------------------------
 foreach(path IN LISTS packages)
   layout_id(id "${path}")
@@ -819,7 +905,7 @@ if(count GREATER 0)
   foreach(text IN LISTS findings)
     message("layout: ${text}")
   endforeach()
-  message(FATAL_ERROR "layout: ${count} finding(s); the rules: https://dirkjink.github.io/cmake-canonical/spec/ (layout, presets, dependencies, code)")
+  message(FATAL_ERROR "layout: ${count} finding(s); the rules: https://dirkjink.github.io/cmake-canonical/spec/ (layout, presets, dependencies, code, platform)")
 endif()
 list(LENGTH nested nested_count)
 list(LENGTH packages package_count)

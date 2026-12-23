@@ -14,7 +14,11 @@ change can affect:
   the CMake structure guide);
 - every source file that includes a changed header, directly or through
   other headers (the project's own #include lines, matched by path suffix,
-  so a few more files than needed may be analyzed, never fewer).
+  so a few more files than needed may be analyzed, never fewer);
+- every source file that includes, in the same way, a header the build
+  generates (below generated/, rule CMK-19) from a changed file: a schema,
+  or a source of the generator. Ninja's build graph says which, for the
+  files a command names in DEPENDS and those it reports in a DEPFILE.
 
 A changed file in .github/layout-fixtures/ is ignored: the layout checker's
 fixtures are trees no build compiles, and their CMakePresets.json,
@@ -58,8 +62,9 @@ file that does not include it) surfaces there.
 
 clang-tidy runs from the build directory, as CMAKE_CXX_CLANG_TIDY runs it:
 HeaderFilterRegex in .clang-tidy matches the absolute paths there. Headers
-generated at configure time exist after configuring; the translation units
-analyzed here are checked-in files and need no build.
+generated at configure time exist after configuring. The files generated
+during the build are built first, with their generators, because the
+translation units analyzed here include them; nothing else is built.
 
 Usage: python3 .github/scripts/tidy-changed.py --build-dir build/tidy
            --base <base sha> --head <head sha> [--clang-tidy clang-tidy-20]
@@ -90,6 +95,9 @@ SKIPPED_DIRECTORIES = ("third_party/", "external/")
 # The layout checker's fixtures: trees that no build compiles, ignored
 # entirely (ADR-144).
 FIXTURES = ".github/layout-fixtures/"
+# Below a package's build directory: what the build generates from an input,
+# at the path of that input in the package (rule CMK-19).
+GENERATED = "generated"
 
 # Changes after which every file is analyzed: they change the flags, the
 # dependencies' headers or clang-tidy's checks. Build files are scoped by
@@ -349,6 +357,71 @@ def affected_sources(
     return sources, seen
 
 
+def ninja(build_dir: Path, *args: str) -> list[str]:
+    """The lines a tool of ninja prints about the build tree \\a build_dir."""
+    cache = (build_dir / "CMakeCache.txt").read_text(encoding="utf-8")
+    program = re.search(r"^CMAKE_MAKE_PROGRAM:\w+=(.+)$", cache, re.MULTILINE)
+    if program is None:
+        raise RuntimeError(f"no CMAKE_MAKE_PROGRAM in {build_dir}/CMakeCache.txt")
+    return subprocess.run(
+        [program.group(1), "-t", *args],
+        cwd=build_dir, check=True, capture_output=True, text=True,
+    ).stdout.splitlines()
+
+
+def generated_files(build_dir: Path, layout: dict) -> dict[Path, str]:
+    """The files a command of the build writes below generated/ of a package's
+    build directory, each with its path in the source tree if it were checked
+    in: beside its input, where an #include's path suffix finds it."""
+    generated: dict[Path, str] = {}
+    for output in ninja(build_dir, "targets", "rule", "CUSTOM_COMMAND"):
+        path = build_dir / output
+        for package in layout["packages"]:
+            base = build_dir / package["path"] / GENERATED
+            if path.is_relative_to(base):
+                inside = path.relative_to(base).as_posix()
+                generated[path] = f"{package['path']}/{inside}"
+    return generated
+
+
+def inputs_of(build_dir: Path, output: Path) -> set[Path]:
+    """The files \\a output is generated from, directly or through other
+    files of the build: the sources of its generator included, and what the
+    generator reported in a DEPFILE when it last ran."""
+    name = output.relative_to(build_dir).as_posix()
+    inputs = ninja(build_dir, "inputs", name)
+    inputs += [
+        line.strip()
+        for line in ninja(build_dir, "deps", name)
+        if line.startswith("    ")
+    ]
+    return {(build_dir / file).resolve() for file in inputs}
+
+
+def regenerated_headers(
+    build_dir: Path, root: Path, generated: dict[Path, str], touched: set[str]
+) -> set[str]:
+    """The headers of \\a generated that depend on one of the files \\a touched
+    (relative to \\a root), by their path in the source tree."""
+    paths = {(root / file).resolve() for file in touched}
+    return {
+        place
+        for path, place in generated.items()
+        if path.suffix in HEADER_SUFFIXES
+        and not paths.isdisjoint(inputs_of(build_dir, path))
+    }
+
+
+def includes_of_generated(generated: dict[Path, str]) -> dict[str, list[str]]:
+    """The #include specs of every generated header, by its path in the
+    source tree, as includes_by_file() gives those of the tracked files."""
+    return {
+        place: INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace"))
+        for path, place in generated.items()
+        if path.suffix in HEADER_SUFFIXES
+    }
+
+
 def compiled_files(build_dir: Path) -> set[Path]:
     """The files compile_commands.json in \\a build_dir compiles."""
     database = build_dir / "compile_commands.json"
@@ -427,10 +500,29 @@ def main() -> int:
             ["cmake", "--build", str(build_dir)], check=False
         ).returncode
 
+    generated = generated_files(build_dir, layout)
+    if generated:
+        print(f"building {files(len(generated))} that the build generates")
+        sys.stdout.flush()
+        names = [path.relative_to(build_dir).as_posix() for path in generated]
+        code = subprocess.run(
+            ["cmake", "--build", str(build_dir), "--target", *names], check=False
+        ).returncode
+        if code != 0:
+            return code
+
     headers = {file for file in changed if Path(file).suffix in HEADER_SUFFIXES}
     sources = {file for file in changed if Path(file).suffix in SOURCE_SUFFIXES}
+    specs = includes_by_file(root) | includes_of_generated(generated)
+    # A changed header of a generator reaches the generated headers through
+    # the generator's sources, so those that include it count as touched.
+    touched = set(changed) | affected_sources(headers, specs)[0]
+    regenerated = regenerated_headers(build_dir, root, generated, touched)
+    if regenerated:
+        print(f"{len(regenerated)} header(s) generated from a changed file")
+        headers |= regenerated
     if headers:
-        including, seen = affected_sources(headers, includes_by_file(root))
+        including, seen = affected_sources(headers, specs)
         sources |= including
         print(f"{len(headers)} changed header(s), included by "
               f"{len(seen) - len(headers)} more header(s) and "

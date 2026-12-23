@@ -10,6 +10,7 @@
 // the frames of the protocol: a little-endian uint32 length, then a
 // flattened Message.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 
@@ -25,7 +26,7 @@
 
 namespace ngui::remote::details {
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 using NativeSocket = std::uintptr_t;
 #else
 using NativeSocket = int;

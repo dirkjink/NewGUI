@@ -72,7 +72,7 @@
 #include <utility>
 #include <vector>
 #ifdef NGUI_BENCH_WITH_BLEND2D
-#include <libngui/gfx/blend2d_backend.hpp>
+#  include <libngui/gfx/blend2d_backend.hpp>
 #endif
 
 namespace ngui_bench_app {

@@ -9,6 +9,8 @@
 // application, a temporary directory to listen in, and a call that must
 // finish in time.
 
+#include <libngui/details/platform_config.hpp>
+
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
@@ -17,10 +19,10 @@
 #include <system_error>
 #include <thread>
 
-#ifdef _WIN32
-#include <process.h>
+#if LIBNGUI_IS(OS_WINDOWS)
+#  include <process.h>
 #else
-#include <unistd.h>
+#  include <unistd.h>
 #endif
 
 namespace ngui::test::remote_control {
@@ -29,7 +31,7 @@ namespace ngui::test::remote_control {
 inline constexpr const char* signature = "application/x-vnd.nr";
 
 inline std::int64_t this_process() {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   return _getpid();
 #else
   return getpid();
@@ -46,7 +48,7 @@ class TemporaryDirectory {
     std::error_code ignored;
     std::filesystem::remove_all(path_, ignored);
     std::filesystem::create_directories(path_);
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
     std::filesystem::permissions(path_, std::filesystem::perms::owner_all);
 #endif
   }

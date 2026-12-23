@@ -24,6 +24,7 @@ NewGUI/
 │   │   │   └── private/       # the area's internal headers
 │   │   ├── gfx/extension/     # API for implementers: ngui::gfx::extension
 │   │   ├── platform/sdl3/     # a platform: its own directory, no namespace
+│   │   ├── details/           # installed, the platform configuration header
 │   │   └── remote/details/    # installed, only for the workspace's tools
 │   ├── tests/<group>/         # functional tests, a project of their own (libngui-tests)
 │   ├── fuzz/                  # fuzz target scaffolding, corpora in fuzz/corpus/<target>/

@@ -10,6 +10,7 @@
 // process.
 
 #include <libngui/app_defs.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
@@ -40,10 +41,10 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
-#include <process.h>
+#if LIBNGUI_IS(OS_WINDOWS)
+#  include <process.h>
 #else
-#include <unistd.h>
+#  include <unistd.h>
 #endif
 
 namespace ngui::test::recording {
@@ -130,7 +131,7 @@ inline bool contains(const std::vector<std::byte>& bytes,
 }
 
 inline std::filesystem::path temporary_file(const char* name) {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   const auto process = _getpid();
 #else
   const auto process = getpid();

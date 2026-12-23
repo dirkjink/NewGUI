@@ -15,6 +15,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -53,17 +54,17 @@
 #include <thread>
 #include <vector>
 
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <aclapi.h>
+#if LIBNGUI_IS(OS_WINDOWS)
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  include <windows.h>
+#  include <aclapi.h>
 #else
-#include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
-#include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
-#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
-#include <sys/resource.h>
+#  include <signal.h>  // NOLINT(modernize-deprecated-headers): SIGXFSZ
+#  include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
+#  include <stdlib.h>  // NOLINT(modernize-deprecated-headers): WIFEXITED()
+#  include <sys/resource.h>
 #endif
 
 namespace {
@@ -108,7 +109,7 @@ void fill_in(Driver& driver) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
 }
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 // The access list of a file: whether it takes nothing from its directory,
 // how many entries it has, and whether its first entry allows the user of
 // this process.
@@ -161,7 +162,7 @@ AccessList access_list_of(const std::filesystem::path& file) {
 }
 #endif
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 // Files of the process may hold at most \a size bytes while it lives
 // (RLIMIT_FSIZE, with SIGXFSZ ignored: writing beyond fails with EFBIG).
 class FileSizeLimit {
@@ -252,7 +253,7 @@ TEST_F(RecordingTest, AFormFilledInIsReplayedHeadless) {
   const std::vector<std::byte> bytes = read_bytes(file);
   const auto loaded = remote::Recording::load(file);
   std::error_code ignored;
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   const AccessList access = access_list_of(file);
 #else
   const auto permissions = std::filesystem::status(file).permissions();
@@ -309,7 +310,7 @@ TEST_F(RecordingTest, AFormFilledInIsReplayedHeadless) {
       [](const remote::RecordedEvent& event) { return event.popup == 0; });
   EXPECT_GE(popup_events, 1);
   EXPECT_EQ(loaded->events.back().time, Clock::Time(2s));
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   EXPECT_TRUE(access.is_protected);
   EXPECT_EQ(access.entries, 1U);
   EXPECT_TRUE(access.for_the_user);
@@ -327,7 +328,7 @@ TEST_F(RecordingTest, AFormFilledInIsReplayedHeadless) {
   EXPECT_EQ(form.size, "Large");
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST_F(RecordingTest, WriteErrorsAreReported) {
   // What is tested: A recording of the login form whose file may grow no
   // more (RLIMIT_FSIZE at its size after the start) while the driver
@@ -800,7 +801,7 @@ TEST_F(RecordingTest, TheTimesOfARecordingNeverGoBack) {
   EXPECT_EQ(steps_back, 0U);
 }
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 TEST_F(RecordingTest, ARecordingHasTheUsersAccessListOnly) {
   // What is tested: On Windows, files made the usual way, which take the
   // access list of their directory: start_recording() into one of them,
@@ -870,13 +871,13 @@ struct ToolRun {
 ToolRun run_replay(const std::string& arguments) {
   const std::string command =
       std::string("\"") + LIBNGUI_TEST_REPLAY + "\" " + arguments;
-#ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   // cmd /c drops the first and the last quote of a command with more than
   // two: quoted once more, the tool's and the file's quotes stay
   FILE* pipe = _popen(("\"" + command + "\"").c_str(), "r");
-#else
+#  else
   FILE* pipe = popen(command.c_str(), "r");
-#endif
+#  endif
   ToolRun run{.output = {}, .status = -1};
   if (pipe == nullptr) {
     return run;
@@ -886,12 +887,12 @@ ToolRun run_replay(const std::string& arguments) {
          nullptr) {
     run.output += buffer.data();
   }
-#ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   run.status = _pclose(pipe);
-#else
+#  else
   const int status = pclose(pipe);
   run.status = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-#endif
+#  endif
   return run;
 }
 

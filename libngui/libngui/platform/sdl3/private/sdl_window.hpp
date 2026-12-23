@@ -9,6 +9,7 @@
 // members, and on macOS show_menus_of().
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -102,7 +103,7 @@ class SdlWindow final : public extension::PlatformWindow {
   std::shared_ptr<WindowState> state_;
 };
 
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 void show_menus_of(PlatformState& platform,
                    const std::shared_ptr<WindowState>& state, bool focused);
 #endif

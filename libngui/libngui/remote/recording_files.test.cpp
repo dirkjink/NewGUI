@@ -16,6 +16,7 @@
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -37,9 +38,9 @@
 #include <system_error>
 #include <vector>
 
-#ifndef _WIN32
-#include <sys/stat.h>
-#include <sys/types.h>
+#if !LIBNGUI_IS(OS_WINDOWS)
+#  include <sys/stat.h>
+#  include <sys/types.h>
 #endif
 
 namespace {
@@ -109,7 +110,7 @@ TEST_F(RecordingFilesTest, ASaveWritesAFileOfItsOwn) {
   EXPECT_TRUE(loaded.has_value());
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST_F(RecordingFilesTest, ASaveReplacesASymbolicLinkAtItsPartName) {
   // What is tested: Recording::save() over an old file while its ".part"
   // name is a symbolic link to another file.
@@ -166,7 +167,7 @@ TEST_F(RecordingFilesTest, ASaveReplacesASymbolicLinkAtItsPartName) {
 }
 #endif
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST_F(RecordingFilesTest, WhatIsNoRegularFileIsNoRecording) {
   // What is tested: Recording::load() of the device /dev/zero and of a
   // FIFO nobody writes to.
@@ -279,7 +280,7 @@ TEST_F(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
     file << "an old file";
   }
   std::filesystem::create_hard_link(shared, linked);
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
   const std::filesystem::path target = temporary_file("ngui-new-target");
   const std::filesystem::path symbolic = temporary_file("ngui-new-symbolic");
   std::filesystem::remove(symbolic, ignored);
@@ -300,7 +301,7 @@ TEST_F(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
       on_application(app, [&] { return app.stop_recording(); });
   const auto read_linked = remote::Recording::load(linked);
   const std::uintmax_t shared_size = std::filesystem::file_size(shared);
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
   const auto started_symbolic =
       on_application(app, [&] { return app.start_recording(symbolic); });
   const auto stopped_symbolic =
@@ -328,7 +329,7 @@ TEST_F(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
   EXPECT_TRUE(stopped_linked.has_value());
   EXPECT_TRUE(read_linked.has_value());
   EXPECT_EQ(shared_size, 11U);
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
   ASSERT_TRUE(started_symbolic.has_value()) << started_symbolic.error().message;
   EXPECT_TRUE(stopped_symbolic.has_value());
   EXPECT_TRUE(read_symbolic.has_value());
@@ -346,7 +347,7 @@ TEST_F(RecordingFilesTest, ARecordingIsANewFileWhereAnotherNameLeadsElsewhere) {
 #endif
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST_F(RecordingFilesTest, ASavedRecordingIsPrivate) {
   // What is tested: Recording::save() of a recording with typed text over
   // a file of mode 0600, and into a new file, while the process's file

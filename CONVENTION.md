@@ -135,6 +135,12 @@ translates their numbers, as ADRs and older documents still cite them.
   ([CODE-34](https://dirkjink.github.io/cmake-canonical/spec/code/#code-34) to
   [CODE-37](https://dirkjink.github.io/cmake-canonical/spec/code/#code-37)).
 - File headers: [N4](#n4-file-headers).
+- Only `<libngui/details/platform_config.hpp>` tests the macros of the
+  compiler and the platform; code reads its flags with
+  `#if LIBNGUI_IS(OS_WINDOWS)`, never with `#ifdef`
+  ([PLAT-4](https://dirkjink.github.io/cmake-canonical/spec/platform/#plat-4),
+  [PLAT-5](https://dirkjink.github.io/cmake-canonical/spec/platform/#plat-5),
+  ADR-155).
 
 ## Tests
 
@@ -248,6 +254,7 @@ by their IDs.
 | `readability-redundant-member-init` ([QA-3](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-3)) | off | it removes the `{}` of members such as `std::string title{};`; without it, a designated initializer that leaves the member out makes GCC warn (`-Wmissing-field-initializers`) |
 | `modernize-use-std-print` ([QA-3](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-3)) | off | `std::print` needs `<print>`, which the libstdc++ of GCC 13, the oldest compiler above, does not have |
 | Platform macro names | no name in a public header is a macro of `<windows.h>` (without `WIN32_LEAN_AND_MEAN` and `NOMINMAX`) or of Xlib; `std::min`, `std::max` and `max()` members are put in parentheses there: `(std::max)(a, b)` | ADR-129; the target `ngui_platform_macro_check` (`libngui/tests/platform_macros/`) compiles every public header after these headers. Xlib's types `Window` and `Cursor` have the names of `ngui::Window` and `ngui::Cursor`; the API reference page "NewGUI and the platform's headers" says how to write them |
+| Platform code ([PLAT-1](https://dirkjink.github.io/cmake-canonical/spec/platform/#plat-1) to [PLAT-4](https://dirkjink.github.io/cmake-canonical/spec/platform/#plat-4)) | no switch `LIBNGUI_PLATFORM` and no directory per platform; the platform configuration header lies in `details/`, includes `<version>` and has flags for the standard library | ADR-155: the platform sources are files of their own that `CMakeLists.txt` adds for the target; a public header and the functional tests read the flags |
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | [CODE-19](https://dirkjink.github.io/cmake-canonical/spec/code/#code-19) asks for the namespace; `run()` keeps `main()` free of logic |
 | Threads ([CODE-29](https://dirkjink.github.io/cmake-canonical/spec/code/#code-29)) | `std::thread`, not `std::jthread` | ADR-148: before LLVM 20, libc++ has `std::jthread` only with `-fexperimental-library`, and Xcode 16 brings such a libc++; looper threads are detached by design (ADR-019), the two joined workers join in their owner's destructor |
 | clang-tidy over the workspace ([QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)) | the job "Preset tidy" lints what a Linux build compiles; sources only Windows or macOS compile are outside it | ADR-148: they are covered by the warnings-as-errors builds of their platforms and by clang-format; a lint job per platform is not added while the Linux one takes over an hour |
@@ -401,6 +408,7 @@ own. A summary is in [docs/project-structure.md](docs/project-structure.md).
 | `libngui/` | the library package with all libraries (core, `remote`, `text`, `svg`, `skia`, `blend2d`, `sdl3`, `testkit`) |
 | `libngui/libngui/` | headers and sources side by side: the core in the directory itself, each namespace in the subdirectory of its name (`widgets/`, `gfx/`, `layout/` …), its `extension` in `<area>/extension/`; included as `<libngui/widgets/button.hpp>` |
 | `libngui/libngui/**/private/` | internal headers of the directory above, in its namespace's `details`; not installed, and no public header includes them |
+| `libngui/libngui/details/` | the platform configuration header, installed for a public header and the functional tests; no part of the API (ADR-155) |
 | `libngui/libngui/remote/details/` | public headers that only the workspace's tools need (`remote/details/hey.hpp`) |
 | `libngui/libngui/**/<name>.test.cpp` | unit tests next to the code, one program per file (`libngui.<path>.<name>.test`); they may include internal headers |
 | `libngui/libngui/**/<name>.fuzz.cpp` | fuzz targets next to the code (N6) |

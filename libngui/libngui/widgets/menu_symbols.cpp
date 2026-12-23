@@ -17,6 +17,7 @@
 #include <libngui/widgets/private/menu_symbols.hpp>
 
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/gfx/image_registry.hpp>
@@ -239,7 +240,7 @@ float menu_symbol_width(MenuSymbol symbol) {
 namespace {
 
 bool ctrl_is_command() {
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   return false;
 #else
   return Application::command_key() == CommandKey::control;
@@ -249,7 +250,7 @@ bool ctrl_is_command() {
 }  // namespace
 
 MenuSymbol command_symbol() {
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // the Cmd key of Mac keyboards
   return MenuSymbol::command;
 #else

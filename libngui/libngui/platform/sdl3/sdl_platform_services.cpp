@@ -10,6 +10,7 @@
 // notifications. The other parts are in sdl_platform.cpp and the other
 // sdl_*.cpp files.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/messenger.hpp>
@@ -37,7 +38,7 @@
 #include <utility>
 #include <vector>
 #ifdef LIBNGUI_WITH_X11_DND
-#include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
+#  include <libngui/platform/sdl3/private/x11_drag_drop.hpp>
 #endif
 
 namespace ngui::platform {
@@ -227,7 +228,7 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
     }
     // one made too late ends here, without the lock
   };
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // AppKit's colors and notifications on the main thread
   data_->on_main(ask);
 #else
@@ -238,7 +239,7 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
 }
 
 bool SdlPlatform::has_materials() const {
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // the driver as create() noted it: callers are on any thread
   return data_->video_driver == "cocoa";
 #else
