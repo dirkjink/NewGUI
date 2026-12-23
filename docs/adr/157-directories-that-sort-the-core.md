@@ -29,21 +29,24 @@ Options:
   parts. They open no namespace: the code defines members of `ngui::Window` and `ngui::View`. `window.hpp`,
   `window.cpp`, `view.hpp` and `view.cpp` stay where they are.
 - **No public header lies in such a directory**, so the path of an `#include` still names the namespace.
-- A source whose header is in `private/` lies there as well, with its unit test. So far this holds for the core's
-  `private/`; the areas follow when they are touched.
+- A source whose header is in `private/` lies there as well, with its unit test. This holds for the core
+  and for `widgets/`; the other areas follow when they are touched.
+- **In `widgets/`** `text_view/` and `column_list_view/` hold the further sources of these two classes in the same way.
+  Classes with one or two further sources, such as `ListView` and `Menu`, keep them beside the class.
 - The internal headers of `Window` stay in `private/`, where other areas include them from.
 
 ## Consequences
 
 **Positive:**
 
-- 51 files are left in the directory, most of them the classes of the API.
+- 51 files are left in the directory, most of them the classes of the API; 95 of 116 in `widgets/`.
 - No `#include` changes, neither in the library nor in a program.
 
 **Negative:**
 
 - A subdirectory alone no longer says that there is a namespace; `CONVENTION.md` (N1, N5.1) names the exceptions.
-- Unit tests that moved have a new program name (`libngui.window.window_snapshot.test`).
+- Unit tests and fuzz targets that moved have a new program name (`libngui.window.window_snapshot.test`); the corpus of
+  a fuzz target moves along, since its directory has that name.
 
 **Neutral:**
 
