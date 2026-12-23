@@ -18,7 +18,7 @@
 #include <memory>
 
 #if LIBNGUI_IS(OS_MACOS)
-#  include <libngui/private/byte_view.hpp>
+#  include <libngui/private/foundation/byte_view.hpp>
 #  include <libngui/text/private/harfbuzz_holders.hpp>
 #  include <libngui/text/private/named_instances.hpp>
 

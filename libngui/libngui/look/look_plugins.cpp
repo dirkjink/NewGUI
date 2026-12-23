@@ -14,7 +14,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/extension/look_plugin.hpp>
 #include <libngui/look/look_registry.hpp>
-#include <libngui/private/function_symbol.hpp>
+#include <libngui/private/foundation/function_symbol.hpp>
 
 #include <algorithm>
 #include <array>

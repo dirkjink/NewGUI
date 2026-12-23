@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/environment.hpp>
+#include <libngui/private/foundation/environment.hpp>
 
 #include <libngui/details/platform_config.hpp>
 

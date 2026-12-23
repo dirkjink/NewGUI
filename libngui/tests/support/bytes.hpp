@@ -13,7 +13,8 @@
 
 // The tests build against the installed package too, which has no private
 // headers: these are the test's own copies of what the library's
-// private/byte_view.hpp and private/function_symbol.hpp give it.
+// private/foundation/byte_view.hpp and private/foundation/function_symbol.hpp
+// give it.
 namespace ngui::test {
 
 // A one-byte type of text or raw bytes: char, unsigned char and std::byte,

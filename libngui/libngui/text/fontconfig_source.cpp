@@ -11,7 +11,7 @@
 
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -32,7 +32,7 @@
 
 // fontconfig is loaded with dlopen() where it is the system's font list
 #if LIBNGUI_IS(OS_LINUX) || LIBNGUI_IS(OS_FREEBSD)
-#  include <libngui/private/library_symbols.hpp>
+#  include <libngui/private/foundation/library_symbols.hpp>
 
 #  include <dlfcn.h>
 #endif

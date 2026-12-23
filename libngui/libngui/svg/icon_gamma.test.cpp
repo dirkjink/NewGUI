@@ -7,7 +7,7 @@
 #include <libngui/svg/private/icon_gamma.hpp>
 
 #include <libngui/gfx/bitmap.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 
 #include <gtest/gtest.h>

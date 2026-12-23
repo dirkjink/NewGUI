@@ -17,7 +17,7 @@
 #include <libngui/gfx/private/dump_number.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
-#include <libngui/private/utf8_text.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 
 #include <algorithm>
 #include <array>

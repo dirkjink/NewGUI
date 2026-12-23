@@ -7,7 +7,7 @@
 #include <libngui/locale/private/plural_forms.hpp>
 
 #include "fuzz_target.hpp"
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <cstdint>
 #include <string_view>

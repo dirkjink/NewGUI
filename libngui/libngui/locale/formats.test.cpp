@@ -9,7 +9,7 @@
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/locale/private/number_grouping.hpp>
-#include <libngui/private/utf8_text.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 
 #include <gtest/gtest.h>
 

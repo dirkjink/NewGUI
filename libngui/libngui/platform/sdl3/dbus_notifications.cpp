@@ -12,7 +12,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/dbus.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
-#include <libngui/private/utf8_text.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 
 #include <algorithm>
 #include <atomic>

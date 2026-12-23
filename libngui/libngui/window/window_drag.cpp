@@ -20,7 +20,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/drag_data.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/text/text_system.hpp>

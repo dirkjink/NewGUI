@@ -17,8 +17,8 @@
 
 #include <libngui/error.hpp>
 #include <libngui/locale/private/plural_forms.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/read_file.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/read_file.hpp>
 
 #include <algorithm>
 #include <array>

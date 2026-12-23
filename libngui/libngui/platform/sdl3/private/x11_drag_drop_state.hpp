@@ -15,8 +15,8 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/xdnd_data.hpp>
-#include <libngui/private/function_symbol.hpp>
-#include <libngui/private/library_symbols.hpp>
+#include <libngui/private/foundation/function_symbol.hpp>
+#include <libngui/private/foundation/library_symbols.hpp>
 
 #include <SDL3/SDL.h>
 

@@ -23,7 +23,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/sdl3/private/accesskit_tree.hpp>
-#include <libngui/private/utf8_text.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/version.hpp>
 
 #include <accesskit.h>

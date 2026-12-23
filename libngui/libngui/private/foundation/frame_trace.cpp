@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/foundation/frame_trace.hpp>
 
-#include <libngui/private/environment.hpp>
+#include <libngui/private/foundation/environment.hpp>
 
 #include <cstdio>
 #include <format>

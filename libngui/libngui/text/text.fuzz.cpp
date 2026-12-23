@@ -6,7 +6,7 @@
 
 #include "fuzz_target.hpp"
 #include <libngui/gfx/glyph_run.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 

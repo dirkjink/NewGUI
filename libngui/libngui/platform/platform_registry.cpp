@@ -9,7 +9,7 @@
 #include <libngui/error.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
-#include <libngui/private/environment.hpp>
+#include <libngui/private/foundation/environment.hpp>
 
 #include <algorithm>
 #include <expected>

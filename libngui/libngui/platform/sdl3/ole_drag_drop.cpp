@@ -13,9 +13,9 @@
 #include <libngui/platform/private/drag_data.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_drag_drop.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/wide_text.hpp>
 #include <libngui/private/platform_event.hpp>
-#include <libngui/private/wide_text.hpp>
 
 #include <SDL3/SDL.h>
 

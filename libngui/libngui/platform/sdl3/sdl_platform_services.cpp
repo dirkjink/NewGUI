@@ -22,7 +22,7 @@
 #include <libngui/platform/sdl3/private/system_accent.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/platform/sdl_platform.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <SDL3/SDL.h>
 

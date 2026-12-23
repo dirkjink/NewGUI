@@ -17,7 +17,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/window_decorator.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/foundation/frame_trace.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/window.hpp>
 

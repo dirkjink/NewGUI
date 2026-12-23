@@ -36,8 +36,8 @@
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/byte_view.hpp>
-#include <libngui/private/utf8_text.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/font.hpp>

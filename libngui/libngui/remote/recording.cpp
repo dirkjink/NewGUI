@@ -15,8 +15,8 @@
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
-#include <libngui/private/read_file.hpp>
-#include <libngui/private/utf8_path.hpp>
+#include <libngui/private/foundation/read_file.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 #include <libngui/remote/private/local_socket.hpp>
 #include <libngui/remote/private/recorder.hpp>
 

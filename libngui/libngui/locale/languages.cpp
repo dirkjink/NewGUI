@@ -7,8 +7,8 @@
 #include <libngui/locale/private/languages.hpp>
 
 #include <libngui/details/platform_config.hpp>
-#include <libngui/private/environment.hpp>
-#include <libngui/private/process_info.hpp>
+#include <libngui/private/foundation/environment.hpp>
+#include <libngui/private/foundation/process_info.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -25,7 +25,7 @@
 #  ifndef NOMINMAX
 #    define NOMINMAX
 #  endif
-#  include <libngui/private/wide_text.hpp>
+#  include <libngui/private/foundation/wide_text.hpp>
 
 #  include <windows.h>
 #endif

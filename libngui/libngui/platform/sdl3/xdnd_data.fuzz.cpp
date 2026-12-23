@@ -7,7 +7,7 @@
 #include <libngui/platform/sdl3/private/xdnd_data.hpp>
 
 #include "fuzz_target.hpp"
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <algorithm>
 #include <array>

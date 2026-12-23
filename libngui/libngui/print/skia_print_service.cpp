@@ -14,7 +14,7 @@
 #include <libngui/gfx/skia_backend.hpp>
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
-#include <libngui/private/utf8_path.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include "include/core/SkCanvas.h"

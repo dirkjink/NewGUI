@@ -30,7 +30,7 @@
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_drag_drop.hpp>
 #include <libngui/platform/sdl3/private/window_input_shape.hpp>
-#include <libngui/private/environment.hpp>
+#include <libngui/private/foundation/environment.hpp>
 #include <libngui/private/platform_event.hpp>
 
 #include <SDL3/SDL.h>

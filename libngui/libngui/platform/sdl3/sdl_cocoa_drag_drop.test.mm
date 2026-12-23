@@ -19,7 +19,7 @@
 #include <libngui/message.hpp>
 #include <libngui/platform/sdl3/private/cocoa_drag_drop.hpp>
 #include <libngui/platform/sdl_platform.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
 

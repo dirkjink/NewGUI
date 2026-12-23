@@ -9,7 +9,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/dump_backend.hpp>
 #include <libngui/gfx/extension/backend.hpp>
-#include <libngui/private/environment.hpp>
+#include <libngui/private/foundation/environment.hpp>
 
 #include <algorithm>
 #include <expected>

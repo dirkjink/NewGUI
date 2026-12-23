@@ -7,7 +7,7 @@
 #include "fuzz_target.hpp"
 #include <libngui/error.hpp>
 #include <libngui/locale/number_format.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <cmath>
 #include <string_view>

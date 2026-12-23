@@ -8,7 +8,7 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/pdf_document.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <span>
 #include <string_view>

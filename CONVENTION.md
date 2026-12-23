@@ -409,7 +409,8 @@ own. A summary is in [docs/project-structure.md](docs/project-structure.md).
 | `libngui/libngui/` | headers and sources side by side: the core in the directory itself, each namespace in the subdirectory of its name (`widgets/`, `gfx/`, `layout/` …), its `extension` in `<area>/extension/`; included as `<libngui/widgets/button.hpp>` |
 | `libngui/libngui/window/`, `libngui/libngui/view/`, `libngui/libngui/widgets/text_view/`, `libngui/libngui/widgets/column_list_view/` | further sources of the class with that name and their unit tests; no namespace and no public header (ADR-157) |
 | `libngui/libngui/gfx/svg_export/`, `libngui/libngui/gfx/dump/` | sources of the SVG export and of the text dump with their unit tests and fuzz targets; the public headers stay in `gfx/` (ADR-157) |
-| `libngui/libngui/**/private/` | internal headers of the directory above, in its namespace's `details`; not installed, and no public header includes them. In the core's and those of `widgets/` and `gfx/`, their sources, unit tests and fuzz targets as well (ADR-157) |
+| `libngui/libngui/**/private/` | internal headers of the directory above, in its namespace's `details`, that of `window/` in the core's; not installed, and no public header includes them. In the core's and those of `widgets/` and `gfx/`, their sources, unit tests and fuzz targets as well (ADR-157) |
+| `libngui/libngui/private/foundation/` | the internal helpers that know no other area, in `ngui::details` (ADR-157) |
 | `libngui/libngui/details/` | the platform configuration header, installed for a public header and the functional tests; no part of the API (ADR-155) |
 | `libngui/libngui/remote/details/` | public headers that only the workspace's tools need (`remote/details/hey.hpp`) |
 | `libngui/libngui/**/<name>.test.cpp` | unit tests next to the code, one program per file (`libngui.<path>.<name>.test`); they may include internal headers |

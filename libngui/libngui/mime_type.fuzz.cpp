@@ -7,7 +7,7 @@
 #include <libngui/mime_type.hpp>
 
 #include "fuzz_target.hpp"
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 
 #include <string_view>
 

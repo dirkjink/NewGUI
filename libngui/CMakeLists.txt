@@ -217,11 +217,11 @@ target_sources(libngui
         libngui/cursor.cpp
         libngui/widgets/decimal_spinner.cpp
         libngui/platform/private/drag_data.cpp
-        libngui/private/environment.cpp
+        libngui/private/foundation/environment.cpp
         libngui/error.cpp
         libngui/widgets/file_panel.cpp
         libngui/text/font.cpp
-        libngui/private/frame_trace.cpp
+        libngui/private/foundation/frame_trace.cpp
         libngui/layout/grid_layout.cpp
         libngui/layout/group_layout.cpp
         libngui/handler.cpp
@@ -258,7 +258,7 @@ target_sources(libngui
         libngui/message_runner.cpp
         libngui/message_text.cpp
         libngui/messenger.cpp
-        libngui/private/mime_table.cpp
+        libngui/private/foundation/mime_table.cpp
         libngui/mime_type.cpp
         libngui/notification.cpp
         libngui/widgets/option_control.cpp
@@ -273,7 +273,7 @@ target_sources(libngui
         libngui/widgets/pop_up_menu.cpp
         libngui/print/print_job.cpp
         libngui/print/print_panels.cpp
-        libngui/private/process_info.cpp
+        libngui/private/foundation/process_info.cpp
         libngui/property_info.cpp
         libngui/widgets/radio_button.cpp
         libngui/widgets/scroll_bar.cpp
@@ -546,7 +546,7 @@ target_sources(libngui
         libngui/private/application_private.hpp
         libngui/look/private/appearance_listener.hpp
         libngui/look/private/brightness.hpp
-        libngui/private/byte_view.hpp
+        libngui/private/foundation/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
         libngui/gfx/private/device_box.hpp
         libngui/widgets/private/column_list_view_private.hpp
@@ -556,26 +556,26 @@ target_sources(libngui
         libngui/platform/private/drag_data.hpp
         libngui/text/private/embedded_fonts.hpp
         libngui/gfx/private/embedded_icons.hpp
-        libngui/private/environment.hpp
+        libngui/private/foundation/environment.hpp
         libngui/widgets/private/field_layout_item.hpp
         libngui/text/private/font_text_system_font.hpp
-        libngui/private/frame_trace.hpp
-        libngui/private/function_symbol.hpp
+        libngui/private/foundation/frame_trace.hpp
+        libngui/private/foundation/function_symbol.hpp
         libngui/text/private/harfbuzz_holders.hpp
         libngui/look/private/hsl.hpp
         libngui/widgets/private/label_layout_item.hpp
-        libngui/private/library_symbols.hpp
+        libngui/private/foundation/library_symbols.hpp
         libngui/private/looper_port.hpp
         libngui/widgets/private/menu_field_bar.hpp
         libngui/widgets/private/menu_private.hpp
         libngui/widgets/private/menu_symbols.hpp
         libngui/widgets/private/menu_tracker.hpp
         libngui/private/message_fields.hpp
-        libngui/private/mime_table.hpp
+        libngui/private/foundation/mime_table.hpp
         libngui/private/platform_event.hpp
         libngui/print/private/print_panels.hpp
-        libngui/private/process_info.hpp
-        libngui/private/read_file.hpp
+        libngui/private/foundation/process_info.hpp
+        libngui/private/foundation/read_file.hpp
         libngui/private/remote_services.hpp
         libngui/widgets/private/screen_frame.hpp
         libngui/private/scripting_support.hpp
@@ -588,9 +588,9 @@ target_sources(libngui
         libngui/text/private/named_instances.hpp
         libngui/text/private/role_fonts.hpp
         libngui/text/private/truncate_string.hpp
-        libngui/private/utf8_path.hpp
-        libngui/private/utf8_text.hpp
-        libngui/private/wide_text.hpp
+        libngui/private/foundation/utf8_path.hpp
+        libngui/private/foundation/utf8_text.hpp
+        libngui/private/foundation/wide_text.hpp
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
         libngui/widgets/private/view_text.hpp

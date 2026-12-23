@@ -14,7 +14,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/private/byte_view.hpp>
+#include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/widgets/check_box.hpp>
 #include <libngui/widgets/menu.hpp>

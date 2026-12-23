@@ -8,7 +8,7 @@
 
 #include "fuzz_target.hpp"
 #include <libngui/gfx/display_list.hpp>
-#include <libngui/private/utf8_text.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 
 #include <span>
 #include <string>

@@ -21,7 +21,7 @@
 #include <libngui/platform/sdl3/private/frame_hit.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/window_input_shape.hpp>
-#include <libngui/private/frame_trace.hpp>
+#include <libngui/private/foundation/frame_trace.hpp>
 
 #include <SDL3/SDL.h>
 
