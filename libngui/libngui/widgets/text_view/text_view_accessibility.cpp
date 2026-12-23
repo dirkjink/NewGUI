@@ -18,6 +18,7 @@
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/text_selection.hpp>
 #include <libngui/widgets/private/text_undo_buffer.hpp>
 #include <libngui/widgets/text_view.hpp>
 
@@ -241,10 +242,12 @@ void TextView::get_accessible_text(
                                        std::clamp(offset, 0, text_length())));
     };
     const bool caret_at_start =
-        caret_offset_ == sel_start_ && sel_start_ != sel_end_;
+        selection_->caret() == selection_->start() && !selection_->is_empty();
     *selection = accessibility::AccessibleTextSelection{
-        .anchor = position(caret_at_start ? sel_end_ : sel_start_),
-        .focus = position(caret_at_start ? sel_start_ : sel_end_)};
+        .anchor =
+            position(caret_at_start ? selection_->end() : selection_->start()),
+        .focus =
+            position(caret_at_start ? selection_->start() : selection_->end())};
   }
 }
 
@@ -295,8 +298,8 @@ std::expected<void, Error> TextView::replace_accessible_text(
   // set_value replaces the whole text, replace_selected_text the
   // selection; the caret is after the new text.
   const bool whole = action == accessibility::AccessibleAction::set_value;
-  const std::int32_t from = whole ? 0 : sel_start_;
-  const std::int32_t to = whole ? text_length() : sel_end_;
+  const std::int32_t from = whole ? 0 : selection_->start();
+  const std::int32_t to = whole ? text_length() : selection_->end();
   const std::string text =
       fitting_max_bytes(filter_disallowed_chars(*value), to - from);
   if (from == to && text.empty()) {
@@ -309,13 +312,13 @@ std::expected<void, Error> TextView::replace_accessible_text(
   if (selectable_) {
     select(from, to);
   } else {
-    sel_start_ = from;
-    sel_end_ = caret_offset_ = to;
+    selection_->set_range(from, to);
+    selection_->move_caret(to);
   }
   if (TypingUndoBuffer* undo_buffer = typing_undo()) {
     undo_buffer->input_character(static_cast<std::int32_t>(text.size()));
   }
-  replace_range(sel_start_, sel_end_, text, nullptr,
+  replace_range(selection_->start(), selection_->end(), text, nullptr,
                 CaretAfterEdit::behind_text, true);
   return {};
 }

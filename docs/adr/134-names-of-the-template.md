@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-09  
-**Last updated:** 2026-12-13  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Supersedes:** ADR-010, ADR-130  
 **Related:** ADR-011 (the compatibility layer), ADR-135 (which ends the layer's exception), ADR-018 (names describe the effect),
@@ -117,9 +117,10 @@ One pull request per step, in this order; nothing else is merged in between:
    its own so that history follows the files.
 4. Names, one pull request per area: clang-tidy's `readability-identifier-naming` renames declarations and uses
    on the syntax tree (`--export-fixes`, with the prefixes stripped before `clang-apply-replacements`); the names
-   of the table that the rules cannot give are renamed by hand. `.github/scripts/rename-area.py` does this for
-   one area; `rename-overrides.json` names what the rules would make clash. Code in branches the Linux build
+   of the table that the rules cannot give are renamed by hand. `.github/scripts/rename-area.py` did this for
+   one area; `rename-overrides.json` named what the rules would make clash. Code in branches the Linux build
    does not see (`_WIN32`, `__APPLE__`, `.mm`) follows the table and is checked by the Windows and macOS jobs.
+   The script and its two files were removed on 2026-12-23, after the switch; commit `f1cb158a` has them last.
    Evidence as ADR-010 asks: layout, DisplayList and SVG snapshots stay unchanged apart from names.
 5. The remaining checks of the template's `.clang-tidy`, in stages as in Beezer.
 

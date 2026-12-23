@@ -52,7 +52,7 @@ What follows from it:
 
 ## Messages between threads
 
-Every looper has a queue (`details::LooperPort`, a `std::deque` under a `std::mutex` and a `std::condition_variable`). The looper's loop takes one message at a time and dispatches it under the looper's own `Locker`. The rules of sending:
+Every looper has a queue (`details::LooperPort`, a `std::deque` under a `std::mutex` and a `std::condition_variable`). The looper's loop takes one message at a time and dispatches it. The queue has no limit. A mouse move of the window system that waited longer than 20 ms is dropped if the next message is a newer one (ADR-072). The rules of sending:
 
 | Call | Result |
 |---|---|
@@ -105,7 +105,7 @@ What follows from it:
 
 Each window draws on its own thread. Views record `gfx::DisplayList`s, and the window puts them together into one frame (ADR-025, ADR-035). The way to the screen depends on the backend (ADR-034):
 
-- **CPU (the default).** The window thread renders the frame with its backend into its own surface. `PlatformWindow::present()` copies the changed areas, under the window's lock, into a buffer of the platform and queues one task for the main thread, which hands the buffer to SDL's window surface. A second `present()` before that task runs only adds to the buffer.
+- **CPU (the default).** The window thread renders the frame with its backend into its own surface. `PlatformWindow::present()` copies the changed areas, under the window's lock, into a buffer of the platform and queues one task for the main thread, which hands the buffer to SDL's window surface. A second `present()` before that task runs only adds to the buffer. The accessibility tree goes the same way: the task passes on the newest one.
 - **GPU (opt-in).** SDL allows OpenGL only on the main thread. The window thread still records, and hands the recorded list over with `present_list()`. The main thread renders only the newest list, without VSync, because it also serves the events.
 
 The SDL platform documents its locks and their order at the top of `platform/sdl3/sdl_platform.cpp`. A thread other than the main thread holds at most one of them at a time, and `present()` leaves the window's lock before it queues work.
@@ -167,10 +167,10 @@ The service threads are internal. Each one blocks on a single source of events a
 
 ## Locks
 
-- **`Locker`** has Haiku's semantics: recursive, with an owner thread (`std::thread::id`), and `lock_with_timeout()` returns `std::expected<void, Error>`. It is built from a `std::mutex` and a `std::condition_variable`, and on the main thread its wait serves the platform's work. Unlocking without owning asserts in a debug build and is ignored in a release build. Every looper has one and holds it while it dispatches a message. `Looper::lock()` from another thread is a programming error, because other threads send messages instead. `Autolock` is the scoped form that can tell whether it got the lock.
+- **`Locker`** has Haiku's semantics: recursive, with an owner thread (`std::thread::id`), and `lock_with_timeout()` returns `std::expected<void, Error>`. It is built from a `std::mutex` and a `std::condition_variable`, and on the main thread its wait serves the platform's work. Unlocking without owning asserts in a debug build and is ignored in a release build. A looper has no lock, because other threads send messages instead (ADR-019). A `Locker` is for data that a program shares between its threads. `Autolock` is the scoped form that can tell whether it got the lock.
 - **`std::mutex`** guards the leaf state: queues, registries, the clock's timers, caches. These locks are held for a few statements only.
 - **No semaphores.** Haiku's `Sem()` and the benaphore option are gone; a free `Locker` is always cheap.
-- **The handlers run with their looper's `Locker` held.** A handler may therefore call the looper's members directly, and the program's own data of that window needs no further lock as long as only the window's thread uses it.
+- **The handlers run on their looper's thread, one message at a time.** A handler may therefore call the looper's members directly, and the program's own data of that window needs no lock as long as only the window's thread uses it.
 
 ## Per-thread state
 

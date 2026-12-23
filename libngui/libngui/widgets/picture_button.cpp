@@ -22,6 +22,7 @@
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/press.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -111,7 +112,7 @@ void PictureButton::mouse_up(gfx::Point where) {
   // without a click: as a press that ended outside (Haiku ignored the
   // release, and the press went on when the button was enabled again)
   set_tracking(false);
-  if (is_enabled() && bounds().contains(where)) {
+  if (details::press_holds(*this, where)) {
     // NewGUI: Haiku waited 75 ms before a one-state button went off
     if (behavior_ == PictureButtonBehavior::one_state) {
       set_value(control_off);
@@ -125,13 +126,14 @@ void PictureButton::mouse_up(gfx::Point where) {
 
 void PictureButton::mouse_moved(gfx::Point where, MouseTransit transit,
                                 const Message* drag_message) {
-  if (!is_enabled() || !is_tracking()) {
+  if (!is_tracking()) {
     Control::mouse_moved(where, transit, drag_message);
     return;
   }
   // NewGUI: the value from before the press outside (Haiku: off), the
   // press's over it (Haiku: on); by the position, as CheckBox does
-  set_value(bounds().contains(where) ? value_pressed_ : value_before_);
+  set_value(details::press_holds(*this, where) ? value_pressed_
+                                               : value_before_);
 }
 
 void PictureButton::get_preferred_size(float* width, float* height) {

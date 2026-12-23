@@ -116,25 +116,6 @@ const char* join_name(Paint::Join join) {
   return index < names.size() ? names.at(index) : "?";
 }
 
-// Appends the code point to UTF-8.
-void append_utf8(std::string& out, std::uint32_t c) {
-  if (c < 0x80) {
-    out += static_cast<char>(c);
-  } else if (c < 0x800) {
-    out += static_cast<char>(0xc0 | (c >> 6));
-    out += static_cast<char>(0x80 | (c & 0x3f));
-  } else if (c < 0x10000) {
-    out += static_cast<char>(0xe0 | (c >> 12));
-    out += static_cast<char>(0x80 | ((c >> 6) & 0x3f));
-    out += static_cast<char>(0x80 | (c & 0x3f));
-  } else {
-    out += static_cast<char>(0xf0 | (c >> 18));
-    out += static_cast<char>(0x80 | ((c >> 12) & 0x3f));
-    out += static_cast<char>(0x80 | ((c >> 6) & 0x3f));
-    out += static_cast<char>(0x80 | (c & 0x3f));
-  }
-}
-
 // Decodes one UTF-8 sequence at the start of text; returns the code point
 // and its length, or U+FFFD and 1 for an invalid byte (overlong forms,
 // surrogates and values beyond U+10FFFF included).
@@ -160,7 +141,7 @@ std::string quoted(std::string_view text) {
     } else if (c < 0x20) {
       out += std::format("\\u{:04x}", c);
     } else {
-      append_utf8(out, c);
+      ngui::details::append_utf8(out, c);
     }
   }
   return out + "\"";

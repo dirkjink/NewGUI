@@ -93,9 +93,6 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// Its size and scale, no handle: windows render into CPU surfaces.
   /// \return The size of the content area and the scale; no native handle.
   [[nodiscard]] gfx::extension::NativeWindow native() const override;
-  /// Where send() sends.
-  /// \param target Where its events go; an invalid messenger for nowhere.
-  void set_target(Messenger target) override;
   /// Puts it right behind \a other (a window of this platform), or with nullptr
   /// behind all, in HeadlessPlatform::stacking_order(). A HeadlessWindow that
   /// is not in that order (one never shown, activated or sent behind, or one
@@ -198,7 +195,7 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   [[nodiscard]] std::pair<gfx::Size, gfx::Size> size_limits() const;
   /// Where its events go.
   /// \return The messenger its events go to: WindowSpec::target as the window
-  /// was made with, until set_target() names another; an invalid one if
+  /// was made with; an invalid one if
   /// neither named one.
   [[nodiscard]] Messenger target() const;
   /// The last frame shown, nullptr before the first.

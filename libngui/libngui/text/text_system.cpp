@@ -317,40 +317,21 @@ ShapedText TextSystem::do_shape_run(std::string_view text, const FontSpec& font,
   return do_shape(text, font);
 }
 
-std::vector<DirectionRun> TextSystem::visual_runs(std::string_view /*unused*/,
-                                                  std::size_t line_start,
-                                                  std::size_t line_end) const {
-  return {{.start = line_start,
-           .end = line_end,
-           .direction = TextDirection::left_to_right}};
-}
-
-TextDirection TextSystem::paragraph_direction(
-    std::string_view /*unused*/) const {
-  return TextDirection::left_to_right;
-}
-
 namespace {
 
-// The order of a paragraph from a text system that has no analysis of its own
-// to keep.
-class AskedParagraphOrder final : public ParagraphOrder {
+// A paragraph without right-to-left text.
+class LeftToRightParagraph final : public ParagraphOrder {
  public:
-  AskedParagraphOrder(const TextSystem& system, std::string_view paragraph)
-      : system_(system), paragraph_(paragraph) {}
-
   [[nodiscard]] std::vector<DirectionRun> line(std::size_t start,
                                                std::size_t end) const override {
-    return system_.visual_runs(paragraph_, start, end);
+    return {{.start = start,
+             .end = end,
+             .direction = TextDirection::left_to_right}};
   }
 
   [[nodiscard]] TextDirection direction() const override {
-    return system_.paragraph_direction(paragraph_);
+    return TextDirection::left_to_right;
   }
-
- private:
-  const TextSystem& system_;
-  std::string_view paragraph_;
 };
 
 }  // namespace
@@ -358,8 +339,22 @@ class AskedParagraphOrder final : public ParagraphOrder {
 ParagraphOrder::~ParagraphOrder() = default;
 
 std::unique_ptr<ParagraphOrder> TextSystem::order_paragraph(
+    std::string_view /*unused*/) const {
+  return std::make_unique<LeftToRightParagraph>();
+}
+
+std::vector<DirectionRun> TextSystem::visual_runs(std::string_view paragraph,
+                                                  std::size_t line_start,
+                                                  std::size_t line_end) const {
+  const auto order = order_paragraph(paragraph);
+  return order != nullptr ? order->line(line_start, line_end)
+                          : LeftToRightParagraph().line(line_start, line_end);
+}
+
+TextDirection TextSystem::paragraph_direction(
     std::string_view paragraph) const {
-  return std::make_unique<AskedParagraphOrder>(*this, paragraph);
+  const auto order = order_paragraph(paragraph);
+  return order != nullptr ? order->direction() : TextDirection::left_to_right;
 }
 
 std::vector<FontFamilyStyle> TextSystem::styles() const {

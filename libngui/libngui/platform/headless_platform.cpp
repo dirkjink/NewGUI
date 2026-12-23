@@ -207,11 +207,6 @@ gfx::extension::NativeWindow HeadlessWindow::native() const {
   return native;
 }
 
-void HeadlessWindow::set_target(Messenger target) {
-  const std::scoped_lock lock(lock_);
-  target_ = std::move(target);
-}
-
 void HeadlessWindow::activate() {
   // as a window system tells both windows
   Message inactive(msg_window_activated);

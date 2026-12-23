@@ -191,6 +191,7 @@ class LIBNGUI_EXPORT Button : public Control {
 
  private:
   bool grow_frame(float grown);
+  void show_press(bool holds);
   gfx::Size validate_preferred_size();
   [[nodiscard]] gfx::Rect pop_up_rect() const;
 

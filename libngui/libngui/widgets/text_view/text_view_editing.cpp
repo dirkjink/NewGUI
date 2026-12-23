@@ -43,6 +43,7 @@
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/private/text_selection.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/private/text_undo_buffer.hpp>
 #include <libngui/widgets/private/text_view_internal.hpp>
@@ -105,14 +106,8 @@ void TextView::on_input_method_event(Message* message) {
   }
   switch (message->get_int32("be:opcode", -1)) {
     case input_method_started:
-      if (inline_ == nullptr) {
-        inline_ =
-            std::make_unique<InlineInput>(InlineInput{.offset = 0,
-                                                      .length = 0,
-                                                      .selection_offset = 0,
-                                                      .selection_length = 0,
-                                                      .active = false,
-                                                      .clauses = {}});
+      if (composition_ == nullptr) {
+        composition_ = std::make_unique<details::TextComposition>();
       }
       break;
 
@@ -120,18 +115,12 @@ void TextView::on_input_method_event(Message* message) {
       // NewGUI: the composition's text goes, its final text
       // comes as key events
       remove_inline_input();
-      inline_.reset();
+      composition_.reset();
       break;
 
     case input_method_changed:
-      if (inline_ == nullptr) {
-        inline_ =
-            std::make_unique<InlineInput>(InlineInput{.offset = 0,
-                                                      .length = 0,
-                                                      .selection_offset = 0,
-                                                      .selection_length = 0,
-                                                      .active = false,
-                                                      .clauses = {}});
+      if (composition_ == nullptr) {
+        composition_ = std::make_unique<details::TextComposition>();
       }
       handle_input_method_changed(message);
       break;
@@ -153,7 +142,7 @@ void TextView::cut(Clipboard* clipboard) {
 
   // NewGUI: nothing to cut changes nothing (Haiku emptied the clipboard and
   // replaced the step undo() would take back)
-  if (sel_start_ == sel_end_) {
+  if (selection_->is_empty()) {
     return;
   }
 
@@ -182,13 +171,14 @@ void TextView::copy(Clipboard* clipboard) {
 
   // NewGUI: nothing to copy leaves the clipboard as it is (Haiku emptied
   // it: Command+C at a bare caret lost what the user had copied)
-  if (sel_start_ == sel_end_) {
+  if (selection_->is_empty()) {
     return;
   }
 
-  const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
+  const std::string text = get_text(selection_->start(), selection_->length());
   const TextRunArray runs =
-      stylable_ ? run_array(sel_start_, sel_end_) : TextRunArray{};
+      stylable_ ? run_array(selection_->start(), selection_->end())
+                : TextRunArray{};
   copy_failed_ =
       !details::put_on_clipboard(clipboard, text, stylable_ ? &runs : nullptr);
 }
@@ -219,7 +209,7 @@ std::optional<TextRunArray> TextView::dropped_runs(
 bool TextView::message_dropped(Message* message, gfx::Point where) {
   const bool internal_drop =
       message->get_pointer("be:originator", nullptr) == this &&
-      sel_end_ != sel_start_;
+      !selection_->is_empty();
 
   drag_caret(-1);
 
@@ -236,7 +226,8 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   // if this view initiated the drag, move instead of copy
   if (internal_drop) {
     // dropping onto itself?
-    if (drop_offset >= sel_start_ && drop_offset <= sel_end_) {
+    if (drop_offset >= selection_->start() &&
+        drop_offset <= selection_->end()) {
       return true;
     }
   }
@@ -255,7 +246,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   // NewGUI: no beep() for nothing left, nor for a text that does not fit
   // (Haiku recorded the drop for undo, then insert() refused it)
   if (text.empty() ||
-      exceeds_max_bytes(internal_drop ? sel_end_ - sel_start_ : 0,
+      exceeds_max_bytes(internal_drop ? selection_->length() : 0,
                         text.size())) {
     return true;
   }
@@ -269,8 +260,8 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   if (internal_drop) {
     // NewGUI: by what erase() removes, the selection (Haiku: by the
     // text dropped, shorter if characters were filtered out)
-    if (drop_offset > sel_end_) {
-      drop_offset -= sel_end_ - sel_start_;
+    if (drop_offset > selection_->end()) {
+      drop_offset -= selection_->length();
     }
     erase();
     if (watch.destroyed()) {
@@ -307,13 +298,14 @@ void TextView::get_drag_parameters(Message* drag,
   (void)drag->add_pointer("be:originator", this);
 
   // add the text
-  const std::string text = get_text(sel_start_, sel_end_ - sel_start_);
+  const std::string text = get_text(selection_->start(), selection_->length());
   (void)drag->add_data("text/plain", TypeCode::mime, details::bytes(text));
 
   // add the corresponding styles
   // NewGUI: flattened, as on the clipboard
-  (void)drag->add_data(details::text_run_array_type, TypeCode::mime,
-                       flatten_run_array(run_array(sel_start_, sel_end_)));
+  (void)drag->add_data(
+      details::text_run_array_type, TypeCode::mime,
+      flatten_run_array(run_array(selection_->start(), selection_->end())));
 
   if (bitmap != nullptr) {
     bitmap->reset();
@@ -356,7 +348,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
   // NewGUI: nor a text that does not fit (Haiku deleted the
   // selection and recorded the paste for undo, then insert()
   // refused it)
-  if (text.empty() || exceeds_max_bytes(sel_end_ - sel_start_, text.size())) {
+  if (text.empty() || exceeds_max_bytes(selection_->length(), text.size())) {
     // NewGUI: no beep()
     return;
   }
@@ -367,7 +359,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
 
   // NewGUI: the selection is replaced in one step, laid out once (Haiku
   // erased it, then inserted)
-  replace_range(sel_start_, sel_end_, text,
+  replace_range(selection_->start(), selection_->end(), text,
                 run_array.has_value() ? &*run_array : nullptr,
                 CaretAfterEdit::behind_text, true);
 }
@@ -375,7 +367,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
 void TextView::clear() {
   // NewGUI: nothing to delete is no step to undo either (Haiku replaced the
   // recorded one)
-  if (sel_start_ == sel_end_) {
+  if (selection_->is_empty()) {
     return;
   }
 
@@ -625,7 +617,7 @@ void TextView::restore_selection(std::int32_t start, std::int32_t end) {
     return;
   }
   hide_caret();
-  sel_start_ = sel_end_ = caret_offset_ = end;
+  selection_->collapse_to(end);
   show_caret();
 }
 
@@ -645,7 +637,7 @@ TextView::TypingUndoBuffer* TextView::typing_undo() {
 
 void TextView::show_caret() {
   if (active_ && !caret_visible_ && (editable_ || selectable_) &&
-      sel_start_ == sel_end_) {
+      selection_->is_empty()) {
     caret_visible_ = true;
     invalidate_caret();
     start_blinking();
@@ -664,22 +656,25 @@ void TextView::handle_input_method_changed(Message* message) {
   const bool confirmed = message->get_bool("be:confirmed", false);
 
   // Delete the previously inserted text (if any)
-  if (inline_->active) {
-    const std::int32_t old_offset = inline_->offset;
-    delete_text(old_offset, old_offset + inline_->length);
+  if (is_composing()) {
+    const std::int32_t old_offset = composition_->start();
+    delete_text(old_offset, composition_->end());
     // NewGUI: the hook may have ended the composition, as set_text() does:
     // its state is gone, and its offsets belong to the text that is gone.
     // The input method's next text begins a new one.
-    if (inline_ == nullptr) {
-      if (refresh(sel_end_)) {
+    if (composition_ == nullptr) {
+      if (refresh(selection_->end())) {
         show_caret();
       }
       return;
     }
-    if (confirmed) {
-      inline_->active = false;
-    }
-    caret_offset_ = sel_start_ = sel_end_ = old_offset;
+    composition_->finish();
+    selection_->collapse_to(old_offset);
+  }
+
+  if (confirmed) {
+    type_confirmed_text(string);
+    return;
   }
 
   // NewGUI: composed text is typed text. What the view shows of a
@@ -688,38 +683,13 @@ void TextView::handle_input_method_changed(Message* message) {
   // composition that ends and stays (cancel_input_method()) then holds
   // nothing that typing would have refused. Confirmed text is typed through
   // key_down(), which filters and limits it.
-  const std::string composed =
-      confirmed ? std::string()
-                : fitting_max_bytes(filter_disallowed_chars(string), 0);
-
-  inline_->offset = sel_start_;
-  inline_->length = static_cast<std::int32_t>(composed.size());
-  inline_->clauses.clear();
-
-  if (!confirmed && !inline_->active) {
-    inline_->active = true;
-  }
-
-  // Get the clauses, and pass them to the InlineInput object
-  for (std::int32_t i = 0;
-       auto start = message->find_int32("be:clause_start", i); i++) {
-    auto end = message->find_int32("be:clause_end", i);
-    if (!end.has_value()) {
-      break;
-    }
-    inline_->clauses.emplace_back(*start, *end);
-  }
-
-  if (confirmed) {
-    type_confirmed_text(string);
-  } else {
-    show_composed_text(*message, composed);
-  }
+  show_composed_text(*message,
+                     fitting_max_bytes(filter_disallowed_chars(string), 0));
 }
 
 // Types the text an input method confirmed.
 void TextView::type_confirmed_text(std::string_view string) {
-  if (!refresh(sel_end_)) {
+  if (!refresh(selection_->end())) {
     return;
   }
   show_caret();
@@ -744,7 +714,7 @@ void TextView::type_confirmed_text(std::string_view string) {
     i = next;
   }
 
-  if (!refresh(sel_end_)) {
+  if (!refresh(selection_->end())) {
     return;
   }
   update_text_input_area();
@@ -756,32 +726,24 @@ void TextView::show_composed_text(const Message& message,
                                   const std::string& composed) {
   // temporarily show transient state of inline input
   // NewGUI: its selected part pinned to what is shown of it
-  const std::int32_t selection_start =
-      std::clamp(message.get_int32("be:selection", 0), 0, inline_->length);
   const auto selection_end = message.find_int32("be:selection", 1);
-  inline_->selection_offset = selection_start;
-  inline_->selection_length =
-      selection_end.has_value()
-          ? std::clamp(*selection_end, selection_start, inline_->length) -
-                selection_start
-          : 0;
+  composition_->show(
+      selection_->start(), static_cast<std::int32_t>(composed.size()),
+      message.get_int32("be:selection", 0),
+      selection_end.has_value() ? std::optional<std::int32_t>(*selection_end)
+                                : std::nullopt);
 
   if (!composed.empty()) {
     const std::int32_t before = text_length();
-    insert_text(composed, sel_start_, nullptr);
+    insert_text(composed, selection_->start(), nullptr);
     // the hook may have put in another text, which the next update takes
     // out again, or have ended the composition (set_text())
-    if (inline_ != nullptr) {
-      inline_->length = std::max(text_length() - before, 0);
-      inline_->selection_offset =
-          std::min(inline_->selection_offset, inline_->length);
-      inline_->selection_length =
-          std::min(inline_->selection_length,
-                   inline_->length - inline_->selection_offset);
+    if (composition_ != nullptr) {
+      composition_->set_length(std::max(text_length() - before, 0));
     }
   }
 
-  if (!refresh(sel_end_)) {
+  if (!refresh(selection_->end())) {
     return;
   }
   show_caret();
@@ -791,40 +753,40 @@ void TextView::show_composed_text(const Message& message,
 // Whether an input method composes text here; its control keys are its own
 // meanwhile.
 bool TextView::is_composing() const {
-  return inline_ != nullptr && inline_->active;
+  return composition_ != nullptr && composition_->is_active();
 }
 
 void TextView::remove_inline_input() {
   // NewGUI: the composed text goes (Haiku's input method sent the final
   // text confirmed instead)
-  if (inline_ == nullptr || !inline_->active) {
+  if (!is_composing()) {
     return;
   }
 
   hide_caret();
-  const std::int32_t offset = inline_->offset;
-  delete_text(offset, offset + inline_->length);
+  const std::int32_t offset = composition_->start();
+  delete_text(offset, composition_->end());
   // the hook may have ended the composition (handle_input_method_changed())
-  if (inline_ == nullptr) {
-    if (refresh(sel_end_)) {
+  if (composition_ == nullptr) {
+    if (refresh(selection_->end())) {
       show_caret();
     }
     return;
   }
-  inline_->active = false;
-  caret_offset_ = sel_start_ = sel_end_ = offset;
-  if (refresh(caret_offset_)) {
+  composition_->finish();
+  selection_->collapse_to(offset);
+  if (refresh(offset)) {
     show_caret();
   }
 }
 
 void TextView::cancel_input_method() {
-  if (inline_ == nullptr) {
+  if (composition_ == nullptr) {
     return;
   }
 
-  const bool active = inline_->active;
-  inline_.reset();
+  const bool active = is_composing();
+  composition_.reset();
 
   if (active && window() != nullptr) {
     // the composed text stays; the input method ends (Haiku: sent it
@@ -842,7 +804,7 @@ void TextView::update_text_input_area() {
   }
 
   const std::int32_t offset =
-      inline_ != nullptr && inline_->active ? inline_->offset : sel_start_;
+      is_composing() ? composition_->start() : selection_->start();
   const gfx::Point point = point_at(offset);
   const float height = caret_height(offset);
   const gfx::Point window = convert_to_window(point);
@@ -852,7 +814,7 @@ void TextView::update_text_input_area() {
 }
 
 void TextView::hide_caret() {
-  if (caret_visible_ && sel_start_ == sel_end_) {
+  if (caret_visible_ && selection_->is_empty()) {
     caret_visible_ = false;
     invalidate_caret();
   }

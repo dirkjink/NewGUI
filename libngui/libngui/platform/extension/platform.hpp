@@ -278,9 +278,6 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// For Backend::create_window_surface().
   /// \return The native window that a backend makes its surface for.
   [[nodiscard]] virtual gfx::extension::NativeWindow native() const = 0;
-  /// Where its events go from now on.
-  /// \param target Where its events go; an invalid messenger for nowhere.
-  virtual void set_target(Messenger target) = 0;
   /// Raises it and gives it the focus, as far as the window system lets a
   /// program do that. Nothing by default.
   virtual void activate();

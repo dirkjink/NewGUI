@@ -233,7 +233,7 @@ class Scene {
   Scene(Scene&&) = delete;
   Scene& operator=(Scene&&) = delete;
 
-  platform::HeadlessWindow* platform_window() const {
+  [[nodiscard]] platform::HeadlessWindow* platform_window() const {
     for (platform::HeadlessWindow* window : driver_->platform().windows()) {
       if (!window->is_popup()) {
         return window;
@@ -244,7 +244,7 @@ class Scene {
 
   // Sends \a what and waits until the window presented a new frame; the
   // time from sending to the frame.
-  std::chrono::duration<double> frame(std::uint32_t what) const {
+  [[nodiscard]] std::chrono::duration<double> frame(std::uint32_t what) const {
     const platform::HeadlessWindow* window = platform_window();
     const std::size_t before = window->count_frames();
     const auto start = std::chrono::steady_clock::now();
@@ -255,7 +255,7 @@ class Scene {
     return std::chrono::steady_clock::now() - start;
   }
 
-  const Messenger& window() const { return window_; }
+  [[nodiscard]] const Messenger& window() const { return window_; }
 
  private:
   Application app_;

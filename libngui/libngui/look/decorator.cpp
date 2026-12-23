@@ -27,10 +27,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/look/be/private/be_decorator.hpp>
 #include <libngui/look/control_look.hpp>
-#include <libngui/look/flat/private/flat_decorator.hpp>
-#include <libngui/look/haiku/private/haiku_decorator.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/brightness.hpp>
 #include <libngui/look/private/pixel_drawing.hpp>
@@ -41,8 +38,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <memory>
-#include <string_view>
+#include <string>
 #include <vector>
 
 namespace ngui::look::details {
@@ -65,80 +61,47 @@ gfx::Rect button_pixels(const gfx::Rect& button) {
       {std::ceil(button.width() - 1), std::ceil(button.height() - 1)});
 }
 
-// The window's look as Haiku's window_look
-Decorator::Look decorator_look(WindowLook look) {
-  switch (look) {
-    case WindowLook::titled:
-      return Decorator::Look::titled;
-    case WindowLook::bordered:
-      return Decorator::Look::bordered;
-    case WindowLook::no_border:
-      return Decorator::Look::no_border;
-    case WindowLook::document:
-      return Decorator::Look::document;
-    case WindowLook::modal:
-      return Decorator::Look::modal;
-    case WindowLook::floating:
-      return Decorator::Look::floating;
-  }
-  return Decorator::Look::titled;
-}
-
 }  // namespace
 
 Decorator::Decorator(const text::TextSystem& text)
     : WindowDecorator(text), text_(text) {}
 
-bool Decorator::has_tab(Look look) {
-  return look == Look::titled || look == Look::document ||
-         look == Look::floating;
+bool Decorator::has_tab(WindowLook look) {
+  return look == WindowLook::titled || look == WindowLook::document ||
+         look == WindowLook::floating;
 }
 
-bool Decorator::has_titled_border(Look look) {
-  return look == Look::titled || look == Look::document || look == Look::modal;
+bool Decorator::has_titled_border(WindowLook look) {
+  return look == WindowLook::titled || look == WindowLook::document ||
+         look == WindowLook::modal;
 }
 
 void Decorator::state_changed(Change change) {
   switch (change) {
     case Change::window_look:
-      tab_.look = decorator_look(window_look());
       // TabDecorator::_UpdateFont(): a floating window's tab in the
       // plain font, the others in the bold one
-      font_role_ = tab_.look == Look::floating ? text::FontRole::plain
-                                               : text::FontRole::bold;
+      font_role_ = window_look() == WindowLook::floating ? text::FontRole::plain
+                                                         : text::FontRole::bold;
       do_layout();
       break;
     case Change::flags:
-      tab_.closable = is_closable();
-      tab_.zoomable = is_zoomable();
-      resizable_ = is_resizable();
-      do_layout();
-      break;
     case Change::title:
-      tab_.title = title();
       // TabDecorator::_SetTitle(): the tab's width depends on the title
       do_layout();
       break;
     case Change::focus:
-      // only the colors change (component_colors())
-      break;
-    case Change::content_size: {
-      const gfx::Size size = content_size();
-      frame_ = gfx::Rect::from_size({0, 0}, size);
-      do_layout();
-      break;
-    }
     case Change::pressed:
-      tab_.close_pressed = is_pressed(Region::close_button);
-      tab_.zoom_pressed = is_pressed(Region::zoom_button);
-      break;
     case Change::hover:
-      // Haiku's frames do not change under the mouse
+      // drawn from is_focus() and is_pressed(); Haiku's frames do not change
+      // under the mouse
+      break;
+    case Change::content_size:
+      frame_ = gfx::Rect::from_size({0, 0}, content_size());
+      do_layout();
       break;
   }
 }
-
-Decorator::Look Decorator::get_look() const { return tab_.look; }
 
 const std::string& Decorator::truncated_title() const {
   return tab_.truncated_title;
@@ -200,7 +163,7 @@ gfx::Rect Decorator::bounds() const {
 std::vector<gfx::Rect> Decorator::footprint() const {
   // TabDecorator::_GetFootprint()
   std::vector<gfx::Rect> footprint;
-  if (tab_.look == Look::no_border) {
+  if (window_look() == WindowLook::no_border) {
     return footprint;
   }
   for (const gfx::Rect& border :
@@ -209,7 +172,7 @@ std::vector<gfx::Rect> Decorator::footprint() const {
       footprint.push_back(border);
     }
   }
-  if (tab_.look == Look::bordered) {
+  if (window_look() == WindowLook::bordered) {
     return footprint;
   }
   if (!title_bar_rect_.is_empty()) {
@@ -225,7 +188,8 @@ std::vector<gfx::Rect> Decorator::footprint() const {
 gfx::Rect Decorator::content_cutout() const {
   // TabDecorator::_GetFootprint()'s knob of B_DOCUMENT_WINDOW_LOOK; NewGUI:
   // only when it is drawn (resizable)
-  if (tab_.look != Look::document || !resizable_ || border_width_ <= 0) {
+  if (window_look() != WindowLook::document || !is_resizable() ||
+      border_width_ <= 0) {
     return {0, 0, 0, 0};
   }
   const float knob_size = resize_knob_size_ - static_cast<float>(border_width_);
@@ -254,14 +218,15 @@ gfx::Rect Decorator::title_bar_rect() const { return tab_rect(); }
 gfx::Rect Decorator::resize_rect() const {
   // TabDecorator::RegionAt()'s resize area of the bottom and right borders;
   // a document window's knob covers the content's corner
-  if (!resizable_ || border_width_ <= 0) {
+  if (!is_resizable() || border_width_ <= 0) {
     return {0, 0, 0, 0};
   }
-  if (tab_.look == Look::document) {
+  if (window_look() == WindowLook::document) {
     return normalized(resize_rect_);
   }
-  if (tab_.look != Look::titled && tab_.look != Look::floating &&
-      tab_.look != Look::modal) {
+  if (window_look() != WindowLook::titled &&
+      window_look() != WindowLook::floating &&
+      window_look() != WindowLook::modal) {
     return {0, 0, 0, 0};
   }
   return resize_corner_;
@@ -282,7 +247,7 @@ Decorator::Region Decorator::region_at(gfx::Point where) const {
   const gfx::Point point{std::floor(where.x), std::floor(where.y)};
 
   // Decorator::RegionAt(): the buttons and the tab
-  if (has_tab(tab_.look)) {
+  if (has_tab(window_look())) {
     if (tab_.close_rect.contains(point)) {
       return Region::close_button;
     }
@@ -299,7 +264,7 @@ Decorator::Region Decorator::region_at(gfx::Point where) const {
 
   // TabDecorator::RegionAt(): the resize corner of a document window,
   // then the borders
-  if (tab_.look == Look::document && resizable_ &&
+  if (window_look() == WindowLook::document && is_resizable() &&
       resize_rect_.contains(point)) {
     return Region::right_bottom_corner;
   }
@@ -322,9 +287,10 @@ Decorator::Region Decorator::region_at(gfx::Point where) const {
   }
 
   // check resize area
-  if (resizable_ &&
-      (tab_.look == Look::titled || tab_.look == Look::floating ||
-       tab_.look == Look::modal) &&
+  if (is_resizable() &&
+      (window_look() == WindowLook::titled ||
+       window_look() == WindowLook::floating ||
+       window_look() == WindowLook::modal) &&
       resize_corner_.contains(point)) {
     return Region::right_bottom_corner;
   }
@@ -348,29 +314,29 @@ void Decorator::draw_frame(gfx::Canvas& canvas) const {
     return;
   }
 
-  switch (tab_.look) {
-    case Look::titled:
-    case Look::modal:
+  switch (window_look()) {
+    case WindowLook::titled:
+    case WindowLook::modal:
       draw_titled_border(canvas, border_rect_);
       break;
-    case Look::document:
+    case WindowLook::document:
       draw_titled_border(canvas, border_rect_);
-      if (resizable_) {
+      if (is_resizable()) {
         draw_resize_knob(canvas);
       }
       return;
-    case Look::floating:
+    case WindowLook::floating:
       draw_floating_border(canvas, border_rect_);
       break;
-    case Look::bordered:
+    case WindowLook::bordered:
       // all four borders as one frame in the left border's color
       stroke_rect(canvas, border_rect_,
                   component_colors(Component::left_border)[5]);
       return;
-    case Look::no_border:
+    case WindowLook::no_border:
       return;
   }
-  if (resizable_) {
+  if (is_resizable()) {
     draw_resize_corner_lines(canvas);
   }
 }
@@ -526,7 +492,7 @@ void Decorator::get_button_size_and_offset(const gfx::Rect& tab_rect,
   // TabDecorator::_GetButtonSizeAndOffset()
   const float tab_size = tab_rect.height() - 1;
   const float font_size = text_.font_size(font_role_);
-  const bool small_tab = tab_.look == Look::floating;
+  const bool small_tab = window_look() == WindowLook::floating;
   *offset =
       small_tab ? std::floor(font_size / 2.6F) : std::floor(font_size / 2.3F);
   *inset =
@@ -540,11 +506,11 @@ void Decorator::get_button_size_and_offset(const gfx::Rect& tab_rect,
 void Decorator::draw_buttons(gfx::Canvas& canvas) const {
   // TabDecorator::_DrawButtons()
   if (const gfx::Rect rect = button_pixels(tab_.close_rect);
-      tab_.closable && !rect.is_empty()) {
+      is_closable() && !rect.is_empty()) {
     draw_close(canvas, rect);
   }
   if (const gfx::Rect rect = button_pixels(tab_.zoom_rect);
-      tab_.zoomable && !rect.is_empty()) {
+      is_zoomable() && !rect.is_empty()) {
     draw_zoom(canvas, rect);
   }
 }
@@ -581,23 +547,23 @@ void Decorator::do_layout() {
   const float scale_factor =
       std::max(text_.font_size(font_role_) / 12.0F, 1.0F);
 
-  switch (tab_.look) {
-    case Look::modal:
+  switch (window_look()) {
+    case WindowLook::modal:
       border_width_ = 5;
       break;
-    case Look::titled:
-    case Look::document:
+    case WindowLook::titled:
+    case WindowLook::document:
       has_tab = true;
       border_width_ = 5;
       break;
-    case Look::floating:
+    case WindowLook::floating:
       has_tab = true;
       border_width_ = 3;
       break;
-    case Look::bordered:
+    case WindowLook::bordered:
       border_width_ = 1;
       break;
-    case Look::no_border:
+    case WindowLook::no_border:
       border_width_ = 0;
       break;
   }
@@ -668,7 +634,7 @@ void Decorator::do_tab_layout() {
               frame_.x1 + border, frame_.y0 - border + 1};
 
   // format tab rect for a floating window - make the rect smaller
-  if (tab_.look == Look::floating) {
+  if (window_look() == WindowLook::floating) {
     tab_rect.y0 += 4;
   }
 
@@ -679,16 +645,16 @@ void Decorator::do_tab_layout() {
 
   // tab_.min_tab_size contains just the room for the buttons
   tab_.min_tab_size = inset * 2 + tab_.text_offset;
-  if (tab_.closable) {
+  if (is_closable()) {
     tab_.min_tab_size += offset + size;
   }
-  if (tab_.zoomable) {
+  if (is_zoomable()) {
     tab_.min_tab_size += offset + size;
   }
 
   // tab_.max_tab_size contains tab_.min_tab_size + the width required for the
   // title
-  tab_.max_tab_size = title_width(tab_.title);
+  tab_.max_tab_size = title_width(title());
   if (tab_.max_tab_size > 0.0F) {
     tab_.max_tab_size += tab_.text_offset;
   }
@@ -740,10 +706,10 @@ void Decorator::layout_tab_items() {
       {tab_rect.x1 - 1 - offset - size, tab_rect.y0 + offset}, button);
 
   // hidden buttons have no width
-  if (!tab_.closable) {
+  if (!is_closable()) {
     close_rect.x1 = close_rect.x0 - offset + 1;
   }
-  if (!tab_.zoomable) {
+  if (!is_zoomable()) {
     zoom_rect.x0 = zoom_rect.x1 - 1 + offset;
   }
 
@@ -754,10 +720,9 @@ void Decorator::layout_tab_items() {
 
   // NewGUI: a tab without room for text (a window without a size yet)
   // truncates to nothing, as Haiku's TruncateString() does
-  tab_.truncated_title =
-      text_.truncate(tab_.title, std::max(size, 0.0F),
-                     text::TruncationMode::middle, font_role_);
-  text::TextSystem::report_truncation(tab_.title, tab_.truncated_title);
+  tab_.truncated_title = text_.truncate(
+      title(), std::max(size, 0.0F), text::TruncationMode::middle, font_role_);
+  text::TextSystem::report_truncation(title(), tab_.truncated_title);
 }
 
 // NewGUI: the title's width as the truncation measures it. Haiku measures
@@ -790,27 +755,6 @@ float Decorator::single_tab_offset() const {
   const float room = right_border_.x1 - 1 - left_border_.x0;
   const float max_location = std::max(room - tab_.max_tab_size, 0.0F);
   return std::floor(tab_.tab_location * max_location);
-}
-
-std::unique_ptr<Decorator> make_decorator(std::string_view look_id,
-                                          const text::TextSystem& text) {
-  // the looks ported from Haiku, each with Haiku's decorator for it
-  std::unique_ptr<Decorator> decorator;
-  if (look_id == "be") {
-    decorator = std::make_unique<BeDecorator>(text);
-  } else if (look_id == "haiku") {
-    decorator = std::make_unique<HaikuDecorator>(text);
-  } else if (look_id == "flat") {
-    decorator = std::make_unique<FlatDecorator>(text);
-  }
-  if (decorator != nullptr) {
-    // The first layout, once the decorator is whole: it asks the decorator
-    // for the sizes of its buttons (get_button_size_and_offset()), and from
-    // the constructor of the base class that call reached the base class's
-    // only.
-    decorator->do_layout();
-  }
-  return decorator;
 }
 
 }  // namespace ngui::look::details

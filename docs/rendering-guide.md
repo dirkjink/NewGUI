@@ -139,7 +139,9 @@ So "drawn on the CPU" does not mean that the GPU is idle: it often shows the pic
 
 ## 7. Could SDL3 draw as well?
 
-SDL3 has two interfaces for drawing. Neither replaces Skia or Blend2D.
+SDL3 has two interfaces for drawing. Neither offers what NewGUI needs from a backend, whatever the look, so neither can
+take the place of Skia or Blend2D here. A program that only draws rectangles and textures may well do with
+`SDL_Renderer`.
 
 | Interface | Offers | Missing for NewGUI |
 |---|---|---|

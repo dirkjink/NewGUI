@@ -30,6 +30,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_drag.hpp>
 
 #include <cassert>
 #include <cmath>
@@ -420,9 +421,9 @@ void View::drag_message(const Message& message, gfx::Rect drag_rect,
   }
   const gfx::Point corner = convert_to_screen({drag_rect.x0, drag_rect.y0});
   const gfx::Point mouse = window->last_mouse_.value_or(corner);
-  window->start_drag(message, std::move(image),
-                     {mouse.x - corner.x, mouse.y - corner.y},
-                     std::move(replies));
+  window->drag_->start(message, std::move(image),
+                       {mouse.x - corner.x, mouse.y - corner.y},
+                       std::move(replies));
 }
 
 void View::drag_message(const Message& message,
@@ -433,8 +434,8 @@ void View::drag_message(const Message& message,
     return;
   }
   Handler* replies = reply_to != nullptr ? reply_to : this;
-  window->start_drag(message, std::move(image), offset,
-                     Messenger(replies, window));
+  window->drag_->start(message, std::move(image), offset,
+                       Messenger(replies, window));
 }
 
 gfx::DisplayListRef View::record_tree(const DrawEnvironment& environment) {

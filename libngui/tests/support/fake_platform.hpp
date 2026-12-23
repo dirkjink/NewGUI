@@ -124,11 +124,6 @@ class FakeWindow : public platform::extension::PlatformWindow {
     return native;
   }
 
-  void set_target(Messenger target) override {
-    const std::scoped_lock lock(lock_);
-    target_ = std::move(target);
-  }
-
   std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override {

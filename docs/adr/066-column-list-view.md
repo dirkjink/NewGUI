@@ -57,3 +57,18 @@ Where the behaviour differs from Haiku, the class documentation says so, among o
 - PR #113 records the decision in `toolkit-gesamtumfang.md` section 11 point 5; that file was removed from the
   repository on 2026-11-30 and remains in the Git history.
 - Recorded in PR #113, PR #114, PR #115, PR #245 and overview section 9.2.
+
+## Addendum: the keys differ from ListView's (2026-12-23)
+
+The two lists treat some keys differently, and that is intended:
+
+| Keys | `ListView` | `ColumnListView` |
+|---|---|---|
+| Page Up, Page Down | scroll by a page; the selection stays, as in Haiku | move the focus row by a page and select it (Haiku's scrolls only) |
+| Space | invokes the selection, as in Haiku | selects the focus row; toggles it in a multiple selection list |
+| Shift with the arrows, Home and End | extends the selection or shrinks it by one item | selects the range from the anchor row |
+| Shift with Page Up, Page Down | as without Shift | selects the range from the anchor row |
+| Control with a key that moves the focus | as without Control | moves the focus row and leaves the selection |
+
+`ListView` is a port and follows Haiku's `BListView`: it has no focus apart from its selection, so Space has nothing to
+toggle there. `ColumnListView` is a class of its own with a focus row, which its keys work on.

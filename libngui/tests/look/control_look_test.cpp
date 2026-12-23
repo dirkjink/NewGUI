@@ -8,12 +8,15 @@
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rrect.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <gtest/gtest.h>
 
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -116,12 +119,115 @@ TEST(ControlLookTest, NonVirtualHelpersForward) {
   EXPECT_EQ(look.default_item_spacing(text), 5);
 }
 
+// The stub look, keeping the radii each frame and background is asked for.
+class RadiiLook : public test::StubLook {
+ public:
+  using Radii = std::optional<gfx::Radii>;
+
+  mutable std::vector<Radii> frames;
+  mutable std::vector<Radii> backgrounds;
+
+ protected:
+  void do_draw_button_frame(look::DrawContext& /*context*/, gfx::Rect& /*rect*/,
+                            const Radii& radii, const gfx::Color& /*base*/,
+                            const gfx::Color& /*background*/,
+                            look::ControlStateFlags /*flags*/,
+                            look::BorderFlags /*borders*/) const override {
+    frames.push_back(radii);
+  }
+
+  void do_draw_menu_field_frame(look::DrawContext& /*context*/,
+                                gfx::Rect& /*rect*/, const Radii& radii,
+                                const gfx::Color& /*base*/,
+                                const gfx::Color& /*background*/,
+                                look::ControlStateFlags /*flags*/,
+                                look::BorderFlags /*borders*/) const override {
+    frames.push_back(radii);
+  }
+
+  void do_draw_button_background(
+      look::DrawContext& /*context*/, gfx::Rect& /*rect*/, const Radii& radii,
+      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
+      look::BorderFlags /*borders*/,
+      layout::Orientation /*orientation*/) const override {
+    backgrounds.push_back(radii);
+  }
+
+  void do_draw_button_with_pop_up_background(
+      look::DrawContext& /*context*/, gfx::Rect& /*rect*/, const Radii& radii,
+      const gfx::Color& /*base*/, look::ControlStateFlags /*flags*/,
+      look::BorderFlags /*borders*/,
+      layout::Orientation /*orientation*/) const override {
+    backgrounds.push_back(radii);
+  }
+
+  void do_draw_menu_field_background(
+      look::DrawContext& /*context*/, gfx::Rect& /*rect*/, const Radii& radii,
+      const gfx::Color& /*base*/, bool /*popup_indicator*/,
+      look::ControlStateFlags /*flags*/) const override {
+    backgrounds.push_back(radii);
+  }
+};
+
+TEST(ControlLookTest, TheOverloadsHandTheirRadiiToOneFunction) {
+  // What is tested: The overloads without, with one (5) and with four radii
+  // (1 left top, 2 right top, 3 left bottom, 4 right bottom) of a button's
+  // and a menu field's frame and of the backgrounds of a button, a button with
+  // a pop-up marker and a menu field, on a look that keeps the radii it gets.
+  // Success criteria: Each of the five gets none, 5 at every corner, and 1, 2,
+  // 4 and 3 clockwise from the left top.
+  // Why it matters: A look implements each of them once (ADR-050); the
+  // overloads name the corners row by row, gfx::Radii clockwise, so a mix-up
+  // would round the wrong corner in every look.
+  //
+  // Given
+  const RadiiLook recording;
+  const look::ControlLook& look = recording;
+  gfx::Canvas canvas({0, 0, 10, 10});
+  const gfx::extension::Caps caps;
+  const FixedTextSystem text;
+  look::DrawContext context = {.canvas = canvas,
+                               .caps = caps,
+                               .palette = look::Palette::light(),
+                               .text = text,
+                               .scale = 1};
+  gfx::Rect rect{0, 0, 10, 10};
+  const gfx::Color base{0, 0, 0, 1};
+
+  // When
+  look.draw_button_frame(context, rect, base, base);
+  look.draw_button_frame(context, rect, 5, base, base);
+  look.draw_button_frame(context, rect, 1, 2, 3, 4, base, base);
+  look.draw_menu_field_frame(context, rect, base, base);
+  look.draw_menu_field_frame(context, rect, 5, base, base);
+  look.draw_menu_field_frame(context, rect, 1, 2, 3, 4, base, base);
+  look.draw_button_background(context, rect, base);
+  look.draw_button_background(context, rect, 5, base);
+  look.draw_button_background(context, rect, 1, 2, 3, 4, base);
+  look.draw_button_with_pop_up_background(context, rect, base);
+  look.draw_button_with_pop_up_background(context, rect, 5, base);
+  look.draw_button_with_pop_up_background(context, rect, 1, 2, 3, 4, base);
+  look.draw_menu_field_background(context, rect, base, true);
+  look.draw_menu_field_background(context, rect, 5, base, true);
+  look.draw_menu_field_background(context, rect, 1, 2, 3, 4, base, true);
+
+  // Then
+  const RadiiLook::Radii one = gfx::Radii::uniform(5);
+  const RadiiLook::Radii four = gfx::Radii{.tl = 1, .tr = 2, .br = 4, .bl = 3};
+  EXPECT_EQ(recording.frames,
+            (std::vector<RadiiLook::Radii>{std::nullopt, one, four,
+                                           std::nullopt, one, four}));
+  EXPECT_EQ(recording.backgrounds, (std::vector<RadiiLook::Radii>{
+                                       std::nullopt, one, four, std::nullopt,
+                                       one, four, std::nullopt, one, four}));
+}
+
 TEST(ControlLookTest, VocabularyMatchesHaiku) {
   // What is tested: The bit values of ControlState and Border, the set
   // all_borders and the interface version.
   // Success criteria: The masks have Haiku's values (B_FOCUSED = 1,
   // B_BLEND_FRAME = 1 << 16, B_LEFT_BORDER = 1 …); all_borders holds all
-  // four sides; the interface is version 24, since flags(),
+  // four sides; the interface is version 26, since flags(),
   // create_window_decorator(), colors(), group_background(), tab_bar(), the
   // sizes and parts of 18.13, the switch, stepper and sizes of 18.14, the
   // overlay scroll bars of 18.15, the rounded menus, their shadow and the
@@ -152,7 +258,7 @@ TEST(ControlLookTest, VocabularyMatchesHaiku) {
   static_assert(
       look::ControlStateFlags(look::ControlState::selected_below).raw() ==
       1U << 12);
-  EXPECT_EQ(look::ControlLook::interface_version, 25U);
+  EXPECT_EQ(look::ControlLook::interface_version, 26U);
 }
 
 }  // namespace

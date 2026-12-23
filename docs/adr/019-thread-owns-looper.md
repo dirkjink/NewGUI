@@ -69,3 +69,12 @@ release builds.
 - `BMessenger::IsTargetLocal()` is always `true`: messengers only reach loopers in the process.
 - Recorded in PR #27, PR #29, PR #37, PR #196, PR #200, PR #209, `CONVENTIONS.md` section 3 rule 4 and the
   overview 2.2.
+
+## Addendum: a looper has no lock (2026-12-23)
+
+`Looper` had kept Haiku's `Lock()`, `Unlock()` and `IsLocked()` and held a `Locker` while it dispatched a message. Since
+`lock()` refused every thread but the looper's own, nothing could ever wait for that lock. No program called the three
+functions (searched: NewGUI, its demo, CapitalBe, Beezer and the macOS look). They are gone, with the lock itself.
+
+A program that called `lock()` on the looper's own thread drops the call: the thread already has the looper to itself.
+Data that several threads share needs a `Locker` of the program's own (ADR-002).

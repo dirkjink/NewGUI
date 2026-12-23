@@ -610,14 +610,14 @@ TEST(HeadlessPlatformTest, WindowsRefuseWhatTheyCannotDo) {
 }
 
 TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
-  // What is tested: HeadlessWindow::set_target() of a window made without
-  // a target, then send() and set_screen(); set_size_limits() read back
+  // What is tested: HeadlessWindow::send() and a screen change
+  // (set_screen()) with a window and its popup; set_size_limits() read back
   // with size_limits(); HeadlessPlatform::set_cursor_visible() read back
   // with cursor_visible(); show_notification() of a notification with the
   // id of an earlier one, after one with another id; set_accent_color()
   // and set_color_scheme() to the values they have.
-  // Success criteria: The message sent after set_target() and the screen
-  // change reach the new target, the popup's target gets no screen change;
+  // Success criteria: The message sent and the screen change reach the
+  // window's target, the popup's target gets no screen change;
   // the limits are those set; the cursor is hidden; the second notification
   // of an id takes the first one's place, behind the one of the other id;
   // the colors stay as they were.
@@ -638,7 +638,8 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
       Looper::run(std::make_unique<test::RecordingLooper>(popup_record));
   ASSERT_TRUE(popup_started.has_value());
   extension::WindowSpec spec;
-  spec.title = "untargeted";
+  spec.title = "window";
+  spec.target = looper;
   spec.frame = {0, 0, 100, 80};
   auto window = platform.create_platform_window(spec);
   ASSERT_TRUE(window.has_value());
@@ -660,7 +661,6 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
   second.title = "Built";
 
   // When
-  (*window)->set_target(looper);
   const auto sent = headless_window->send(Message(msg_minimize));
   platform.set_screen({640, 480}, 1);
   (*window)->set_size_limits({50, 40}, {500, 400});
@@ -700,7 +700,7 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
 
 TEST(HeadlessPlatformTest, AWindowHasTheTargetOfItsSpecAndKeepsItsScale) {
   // What is tested: A window made with a target in its WindowSpec on a
-  // screen of scale 1, before any set_target(); then set_screen() to scale
+  // screen of scale 1; then set_screen() to scale
   // 2, and a second window made after it.
   // Success criteria: target() is the spec's target from the start. After
   // the screen change displays() tells scale 2, the first window's scale()

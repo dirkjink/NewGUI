@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/foreign_surface.hpp"
 #include "support/rendered_with.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
@@ -650,19 +651,6 @@ std::vector<std::byte> read_font(const std::string& name) {
   return {bytes.begin(), bytes.end()};
 }
 
-// A surface of no backend, as another backend's surface looks to this one.
-class ForeignSurface : public extension::Surface {
- public:
-  [[nodiscard]] Size device_size() const override { return {10, 10}; }
-  [[nodiscard]] float scale() const override { return 1; }
-  [[nodiscard]] extension::SurfaceKind kind() const override {
-    return extension::SurfaceKind::cpu_raster;
-  }
-  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override {
-    return std::nullopt;
-  }
-};
-
 TEST(Blend2DBackendTest, RoundedRectanglesRingsAndFrames) {
   // What is tested: fill_rrect without radii and with radii, fill_ring,
   // an ellipse and a rounded frame with a gradient, a rounded frame and
@@ -1027,7 +1015,7 @@ TEST(Blend2DBackendTest, SurfacesSurviveMisuse) {
   auto backend = std::make_unique<Blend2DBackend>();
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const extension::NativeWindow window{.size = {10, 5}, .scale = 2};
-  ForeignSurface foreign;
+  ngui::test::ForeignSurface foreign;
   Canvas canvas({0, 0, 10, 10});
   canvas.fill_rect({0, 0, 10, 10}, red_paint);
   const DisplayListRef list = canvas.finish();

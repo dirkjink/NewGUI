@@ -127,7 +127,7 @@ class RunningPanels {
 
   FakePlatform& platform() { return *platform_; }
 
-  Messenger target() const { return target_; }
+  [[nodiscard]] Messenger target() const { return target_; }
 
   Inbox& received() { return *inbox_; }
 

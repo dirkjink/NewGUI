@@ -192,4 +192,54 @@ TEST(RadioButtonTest, StrayEventsAndKeysWhileOnChangeNothing) {
   EXPECT_EQ(radio.label(), "Radio");
 }
 
+TEST(TwoStateControlsTest, APressEndsWhenTheControlIsDisabledMeanwhile) {
+  // What is tested: A check box, a radio button, a switch, a button and a
+  //   toggle button, each off, 100 × 20: pressed, disabled while pressed,
+  //   released over it; enabled again, the mouse moved over it without a
+  //   button; then a click.
+  // Success criteria: The release while disabled ends the press without a
+  //   click, so the value is off, and the move changes nothing. After the
+  //   click the four that keep a state are on, the button is off again.
+  // Why it matters: A control the program disables during a press must not
+  //   act on the release; PictureButton had the rule, these had not.
+  //
+  // Given
+  const FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> default_text(&text);
+  const gfx::Rect frame(0, 0, 100, 20);
+  const gfx::Point inside{8, 10};
+  widgets::CheckBox box(frame, "box", "Box", nullptr);
+  widgets::RadioButton radio(frame, "radio", "Radio", nullptr);
+  widgets::Switch toggle_switch(frame, "switch", "Switch", nullptr);
+  widgets::Button button(frame, "button", "Button", nullptr);
+  widgets::Button toggle(frame, "toggle", "Toggle", nullptr);
+  toggle.set_behavior(widgets::Button::Behavior::toggle);
+  const std::vector<widgets::Control*> controls{&box, &radio, &toggle_switch,
+                                                &button, &toggle};
+
+  // When
+  std::vector<std::int32_t> released;
+  std::vector<std::int32_t> hovered;
+  std::vector<std::int32_t> clicked;
+  for (widgets::Control* control : controls) {
+    control->mouse_down(inside);
+    control->set_enabled(false);
+    control->mouse_up(inside);
+    released.push_back(control->value());
+    control->set_enabled(true);
+    control->mouse_moved(inside, MouseTransit::inside, nullptr);
+    hovered.push_back(control->value());
+    control->mouse_down(inside);
+    control->mouse_up(inside);
+    clicked.push_back(control->value());
+  }
+
+  // Then
+  const std::vector<std::int32_t> all_off(controls.size(),
+                                          widgets::control_off);
+  EXPECT_EQ(released, all_off);
+  EXPECT_EQ(hovered, all_off);
+  EXPECT_EQ(clicked, (std::vector<std::int32_t>{1, 1, 1, 0, 1}));
+}
+
 }  // namespace

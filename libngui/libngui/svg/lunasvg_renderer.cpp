@@ -11,6 +11,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/decimal_text.hpp>
 #include <libngui/svg/media_queries.hpp>
 #include <libngui/svg/private/icon_gamma.hpp>
 
@@ -129,35 +130,6 @@ int read_sign(std::string_view text, std::size_t& at) {
   return 1;
 }
 
-// The digits at \a at in \a text with at most one decimal point, which it
-// skips; std::nullopt without a digit.
-std::optional<double> read_digits(std::string_view text, std::size_t& at) {
-  double value = 0;
-  double fraction = 1;
-  bool point = false;
-  bool digits = false;
-  for (; at < text.size(); at++) {
-    const char c = text[at];
-    if (c == '.' && !point) {
-      point = true;
-    } else if (c >= '0' && c <= '9') {
-      digits = true;
-      if (point) {
-        fraction /= 10;
-        value += (c - '0') * fraction;
-      } else {
-        value = value * 10 + (c - '0');
-      }
-    } else {
-      break;
-    }
-  }
-  if (!digits) {
-    return std::nullopt;
-  }
-  return value;
-}
-
 // The exponent with its sign at \a at in \a text, behind the 'e', which it
 // skips; std::nullopt without a digit.
 std::optional<int> read_exponent(std::string_view text, std::size_t& at) {
@@ -191,7 +163,7 @@ std::optional<float> user_units(std::string_view text) {
 
   std::size_t at = 0;
   const double sign = read_sign(text, at);
-  const std::optional<double> digits = read_digits(text, at);
+  const std::optional<double> digits = ngui::details::read_decimal(text, at);
   if (!digits) {
     return std::nullopt;
   }

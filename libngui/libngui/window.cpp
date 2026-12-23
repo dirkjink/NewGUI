@@ -47,7 +47,8 @@
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
-#include <libngui/window/private/window_drop.hpp>  // IWYU pragma: keep, destroys Window::drop_
+#include <libngui/window/private/look_frame.hpp>
+#include <libngui/window/private/window_drag.hpp>
 #include <libngui/window/private/window_frame_mouse.hpp>
 #include <libngui/window/private/window_internal.hpp>
 #include <libngui/window/private/window_popups.hpp>
@@ -110,7 +111,9 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       frame_(frame),
       window_look_(look),
       popups_(std::make_unique<details::PopupSurfaces>()),
-      shortcuts_(std::make_unique<details::ShortcutTable>()) {
+      shortcuts_(std::make_unique<details::ShortcutTable>()),
+      drag_(std::make_unique<details::WindowDrag>(*this)),
+      look_frame_(std::make_unique<details::LookFrame>()) {
   {
     details::WindowRegistry& registry = details::window_registry();
     const std::scoped_lock lock(registry.lock);
@@ -134,18 +137,19 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
         look != WindowLook::no_border && platform->has_transparent_windows()) {
       const std::shared_ptr<const look::ControlLook> frame_look =
           this->frame_look();
-      decorator_ = make_decorator(*frame_look);
-      if (decorator_ != nullptr) {
-        decorator_look_ = frame_look;
+      if (std::unique_ptr<look::WindowDecorator> made =
+              make_decorator(*frame_look)) {
+        look_frame_->set(frame_look, std::move(made));
+        look_frame_->set_changeable();
       }
     }
     platform::extension::WindowSpec spec;
     spec.title = title_;
-    spec.frame = platform_frame(frame);
-    spec.decorated = look != WindowLook::no_border && decorator_ == nullptr;
+    spec.frame = look_frame_->outer(frame);
+    spec.decorated =
+        look != WindowLook::no_border && look_frame_->decorator() == nullptr;
     spec.utility = look == WindowLook::floating;
-    spec.transparent = decorator_ != nullptr;
-    look_frames_ = spec.transparent;
+    spec.transparent = look_frame_->decorator() != nullptr;
     spec.resizable = !flags.has(WindowFlag::not_resizable);
     spec.target = Messenger(this);
     auto window = platform->create_platform_window(spec);
@@ -161,7 +165,7 @@ Window::Window(gfx::Rect frame, std::string_view title, WindowLook look,
       details::report_no_platform_window(title_, "", window.error());
       init_result_ = std::unexpected(window.error());
     }
-    if (decorator_ != nullptr) {
+    if (look_frame_->decorator() != nullptr) {
       frame_changed();
     }
   }
@@ -260,7 +264,7 @@ void Window::close_popups() {
   }
   idle_runner_.reset();
   // a drag from here ends; its image is one of the popups
-  end_drag();
+  drag_->end();
   while (!popups_->list().empty()) {
     (void)close_popup_surface(popups_->list().back()->root.get());
   }
@@ -561,8 +565,9 @@ void Window::on_pulse() {
 void Window::on_mouse(Message* message) {
   // with NewGUI's frame: the content's coordinates, and the frame
   // takes what is meant for it
-  to_content(message);
-  if (decorator_ != nullptr && details::FrameMouse::event(*this, message)) {
+  look_frame_->to_content(message);
+  if (look_frame_->decorator() != nullptr &&
+      details::FrameMouse::event(*this, message)) {
     return;
   }
   mouse_event(message, root_.get());
@@ -595,14 +600,14 @@ void Window::on_window_resized(const Message& message) {
   // the whole window with NewGUI's frame; a window system may report
   // less than the frame (GNOME for a transparent window), the
   // content is then empty, never negative
-  const gfx::Rect outer = platform_frame(frame_);
+  const gfx::Rect outer = look_frame_->outer(frame_);
   const float width = std::max(0.0F, message.get_float("width", outer.width()) -
                                          (outer.width() - frame_.width()));
   const float height =
       std::max(0.0F, message.get_float("height", outer.height()) -
                          (outer.height() - frame_.height()));
-  if (decorator_ != nullptr) {
-    decorator_->set_content_size({width, height});
+  if (look_frame_->decorator() != nullptr) {
+    look_frame_->decorator()->set_content_size({width, height});
   }
   resized(width, height, message.get_float("be:scale", scale_));
   frame_changed();
@@ -615,7 +620,7 @@ void Window::on_colors_updated(Message* message, Handler* handler) {
   take_look();
   const details::DispatchedMessage dispatched(this, message);
   const bool still_dispatched = tell_views(message, *message, dispatched);
-  if (decorator_ != nullptr) {
+  if (look_frame_->decorator() != nullptr) {
     frame_changed();
   }
   if (still_dispatched) {
@@ -691,8 +696,8 @@ void Window::on_window_activated(const Message& message) {
       (void)modal.send_message(msg_activate_request);
     }
   }
-  if (decorator_ != nullptr) {
-    decorator_->set_focus(active_);
+  if (look_frame_->decorator() != nullptr) {
+    look_frame_->decorator()->set_focus(active_);
     frame_changed();
   }
   window_activated(active_);
@@ -795,11 +800,11 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case msg_drop_text:
     case msg_drop_complete:
     case platform::extension::drop_data:
-      to_content(message);
-      drop_event(message);
+      look_frame_->to_content(message);
+      drag_->external_event(message);
       return;
     case details::msg_drag_track:
-      drag_track(message, message->return_address());
+      drag_->track(message, message->return_address());
       return;
     case widgets::details::tool_tip_close:
       if (tool_tip_ != nullptr) {
@@ -813,7 +818,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       on_window_resized(*message);
       return;
     case msg_window_moved: {
-      const gfx::Point offset = content_offset();
+      const gfx::Point offset = look_frame_->content_offset();
       const gfx::Point outer = message->get_point(
           "where", {frame_.x0 - offset.x, frame_.y0 - offset.y});
       const gfx::Point where = {outer.x + offset.x, outer.y + offset.y};
@@ -1001,9 +1006,7 @@ void Window::view_detached(View* view) {
   if (cursor_view_ == view) {
     cursor_view_ = nullptr;
   }
-  if (drag_view_ == view) {
-    drag_view_ = nullptr;
-  }
+  drag_->view_detached(view);
   // NewGUI: a shortcut for the view goes with it (Haiku keeps the
   // pointer)
   shortcuts_->remove_all_to(view);
@@ -1077,7 +1080,7 @@ void Window::dispose_later(std::unique_ptr<View> view) {
 void Window::set_text_input_area(gfx::Rect rect, std::int32_t cursor) {
   if (platform_window_ != nullptr) {
     // in the window, with NewGUI's frame around the content
-    const gfx::Point offset = content_offset();
+    const gfx::Point offset = look_frame_->content_offset();
     platform_window_->set_text_input_area(
         {rect.x0 + offset.x, rect.y0 + offset.y, rect.x1 + offset.x,
          rect.y1 + offset.y},

@@ -28,68 +28,35 @@
 #include <libngui/look/haiku/private/haiku_shapes.hpp>
 #include <libngui/look/private/pixel_drawing.hpp>
 
+#include <optional>
+
 namespace ngui::look::details {
 
-void FlatControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                        const gfx::Color& base,
-                                        const gfx::Color& background,
-                                        ControlStateFlags flags,
-                                        BorderFlags borders) const {
-  draw_flat_frame(context, rect, gfx::Radii::uniform(flat_radius), base,
-                  background, flags, borders);
-}
-
-void FlatControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                        float /* radius*/,
-                                        const gfx::Color& base,
-                                        const gfx::Color& background,
-                                        ControlStateFlags flags,
-                                        BorderFlags borders) const {
-  draw_flat_frame(context, rect, gfx::Radii::uniform(flat_radius), base,
-                  background, flags, borders);
-}
-
-void FlatControlLook::draw_button_frame(
-    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
-    float /* right_top_radius*/, float /* left_bottom_radius*/,
-    float /* right_bottom_radius*/, const gfx::Color& base,
+void FlatControlLook::do_draw_button_frame(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& base,
     const gfx::Color& background, ControlStateFlags flags,
     BorderFlags borders) const {
   draw_flat_frame(context, rect, gfx::Radii::uniform(flat_radius), base,
                   background, flags, borders);
 }
 
-void FlatControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+void FlatControlLook::do_draw_button_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& /*radii*/, const gfx::Color& base,
     ControlStateFlags flags, BorderFlags borders,
     layout::Orientation orientation) const {
   draw_button_face(context, rect, gfx::Radii::uniform(flat_radius), base, false,
                    flags, borders, orientation);
 }
 
-void FlatControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, float /* radius*/,
-    const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_face(context, rect, gfx::Radii::uniform(flat_radius), base, false,
-                   flags, borders, orientation);
-}
-
-void FlatControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, float /* left_top_radius*/,
-    float /* right_top_radius*/, float /* left_bottom_radius*/,
-    float /* right_bottom_radius*/, const gfx::Color& base,
+void FlatControlLook::do_draw_button_with_pop_up_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
     ControlStateFlags flags, BorderFlags borders,
     layout::Orientation orientation) const {
-  draw_button_face(context, rect, gfx::Radii::uniform(flat_radius), base, false,
-                   flags, borders, orientation);
-}
-
-void FlatControlLook::draw_button_with_pop_up_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-    ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_face(context, rect, gfx::Radii::uniform(flat_radius), base, true,
+  draw_button_face(context, rect,
+                   radii.value_or(gfx::Radii::uniform(flat_radius)), base, true,
                    flags, borders, orientation);
 }
 

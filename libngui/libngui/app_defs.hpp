@@ -110,7 +110,9 @@ inline constexpr std::uint32_t msg_mouse_down = four_char_code("_MDN");
 inline constexpr std::uint32_t msg_mouse_up = four_char_code("_MUP");
 
 /// The mouse moved (B_MOUSE_MOVED): "where", "buttons", "modifiers", and the
-/// bool "be:exited" when it left the window.
+/// bool "be:exited" when it left the window. A window that cannot keep up does
+/// not get every move: one that waited longer than 20 ms is dropped if the next
+/// message is a newer one, except for the one that leaves the window.
 inline constexpr std::uint32_t msg_mouse_moved = four_char_code("_MMV");
 
 /// The mouse rested (B_MOUSE_IDLE): no movement for the tooltip show delay

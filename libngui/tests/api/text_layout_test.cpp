@@ -218,6 +218,39 @@ TEST(TextLayoutTest, AlignmentTabsAndRoles) {
             (std::vector<gfx::Rect>{{21, 0, 42, 14}, {0, 14, 21, 28}}));
 }
 
+TEST(TextLayoutTest, UnwrappedLinesMoveToAnotherWidth) {
+  // What is tested: set_width() of "ab\nabcd" (7 px per byte), right-aligned
+  //   and laid out without wrapping in a width of 0, to its widest line, 28.
+  // Success criteria: The lines and the widest one stay; the alignment moves
+  //   the first line by 14 and the second by 0, as in a layout made with a
+  //   width of 28.
+  // Why it matters: TextView's text rectangle is as wide as its widest line,
+  //   which it only knows after the layout. It laid the whole text out twice
+  //   for each typed character.
+  //
+  // Given
+  const FixedTextSystem text;
+  const text::TextLayoutOptions options{
+      .width = 0,
+      .wrap = false,
+      .alignment = layout::HorizontalAlignment::right};
+  text::TextLayoutOptions wide = options;
+  wide.width = 28;
+  const text::TextLayout expected(text, "ab\nabcd", text::FontRole::plain,
+                                  wide);
+  text::TextLayout moved(text, "ab\nabcd", text::FontRole::plain, options);
+
+  // When
+  moved.set_width(moved.max_width());
+
+  // Then
+  EXPECT_EQ(moved.max_width(), 28);
+  EXPECT_EQ(lines(moved), lines(expected));
+  EXPECT_EQ(moved.alignment_offset(0), 14);
+  EXPECT_EQ(moved.alignment_offset(1), 0);
+  EXPECT_EQ(expected.alignment_offset(0), 14);
+}
+
 TEST(TextLayoutTest, TheCaretMovesByGraphemes) {
   // What is tested: The default boundaries of "a\xC3\xA9 b-c\n" ("aé b-c"
   // and a line break) and moving the caret over it.
@@ -344,11 +377,10 @@ TEST(TextLayoutTest, AWordWiderThanManyLinesIsNotMeasuredWholeForEachLine) {
 // FixedTextSystem that counts the bytes of the paragraphs it orders.
 class OrderCountingTextSystem : public FixedTextSystem {
  public:
-  std::vector<text::DirectionRun> visual_runs(
-      std::string_view paragraph, std::size_t line_start,
-      std::size_t line_end) const override {
+  std::unique_ptr<text::ParagraphOrder> order_paragraph(
+      std::string_view paragraph) const override {
     ordered_bytes += paragraph.size();
-    return FixedTextSystem::visual_runs(paragraph, line_start, line_end);
+    return FixedTextSystem::order_paragraph(paragraph);
   }
 
   mutable std::size_t ordered_bytes = 0;
@@ -356,11 +388,11 @@ class OrderCountingTextSystem : public FixedTextSystem {
 
 TEST(TextLayoutTest, ALongLeftToRightParagraphIsOrderedOnce) {
   // What is tested: One paragraph of 1000 times "word " (5000 bytes)
-  // wrapped at a width of 200, with a text system whose visual_runs()
+  // wrapped at a width of 200, with a text system whose order_paragraph()
   // counts the bytes of the paragraphs it is given and orders them left
   // to right, as the default does.
   // Success criteria: It has 200 lines of five words (the trailing space
-  // hanging over); visual_runs() is given fewer than twice the paragraph's
+  // hanging over); order_paragraph() is given fewer than twice the paragraph's
   // bytes in all (once for all of it instead of all of it for each line,
   // 200 times as many).
   // Why it matters: Finding 23 of the defect analysis of 2026-12-06: a
@@ -500,12 +532,25 @@ class TwoBoundariesTextSystem : public FixedTextSystem {
 // after the paragraph.
 class RunsBeyondTheLineTextSystem : public FixedTextSystem {
  public:
-  [[nodiscard]] std::vector<text::DirectionRun> visual_runs(
-      std::string_view paragraph, std::size_t /*line_start*/,
-      std::size_t /*line_end*/) const override {
-    return {{.start = 0,
-             .end = paragraph.size() + 100,
-             .direction = text::TextDirection::right_to_left}};
+  [[nodiscard]] std::unique_ptr<text::ParagraphOrder> order_paragraph(
+      std::string_view paragraph) const override {
+    class Order : public text::ParagraphOrder {
+     public:
+      explicit Order(std::size_t end) : end_(end) {}
+      [[nodiscard]] std::vector<text::DirectionRun> line(
+          std::size_t /*start*/, std::size_t /*end*/) const override {
+        return {{.start = 0,
+                 .end = end_,
+                 .direction = text::TextDirection::right_to_left}};
+      }
+      [[nodiscard]] text::TextDirection direction() const override {
+        return text::TextDirection::right_to_left;
+      }
+
+     private:
+      std::size_t end_;
+    };
+    return std::make_unique<Order>(paragraph.size() + 100);
   }
 };
 
@@ -540,7 +585,7 @@ TEST(TextLayoutTest, BoundariesOfAnotherLengthAreCutOrFilled) {
 
 TEST(TextLayoutTest, VisualRunsOutsideTheLineAreNotUsed) {
   // What is tested: A TextLayout of 26 letters with a text system whose
-  // visual_runs() answers with one right-to-left run that ends 100 bytes
+  // order_paragraph() answers with one right-to-left run that ends 100 bytes
   // after the paragraph; the points of the offsets and the offset at a point.
   // Success criteria: The line is laid out as one left-to-right run, as
   // without an answer: offset 3 at x 21, the end at 182, x 22 is at

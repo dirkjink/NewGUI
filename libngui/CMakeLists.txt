@@ -315,6 +315,7 @@ target_sources(libngui
         libngui/view/view_scripting.cpp
         libngui/layout/view_layout_item.cpp
         libngui/window.cpp
+        libngui/window/look_frame.cpp
         libngui/window/window_accessibility.cpp
         libngui/window/window_drag.cpp
         libngui/window/window_frame.cpp
@@ -556,6 +557,7 @@ target_sources(libngui
         libngui/platform/private/drag_data.hpp
         libngui/text/private/embedded_fonts.hpp
         libngui/gfx/private/embedded_icons.hpp
+        libngui/private/foundation/decimal_text.hpp
         libngui/private/foundation/environment.hpp
         libngui/widgets/private/field_layout_item.hpp
         libngui/text/private/font_text_system_font.hpp
@@ -581,6 +583,10 @@ target_sources(libngui
         libngui/private/scripting_support.hpp
         libngui/layout/private/split_layout.hpp
         libngui/widgets/private/text_input.hpp
+        libngui/widgets/private/click_speed.hpp
+        libngui/widgets/private/press.hpp
+        libngui/widgets/private/scroll_extent.hpp
+        libngui/widgets/private/text_selection.hpp
         libngui/widgets/private/text_style_buffer.hpp
         libngui/widgets/private/text_undo_buffer.hpp
         libngui/widgets/private/text_view_internal.hpp
@@ -595,6 +601,8 @@ target_sources(libngui
         libngui/private/view_private.hpp
         libngui/widgets/private/view_text.hpp
         libngui/private/widget_window_access.hpp
+        libngui/window/private/look_frame.hpp
+        libngui/window/private/window_drag.hpp
         libngui/window/private/window_drop.hpp
         libngui/window/private/window_frame_mouse.hpp
         libngui/window/private/window_internal.hpp
@@ -637,8 +645,11 @@ target_sources(libngui
         libngui/platform/sdl3/private/accesskit.hpp
         libngui/platform/sdl3/private/accesskit_bridge.hpp
         libngui/platform/sdl3/private/accesskit_tree.hpp
+        libngui/platform/sdl3/private/cursor_cache.hpp
         libngui/platform/sdl3/private/drop_payload.hpp
         libngui/platform/sdl3/private/frame_hit.hpp
+        libngui/platform/sdl3/private/gpu_renderer.hpp
+        libngui/platform/sdl3/private/main_thread_queue.hpp
         libngui/platform/sdl3/private/sdl_events.hpp
         libngui/platform/sdl3/private/sdl_gpu.hpp
         libngui/platform/sdl3/private/sdl_native_window.hpp
@@ -648,8 +659,10 @@ target_sources(libngui
         libngui/platform/sdl3/private/system_accent.hpp
         libngui/platform/sdl3/private/system_drag_drop.hpp
         libngui/platform/sdl3/private/system_notifications.hpp
+        libngui/platform/sdl3/private/system_services.hpp
         libngui/platform/sdl3/private/window_input_shape.hpp
         libngui/platform/sdl3/private/window_stacking.hpp
+        libngui/platform/sdl3/private/window_table.hpp
         libngui/platform/sdl3/linux/private/dbus.hpp
         libngui/platform/sdl3/linux/private/dbus_notifications.hpp
         libngui/platform/sdl3/linux/private/linux_input_shape.hpp

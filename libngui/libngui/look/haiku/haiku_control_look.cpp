@@ -38,6 +38,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/haiku/private/haiku_decorator.hpp>
 #include <libngui/look/haiku/private/haiku_shapes.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/brightness.hpp>
@@ -123,7 +124,7 @@ float HaikuControlLook::default_item_spacing(
 
 std::unique_ptr<WindowDecorator> HaikuControlLook::create_window_decorator(
     const text::TextSystem& text) const {
-  return make_decorator("haiku", text);
+  return make_decorator<HaikuDecorator>(text);
 }
 
 void HaikuControlLook::draw_status_bar(DrawContext& context, gfx::Rect& rect,

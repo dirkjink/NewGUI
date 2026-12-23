@@ -14,8 +14,8 @@
 // app_server, for the one tab a window has here (no stack and tile, no
 // outline resizing). A look's decorator (BeDecorator ...) draws it line by
 // line as Haiku does (K3), by pixels (pixel_drawing.hpp). It is the
-// WindowDecorator the ported looks supply (18.9): the window's state comes
-// from there (state_changed()) into Haiku's fields.
+// WindowDecorator the ported looks supply (18.9), which holds the window's
+// state.
 //
 // Coordinates are the window's content coordinates: the content is
 // {0, 0, width, height}, the frame lies around it at negative coordinates
@@ -28,13 +28,13 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/window_decorator.hpp>
 #include <libngui/text/text_system.hpp>
+#include <libngui/window_defs.hpp>
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace ngui::gfx {
@@ -43,39 +43,18 @@ class Canvas;
 
 namespace ngui::look::details {
 
-class Decorator;
-
-/// The decorator of the look \a look_id ("be" ...), laid out; nullptr for a
-/// look without one (the window system's frame stays).
-[[nodiscard]] std::unique_ptr<Decorator> make_decorator(
-    std::string_view look_id, const text::TextSystem& text);
-
 class Decorator : public WindowDecorator {
  public:
-  /// Haiku's window_look as far as NewGUI's windows have it.
-  enum class Look : std::uint8_t {
-    titled,     ///< B_TITLED_WINDOW_LOOK
-    bordered,   ///< B_BORDERED_WINDOW_LOOK
-    no_border,  ///< B_NO_BORDER_WINDOW_LOOK
-    /// B_DOCUMENT_WINDOW_LOOK: titled, the resize knob in the content's corner
-    document,
-    modal,  ///< B_MODAL_WINDOW_LOOK: the titled border without a tab
-    /// B_FLOATING_WINDOW_LOOK: a thinner border, a smaller tab in the plain
-    /// font
-    floating
-  };
-
   // Not laid out yet: make_decorator() does that once the object is whole,
   // because the layout asks the subclass for its button sizes.
   explicit Decorator(const text::TextSystem& text);
 
-  /// Whether \a look has a tab (Look::titled, Look::document, Look::floating).
-  static bool has_tab(Look look);
+  /// Whether \a look has a tab (titled, document, floating).
+  static bool has_tab(WindowLook look);
   /// Whether \a look's border is the full one of titled windows, with its
-  /// resize corner (Look::titled, Look::document, Look::modal).
-  static bool has_titled_border(Look look);
+  /// resize corner (titled, document, modal).
+  static bool has_titled_border(WindowLook look);
 
-  [[nodiscard]] Look get_look() const;
   [[nodiscard]] const std::string& truncated_title() const;
   // Haiku's tabLocation: where the tab stands within the room it can slide
   // in, 0 at the left, 1 at the right (set_tab_offset() takes pixels).
@@ -115,11 +94,12 @@ class Decorator : public WindowDecorator {
 
  protected:
   // lays the new decorator out (do_layout())
+  template <typename Made>
   friend std::unique_ptr<Decorator> make_decorator(
-      std::string_view look_id, const text::TextSystem& text);
+      const text::TextSystem& text);
 
-  // WindowDecorator: the window's state into Haiku's fields, as Haiku's
-  // setters (set_look(), set_flags(), set_title() ...) take it
+  // WindowDecorator: lays the frame out anew, as Haiku's setters (SetLook(),
+  // SetFlags(), SetTitle() ...) do
   void state_changed(Change change) override;
 
   // The part of the frame whose colors a decorator's component_colors()
@@ -160,12 +140,6 @@ class Decorator : public WindowDecorator {
     gfx::Rect tab_rect{};
     gfx::Rect zoom_rect{};
     gfx::Rect close_rect{};
-    bool close_pressed = false;
-    bool zoom_pressed = false;
-    Look look = Look::titled;
-    bool closable = true;
-    bool zoomable = true;
-    std::string title;
     std::uint32_t tab_offset = 0;
     float tab_location = 0.0F;
     float text_offset = 10.0F;
@@ -270,7 +244,6 @@ class Decorator : public WindowDecorator {
   std::int32_t border_width_ = 0;
   float resize_knob_size_ = 0;
   float border_resize_length_ = 0;
-  bool resizable_ = true;
 
   // TabDecorator's colors, from the palette
   gfx::Color focus_frame_color_{};
@@ -286,5 +259,15 @@ class Decorator : public WindowDecorator {
   gfx::Color non_focus_tab_color_shadow_{};
   gfx::Color non_focus_text_color_{};
 };
+
+// A decorator of the class \a Made (BeDecorator ...), laid out: once it is
+// whole, because the layout asks the subclass for its button sizes
+// (get_button_size_and_offset()).
+template <typename Made>
+std::unique_ptr<Decorator> make_decorator(const text::TextSystem& text) {
+  std::unique_ptr<Decorator> decorator = std::make_unique<Made>(text);
+  decorator->do_layout();
+  return decorator;
+}
 
 }  // namespace ngui::look::details

@@ -273,7 +273,6 @@ class LIBNGUI_EXPORT ScrollBar : public View {
                     bool scrolling_enabled);
   void scroll_to_click(gfx::Point point);
   [[nodiscard]] float empty_area_step(gfx::Point point) const;
-  void update_arrow_buttons();
   void repeat();
   void end_tracking();
   [[nodiscard]] ScrollBar*& registration_in(View& view) const;

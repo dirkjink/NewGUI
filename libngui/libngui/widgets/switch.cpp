@@ -22,6 +22,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/press.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
@@ -99,14 +100,12 @@ void Switch::mouse_up(gfx::Point where) {
   if (!is_tracking()) {
     return;
   }
-  const bool inside = bounds().contains(where);
-  pressed_ = false;
-  if (inside) {
-    toggle();
-  } else {
-    invalidate();
-  }
   set_tracking(false);
+  pressed_ = false;
+  invalidate();
+  if (details::press_holds(*this, where)) {
+    toggle();
+  }
 }
 
 void Switch::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
@@ -114,11 +113,7 @@ void Switch::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
   if (!is_tracking()) {
     return;
   }
-  const bool inside = bounds().contains(where);
-  if (pressed_ != inside) {
-    pressed_ = inside;
-    invalidate();
-  }
+  details::follow_press(*this, where, pressed_);
 }
 
 void Switch::attached_to_window() {

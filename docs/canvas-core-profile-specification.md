@@ -639,13 +639,22 @@ public:
     virtual ControlStateFlags flags(const Control&) const = 0;
 
     // Drawing: affects only the DisplayList
-    virtual void draw_button_frame(DrawContext&, gfx::Rect& rect, Color base,
-                                 Color background, ControlStateFlags flags,
-                                 BorderFlags borders) const = 0;
-    virtual void draw_button_background(DrawContext&, gfx::Rect& rect, Color base,
-                                      ControlStateFlags flags, BorderFlags borders,
-                                      Orientation) const = 0;
+    void draw_button_frame(DrawContext&, gfx::Rect& rect, Color base,
+                           Color background, ControlStateFlags flags,
+                           BorderFlags borders) const;  // and with radii
+    void draw_button_background(DrawContext&, gfx::Rect& rect, Color base,
+                                ControlStateFlags flags, BorderFlags borders,
+                                Orientation) const;     // and with radii
     // … the remaining draw methods from Haiku's BControlLook in the same form
+
+protected:
+    // One function for all overloads (ADR-050); no radii: the look's own
+    virtual void do_draw_button_frame(DrawContext&, gfx::Rect& rect,
+                                      const std::optional<Radii>& radii,
+                                      Color base, Color background,
+                                      ControlStateFlags flags,
+                                      BorderFlags borders) const = 0;
+    // … likewise for the other overloads with radii
 };
 
 } // namespace ngui::look

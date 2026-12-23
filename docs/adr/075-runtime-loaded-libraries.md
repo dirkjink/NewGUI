@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-25  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-095 (dependencies through vcpkg), ADR-096 (accepted overlaps), ADR-044 (system fonts),
 ADR-076 (the file dialogs that need D-Bus), ADR-078 (XDND), ADR-079 (notifications), ADR-086 (CUPS)
@@ -31,6 +32,7 @@ These libraries are **loaded with `dlopen` at run time** and are not needed to b
 | `libfontconfig.so.1` | `FontconfigSource.cpp` | fallback fonts and the list of system fonts | nothing: about twenty functions declared by hand from the stable ABI |
 | libcups | `CupsPrinters.cpp`, on first use | printers and print jobs | nothing |
 | `libX11.so.6`, `libXcursor.so.1` | `X11DragDrop.cpp` | XDND, restacking, drag cursors | headers only |
+| `libwayland-client.so.0`; `libXext.so.6` with `libX11.so.6` | `linux_input_shape.cpp` | the part of a window that takes the mouse, on Wayland and on X11 | headers only |
 
 On Windows, DirectWrite, OLE, GDI and `Shell_NotifyIcon` come from the system. When a library is missing, its
 feature is missing: without a session bus notifications report `NotSupported`, without CUPS only the PDF printer

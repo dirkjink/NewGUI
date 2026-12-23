@@ -9,12 +9,12 @@
 // clicked, flat, invalid and blend_frame, empty rectangles.
 
 #include "support/fixed_text_system.hpp"
+#include "support/look_drawing.hpp"
 #include <libngui/gfx/bitmap.hpp>
-#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -41,6 +41,7 @@ namespace {
 
 using namespace ngui;
 using ngui::test::FixedTextSystem;
+using ngui::test::LookDrawing;
 
 // The fixed metrics at another font size.
 class SizedText : public FixedTextSystem {
@@ -53,36 +54,6 @@ class SizedText : public FixedTextSystem {
 
  private:
   float size_;
-};
-
-// The fixed metrics: size 12, ascent 9, descent 3, 7 px per byte.
-const FixedTextSystem& fixed_text() {
-  static const FixedTextSystem text;
-  return text;
-}
-
-// A Canvas of 200 × 200 and a DrawContext over it with the default palette
-// and the fixed metrics, or \a text.
-class Drawing {
- public:
-  Drawing() : Drawing(fixed_text()) {}
-
-  explicit Drawing(const text::TextSystem& text)
-      : canvas_({0, 0, 200, 200}),
-        context_{.canvas = canvas_,
-                 .caps = caps_,
-                 .palette = look::Palette::light(),
-                 .text = text,
-                 .scale = 1} {}
-
-  look::DrawContext& context() { return context_; }
-
-  gfx::DisplayListRef finish() { return canvas_.finish(); }
-
- private:
-  gfx::Canvas canvas_;
-  const gfx::extension::Caps caps_;
-  look::DrawContext context_;
 };
 
 // How often \a part occurs in \a text.
@@ -505,7 +476,7 @@ void expect_content_inside(const std::string& what, const Call& call,
        {gfx::Rect{10, 10, 110, 50}, gfx::Rect{10, 10, 24, 150},
         gfx::Rect{10, 10, 110, 12}, gfx::Rect{10, 10, 11, 11}}) {
     // When
-    Drawing drawing;
+    LookDrawing drawing({200, 200});
     gfx::Rect rect = start;
     call.draw(drawing.context(), rect);
     const gfx::DisplayListRef list = drawing.finish();
@@ -655,7 +626,7 @@ TEST(PortedLookPathsTest, FramesInsetOnlyTheSidesTheyDraw) {
           continue;
         }
         // When
-        Drawing drawing;
+        LookDrawing drawing({200, 200});
         const gfx::Rect start{10, 10, 110, 50};
         gfx::Rect rect = start;
         call.draw(drawing.context(), rect);
@@ -723,7 +694,7 @@ TEST(PortedLookPathsTest, EmptyRectanglesDrawNothingButHaikusOpenFrames) {
         for (const gfx::Rect& start :
              {gfx::Rect{10, 10, 10, 40}, gfx::Rect{10, 10, 60, 10}}) {
           // When
-          Drawing drawing;
+          LookDrawing drawing({200, 200});
           gfx::Rect rect = start;
           call.draw(drawing.context(), rect);
           const gfx::DisplayListRef list = drawing.finish();
@@ -753,7 +724,7 @@ TEST(PortedLookPathsTest, ALongScrollBarThumbHasThreeKnobDots) {
       look::Palette::light().get(look::ColorRole::panel_background);
   const auto ops_of = [&](const look::ControlLook& look, gfx::Rect rect,
                           layout::Orientation orientation) {
-    Drawing drawing;
+    LookDrawing drawing({200, 200});
     look.draw_scroll_bar_thumb(drawing.context(), rect, panel, {}, orientation,
                                look::KnobStyle::dots);
     return drawing.finish()->op_count();
@@ -796,11 +767,11 @@ TEST(PortedLookPathsTest, ASplitterBeyondTheWholeNumbersOfAFloatEnds) {
   for (const auto& look : {look::create_haiku_look(), look::create_be_look(),
                            look::create_flat_look()}) {
     // When
-    Drawing down;
+    LookDrawing down({200, 200});
     gfx::Rect tall{10, limit - 4, 14, limit + 4};
     look->draw_splitter(down.context(), tall, panel,
                         layout::Orientation::horizontal, {}, {});
-    Drawing across;
+    LookDrawing across({200, 200});
     gfx::Rect wide{limit - 4, 10, limit + 4, 14};
     look->draw_splitter(across.context(), wide, panel,
                         layout::Orientation::vertical, {}, {});
@@ -834,7 +805,7 @@ TEST(PortedLookPathsTest, HashMarksAppearOnlyWhereAsked) {
                 {HashMarkLocation::bottom_or_right, 10},
                 {HashMarkLocation::both, 20}})) {
         // When
-        Drawing drawing;
+        LookDrawing drawing({200, 200});
         gfx::Rect rect{10, 10, 110, 50};
         look->draw_slider_hash_marks(drawing.context(), rect, panel, 5,
                                      location, {}, orientation);
@@ -863,7 +834,7 @@ TEST(PortedLookPathsTest, AClickedCheckBoxShowsItsMarkHalfway) {
       look::Palette::light().get(look::ColorRole::panel_background);
   const auto look = look::create_haiku_look();
   const auto mark_blue = [&](look::ControlStateFlags flags) {
-    Drawing drawing;
+    LookDrawing drawing({200, 200});
     gfx::Rect rect{10, 10, 24, 24};
     look->draw_check_box(drawing.context(), rect, panel, flags);
     const std::string dump = gfx::dump_text(*drawing.finish());
@@ -902,7 +873,7 @@ TEST(PortedLookPathsTest, ABlendedFrameIsTranslucent) {
       look::Palette::light().get(look::ColorRole::panel_background);
   const auto look = look::create_haiku_look();
   const auto lowest_alpha = [&](look::ControlStateFlags flags) {
-    Drawing drawing;
+    LookDrawing drawing({200, 200});
     gfx::Rect rect{10, 10, 110, 34};
     look->draw_button_frame(drawing.context(), rect, panel, panel, flags);
     const std::string dump = gfx::dump_text(*drawing.finish());
@@ -949,7 +920,7 @@ TEST(PortedLookPathsTest, AnIconSitsBeforeTheLabelCenteredWithIt) {
   for (const auto& look : ported_looks()) {
     for (const gfx::Bitmap* icon : {&tall, &small}) {
       // When
-      Drawing drawing;
+      LookDrawing drawing({200, 200});
       look->draw_label(drawing.context(), "OK", icon->image(),
                        {10, 10, 110, 50}, panel, {}, left);
       const std::string dump = gfx::dump_text(*drawing.finish());
@@ -969,11 +940,11 @@ TEST(PortedLookPathsTest, AnIconSitsBeforeTheLabelCenteredWithIt) {
     }
 
     // When
-    Drawing icon_only;
+    LookDrawing icon_only({200, 200});
     look->draw_label(icon_only.context(), "", tall.image(), {10, 10, 110, 50},
                      panel, {}, left);
     const std::string icon_dump = gfx::dump_text(*icon_only.finish());
-    Drawing neither;
+    LookDrawing neither({200, 200});
     look->draw_label(neither.context(), "", 0, {10, 10, 110, 50}, panel, {},
                      left);
 
@@ -999,7 +970,7 @@ TEST(PortedLookPathsTest, LargerFontsWidenHaikusPopUpIndicator) {
   const auto look = look::create_haiku_look();
   const auto label_end = [&](float size) {
     const SizedText text(size);
-    Drawing drawing(text);
+    LookDrawing drawing({200, 200}, look::Palette::light(), text);
     gfx::Rect rect{10, 10, 150, 50};
     look->draw_menu_field_background(drawing.context(), rect, panel, true, {});
     return rect.x1;

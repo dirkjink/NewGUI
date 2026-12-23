@@ -11,6 +11,7 @@
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
 
 #include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -19,11 +20,13 @@
 #include <libngui/gfx/size.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/application_link.hpp>
+#include <libngui/platform/sdl3/private/gpu_renderer.hpp>
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/private/foundation/function_symbol.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <SDL3/SDL.h>
 
@@ -31,13 +34,46 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <expected>
+#include <format>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 namespace ngui::platform::details {
+
+gfx::extension::Backend* GpuRenderer::backend() {
+  if (!tried_) {
+    tried_ = true;
+    auto made = gfx::BackendRegistry::get_default().create_preferred({});
+    if (made.has_value() && (*made)->capabilities().gpu_surfaces) {
+      backend_ = std::move(*made);
+    }
+  }
+  return backend_.get();
+}
+
+void GpuRenderer::add_fonts() {
+  for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
+    if (fonts_.insert(font.id).second) {
+      (void)backend_->add_font(font.id, font.data, font.face_index);
+    }
+  }
+}
+
+void GpuRenderer::warn_once(std::string_view reason) {
+  if (warned_) {
+    return;
+  }
+  warned_ = true;
+  std::fputs(
+      std::format("ngui: no GPU rendering ({}), drawing on the CPU\n", reason)
+          .c_str(),
+      stderr);
+}
 
 namespace {
 
@@ -46,32 +82,32 @@ namespace {
 // window's size; on the main thread. False if it cannot.
 bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
                     const gfx::DisplayList& frame, const gfx::Color& clear) {
-  gfx::extension::Backend* backend = platform.ensure_gpu_backend();
-  if (backend == nullptr || state.window == nullptr || state.gl == nullptr ||
-      state.gpu_surface == nullptr ||
-      !SDL_GL_MakeCurrent(state.window, state.gl)) {
+  gfx::extension::Backend* backend = platform.gpu.backend();
+  if (backend == nullptr || state.guarded.window == nullptr ||
+      state.guarded.gl == nullptr || state.main.gpu_surface == nullptr ||
+      !SDL_GL_MakeCurrent(state.guarded.window, state.guarded.gl)) {
     return false;
   }
   int width = 0;
   int height = 0;
-  SDL_GetWindowSizeInPixels(state.window, &width, &height);
+  SDL_GetWindowSizeInPixels(state.guarded.window, &width, &height);
   float scale = 1;
   {
     const std::scoped_lock lock(state.lock);
-    scale = state.scale;
+    scale = state.guarded.scale;
   }
   const gfx::Size device = {static_cast<float>(width),
                             static_cast<float>(height)};
-  if (state.gpu_surface->device_size() != device ||
-      state.gpu_surface->scale() != scale) {
-    backend->resize_surface(*state.gpu_surface, device, scale);
+  if (state.main.gpu_surface->device_size() != device ||
+      state.main.gpu_surface->scale() != scale) {
+    backend->resize_surface(*state.main.gpu_surface, device, scale);
   }
-  platform.add_gpu_fonts();
+  platform.gpu.add_fonts();
   // the application's way of blending (specification 24.1)
   backend->set_blending(details::blending());
-  backend->begin_frame(*state.gpu_surface, clear);
+  backend->begin_frame(*state.main.gpu_surface, clear);
   backend->render(frame, {0, 0});
-  backend->end_frame(*state.gpu_surface);
+  backend->end_frame(*state.main.gpu_surface);
   return true;
 }
 
@@ -84,16 +120,16 @@ void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
   gfx::Color clear{};
   {
     const std::scoped_lock lock(state.lock);
-    state.render_queued = false;
-    frame = std::move(state.pending_frame);
-    clear = state.pending_clear;
+    state.guarded.render_queued = false;
+    frame = std::move(state.guarded.pending_frame);
+    clear = state.guarded.pending_clear;
   }
   if (frame == nullptr || !draw_gpu_frame(platform, state, *frame, clear)) {
     return;
   }
-  SDL_GL_SwapWindow(state.window);
-  state.shown_frame = std::move(frame);
-  state.shown_clear = clear;
+  SDL_GL_SwapWindow(state.guarded.window);
+  state.main.shown_frame = std::move(frame);
+  state.main.shown_clear = clear;
 }
 
 // Phase G: shows the last frame of a GPU window again, which the window system
@@ -104,13 +140,14 @@ void show_gpu_frame_again(details::PlatformState& platform,
                           WindowState& state) {
   {
     const std::scoped_lock lock(state.lock);
-    if (state.render_queued) {
+    if (state.guarded.render_queued) {
       return;
     }
   }
-  if (state.shown_frame != nullptr &&
-      draw_gpu_frame(platform, state, *state.shown_frame, state.shown_clear)) {
-    SDL_GL_SwapWindow(state.window);
+  if (state.main.shown_frame != nullptr &&
+      draw_gpu_frame(platform, state, *state.main.shown_frame,
+                     state.main.shown_clear)) {
+    SDL_GL_SwapWindow(state.guarded.window);
   }
 }
 
@@ -119,10 +156,11 @@ void show_gpu_frame_again(details::PlatformState& platform,
 // first; on the main thread.
 std::expected<extension::ShownFrame, Error> read_gpu_frame(
     details::PlatformState& platform, WindowState& state) {
-  if (state.shown_frame == nullptr) {
+  if (state.main.shown_frame == nullptr) {
     return failure(ErrorCode::not_found, "no frame shown yet");
   }
-  if (!draw_gpu_frame(platform, state, *state.shown_frame, state.shown_clear)) {
+  if (!draw_gpu_frame(platform, state, *state.main.shown_frame,
+                      state.main.shown_clear)) {
     return failure(ErrorCode::not_supported,
                    "the window cannot draw on the GPU");
   }
@@ -160,7 +198,7 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
   pixel_store(gl_pack_alignment, 4);
   finish();
 
-  const gfx::Size device = state.gpu_surface->device_size();
+  const gfx::Size device = state.main.gpu_surface->device_size();
   extension::ShownFrame shown;
   shown.width = static_cast<std::int32_t>(device.w);
   shown.height = static_cast<std::int32_t>(device.h);
@@ -182,7 +220,7 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
 std::expected<GpuWindow, std::string> make_gpu_window(
     details::PlatformState& platform, const extension::WindowSpec& spec,
     SDL_WindowFlags flags) {
-  gfx::extension::Backend* backend = platform.ensure_gpu_backend();
+  gfx::extension::Backend* backend = platform.gpu.backend();
   if (backend == nullptr) {
     return std::unexpected("no backend with GPU surfaces");
   }

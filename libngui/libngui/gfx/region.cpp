@@ -20,9 +20,9 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
-#include <cstring>
 #include <span>
+#include <utility>
+#include <vector>
 
 namespace ngui::gfx {
 
@@ -37,90 +37,33 @@ inline void offset_rect(details::ClippingRect& rect, std::int32_t x,
   rect.bottom += y;
 }
 
-// The \a count rectangles of a region's buffer \a data.
-std::span<details::ClippingRect> rectangles(details::ClippingRect* data,
-                                            std::int32_t count) {
-  return {data, static_cast<std::size_t>(count)};
-}
-
-constexpr std::int32_t data_block_size = 8;
-
 }  // namespace
 
-Region::Region()
-    : count_(0),
-      data_size_(0),
-      bounds_(
-          details::ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
-      data_(nullptr) {
-  set_size(data_block_size);
-}
+Region::Region() = default;
 
-Region::Region(const Region& other)
-    : count_(0),
-      data_size_(0),
-      bounds_(
-          details::ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
-      data_(nullptr) {
-  *this = other;
-}
+Region::Region(const Region& other) = default;
 
-Region::Region(const IntRect& rect)
-    : count_(0),
-      data_size_(1),
-      bounds_(
-          details::ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
-      data_(&bounds_) {
-  if (rect.is_empty()) {
-    return;
-  }
-
-  bounds_ = convert_to_internal(rect);
-  count_ = 1;
-}
+Region::Region(const IntRect& rect) { set(rect); }
 
 Region::Region(Region&& other) noexcept
-    : count_(0),
-      data_size_(0),
-      bounds_(
-          details::ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0}),
-      data_(nullptr) {
-  move_from(other);
-}
+    : bounds_(std::exchange(other.bounds_, details::ClippingRect{})),
+      rects_(std::exchange(other.rects_, {})) {}
 
 // NOTE: private constructor
-Region::Region(const details::ClippingRect& clipping)
-    : count_(1), data_size_(1), bounds_(clipping), data_(&bounds_) {}
+Region::Region(const details::ClippingRect& clipping) : bounds_(clipping) {}
 
-Region::~Region() {
-  if (data_ != &bounds_) {
-    // Haiku's region keeps its rectangles in a buffer that realloc() grows
-    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-    std::free(data_);
+// NOTE: private constructor
+Region::Region(const details::ClippingRect& bounds,
+               std::vector<details::ClippingRect> rects)
+    : bounds_(bounds), rects_(std::move(rects)) {
+  if (rects_.size() < 2) {
+    rects_.clear();
   }
 }
 
-Region& Region::operator=(const Region& other) {
-  if (&other == this) {
-    return *this;
-  }
+Region::~Region() = default;
 
-  // handle reallocation if we're too small to contain the other's data
-  if (set_size(other.data_size_)) {
-    // As in operator==: no memcpy() from the null buffer of a moved-from
-    // region.
-    if (other.count_ > 0 && data_ != nullptr) {
-      std::memcpy(data_, other.data_,
-                  static_cast<std::size_t>(other.count_) *
-                      sizeof(details::ClippingRect));
-    }
-
-    bounds_ = other.bounds_;
-    count_ = other.count_;
-  }
-
-  return *this;
-}
+Region& Region::operator=(const Region& other) = default;
 
 Region& Region::operator=(Region&& other) noexcept {
   move_from(other);
@@ -129,93 +72,46 @@ Region& Region::operator=(Region&& other) noexcept {
 }
 
 bool Region::operator==(const Region& other) const {
-  if (&other == this) {
-    return true;
-  }
-
-  if (count_ != other.count_) {
-    return false;
-  }
-
-  // A moved-from region has no buffer, and memcmp() with a null pointer is
-  // undefined even for zero bytes (found by the fuzz target Region).
-  if (count_ == 0) {
-    return true;
-  }
-
-  return std::memcmp(data_, other.data_,
-                     static_cast<std::size_t>(count_) *
-                         sizeof(details::ClippingRect)) == 0;
+  return bounds_ == other.bounds_ && rects_ == other.rects_;
 }
 
 void Region::set(const IntRect& rect) {
-  set_size(1);
-
-  if (!rect.is_empty() && data_ != nullptr) {
-    count_ = 1;
-    *data_ = bounds_ = convert_to_internal(rect);
-  } else {
-    make_empty();
-  }
+  bounds_ =
+      rect.is_empty() ? details::ClippingRect{} : convert_to_internal(rect);
+  rects_.clear();
 }
 
 void Region::move_from(Region& other) {
   if (&other == this) {
     return;
   }
-
-  if (other.count_rects() <= 0) {
-    make_empty();
-    return;
-  }
-  if (other.count_rects() == 1) {
-    set(other.bounds());
-    other.make_empty();
-    return;
-  }
-  // Haiku overwrites data_ here without freeing it, which leaks the
-  // buffer of every region that is moved into (still so in Haiku's
-  // commit 80fcf2df19; found by the fuzz target Region).
-  if (data_ != &bounds_) {
-    // Haiku's region keeps its rectangles in a buffer that realloc() grows
-    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-    std::free(data_);
-  }
-
-  count_ = other.count_;
-  data_size_ = other.data_size_;
-  bounds_ = other.bounds_;
-  data_ = other.data_;
-
-  other.count_ = 0;
-  other.data_size_ = 0;
-  other.bounds_ =
-      details::ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0};
-  other.data_ = nullptr;
+  bounds_ = std::exchange(other.bounds_, details::ClippingRect{});
+  rects_ = std::exchange(other.rects_, {});
 }
 
 IntRect Region::bounds() const { return convert_from_internal(bounds_); }
 
 IntRect Region::rect_at(std::int32_t index) const {
-  if (index >= 0 && index < count_) {
-    return convert_from_internal(
-        rectangles(data_, count_)[static_cast<std::size_t>(index)]);
+  if (index >= 0 && index < count_rects()) {
+    return convert_from_internal(rects()[static_cast<std::size_t>(index)]);
   }
 
   return IntRect{.x0 = 0, .y0 = 0, .x1 = 0, .y1 = 0};
   // an empty IntRect
 }
 
-std::int32_t Region::count_rects() const { return count_; }
+std::int32_t Region::count_rects() const {
+  return static_cast<std::int32_t>(rects().size());
+}
 
-bool Region::is_empty() const { return count_ == 0; }
+bool Region::is_empty() const { return bounds_ == details::ClippingRect{}; }
 
 bool Region::intersects(const IntRect& rect) const {
   if (rect.is_empty()) {
     return false;
   }
 
-  return Support::x_rect_in_region(this, convert_to_internal(rect)) !=
+  return Support::x_rect_in_region(*this, convert_to_internal(rect)) !=
          Support::RectInRegion::out;
 }
 
@@ -238,7 +134,7 @@ bool Region::contains(Point point) const {
 }
 
 bool Region::contains(std::int32_t x, std::int32_t y) const {
-  return Support::x_point_in_region(this, x, y);
+  return Support::x_point_in_region(*this, x, y);
 }
 
 void Region::offset_by(std::int32_t x, std::int32_t y) {
@@ -246,20 +142,18 @@ void Region::offset_by(std::int32_t x, std::int32_t y) {
     return;
   }
 
-  if (count_ > 0) {
-    if (data_ != &bounds_) {
-      for (details::ClippingRect& rect : rectangles(data_, count_)) {
-        offset_rect(rect, x, y);
-      }
-    }
-
-    offset_rect(bounds_, x, y);
+  if (is_empty()) {
+    return;
   }
+  for (details::ClippingRect& rect : rects_) {
+    offset_rect(rect, x, y);
+  }
+  offset_rect(bounds_, x, y);
 }
 
 void Region::make_empty() {
-  bounds_ = details::ClippingRect{.left = 0, .top = 0, .right = 0, .bottom = 0};
-  count_ = 0;
+  bounds_ = {};
+  rects_.clear();
 }
 
 void Region::include(const IntRect& rect) {
@@ -267,20 +161,13 @@ void Region::include(const IntRect& rect) {
     return;
   }
 
-  // the private constructor from a ClippingRect, which avoids malloc()
   const Region temp(convert_to_internal(rect));
 
-  Region result;
-  Support::x_union_region(this, &temp, &result);
-
-  adopt_region_data(result);
+  *this = Support::x_union_region(*this, temp);
 }
 
 void Region::include(const Region& region) {
-  Region result;
-  Support::x_union_region(this, &region, &result);
-
-  adopt_region_data(result);
+  *this = Support::x_union_region(*this, region);
 }
 
 void Region::exclude(const IntRect& rect) {
@@ -288,20 +175,13 @@ void Region::exclude(const IntRect& rect) {
     return;
   }
 
-  // the private constructor from a ClippingRect, which avoids malloc()
   const Region temp(convert_to_internal(rect));
 
-  Region result;
-  Support::x_subtract_region(this, &temp, &result);
-
-  adopt_region_data(result);
+  *this = Support::x_subtract_region(*this, temp);
 }
 
 void Region::exclude(const Region& region) {
-  Region result;
-  Support::x_subtract_region(this, &region, &result);
-
-  adopt_region_data(result);
+  *this = Support::x_subtract_region(*this, region);
 }
 
 void Region::intersect_with(const IntRect& rect) {
@@ -310,96 +190,24 @@ void Region::intersect_with(const IntRect& rect) {
     return;
   }
 
-  // the private constructor from a ClippingRect, which avoids malloc()
   const Region temp(convert_to_internal(rect));
   intersect_with(temp);
 }
 
 void Region::intersect_with(const Region& region) {
-  Region result;
-  Support::x_intersect_region(this, &region, &result);
-
-  adopt_region_data(result);
+  *this = Support::x_intersect_region(*this, region);
 }
 
 void Region::exclusive_include(const Region& region) {
-  Region result;
-  Support::x_xor_region(this, &region, &result);
-
-  adopt_region_data(result);
+  *this = Support::x_xor_region(*this, region);
 }
 
-// Takes over the data of \a region, which is left without it.
-void Region::adopt_region_data(Region& region) {
-  count_ = region.count_;
-  data_size_ = region.data_size_;
-  bounds_ = region.bounds_;
-  if (data_ != &bounds_) {
-    // Haiku's region keeps its rectangles in a buffer that realloc() grows
-    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-    std::free(data_);
+// The rectangles, sorted in bands; valid until the region changes.
+std::span<const details::ClippingRect> Region::rects() const {
+  if (!rects_.empty()) {
+    return rects_;
   }
-  if (region.data_ != &region.bounds_) {
-    data_ = region.data_;
-  } else {
-    data_ = &bounds_;
-  }
-
-  // NOTE: make_empty() is not called since adopt_region_data is only
-  // called with internally allocated regions, so they don't need to
-  // be left in a valid state.
-  region.data_ = nullptr;
-}
-
-// Makes room for \a new_size rectangles; false if there is no memory.
-bool Region::set_size(std::int32_t new_size) {
-  // we never shrink the size
-  new_size = data_size_ > new_size ? data_size_ : new_size;
-  if (new_size == data_size_) {
-    return true;
-  }
-
-  // align new_size to multiple of data_block_size
-  new_size =
-      ((new_size + data_block_size - 1) / data_block_size) * data_block_size;
-
-  // new_size is at least 1 here: it is at least data_size_, which is never
-  // negative, and differs from it.
-  // Haiku's region keeps its rectangles in a buffer that realloc() grows
-  // NOLINTBEGIN(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-  if (data_ == &bounds_) {
-    data_ = static_cast<details::ClippingRect*>(std::malloc(
-        static_cast<std::size_t>(new_size) * sizeof(details::ClippingRect)));
-    if (data_ != nullptr) {
-      *data_ = bounds_;
-    }
-  } else if (data_ != nullptr) {
-    auto* resized_data = static_cast<details::ClippingRect*>(std::realloc(
-        data_,
-        static_cast<std::size_t>(new_size) * sizeof(details::ClippingRect)));
-    if (resized_data == nullptr) {
-      // failed to resize, but we cannot keep the
-      // previous state of the object
-      std::free(data_);
-      data_ = nullptr;
-    } else {
-      data_ = resized_data;
-    }
-  } else {
-    data_ = static_cast<details::ClippingRect*>(std::malloc(
-        static_cast<std::size_t>(new_size) * sizeof(details::ClippingRect)));
-  }
-  // NOLINTEND(cppcoreguidelines-owning-memory,cppcoreguidelines-no-malloc)
-
-  if (data_ == nullptr) {
-    // allocation actually failed
-    data_size_ = 0;
-    make_empty();
-    return false;
-  }
-
-  data_size_ = new_size;
-  return true;
+  return {&bounds_, is_empty() ? 0U : 1U};
 }
 
 details::ClippingRect Region::convert_to_internal(const IntRect& rect) {

@@ -152,9 +152,10 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
   // before "#", chosen automatically; drawn.
   // Success criteria: Without an ASCII letter or digit, the first
   // character that is no space is the trigger, underlined over all its
-  // bytes: 14, 21 and 28 pixels from the label's start (13.5), 7 for the
-  // byte that starts no character. After the spaces "." is (at 118.5).
-  // The cut sequence, the Ä already taken and the empty label get none.
+  // bytes: 14, 21 and 28 pixels from the label's start (13.5). After the
+  // spaces "." is (at 118.5). The byte that is no character, which no key
+  // gives, the cut sequence, the Ä already taken and the empty label get
+  // none.
   // set_trigger() takes the uppercase letter first, else the lowercase
   // one (Paste: "a" at 20.5, Select: "S"); a letter the label lacks gives
   // none. trigger() gives back what set_trigger() got. "@" is the
@@ -188,7 +189,6 @@ TEST(MenuDrawingTest, TriggersUnderlineWholeCharacters) {
             (std::vector<std::pair<float, float>>{{13.5F, 14.0F},
                                                   {13.5F, 21.0F},
                                                   {13.5F, 28.0F},
-                                                  {13.5F, 7.0F},
                                                   {118.5F, 7.0F},
                                                   {20.5F, 7.0F},
                                                   {13.5F, 7.0F},

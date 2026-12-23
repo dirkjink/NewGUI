@@ -7,6 +7,7 @@
 #include <libngui/look/look_registry.hpp>
 
 #include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -57,7 +58,9 @@ LookRegistry& LookRegistry::get_default() {
     (void)registry.add(std::string(fallback_id), create_be_look);
     (void)registry.add("haiku", create_haiku_look);
     (void)registry.add("flat", create_flat_look);
-    const bool selected = registry.set_current(fallback_id).has_value();
+    // the fallback needs the core profile only: no backend is made for it
+    const bool selected =
+        registry.select(fallback_id, gfx::extension::Caps{}).has_value();
     // from now on, changes reach the text system and the windows
     registry.is_default_ = true;
     return selected;
@@ -97,8 +100,16 @@ void LookRegistry::set_backend_caps(const gfx::extension::Caps& caps) {
 }
 
 gfx::extension::Caps LookRegistry::backend_caps() const {
-  const std::scoped_lock lock(lock_);
-  return caps_;
+  {
+    const std::scoped_lock lock(lock_);
+    if (caps_.has_value()) {
+      return *caps_;
+    }
+  }
+  // Outside the lock: a backend's factory may take long.
+  const auto backend = gfx::BackendRegistry::get_default().create_preferred({});
+  return backend.has_value() ? (*backend)->capabilities()
+                             : gfx::extension::Caps{};
 }
 
 std::shared_ptr<const ControlLook> LookRegistry::look(Entry& entry) {
@@ -164,7 +175,12 @@ std::expected<std::shared_ptr<const ControlLook>, Error> LookRegistry::find(
 }
 
 std::expected<void, Error> LookRegistry::set_current(std::string_view id) {
-  auto look = find(id, backend_caps());
+  return select(id, backend_caps());
+}
+
+std::expected<void, Error> LookRegistry::select(
+    std::string_view id, const gfx::extension::Caps& caps) {
+  auto look = find(id, caps);
   if (!look.has_value()) {
     return std::unexpected(look.error());
   }
@@ -198,7 +214,8 @@ std::expected<LookSelection, Error> LookRegistry::select_at_start(
     return LookSelection{.id = std::string(wanted), .warning = {}};
   }
 
-  const std::expected<void, Error> fallback = set_current(fallback_id);
+  const std::expected<void, Error> fallback =
+      select(fallback_id, gfx::extension::Caps{});
   if (!fallback.has_value()) {
     return std::unexpected(fallback.error());
   }

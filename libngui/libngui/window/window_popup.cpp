@@ -32,6 +32,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/window_drag.hpp>
 #include <libngui/window/private/window_internal.hpp>
 #include <libngui/window/private/window_popups.hpp>
 
@@ -188,7 +189,7 @@ std::unique_ptr<View> Window::close_popup(View* view) {
   // views: the tooltip, the drag image and a menu still in its frame (a
   // menu takes itself out before it closes its frame).
   if (view == nullptr || (tool_tip_ != nullptr && view == tool_tip_->popup()) ||
-      (drag_ != nullptr && view == drag_->image)) {
+      drag_->is_image(view)) {
     return nullptr;
   }
   if (const auto* menu = dynamic_cast<const details::MenuPopupRoot*>(view);

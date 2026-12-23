@@ -20,6 +20,7 @@
 #include <libngui/private/foundation/frame_trace.hpp>
 #include <libngui/standard_cursor.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/look_frame.hpp>
 
 #include <algorithm>
 #include <format>
@@ -188,11 +189,11 @@ FrameTracking::Action FrameTracking::primary_action(
 }
 
 // The window resized by the borders nearest to where the frame was
-// pressed, by \a dx, \a dy since then (window.frame_tracking_).
+// pressed, by \a dx, \a dy since then (LookFrame::tracking()).
 void FrameMouse::resize_by_borders(Window& window, float dx, float dy) {
   // not read after window.move_to() or window.resize_to(): a hook may drop the
-  // frame (the invariant at set_look())
-  const FrameTracking& tracking = *window.frame_tracking_;
+  // frame (the invariant at LookFrame::remove())
+  const FrameTracking& tracking = *window.look_frame_->tracking();
   const ResizedBorders borders = resized_borders(tracking.region);
   float width = tracking.frame.width();
   float height = tracking.frame.height();
@@ -222,8 +223,8 @@ void FrameMouse::tracking_moved(Window& window, gfx::Point where,
                                 gfx::Point screen) {
   using Action = FrameTracking::Action;
   // not read after window.move_to(), window.resize_to() or resize_by_borders():
-  // a hook may drop the frame (the invariant at set_look())
-  FrameTracking const& tracking = *window.frame_tracking_;
+  // a hook may drop the frame (the invariant at LookFrame::remove())
+  FrameTracking const& tracking = *window.look_frame_->tracking();
   const float dx = screen.x - tracking.start.x;
   const float dy = screen.y - tracking.start.y;
   switch (tracking.action) {
@@ -238,15 +239,17 @@ void FrameMouse::tracking_moved(Window& window, gfx::Point where,
       resize_by_borders(window, dx, dy);
       break;
     case Action::slide_tab:
-      if (window.decorator_->set_tab_offset(tracking.tab_offset + dx)) {
+      if (window.look_frame_->decorator()->set_tab_offset(tracking.tab_offset +
+                                                          dx)) {
         window.frame_changed();
       }
       break;
     case Action::button: {
       const bool inside =
-          window.decorator_->region_at(where) == tracking.region;
-      if (inside != window.decorator_->is_pressed(tracking.region)) {
-        window.decorator_->set_pressed(tracking.region, inside);
+          window.look_frame_->decorator()->region_at(where) == tracking.region;
+      if (inside !=
+          window.look_frame_->decorator()->is_pressed(tracking.region)) {
+        window.look_frame_->decorator()->set_pressed(tracking.region, inside);
         window.frame_changed();
       }
       break;
@@ -259,13 +262,13 @@ void FrameMouse::tracking_moved(Window& window, gfx::Point where,
 void FrameMouse::tracking_released(Window& window) {
   using Region = look::WindowDecorator::Region;
   using Action = FrameTracking::Action;
-  std::unique_ptr<FrameTracking> ended = std::move(window.frame_tracking_);
+  std::unique_ptr<FrameTracking> ended = window.look_frame_->end_tracking();
   details::frame_trace(
       std::format("release: content {} x {} at ({}, {})", window.frame_.width(),
                   window.frame_.height(), window.frame_.x0, window.frame_.y0));
   if (ended->action == Action::button &&
-      window.decorator_->is_pressed(ended->region)) {
-    window.decorator_->set_pressed(ended->region, false);
+      window.look_frame_->decorator()->is_pressed(ended->region)) {
+    window.look_frame_->decorator()->set_pressed(ended->region, false);
     window.frame_changed();
     if (ended->region == Region::close_button) {
       // the user's request, as the window system's close event
@@ -290,23 +293,23 @@ void FrameMouse::moved(Window& window, const Message& message,
   // show their buttons then (macOS); the views hear the move as well
   const bool exited = message.get_bool("be:exited", false);
   const Region hover =
-      exited ? Region::none : window.decorator_->region_at(where);
-  if (hover != window.decorator_->hover()) {
+      exited ? Region::none : window.look_frame_->decorator()->region_at(where);
+  if (hover != window.look_frame_->decorator()->hover()) {
     if (details::frame_trace_on()) {
       details::frame_trace(std::format("hover ({}, {}): {}", where.x, where.y,
                                        frame_region_name(hover)));
     }
-    window.decorator_->set_hover(hover);
+    window.look_frame_->decorator()->set_hover(hover);
     window.frame_changed();
   }
   // NewGUI (18.9): the resize cursor where the frame resizes, also where
   // the window system does not show its own (SDL under macOS); the
   // cursor of the views elsewhere (update_cursor())
   std::optional<StandardCursor> cursor;
-  if (!exited && window.decorator_->is_resizable()) {
-    cursor = frame_resize_cursor(*window.decorator_, where);
+  if (!exited && window.look_frame_->decorator()->is_resizable()) {
+    cursor = frame_resize_cursor(*window.look_frame_->decorator(), where);
   }
-  window.frame_cursor_ = cursor;
+  window.look_frame_->set_cursor(cursor);
 }
 
 // The mouse pressed on the window: true if the frame takes it, and tracks
@@ -315,14 +318,15 @@ bool FrameMouse::down(Window& window, const Message& message, gfx::Point where,
                       gfx::Point screen) {
   using Region = look::WindowDecorator::Region;
   using Action = FrameTracking::Action;
-  const Region region = window.decorator_->region_at(where);
+  const Region region = window.look_frame_->decorator()->region_at(where);
   const MouseButtons buttons = mouse_buttons_of(message, MouseButton::primary);
 
   // NewGUI (18.9): where the frame resizes by a border or corner with the
   // primary button, also beyond the parts region_at() names
   std::optional<Region> resizing;
-  if (buttons.has(MouseButton::primary) && window.decorator_->is_resizable()) {
-    resizing = resize_area_at(*window.decorator_, where);
+  if (buttons.has(MouseButton::primary) &&
+      window.look_frame_->decorator()->is_resizable()) {
+    resizing = resize_area_at(*window.look_frame_->decorator(), where);
   }
   if (region == Region::none && !resizing.has_value()) {
     // beside the tab, where the window is transparent
@@ -340,10 +344,10 @@ bool FrameMouse::down(Window& window, const Message& message, gfx::Point where,
     action = Action::resize_border;
     tracked_region = *resizing;
   } else if (buttons.has(MouseButton::primary)) {
-    action =
-        FrameTracking::primary_action(*window.decorator_, region, modifiers);
+    action = FrameTracking::primary_action(*window.look_frame_->decorator(),
+                                           region, modifiers);
   } else if (buttons.has(MouseButton::secondary)) {
-    if (!window.decorator_->is_resizable()) {
+    if (!window.look_frame_->decorator()->is_resizable()) {
       return true;
     }
     action = Action::resize_border;
@@ -370,12 +374,12 @@ bool FrameMouse::down(Window& window, const Message& message, gfx::Point where,
   tracking->region = tracked_region;
   tracking->start = screen;
   tracking->frame = window.frame_;
-  tracking->tab_offset = window.decorator_->tab_offset();
+  tracking->tab_offset = window.look_frame_->decorator()->tab_offset();
   if (action == Action::button) {
-    window.decorator_->set_pressed(region, true);
+    window.look_frame_->decorator()->set_pressed(region, true);
     window.frame_changed();
   }
-  window.frame_tracking_ = std::move(tracking);
+  window.look_frame_->start_tracking(std::move(tracking));
   return true;
 }
 
@@ -389,7 +393,7 @@ bool FrameMouse::event(Window& window, Message* message) {
   const gfx::Point screen = {where.x + window.frame_.x0,
                              where.y + window.frame_.y0};
 
-  if (window.frame_tracking_ != nullptr) {
+  if (window.look_frame_->tracking() != nullptr) {
     if (message->what == msg_mouse_moved) {
       tracking_moved(window, where, screen);
       return true;

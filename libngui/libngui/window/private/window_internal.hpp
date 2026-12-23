@@ -7,9 +7,7 @@
 
 // What the translation units of Window share (window.cpp, window_*.cpp):
 // the registry of the windows of the process, the walks over views, the
-// presentation of a frame, and the nested types of Window, which window.cpp
-// needs complete to destroy a Window and the other units to use them.
-// Included by these units only.
+// presentation of a frame. Included by these units only.
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -207,17 +205,3 @@ inline void report_no_platform_window(std::string_view title,
 }
 
 }  // namespace ngui::details
-
-namespace ngui {
-
-// What a drag started in this window keeps (drag_message()).
-struct Window::Drag {
-  Message message;
-  Messenger reply_to;
-  gfx::Point offset{};      // the mouse in the image
-  std::int64_t number = 0;  // next_drag_number()
-  View* image = nullptr;    // its popup, if it has one
-  Messenger over;           // the window the mouse is over
-};
-
-}  // namespace ngui

@@ -102,7 +102,9 @@ include(cmake/libngui-platform-config-tests.cmake)
 libngui_add_unit_test(libngui/widgets/file_panel.test.cpp)
 libngui_add_unit_test(libngui/looper.test.cpp)
 libngui_add_unit_test(libngui/cursor.test.cpp)
+libngui_add_unit_test(libngui/private/foundation/decimal_text.test.cpp)
 libngui_add_unit_test(libngui/private/foundation/environment.test.cpp)
+libngui_add_unit_test(libngui/private/foundation/utf8_text.test.cpp)
 libngui_add_unit_test(libngui/platform/private/drag_data.test.cpp)
 libngui_add_unit_test(libngui/window/window_frame_tracking.test.cpp)
 libngui_add_unit_test(libngui/window/window_snapshot.test.cpp)
@@ -111,6 +113,7 @@ libngui_add_unit_test(libngui/widgets/menu_bar.test.cpp)
 libngui_add_unit_test(libngui/widgets/menu_field.test.cpp)
 libngui_add_unit_test(libngui/widgets/menu_scrolling.test.cpp)
 libngui_add_unit_test(libngui/widgets/pop_up_menu.test.cpp)
+libngui_add_unit_test(libngui/widgets/private/text_selection.test.cpp)
 libngui_add_unit_test(libngui/widgets/private/text_style.test.cpp)
 if(TARGET ngui::text)
     libngui_add_unit_test(libngui/text/named_instances.test.cpp)
@@ -154,6 +157,7 @@ endif()
 if(LIBNGUI_WITH_SDL3)
     set(libngui_sdl3_test_libraries libngui_sdl3_exposed $<COMPILE_ONLY:SDL3::SDL3>)
     set(libngui_sdl3_test_environment "SDL_VIDEODRIVER=offscreen")
+    libngui_add_unit_test(libngui/platform/sdl3/main_thread_queue.test.cpp)
     libngui_add_unit_test(libngui/platform/sdl3/sdl_events.test.cpp
         LIBRARIES ${libngui_sdl3_test_libraries}
         ENVIRONMENT ${libngui_sdl3_test_environment})
@@ -163,10 +167,6 @@ if(LIBNGUI_WITH_SDL3)
             LIBRARIES ${libngui_sdl3_test_libraries}
                 $<COMPILE_ONLY:unofficial::accesskit-c::accesskit>
             ENVIRONMENT ${libngui_sdl3_test_environment})
-        if(TARGET libngui.platform.sdl3.accesskit_bridge.test)
-            target_compile_definitions(libngui.platform.sdl3.accesskit_bridge.test
-                PRIVATE LIBNGUI_WITH_ACCESSKIT=1)
-        endif()
     endif()
     # Drag & drop, notifications and the accent color
     # on Windows.

@@ -56,6 +56,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | `LIBNGUI_BUILD_TESTKIT` | OFF | the test kit `ngui::testkit` for applications | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_API_DOCS` | OFF | the target `libngui_api_docs` (Doxygen) | `libngui/CMakeLists.txt` |
+| `LIBNGUI_CHECK_EACH_HEADER` | OFF | compiles each public header in a source of its own in the check of ADR-129; on in the CI job "Default options" | `libngui/tests/platform_macros/CMakeLists.txt` |
 | `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `libngui/CMakeLists.txt` |
 | `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo` and `ngui-gallery`; the demo needs text, SVG, Skia and SDL3, the gallery text, SVG and Skia or Blend2D, and each names a missing one (`ngui_demo/CMakeLists.txt:21-26`, `ngui_gallery/CMakeLists.txt:24-33`) | `CMakeLists.txt:34` |
 | `NEWGUI_BUILD_GALLERY` | OFF | `ngui-gallery` alone, for its screenshots without a screen (preset `docs`) | `CMakeLists.txt:37` |
@@ -87,10 +88,9 @@ Nobody sets these by hand. CMake defines them when it finds the system headers a
 
 | Macro | Condition (Linux) | Enables |
 |---|---|---|
-| `LIBNGUI_WITH_X11_DND` | `X11/Xlib.h` found | the question whether a compositing manager runs under X11 (`has_transparent_windows()`), with the Xlib loader of `x11_drag_drop.cpp` |
+| `LIBNGUI_WITH_XLIB` | `X11/Xlib.h` found | the question whether a compositing manager runs under X11 (`has_transparent_windows()`), with the Xlib loader of `x11_drag_drop.cpp` |
 | `LIBNGUI_WITH_WAYLAND_INPUT_SHAPE` | `wayland-client-core.h` found | where transparent windows take the mouse, under Wayland |
 | `LIBNGUI_WITH_X11_INPUT_SHAPE` | `X11/extensions/shape.h` and Xlib found | the same under X11 |
-| `LIBNGUI_WITH_ACCESSKIT` | the option `LIBNGUI_WITH_ACCESSKIT` | the AccessKit bridge |
 
 The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files. Nor do the desktop's notifications and accent color on Linux: when the CMake target `dbus-1` exists, `dbus_notifications.cpp` and `dbus_accent.cpp` are compiled, else `null_notifications.cpp` and `null_accent.cpp`, which offer none. Drag and drop with other programs under X11 (XDND) and the windows' order there (`Window::send_behind()`) come with the Xlib loader of `x11_drag_drop.cpp`; without Xlib's headers `null_drag_drop.cpp` and `null_stacking.cpp` offer neither.
 

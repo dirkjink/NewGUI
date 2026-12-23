@@ -65,3 +65,10 @@ Model, bridge, entries of lists and menus, announcements and live regions, text 
 **Neutral:**
 
 - Recorded in PR #108, PR #109, PR #110, PR #128, `toolkit-gesamtumfang.md` open point 3 and overview chapter 17.
+
+## Addendum: one pending update per window (2026-12-23)
+
+Each update of a window queued a task for the main thread that passed the whole tree on to AccessKit, also when an
+earlier task had not run yet. Such a task takes 0.2 ms for 100 nodes, 1.9 ms for 1,000 and 10.5 ms for 5,000 (median on
+Linux, assistive technology listening). The task passes on the newest tree in any case, so the ones after it did the
+same work for nothing. Now one task is pending per window, as for its frames.

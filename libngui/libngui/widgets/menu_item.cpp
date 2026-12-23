@@ -41,6 +41,7 @@
 #include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -95,44 +96,6 @@ constexpr const char* delete_shortcut_utf8 =
 
 constexpr std::uint32_t space_key = 0x20;
 constexpr std::uint32_t delete_key = 0x7f;
-
-// UTF-8 of the code point \a c.
-std::string to_utf8(std::uint32_t c) {
-  std::string out;
-  if (c < 0x80) {
-    out += static_cast<char>(c);
-  } else if (c < 0x800) {
-    out += static_cast<char>(0xc0 | (c >> 6));
-    out += static_cast<char>(0x80 | (c & 0x3f));
-  } else if (c < 0x10000) {
-    out += static_cast<char>(0xe0 | (c >> 12));
-    out += static_cast<char>(0x80 | ((c >> 6) & 0x3f));
-    out += static_cast<char>(0x80 | (c & 0x3f));
-  } else {
-    out += static_cast<char>(0xf0 | (c >> 18));
-    out += static_cast<char>(0x80 | ((c >> 12) & 0x3f));
-    out += static_cast<char>(0x80 | ((c >> 6) & 0x3f));
-    out += static_cast<char>(0x80 | (c & 0x3f));
-  }
-  return out;
-}
-
-// The number of bytes of the UTF-8 character starting with \a lead.
-std::size_t utf8_length(unsigned char lead) {
-  if (lead < 0x80) {
-    return 1;
-  }
-  if ((lead & 0xe0) == 0xc0) {
-    return 2;
-  }
-  if ((lead & 0xf0) == 0xe0) {
-    return 3;
-  }
-  if ((lead & 0xf8) == 0xf0) {
-    return 4;
-  }
-  return 1;
-}
 
 }  // namespace
 
@@ -351,7 +314,8 @@ void MenuItem::draw_content(look::DrawContext& context) {
     line_end.x += details::ViewText::width(
         context.font, text,
         std::string_view(label_).substr(
-            index, utf8_length(static_cast<unsigned char>(label_[index]))));
+            index, std::max<std::size_t>(
+                       1, ngui::details::utf8_sequence_length(label_, index))));
 
     gfx::details::draw_pixel_line(context.canvas, line_start, line_end, high);
   }
@@ -596,7 +560,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
     symbol = " ";
   } else {
     // convert Unicode code point to UTF-8 character string
-    symbol = to_utf8(shortcut_);
+    ngui::details::append_utf8(symbol, shortcut_);
   }
 
   const text::ShapedText shaped =

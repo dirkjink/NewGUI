@@ -28,11 +28,14 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_menus.hpp>
+#include <libngui/standard_cursor.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
 #include <libngui/widgets/tool_tip.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/look_frame.hpp>
+#include <libngui/window/private/window_drag.hpp>
 #include <libngui/window/private/window_internal.hpp>
 #include <libngui/window/private/window_popups.hpp>
 
@@ -238,9 +241,9 @@ void Window::check_tool_tip_owner(const View* under) {
 void Window::update_cursor(const View* under) {
   cursor_view_ = under;
   std::optional<platform::extension::CursorSpec> cursor;
-  if (frame_cursor_.has_value()) {
-    cursor = platform::extension::CursorSpec{.system = *frame_cursor_,
-                                             .image = nullptr};
+  if (const std::optional<StandardCursor> resizing = look_frame_->cursor()) {
+    cursor =
+        platform::extension::CursorSpec{.system = *resizing, .image = nullptr};
   } else if (under != nullptr && under->cursor_ != nullptr) {
     cursor = under->cursor_->shape();
   }
@@ -359,8 +362,9 @@ void Window::mouse_moved_over(View* under, gfx::Point screen) {
 }
 
 // A move of the mouse, or of a drag (\a drag), over \a under, which
-// \a hovered (mouse_view_, drag_view_) names afterwards: the view it left
-// hears that it exited, \a under that it entered, or that it moved inside;
+// \a hovered (mouse_view_, or the view a drag is over) names afterwards: the
+// view it left hears that it exited, \a under that it entered, or that it moved
+// inside;
 // \a at gives the position in a view's coordinates.
 void Window::move_over(View*& hovered, View* under,
                        const std::function<gfx::Point(const View&)>& at,
@@ -414,13 +418,13 @@ void Window::mouse_event(Message* message, View* root) {
 
   // While something is dragged (drag_message()), the drag gets the moves;
   // the release drops it, then goes on to the views as usual.
-  if (drag_ != nullptr && has_where) {
+  if (drag_->is_running() && has_where) {
     if (what == msg_mouse_moved) {
-      drag_to(screen, false);
+      drag_->move_to(screen, false);
       return;
     }
     if (what == msg_mouse_up) {
-      drag_to(screen, true);
+      drag_->move_to(screen, true);
       // NewGUI: the release may have come to the drag image, whose
       // popup closed with the drag (defect analysis of 2026-11-30,
       // question Q18); it goes on in the window's own views

@@ -57,8 +57,8 @@ conventions, which `CONVENTIONS.md` 4.3 replaces.
 **Negative:**
 
 - Every ported signature changes; ported code cannot be dropped in unchanged.
-- Ported Haiku code that would throw on allocation failure keeps C allocation instead of `std::vector`:
-  `Region` keeps `malloc`/`realloc`, and a failed allocation leaves it empty (PR #11).
+- Ported Haiku code that would throw on allocation failure kept C allocation instead of `std::vector`
+  (`Region`, PR #11). Since ADR-151 running out of memory ends the program, and `Region` uses a vector (ADR-032).
 - Some Haiku APIs need replacements or change behaviour: the new `BLayoutItem::TakeView()`; the layout items
   of `BMenuField`/`BTextControl` are handed out only once while they live (PR #57); `BOutlineListView` moves
   ownership between its visible and hidden lists when a row expands or collapses (PR #64).

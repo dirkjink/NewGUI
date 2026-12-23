@@ -14,6 +14,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/private/hex_color.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
@@ -35,6 +36,7 @@
 #include <expected>
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -434,28 +436,13 @@ std::expected<void, Error> ColorWell::perform_accessible_action(
     return failure(ErrorCode::not_supported, "the color well is disabled");
   }
   const auto value = data.find_string("value");
-  if (!value.has_value() || value->size() != 7 || (*value)[0] != '#') {
+  const std::optional<gfx::Color> color =
+      value.has_value() ? gfx::details::parse_hex_color(*value) : std::nullopt;
+  if (!color.has_value()) {
     return failure(ErrorCode::invalid_argument,
                    "SetValue needs a \"value\" as #rrggbb");
   }
-  std::uint32_t bytes = 0;
-  for (std::size_t i = 1; i < 7; i++) {
-    const char c = (*value)[i];
-    int digit = -1;
-    if (c >= '0' && c <= '9') {
-      digit = c - '0';
-    } else if (c >= 'a' && c <= 'f') {
-      digit = c - 'a' + 10;
-    } else if (c >= 'A' && c <= 'F') {
-      digit = c - 'A' + 10;
-    }
-    if (digit < 0) {
-      return failure(ErrorCode::invalid_argument,
-                     "SetValue needs a \"value\" as #rrggbb");
-    }
-    bytes = (bytes << 4) | static_cast<std::uint32_t>(digit);
-  }
-  const auto packed = static_cast<std::int32_t>(bytes << 8);
+  const std::int32_t packed = to_value(*color);
   if (packed != this->value()) {
     set_value(packed);
     (void)invoke();

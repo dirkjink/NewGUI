@@ -9,12 +9,10 @@
 // colors Palette::with_accent() derives, on the edges the gallery tests do
 // not reach.
 
-#include "support/fixed_text_system.hpp"
-#include <libngui/gfx/canvas.hpp>
+#include "support/look_drawing.hpp"
 #include <libngui/gfx/color.hpp>
-#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -31,29 +29,7 @@
 namespace {
 
 using namespace ngui;
-using ngui::test::FixedTextSystem;
-
-// A Canvas of 100 × 100 and a DrawContext over it with the fixed metrics.
-class Drawing {
- public:
-  Drawing()
-      : canvas_({0, 0, 100, 100}),
-        context_{.canvas = canvas_,
-                 .caps = caps_,
-                 .palette = look::Palette::light(),
-                 .text = text_,
-                 .scale = 1} {}
-
-  look::DrawContext& context() { return context_; }
-
-  gfx::DisplayListRef finish() { return canvas_.finish(); }
-
- private:
-  gfx::Canvas canvas_;
-  const gfx::extension::Caps caps_;
-  const FixedTextSystem text_;
-  look::DrawContext context_;
-};
+using ngui::test::LookDrawing;
 
 const gfx::Color panel =
     look::Palette::light().get(look::ColorRole::panel_background);
@@ -73,7 +49,7 @@ TEST(LookDefaultsTest, NoRoomMeansNothingDrawn) {
   const auto look = look::create_haiku_look();
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const auto ops = [](auto&& draw) {
-    Drawing drawing;
+    LookDrawing drawing({100, 100});
     draw(drawing.context());
     return drawing.finish()->op_count();
   };
@@ -129,7 +105,7 @@ TEST(LookDefaultsTest, ColorWellsDimTheirColorAndNeedRoomForIt) {
   const auto look = look::create_haiku_look();
   const auto dump = [&](gfx::Rect rect, look::ColorWellStyle style,
                         look::ControlStateFlags flags) {
-    Drawing drawing;
+    LookDrawing drawing({100, 100});
     look->draw_color_well(drawing.context(), rect, panel, red, style, flags);
     return gfx::dump_text(*drawing.finish());
   };

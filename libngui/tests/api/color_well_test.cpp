@@ -15,6 +15,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
@@ -40,6 +41,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -180,7 +182,7 @@ class WellApp {
     return open;
   }
 
-  Messenger messenger() const { return window_; }
+  [[nodiscard]] Messenger messenger() const { return window_; }
 
  private:
   FixedTextSystem text_;
@@ -727,13 +729,15 @@ std::vector<bool>& pressed_states() {
 }
 class PressLook : public StubLook {
  public:
-  void draw_button_frame(look::DrawContext& context, gfx::Rect& rect,
-                         const gfx::Color& base, const gfx::Color& background,
-                         look::ControlStateFlags flags,
-                         look::BorderFlags borders) const override {
+  void do_draw_button_frame(look::DrawContext& context, gfx::Rect& rect,
+                            const std::optional<gfx::Radii>& radii,
+                            const gfx::Color& base,
+                            const gfx::Color& background,
+                            look::ControlStateFlags flags,
+                            look::BorderFlags borders) const override {
     pressed_states().push_back(flags.has(look::ControlState::clicked));
-    StubLook::draw_button_frame(context, rect, base, background, flags,
-                                borders);
+    StubLook::do_draw_button_frame(context, rect, radii, base, background,
+                                   flags, borders);
   }
 };
 

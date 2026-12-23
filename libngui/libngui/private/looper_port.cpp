@@ -10,6 +10,7 @@
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/platform_event.hpp>
 
 #include <algorithm>
 #include <chrono>
@@ -98,6 +99,11 @@ std::uint64_t LooperPort::activity() { return activity_count.load(); }
 bool LooperPort::has_queued() const {
   const std::scoped_lock lock(lock_);
   return !queue_.empty();
+}
+
+bool LooperPort::next_may_drop() const {
+  const std::scoped_lock lock(lock_);
+  return !queue_.empty() && PlatformEventMark::may_drop(*queue_.front());
 }
 
 void LooperPort::set_name(std::string name) {

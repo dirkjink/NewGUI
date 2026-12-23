@@ -17,7 +17,7 @@
 #include <libngui/looper.hpp>
 
 #include <libngui/app_defs.hpp>
-#include <libngui/autolock.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -104,7 +105,7 @@ class LoopScope {
 Looper* details::looper_of_this_thread() { return t_looper_of_this_thread(); }
 
 Looper::Looper(std::string_view name)
-    : Handler(name), port_(details::LooperPort::create()), lock_(name) {
+    : Handler(name), port_(details::LooperPort::create()) {
   // The looper is its own first handler, as in Haiku.
   looper_ = this;
   handlers_.push_back(this);
@@ -220,13 +221,31 @@ void Looper::loop() {
   port_->close();
 }
 
+namespace {
+
+// How long a mouse move may wait before a newer one replaces it, as Haiku's
+// BView drops them.
+constexpr std::chrono::milliseconds late_move{20};
+
+// Whether the event \a message waited longer than late_move.
+bool is_late(const Message& message) {
+  const Clock::Time now = Clock::get_default().now();
+  return now - Clock::Time(message.get_int64("when", now.count())) > late_move;
+}
+
+}  // namespace
+
 void Looper::dispatch(std::unique_ptr<Message> message) {
   if (message->delivery_ == nullptr) {
     message->delivery_ = std::make_unique<details::MessageDelivery>();
   }
   message->delivery_->delivered = true;
 
-  const Autolock lock(lock_);
+  if (details::PlatformEventMark::may_drop(*message) &&
+      port_->next_may_drop() && is_late(*message)) {
+    return;
+  }
+
   current_ = std::move(message);
   // the test kit's work on this thread (run_on_looper())
   if (details::run_requested_work(*this, *current_)) {
@@ -640,22 +659,7 @@ std::unique_ptr<Message> Looper::detach_current_message() {
   return std::move(current_);
 }
 
-bool Looper::lock() {
-  assert(on_own_thread() &&
-         "Looper::lock() from another thread; send a message");
-  if (!on_own_thread()) {
-    return false;
-  }
-  return lock_.lock();
-}
-
-// From a thread that does not hold the lock, another thread's included,
-// Locker::unlock() asserts and ignores the call itself (ADR-138).
-void Looper::unlock() { lock_.unlock(); }
-
 bool Looper::is_message_waiting() const { return port_->has_queued(); }
-
-bool Looper::is_locked() const { return lock_.is_locked(); }
 
 std::thread::id Looper::thread() const { return thread_; }
 

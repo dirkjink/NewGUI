@@ -21,6 +21,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/private/application_link.hpp>
+#include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
@@ -39,10 +40,8 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
-#include <cstdio>
 #include <deque>
 #include <expected>
-#include <format>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -52,9 +51,6 @@
 #include <string_view>
 #include <utility>
 #include <vector>
-#ifdef LIBNGUI_WITH_ACCESSKIT
-#  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
-#endif
 
 namespace ngui::platform {
 
@@ -148,7 +144,7 @@ std::expected<std::unique_ptr<SdlPlatform>, Error> SdlPlatform::create() {
   // Phase G on request, until it is the default
   static constexpr std::array<std::string_view, 2> renderers = {"cpu", "gpu"};
   if (ngui::details::environment_choice("NGUI_RENDERER", renderers) == 1U) {
-    platform->data_->gpu_wanted = true;
+    platform->data_->gpu.set_wanted(true);
   }
   if (platform->data_->wake_event == 0) {
     SDL_Quit();
@@ -158,8 +154,8 @@ std::expected<std::unique_ptr<SdlPlatform>, Error> SdlPlatform::create() {
 }
 
 SdlPlatform::~SdlPlatform() {
-  data_->run_work();
-  data_->destroy_cursors();
+  data_->main_thread.run_work();
+  data_->cursors.destroy();
   details::release_native_input_shapes();
   SDL_Quit();
 }
@@ -206,8 +202,9 @@ std::expected<SDL_Window*, Error> create_popup_window(
   SDL_Window* parent_handle = nullptr;
   {
     const std::scoped_lock lock(parent.lock);
-    parent_handle = parent.window;
-    offset = {spec.frame.x0 - parent.frame.x0, spec.frame.y0 - parent.frame.y0};
+    parent_handle = parent.guarded.window;
+    offset = {spec.frame.x0 - parent.guarded.frame.x0,
+              spec.frame.y0 - parent.guarded.frame.y0};
   }
   if (parent_handle == nullptr) {
     return failure(ErrorCode::invalid_argument, "the parent window is closed");
@@ -261,19 +258,14 @@ std::expected<CreatedWindow, Error> create_top_level_window(
   const SDL_WindowFlags flags = top_level_flags(spec);
   // Phase G on request; without OpenGL on the CPU, said once (a
   // transparent window keeps the CPU's surface for now)
-  if (data.gpu_wanted && !spec.transparent) {
+  if (data.gpu.wanted() && !spec.transparent) {
     auto made = details::make_gpu_window(data, spec, flags);
     if (made.has_value()) {
       created.window = made->window;
       created.gl = made->gl;
       created.gpu_surface = std::move(made->surface);
-    } else if (!data.gpu_warned) {
-      data.gpu_warned = true;
-      std::fputs(
-          std::format("ngui: no GPU rendering ({}), drawing on the CPU\n",
-                      made.error())
-              .c_str(),
-          stderr);
+    } else {
+      data.gpu.warn_once(made.error());
     }
   }
   if (created.window == nullptr) {
@@ -299,41 +291,36 @@ std::shared_ptr<details::WindowState> register_window(
     const std::shared_ptr<details::WindowState>& parent) {
   SDL_Window* const window = created.window;
   auto state = std::make_shared<details::WindowState>();
-  state->parent = parent;
-  state->window = window;
-  state->id = SDL_GetWindowID(window);
-  state->target = spec.target;
+  state->fixed.parent = parent;
+  state->guarded.window = window;
+  state->fixed.id = SDL_GetWindowID(window);
+  state->guarded.target = spec.target;
   // the final native window: SDL made a CPU window anew for its
   // surface, if at all, already in create_cpu_window() (see there); the
   // handle and what follows (drops, accessibility) would otherwise
   // belong to a replaced one
-  state->native = details::native_of(window);
-  state->gl = created.gl;
-  state->gpu_surface = std::move(created.gpu_surface);
+  state->guarded.native = details::native_of(window);
+  state->guarded.gl = created.gl;
+  state->main.gpu_surface = std::move(created.gpu_surface);
 #if LIBNGUI_IS(OS_MACOS)
-  state->cocoa = !spec.popup &&
-                 SDL_GetPointerProperty(SDL_GetWindowProperties(window),
-                                        SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
-                                        nullptr) != nullptr;
+  state->fixed.cocoa = !spec.popup && SDL_GetPointerProperty(
+                                          SDL_GetWindowProperties(window),
+                                          SDL_PROP_WINDOW_COCOA_WINDOW_POINTER,
+                                          nullptr) != nullptr;
 #endif
   // drops with all their data, drags out to other programs
   if (!spec.popup) {
     details::accept_system_drops(*state, data.drop_data_event);
   }
   details::update_geometry(*state);
-  state->told_scale = state->scale;
+  state->guarded.told_scale = state->guarded.scale;
   (void)details::screen_of(*state);
-#ifdef LIBNGUI_WITH_ACCESSKIT
   // while the window is hidden, as the Windows adapter requires
   if (!spec.popup) {
-    state->accessibility =
+    state->fixed.accessibility =
         details::AccessKitBridge::create(window, spec.target, spec.title);
   }
-#endif
-  {
-    const std::scoped_lock guard(data.lock);
-    data.windows[state->id] = state;
-  }
+  data.windows.add(state);
   return state;
 }
 
@@ -342,7 +329,7 @@ std::shared_ptr<details::WindowState> register_window(
 std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
 SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
   const std::shared_ptr<details::PlatformState> data = data_;
-  return data_->on_main(
+  return data_->main_thread.on_main(
       [data, spec]()
           -> std::expected<std::unique_ptr<extension::PlatformWindow>, Error> {
         auto parent = parent_of(spec);
@@ -372,7 +359,7 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
 }
 
 std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
-  return data_->on_main([] {
+  return data_->main_thread.on_main([] {
     std::vector<extension::DisplayInfo> displays;
     int count = 0;
     SDL_DisplayID* list = SDL_GetDisplays(&count);
@@ -415,21 +402,6 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
 
 namespace {
 
-// The platform's state of the window with SDL's \a id; null when it is
-// gone.
-std::shared_ptr<details::WindowState> window_of(details::PlatformState& data,
-                                                SDL_WindowID id) {
-  std::shared_ptr<details::WindowState> state;
-  {
-    const std::scoped_lock guard(data.lock);
-    const auto found = data.windows.find(id);
-    if (found != data.windows.end()) {
-      state = found->second.lock();
-    }
-  }
-  return state;
-}
-
 // Shows the last frame again, whole, in the windows that \a events show
 // anew or at another size.
 void show_frames_again(details::PlatformState& data,
@@ -441,11 +413,11 @@ void show_frames_again(details::PlatformState& data,
       continue;
     }
     const std::shared_ptr<details::WindowState> state =
-        window_of(data, shown.window.windowID);
+        data.windows.find(shown.window.windowID);
     if (state == nullptr) {
       continue;
     }
-    if (state->gl != nullptr) {
+    if (state->guarded.gl != nullptr) {
       // at another size the window draws a new frame itself
       if (shown.type == SDL_EVENT_WINDOW_EXPOSED) {
         details::show_gpu_frame_again(data, *state);
@@ -454,12 +426,13 @@ void show_frames_again(details::PlatformState& data,
     }
     {
       const std::scoped_lock lock(state->lock);
-      if (state->pixels.empty()) {
+      if (state->guarded.pixels.empty()) {
         continue;
       }
-      state->dirty.assign(
-          1, gfx::IntRect{
-                 .x0 = 0, .y0 = 0, .x1 = state->width, .y1 = state->height});
+      state->guarded.dirty.assign(1, gfx::IntRect{.x0 = 0,
+                                                  .y0 = 0,
+                                                  .x1 = state->guarded.width,
+                                                  .y1 = state->guarded.height});
     }
     details::show_frame(*state);
   }
@@ -481,21 +454,21 @@ details::TranslationContext translation_context(details::PlatformState& data) {
   // a window whose pixel density is not the scale it was told: its size
   // now. The context is used while \a data lives (deliver_events()).
   context.rescaled = [&data](SDL_WindowID id) -> std::optional<gfx::Size> {
-    const std::shared_ptr<details::WindowState> state = window_of(data, id);
+    const std::shared_ptr<details::WindowState> state = data.windows.find(id);
     if (state == nullptr) {
       return std::nullopt;
     }
     const std::scoped_lock lock(state->lock);
-    if (state->window == nullptr) {
+    if (state->guarded.window == nullptr) {
       return std::nullopt;
     }
-    const float density = SDL_GetWindowPixelDensity(state->window);
-    if ((density > 0 ? density : 1.0F) == state->told_scale) {
+    const float density = SDL_GetWindowPixelDensity(state->guarded.window);
+    if ((density > 0 ? density : 1.0F) == state->guarded.told_scale) {
       return std::nullopt;
     }
     int width = 0;
     int height = 0;
-    SDL_GetWindowSize(state->window, &width, &height);
+    SDL_GetWindowSize(state->guarded.window, &width, &height);
     return gfx::Size{static_cast<float>(width), static_cast<float>(height)};
   };
   return context;
@@ -507,22 +480,20 @@ void track_window_message(details::WindowState& state, const Message& message) {
   if (message.what == msg_window_resized || message.what == msg_window_moved) {
     details::update_geometry(state);
     if (message.what == msg_window_resized) {
-      state.told_scale = message.get_float("be:scale", state.scale);
+      state.guarded.told_scale =
+          message.get_float("be:scale", state.guarded.scale);
     }
-#ifdef LIBNGUI_WITH_ACCESSKIT
-    if (state.accessibility != nullptr) {
-      const gfx::Rect& frame = state.frame;
-      const double scale = state.scale;
-      state.accessibility->set_bounds(frame.x0 * scale, frame.y0 * scale,
-                                      frame.x1 * scale, frame.y1 * scale);
+    if (state.fixed.accessibility != nullptr) {
+      const gfx::Rect& frame = state.guarded.frame;
+      const double scale = state.guarded.scale;
+      state.fixed.accessibility->set_bounds(frame.x0 * scale, frame.y0 * scale,
+                                            frame.x1 * scale, frame.y1 * scale);
     }
-#endif
   }
-#ifdef LIBNGUI_WITH_ACCESSKIT
-  if (message.what == msg_window_activated && state.accessibility != nullptr) {
-    state.accessibility->set_focused(message.get_bool("active", false));
+  if (message.what == msg_window_activated &&
+      state.fixed.accessibility != nullptr) {
+    state.fixed.accessibility->set_focused(message.get_bool("active", false));
   }
-#endif
 }
 
 // Sends a translated message to the application or its window.
@@ -530,12 +501,16 @@ void deliver(details::PlatformState& data,
              details::TranslatedEvent& translated) {
   // events of the platform, for Record & Replay
   ngui::details::PlatformEventMark::set(translated.message);
+  if (translated.message.what == msg_mouse_moved &&
+      !translated.message.get_bool("be:exited", false)) {
+    ngui::details::PlatformEventMark::set_may_drop(translated.message);
+  }
   if (translated.window == details::application_event) {
     (void)details::application_messenger().send_message(translated.message);
     return;
   }
   const std::shared_ptr<details::WindowState> state =
-      window_of(data, translated.window);
+      data.windows.find(translated.window);
   if (state == nullptr) {
     return;
   }
@@ -543,7 +518,7 @@ void deliver(details::PlatformState& data,
   {
     const std::scoped_lock lock(state->lock);
     track_window_message(*state, translated.message);
-    target = state->target;
+    target = state->guarded.target;
   }
 #if LIBNGUI_IS(OS_MACOS)
   // the window in front shows its menus in the menu bar
@@ -557,26 +532,19 @@ void deliver(details::PlatformState& data,
 
 // Sends msg_screen_changed to the windows whose screen changed.
 void send_screen_changes(details::PlatformState& data) {
-  std::vector<std::shared_ptr<details::WindowState>> states;
-  {
-    const std::scoped_lock guard(data.lock);
-    for (const auto& [id, weak] : data.windows) {
-      if (std::shared_ptr<details::WindowState> state = weak.lock()) {
-        states.push_back(std::move(state));
-      }
-    }
-  }
-  for (const std::shared_ptr<details::WindowState>& state : states) {
+  for (const std::shared_ptr<details::WindowState>& state :
+       data.windows.all()) {
     Message changed(msg_screen_changed);
     Messenger target;
     {
       const std::scoped_lock lock(state->lock);
-      if (state->parent.lock() != nullptr || !details::screen_of(*state)) {
+      if (state->fixed.parent.lock() != nullptr ||
+          !details::screen_of(*state)) {
         continue;
       }
-      (void)changed.add_rect("frame", state->screen_frame);
-      (void)changed.add_float("scale", state->screen_scale);
-      target = state->target;
+      (void)changed.add_rect("frame", state->main.screen_frame);
+      (void)changed.add_float("scale", state->main.screen_scale);
+      target = state->guarded.target;
     }
     ngui::details::PlatformEventMark::set(changed);
     (void)target.send_message(changed);
@@ -641,8 +609,8 @@ void SdlPlatform::process_events() {
       events.push_back(event);
     }
   }
-  data_->wake_pending = false;
-  data_->run_work();
+  data_->main_thread.wake_event_taken();
+  data_->main_thread.run_work();
 
   // The window system shows a window anew or at another size: the last
   // frame goes into it again, whole (SDL's new window surface is empty;
@@ -653,25 +621,25 @@ void SdlPlatform::process_events() {
     deliver_events(*data_, events);
   }
 
-  data_->run_work();
+  data_->main_thread.run_work();
 }
 
 void SdlPlatform::wait_for_events() { SDL_WaitEvent(nullptr); }
 
-void SdlPlatform::wake() { data_->wake(); }
+void SdlPlatform::wake() { data_->main_thread.wake(); }
 
 void SdlPlatform::run_queued_work() {
   // The wake events of this work stay in SDL's queue: the next
   // process_events() takes them, and wait_for_events() returns at once.
-  if (data_->on_main_thread()) {
-    data_->run_work();
+  if (data_->main_thread.on_main_thread()) {
+    data_->main_thread.run_work();
   }
 }
 
 void SdlPlatform::set_cursor(const extension::CursorSpec& cursor) {
   // The cursor is SDL's, on the main thread; the caller does not wait.
   const std::shared_ptr<details::PlatformState> data = data_;
-  run_on_main_thread([data, cursor] { data->apply_cursor(cursor); });
+  run_on_main_thread([data, cursor] { data->cursors.apply(cursor); });
 }
 
 void SdlPlatform::set_cursor_visible(bool visible) {
@@ -684,15 +652,15 @@ void SdlPlatform::set_cursor_visible(bool visible) {
   });
 }
 
-void SdlPlatform::set_gpu_rendering(bool gpu) { data_->gpu_wanted = gpu; }
+void SdlPlatform::set_gpu_rendering(bool gpu) { data_->gpu.set_wanted(gpu); }
 
-bool SdlPlatform::gpu_rendering() const { return data_->gpu_wanted; }
+bool SdlPlatform::gpu_rendering() const { return data_->gpu.wanted(); }
 
 void SdlPlatform::run_on_main_thread(std::function<void()> work) {
-  if (data_->on_main_thread()) {
+  if (data_->main_thread.on_main_thread()) {
     work();
   } else {
-    data_->queue(std::move(work));
+    data_->main_thread.queue(std::move(work));
   }
 }
 

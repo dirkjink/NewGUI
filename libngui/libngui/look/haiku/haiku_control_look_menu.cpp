@@ -31,6 +31,8 @@
 #include <libngui/look/private/brightness.hpp>
 #include <libngui/look/private/pixel_drawing.hpp>
 
+#include <optional>
+
 namespace ngui::look::details {
 
 void HaikuControlLook::draw_menu_bar_background(DrawContext& context,
@@ -61,94 +63,37 @@ void HaikuControlLook::draw_menu_bar_background(DrawContext& context,
                                 layout::Orientation::horizontal));
 }
 
-void HaikuControlLook::draw_menu_field_frame(DrawContext& context,
-                                             gfx::Rect& rect,
-                                             const gfx::Color& base,
-                                             const gfx::Color& background,
-                                             ControlStateFlags flags,
-                                             BorderFlags borders) const {
-  draw_button_frame(context, rect, 0, 0, 0, 0, base, background, flags,
-                    borders);
+void HaikuControlLook::do_draw_menu_field_frame(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+    const gfx::Color& background, ControlStateFlags flags,
+    BorderFlags borders) const {
+  do_draw_button_frame(context, rect, radii, base, background, flags, borders);
 }
 
-void HaikuControlLook::draw_menu_field_frame(DrawContext& context,
-                                             gfx::Rect& rect, float radius,
-                                             const gfx::Color& base,
-                                             const gfx::Color& background,
-                                             ControlStateFlags flags,
-                                             BorderFlags borders) const {
-  draw_button_frame(context, rect, radius, base, background, flags, borders);
-}
-
-void HaikuControlLook::draw_menu_field_frame(
-    DrawContext& context, gfx::Rect& rect, float left_top_radius,
-    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
-    const gfx::Color& base, const gfx::Color& background,
-    ControlStateFlags flags, BorderFlags borders) const {
-  draw_button_frame(context, rect, left_top_radius, right_top_radius,
-                    left_bottom_radius, right_bottom_radius, base, background,
-                    flags, borders);
-}
-
-void HaikuControlLook::draw_menu_field_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+void HaikuControlLook::do_draw_menu_field_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
     bool popup_indicator, ControlStateFlags flags) const {
-  draw_menu_field_face(context, rect, gfx::Radii::uniform(0), base,
-                       popup_indicator, flags);
-}
-
-void HaikuControlLook::draw_menu_field_background(
-    DrawContext& context, gfx::Rect& rect, float radius, const gfx::Color& base,
-    bool popup_indicator, ControlStateFlags flags) const {
-  draw_menu_field_face(context, rect, gfx::Radii::uniform(radius), base,
-                       popup_indicator, flags);
-}
-
-void HaikuControlLook::draw_menu_field_background(
-    DrawContext& context, gfx::Rect& rect, float left_top_radius,
-    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
-    const gfx::Color& base, bool popup_indicator,
-    ControlStateFlags flags) const {
-  draw_menu_field_face(context, rect,
-                       {.tl = left_top_radius,
-                        .tr = right_top_radius,
-                        .br = right_bottom_radius,
-                        .bl = left_bottom_radius},
-                       base, popup_indicator, flags);
-}
-
-void HaikuControlLook::draw_menu_field_background(DrawContext& context,
-                                                  gfx::Rect& rect,
-                                                  const gfx::Color& base,
-                                                  ControlStateFlags flags,
-                                                  BorderFlags borders) const {
-  fill_haiku_menu_field(context, rect, gfx::Radii::uniform(0), base, flags,
-                        borders);
-}
-
-void HaikuControlLook::draw_menu_field_face(DrawContext& context,
-                                            gfx::Rect& rect,
-                                            const gfx::Radii& radii,
-                                            const gfx::Color& base,
-                                            bool popup_indicator,
-                                            ControlStateFlags flags) const {
   if (!has_pixels(rect)) {
     return;
   }
 
+  const gfx::Radii corners = radii.value_or(gfx::Radii::uniform(0));
   if (!popup_indicator) {
-    fill_haiku_menu_field(context, rect, radii, base, flags, all_borders);
+    fill_haiku_menu_field(context, rect, corners, base, flags, all_borders);
     return;
   }
 
   gfx::Canvas& canvas = context.canvas;
   MenuFieldParts parts =
       split_menu_field(rect, default_item_spacing(context.text));
-  fill_haiku_menu_field(
-      context, parts.field, {.tl = radii.tl, .tr = 0, .br = 0, .bl = radii.bl},
-      base, flags, Border::left | Border::top | Border::bottom);
+  fill_haiku_menu_field(context, parts.field,
+                        {.tl = corners.tl, .tr = 0, .br = 0, .bl = corners.bl},
+                        base, flags,
+                        Border::left | Border::top | Border::bottom);
   fill_haiku_menu_field(context, parts.indicator,
-                        {.tl = 0, .tr = radii.tr, .br = radii.br, .bl = 0},
+                        {.tl = 0, .tr = corners.tr, .br = corners.br, .bl = 0},
                         base, flags,
                         Border::top | Border::right | Border::bottom);
   draw_growing_marker(canvas, parts.indicator, base, flags);
@@ -156,6 +101,13 @@ void HaikuControlLook::draw_menu_field_face(DrawContext& context,
                             rect.width(),
                             bevel_colors(base, flags).right_bottom);
   rect = parts.field;
+}
+
+void HaikuControlLook::do_draw_plain_menu_field_background(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags borders) const {
+  fill_haiku_menu_field(context, rect, gfx::Radii::uniform(0), base, flags,
+                        borders);
 }
 
 void HaikuControlLook::draw_menu_background(DrawContext& context,

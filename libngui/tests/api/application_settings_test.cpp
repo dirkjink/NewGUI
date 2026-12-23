@@ -320,7 +320,6 @@ class MinimalWindow : public platform::extension::PlatformWindow {
   [[nodiscard]] gfx::extension::NativeWindow native() const override {
     return {};
   }
-  void set_target(Messenger /*target*/) override {}
   std::expected<void, Error> present(
       const gfx::extension::CpuPixels& /*pixels*/,
       std::span<const gfx::IntRect> /*dirty*/) override {

@@ -8,13 +8,13 @@
  * - names: types, functions and members follow NewGUI's conventions, and
  *   the includes are NewGUI's;
  * - structure: the helper functions region_support.cpp was split into are
- *   declared here (make_room(), append_rect(), merge_rect(),
- *   mi_region_op_band(), mi_non_overlap_band(), mi_remaining_bands(),
- *   RegionOpCursor); XOffsetRegion is left out;
- * - types: the band functions return bool, false for a failed allocation,
+ *   declared here (merge_rect(), is_rect_around(), mi_region_op_band(),
+ *   mi_non_overlap_band(), mi_remaining_bands(), RegionOpCursor);
+ *   XOffsetRegion is left out;
+ * - types: the band functions add to a std::vector and return nothing,
  *   x_rect_in_region() returns the scoped enum RectInRegion, and the four set
- *   operations return nothing (X11's int carried no meaning: no caller read
- *   it, and x_xor_region() returned 0 for success and failure alike).
+ *   operations return the region (X11's int carried no meaning: no caller
+ *   read it).
  */
 /* $Xorg: region.h,v 1.4 2001/02/09 02:03:40 xorgcvs Exp $ */
 /************************************************************************
@@ -69,109 +69,85 @@ SOFTWARE.
 #include <libngui/gfx/region.hpp>
 
 #include <cstdint>
+#include <vector>
 
 namespace ngui::gfx {
 
 class Region::Support {
  public:
-  // Union, intersection and difference: the destination (new_reg, reg_d)
-  // must be neither of the two sources, which may be one and the same
-  // region; see mi_region_op() in region_support.cpp.
-  static void x_union_region(const Region* reg1, const Region* reg2,
-                             Region* new_reg);
+  // Union, intersection, difference and symmetric difference; both sources
+  // may be one and the same region.
+  static Region x_union_region(const Region& reg1, const Region& reg2);
+  static Region x_intersect_region(const Region& reg1, const Region& reg2);
+  static Region x_subtract_region(const Region& reg_m, const Region& reg_s);
+  static Region x_xor_region(const Region& sra, const Region& srb);
 
-  static void x_intersect_region(const Region* reg1, const Region* reg2,
-                                 Region* new_reg);
-
-  static void x_subtract_region(const Region* reg_m, const Region* reg_s,
-                                Region* reg_d);
-
-  // Symmetric difference; works on regions of its own, so dr may be one of
-  // the sources.
-  static void x_xor_region(const Region* sra, const Region* srb, Region* dr);
-
-  static bool x_point_in_region(const Region* region, int x, int y);
+  static bool x_point_in_region(const Region& region, int x, int y);
 
   // How a rectangle lies to a region: outside of it, partly in it or wholly
   // in it (X11's RectangleOut, RectanglePart and RectangleIn).
   enum class RectInRegion : std::uint8_t { out, part, in };
 
-  static RectInRegion x_rect_in_region(const Region* region,
+  static RectInRegion x_rect_in_region(const Region& region,
                                        const details::ClippingRect& rect);
 
  private:
-  static bool make_room(Region* reg, details::ClippingRect*& next);
-  static bool append_rect(Region* reg, details::ClippingRect*& next, int left,
-                          int top, int right, int bottom);
-  static bool merge_rect(Region* reg, details::ClippingRect*& next,
-                         details::ClippingRect*& r, int top, int bottom);
-  static Region* create_region();
-  static void destroy_region(Region* r);
+  using Rects = std::vector<details::ClippingRect>;
+  using Rect = details::ClippingRect;
 
-  static void mi_set_extents(Region* reg);
-  static bool mi_intersect_o(Region* reg, details::ClippingRect* r1,
-                             details::ClippingRect* r1_end,
-                             details::ClippingRect* r2,
-                             details::ClippingRect* r2_end, int top,
+  static void merge_rect(Rects& rects, const Rect*& r, int top, int bottom);
+  static bool is_rect_around(const Region& outer, const Region& inner);
+
+  static Rect mi_extents(const Rects& rects);
+  static int mi_coalesce(Rects& rects, int prev_start, int cur_start);
+  static void mi_intersect_o(Rects& rects, const Rect* r1, const Rect* r1_end,
+                             const Rect* r2, const Rect* r2_end, int top,
                              int bottom);
-  static void mi_region_copy(Region* dstrgn, const Region* rgn);
-  static int mi_coalesce(Region* reg, int prev_start, int cur_start);
-  static bool mi_union_non_o(Region* reg, details::ClippingRect* r,
-                             details::ClippingRect* r_end, int top, int bottom);
-  static bool mi_union_o(Region* reg, details::ClippingRect* r1,
-                         details::ClippingRect* r1_end,
-                         details::ClippingRect* r2,
-                         details::ClippingRect* r2_end, int top, int bottom);
-  static bool mi_subtract_o(Region* reg, details::ClippingRect* r1,
-                            details::ClippingRect* r1_end,
-                            details::ClippingRect* r2,
-                            details::ClippingRect* r2_end, int top, int bottom);
-  static bool mi_subtract_non_o1(Region* reg, details::ClippingRect* r,
-                                 details::ClippingRect* r_end, int top,
-                                 int bottom);
+  static void mi_union_non_o(Rects& rects, const Rect* r, const Rect* r_end,
+                             int top, int bottom);
+  static void mi_union_o(Rects& rects, const Rect* r1, const Rect* r1_end,
+                         const Rect* r2, const Rect* r2_end, int top,
+                         int bottom);
+  static void mi_subtract_o(Rects& rects, const Rect* r1, const Rect* r1_end,
+                            const Rect* r2, const Rect* r2_end, int top,
+                            int bottom);
+  static void mi_subtract_non_o1(Rects& rects, const Rect* r, const Rect* r_end,
+                                 int top, int bottom);
 
-  // The band functions of mi_region_op(): what to do with a band both
-  // regions cover (OverlapProc) and with one only one of them covers
-  // (NonOverlapProc). false: a rectangle could not be added, because
-  // make_room() ran out of memory and left the region empty; mi_region_op()
-  // stops.
-  using OverlapProc = bool (*)(Region* reg, details::ClippingRect* r1,
-                               details::ClippingRect* r1_end,
-                               details::ClippingRect* r2,
-                               details::ClippingRect* r2_end, int top,
+  // The band functions of mi_region_op(), which add to \a rects: what to do
+  // with a band both regions cover (OverlapProc) and with one only one of
+  // them covers (NonOverlapProc).
+  using OverlapProc = void (*)(Rects& rects, const Rect* r1, const Rect* r1_end,
+                               const Rect* r2, const Rect* r2_end, int top,
                                int bottom);
+  using NonOverlapProc = void (*)(Rects& rects, const Rect* r,
+                                  const Rect* r_end, int top, int bottom);
 
-  using NonOverlapProc = bool (*)(Region* reg, details::ClippingRect* r,
-                                  details::ClippingRect* r_end, int top,
-                                  int bottom);
-
-  // new_reg must be neither reg1 nor reg2 (asserted).
-  static void mi_region_op(Region* new_reg, const Region* reg1,
-                           const Region* reg2, OverlapProc overlap_func,
-                           NonOverlapProc non_overlap1_func,
-                           NonOverlapProc non_overlap2_func);
+  static Rects mi_region_op(const Region& reg1, const Region& reg2,
+                            OverlapProc overlap_func,
+                            NonOverlapProc non_overlap1_func,
+                            NonOverlapProc non_overlap2_func);
 
   // Where mi_region_op stands in both source regions, carried from band to
   // band
   struct RegionOpCursor {
-    details::ClippingRect* r1;      // Pointer into first region
-    details::ClippingRect* r1_end;  // End of 1st region
-    details::ClippingRect* r2;      // Pointer into 2d region
-    details::ClippingRect* r2_end;  // End of 2d region
-    int ybot;                       // Bottom of intersection
-    int prev_band;  // Index of start of previous band in new_reg
+    const Rect* r1;      // Pointer into first region
+    const Rect* r1_end;  // End of 1st region
+    const Rect* r2;      // Pointer into 2d region
+    const Rect* r2_end;  // End of 2d region
+    int ybot;            // Bottom of intersection
+    int prev_band;       // Index of start of previous band in the result
   };
 
-  static bool mi_region_op_band(Region* new_reg, RegionOpCursor& cursor,
+  static void mi_region_op_band(Rects& rects, RegionOpCursor& cursor,
                                 OverlapProc overlap_func,
                                 NonOverlapProc non_overlap1_func,
                                 NonOverlapProc non_overlap2_func);
-  static bool mi_non_overlap_band(Region* new_reg, details::ClippingRect* r,
-                                  details::ClippingRect* r_band_end,
-                                  int other_top, int ybot, NonOverlapProc func);
-  static bool mi_remaining_bands(Region* new_reg, details::ClippingRect* r,
-                                 details::ClippingRect* r_end, int ybot,
-                                 NonOverlapProc func);
+  static void mi_non_overlap_band(Rects& rects, const Rect* r,
+                                  const Rect* r_band_end, int other_top,
+                                  int ybot, NonOverlapProc func);
+  static void mi_remaining_bands(Rects& rects, const Rect* r, const Rect* r_end,
+                                 int ybot, NonOverlapProc func);
 };
 
 }  // namespace ngui::gfx

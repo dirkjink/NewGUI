@@ -31,6 +31,7 @@
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/hex_color.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -55,6 +56,7 @@
 #include <expected>
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -945,22 +947,13 @@ std::expected<void, Error> ColorControl::perform_accessible_action(
   }
 
   const auto value = data.find_string("value");
-  if (!value.has_value() || value->size() != 7 || (*value)[0] != '#') {
+  const std::optional<gfx::Color> color =
+      value.has_value() ? gfx::details::parse_hex_color(*value) : std::nullopt;
+  if (!color.has_value()) {
     return failure(ErrorCode::invalid_argument,
                    "SetValue needs a \"value\" as #rrggbb");
   }
-  Rgb rgb{};
-  for (std::size_t i = 0; i < 3; i++) {
-    const std::string digits(value->substr(1 + (2 * i), 2));
-    char* end = nullptr;
-    const long component = std::strtol(digits.c_str(), &end, 16);
-    if (end - digits.c_str() != 2) {
-      return failure(ErrorCode::invalid_argument,
-                     "SetValue needs a \"value\" as #rrggbb");
-    }
-    rgb.at(i) = static_cast<std::uint8_t>(component);
-  }
-  set_value(to_value(rgb));
+  set_color(*color);
   (void)invoke();
   return {};
 }

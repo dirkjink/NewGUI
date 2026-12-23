@@ -602,11 +602,6 @@ AccessKitBridge::~AccessKitBridge() {
 
 bool AccessKitBridge::is_active() const { return active_.load(); }
 
-void AccessKitBridge::set_target(Messenger target) {
-  const std::scoped_lock lock(lock_);
-  target_ = std::move(target);
-}
-
 void AccessKitBridge::set_tree(const accessibility::AccessibleTree& tree,
                                double scale) {
   const std::scoped_lock lock(lock_);

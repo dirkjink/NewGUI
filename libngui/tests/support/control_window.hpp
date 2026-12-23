@@ -70,7 +70,7 @@ class ControlWindow {
 
   WindowRef window() { return driver_->window(title_); }
 
-  Messenger messenger() const { return window_; }
+  [[nodiscard]] Messenger messenger() const { return window_; }
 
   // \a work with the view \a name as a \a T on the window's thread; its
   // result. The window is idle afterwards.

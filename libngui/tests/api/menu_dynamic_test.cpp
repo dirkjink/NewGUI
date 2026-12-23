@@ -323,7 +323,7 @@ TEST(MenuDynamicTest, ListsOfItemsGoInAtOnce) {
   }
   ASSERT_EQ(items.size(), 3U);
   for (std::int32_t i = 0; i < 3; i++) {
-    EXPECT_EQ(items[static_cast<std::size_t>(i)].get(), list.item_at(i));
+    EXPECT_EQ(items[static_cast<std::size_t>(i)], list.item_at(i));
   }
 }
 

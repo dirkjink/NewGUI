@@ -32,35 +32,20 @@
 #include <libngui/look/private/pixel_drawing.hpp>
 #include <libngui/look/private/shared_parts.hpp>
 
+#include <optional>
+
 namespace ngui::look::details {
 
-void HaikuControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                         const gfx::Color& base,
-                                         const gfx::Color& background,
-                                         ControlStateFlags flags,
-                                         BorderFlags borders) const {
-  draw_button_frame(context, rect, 0, 0, 0, 0, base, background, flags,
-                    borders);
-}
-
-void HaikuControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
-                                         float radius, const gfx::Color& base,
-                                         const gfx::Color& background,
-                                         ControlStateFlags flags,
-                                         BorderFlags borders) const {
-  draw_button_frame(context, rect, radius, radius, radius, radius, base,
-                    background, flags, borders);
-}
-
-void HaikuControlLook::draw_button_frame(
-    DrawContext& context, gfx::Rect& rect, float left_top_radius,
-    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
-    const gfx::Color& base, const gfx::Color& background,
-    ControlStateFlags flags, BorderFlags borders) const {
+void HaikuControlLook::do_draw_button_frame(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
+    const gfx::Color& background, ControlStateFlags flags,
+    BorderFlags borders) const {
   if (!has_pixels(rect)) {
     return;
   }
 
+  const gfx::Radii corners = radii.value_or(gfx::Radii::uniform(0));
   gfx::Canvas& canvas = context.canvas;
   const ClipScope clip(canvas, rect);
 
@@ -82,9 +67,9 @@ void HaikuControlLook::draw_button_frame(
     }
     // a 1-pixel border of the background comes through
     rect.inset_by(1, 1);
-    stroke_round_rect(canvas, rect, left_top_radius, around);
+    stroke_round_rect(canvas, rect, corners.tl, around);
     rect.inset_by(1, 1);
-    stroke_round_rect(canvas, rect, left_top_radius, around);
+    stroke_round_rect(canvas, rect, corners.tl, around);
     rect.inset_by(1, 1);
   }
   gfx::Color corner_background = around;
@@ -96,11 +81,7 @@ void HaikuControlLook::draw_button_frame(
 
   const LitColors edge = edge_colors(around, flags);
   const LitColors frame = frame_colors(context, base, flags);
-  const gfx::Radii radii{.tl = left_top_radius,
-                         .tr = right_top_radius,
-                         .br = right_bottom_radius,
-                         .bl = left_bottom_radius};
-  for (const RoundCorner& corner : round_corners(rect, radii, borders, 0)) {
+  for (const RoundCorner& corner : round_corners(rect, corners, borders, 0)) {
     draw_corner_frame(canvas, corner, corner_background, edge, frame);
     canvas.clip_out_rect(corner.box);
   }
@@ -108,62 +89,22 @@ void HaikuControlLook::draw_button_frame(
   draw_frame(canvas, rect, frame, borders);
 }
 
-void HaikuControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+void HaikuControlLook::do_draw_button_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
     ControlStateFlags flags, BorderFlags borders,
     layout::Orientation orientation) const {
-  draw_button_face(context, rect, gfx::Radii::uniform(0), base, false, flags,
-                   borders, orientation);
+  draw_button_face(context, rect, radii.value_or(gfx::Radii::uniform(0)), base,
+                   false, flags, borders, orientation);
 }
 
-void HaikuControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, float radius, const gfx::Color& base,
+void HaikuControlLook::do_draw_button_with_pop_up_background(
+    DrawContext& context, gfx::Rect& rect,
+    const std::optional<gfx::Radii>& radii, const gfx::Color& base,
     ControlStateFlags flags, BorderFlags borders,
     layout::Orientation orientation) const {
-  draw_button_face(context, rect, gfx::Radii::uniform(radius), base, false,
-                   flags, borders, orientation);
-}
-
-void HaikuControlLook::draw_button_background(
-    DrawContext& context, gfx::Rect& rect, float left_top_radius,
-    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
-    const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_face(context, rect,
-                   {.tl = left_top_radius,
-                    .tr = right_top_radius,
-                    .br = right_bottom_radius,
-                    .bl = left_bottom_radius},
-                   base, false, flags, borders, orientation);
-}
-
-void HaikuControlLook::draw_button_with_pop_up_background(
-    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
-    ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_face(context, rect, gfx::Radii::uniform(0), base, true, flags,
-                   borders, orientation);
-}
-
-void HaikuControlLook::draw_button_with_pop_up_background(
-    DrawContext& context, gfx::Rect& rect, float radius, const gfx::Color& base,
-    ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_face(context, rect, gfx::Radii::uniform(radius), base, true,
-                   flags, borders, orientation);
-}
-
-void HaikuControlLook::draw_button_with_pop_up_background(
-    DrawContext& context, gfx::Rect& rect, float left_top_radius,
-    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
-    const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
-    layout::Orientation orientation) const {
-  draw_button_face(context, rect,
-                   {.tl = left_top_radius,
-                    .tr = right_top_radius,
-                    .br = right_bottom_radius,
-                    .bl = left_bottom_radius},
-                   base, true, flags, borders, orientation);
+  draw_button_face(context, rect, radii.value_or(gfx::Radii::uniform(0)), base,
+                   true, flags, borders, orientation);
 }
 
 void HaikuControlLook::draw_button_face(

@@ -15,6 +15,7 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
@@ -51,8 +52,6 @@ inline SpinSeen& seen() {
 // text fields 2 in from every side.
 class SpinnerRecordingLook : public StubLook {
  public:
-  using StubLook::draw_button_background;
-  using StubLook::draw_button_frame;
   using StubLook::draw_label;
 
   look::LookInfo info() const override {
@@ -68,20 +67,22 @@ class SpinnerRecordingLook : public StubLook {
     return {.left = 2, .top = 2, .right = 2, .bottom = 2};
   }
 
-  void draw_button_frame(look::DrawContext& /*unused*/, gfx::Rect& rect,
-                         const gfx::Color& base, const gfx::Color& /*unused*/,
-                         look::ControlStateFlags flags,
-                         look::BorderFlags /*unused*/) const override {
+  void do_draw_button_frame(look::DrawContext& /*unused*/, gfx::Rect& rect,
+                            const std::optional<gfx::Radii>& /*unused*/,
+                            const gfx::Color& base,
+                            const gfx::Color& /*unused*/,
+                            look::ControlStateFlags flags,
+                            look::BorderFlags /*unused*/) const override {
     seen().frame_bases.push_back(base);
     seen().button_flags.push_back(flags);
     rect.inset_by(1, 1);
   }
 
-  void draw_button_background(look::DrawContext& /*unused*/,
-                              gfx::Rect& /*unused*/, const gfx::Color& base,
-                              look::ControlStateFlags /*unused*/,
-                              look::BorderFlags /*unused*/,
-                              layout::Orientation /*unused*/) const override {
+  void do_draw_button_background(
+      look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
+      const std::optional<gfx::Radii>& /*unused*/, const gfx::Color& base,
+      look::ControlStateFlags /*unused*/, look::BorderFlags /*unused*/,
+      layout::Orientation /*unused*/) const override {
     seen().backgrounds.push_back(base);
   }
 

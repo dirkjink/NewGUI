@@ -55,13 +55,13 @@ class ToolTipPopup;
 
 namespace ngui::details {
 class DispatchedMessage;
-class ExternalDrop;
 struct FrameMouse;
-struct FrameTracking;
+class LookFrame;
 class MenuTracking;
 class PopupSurface;
 class PopupSurfaces;
 class ShortcutTable;
+class WindowDrag;
 struct Shortcut;
 struct WidgetWindowAccess;
 struct WindowAccess;
@@ -840,6 +840,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   friend struct details::FrameMouse;
   friend struct details::WidgetWindowAccess;
   friend class details::PopupSurface;
+  friend class details::WindowDrag;
   friend struct details::WindowAccess;
   friend struct details::WindowPictures;
 
@@ -860,14 +861,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   void mouse_idle_check();
   void check_tool_tip_owner(const View* under);
   void update_cursor(const View* under);
-  void drop_event(Message* message);
-  details::ExternalDrop& external_drop();
-  void drag_moved(gfx::Point where, const Message& drag);
-  void start_drag(const Message& message, std::unique_ptr<gfx::Bitmap> image,
-                  gfx::Point offset, Messenger reply_to);
-  void drag_to(gfx::Point screen, bool drop);
-  void end_drag();
-  void drag_track(Message* track, const Messenger& reply_to);
+  void deliver_drop(Message dropped, gfx::Point where, gfx::Point screen,
+                    gfx::Point offset, const Messenger& reply_to);
   void publish_place(bool to_front);
   void view_cursor_changed(const View* view);
   void update_popup(details::PopupSurface& popup,
@@ -886,12 +881,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_text_input_area(gfx::Rect rect, std::int32_t cursor);
   void clear_composition();
   void dispose_later(std::unique_ptr<View> view);
-  [[nodiscard]] gfx::Rect platform_frame(gfx::Rect content) const;
-  [[nodiscard]] gfx::Point content_offset() const;
-  void to_content(Message* message) const;
   void frame_changed();
-  gfx::DisplayListRef with_frame(const gfx::DisplayListRef& content,
-                                 const DrawEnvironment& environment);
   bool handle_key_down(std::string_view bytes, ModifierFlags modifiers);
   bool handle_shortcut(std::uint32_t key, ModifierFlags modifiers);
   void post_shortcut_message(const details::Shortcut& shortcut);
@@ -966,6 +956,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] std::optional<gfx::Rect> screen_area() const;
   void need_pulse();
   void apply_feel();
+  [[nodiscard]] bool is_away_by_feel() const;
   [[nodiscard]] bool front_in_subset() const;
   void tell_floating_subsets() const;
   void set_event_mask(View* view, EventMaskFlags mask);
@@ -1051,9 +1042,6 @@ class LIBNGUI_EXPORT Window : public Looper {
   // add_to_subset(): the windows a subset feel is for
   std::vector<Messenger> subset_;
   WindowLook window_look_ = WindowLook::titled;
-  // made for NewGUI's frames (transparent): set_look()
-  // may add and remove them
-  bool look_frames_ = false;
   // disable_updates()
   bool updates_disabled_ = false;
   // a frame waits for enable_updates() or end_view_transaction()
@@ -1073,6 +1061,11 @@ class LIBNGUI_EXPORT Window : public Looper {
   // the menu tracking that gets the events, while it runs
   details::MenuTracking* menu_tracking_ = nullptr;
   std::unique_ptr<details::ShortcutTable> shortcuts_;
+  // the drags started in the window or over it; never nullptr
+  std::unique_ptr<details::WindowDrag> drag_;
+  // the frame NewGUI draws (WindowFrames::look); never nullptr, without a
+  // decorator while the window system draws it
+  std::unique_ptr<details::LookFrame> look_frame_;
   widgets::MenuBar* key_menu_bar_ = nullptr;
   // on the screen, from the last mouse event
   std::optional<gfx::Point> last_mouse_;
@@ -1080,23 +1073,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   std::vector<std::unique_ptr<View>> disposals_;
   // the view under the mouse whose cursor shows
   const View* cursor_view_ = nullptr;
-  // NewGUI (18.9): a resize cursor over
-  // the part of NewGUI's frame that resizes, before
-  // the cursor of the view under the mouse
-  std::optional<StandardCursor> frame_cursor_;
-  // a drop from another application, while the platform reports it
-  std::unique_ptr<details::ExternalDrop> drop_;
-  // the view a drag is over (from outside or from a
-  // window of the application)
-  View* drag_view_ = nullptr;
   // counts view_detached(): a hook removed views
   std::uint64_t views_detached_ = 0;
-  struct Drag;
-  // a drag started in this window (drag_message())
-  std::unique_ptr<Drag> drag_;
-  // the message dragged over this window, for the
-  // exit of its view
-  std::optional<Message> drag_over_;
   // the tooltip shown, once one was
   std::unique_ptr<widgets::details::ToolTipPopup> tool_tip_;
   std::unique_ptr<MessageRunner> idle_runner_;
@@ -1109,17 +1087,6 @@ class LIBNGUI_EXPORT Window : public Looper {
   bool printing_ = false;
   // The content area needs a frame (not only popups).
   bool main_update_wanted_ = true;
-  // the look that made decorator_, kept while it lives:
-  // its code may be a plugin's (declared before it, so
-  // that it goes after it)
-  std::shared_ptr<const look::ControlLook> decorator_look_;
-  // the frame NewGUI draws (WindowFrames::look),
-  // nullptr for the window system's
-  std::unique_ptr<look::WindowDecorator> decorator_;
-  // the mouse pressed on the frame
-  std::unique_ptr<details::FrameTracking> frame_tracking_;
-  // the frame needs drawing
-  bool frame_dirty_ = false;
   // where zoom() found the window
   std::optional<gfx::Rect> previous_frame_;
   gfx::Size max_zoom_ = {layout::size_unlimited, layout::size_unlimited};

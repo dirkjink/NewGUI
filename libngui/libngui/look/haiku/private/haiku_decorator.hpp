@@ -11,7 +11,7 @@
 
 // The window frame of the look "haiku": Haiku's DefaultDecorator of the
 // app_server (the tab with its gradient and the blended buttons), ported
-// line by line (K3); the buttons' bitmaps are drawn directly.
+// (K3, ADR-051); the buttons' bitmaps are drawn directly.
 
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/private/decorator.hpp>

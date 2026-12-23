@@ -35,6 +35,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/window.hpp>
+#include <libngui/window/private/look_frame.hpp>
 #include <libngui/window/private/window_internal.hpp>
 #include <libngui/window/private/window_popups.hpp>
 
@@ -198,16 +199,18 @@ void Window::present_main_list(const gfx::extension::Caps& caps,
       .caps = caps, .palette = palette_, .text = text, .scale = scale_};
   last_frame_ = with_tracking(root_->record_tree(environment));
   frame_count_++;
-  if (decorator_ != nullptr) {
+  if (look_frame_->decorator() != nullptr) {
     // NewGUI's frame around the content, on a transparent window
-    (void)platform_window_->present_list(with_frame(last_frame_, environment),
-                                         gfx::Color{0, 0, 0, 0});
+    (void)platform_window_->present_list(
+        look_frame_->draw(last_frame_, {frame_.width(), frame_.height()},
+                          environment),
+        gfx::Color{0, 0, 0, 0});
   } else {
     (void)platform_window_->present_list(
         last_frame_, palette_.get(look::ColorRole::panel_background));
   }
   dirty_.clear();
-  frame_dirty_ = false;
+  look_frame_->set_dirty(false);
 }
 
 // Makes the surface of the whole window, with NewGUI's frame, all of it to
@@ -217,7 +220,7 @@ bool Window::create_main_surface() {
   if (platform_window_ != nullptr) {
     native = platform_window_->native();
   }
-  const gfx::Rect outer = platform_frame(frame_);
+  const gfx::Rect outer = look_frame_->outer(frame_);
   native.size = {outer.width(), outer.height()};
   native.scale = scale_;
   surface_ = backend_->create_window_surface(
@@ -225,7 +228,7 @@ bool Window::create_main_surface() {
   if (surface_ == nullptr) {
     return false;
   }
-  frame_dirty_ = decorator_ != nullptr;
+  look_frame_->set_dirty(look_frame_->decorator() != nullptr);
   dirty_ = {bounds()};
   return true;
 }
@@ -234,10 +237,10 @@ bool Window::create_main_surface() {
 // its offset, all of it when the frame changed.
 std::vector<gfx::Rect> Window::surface_areas() const {
   std::vector<gfx::Rect> areas;
-  if (decorator_ != nullptr) {
-    const gfx::Rect outer = platform_frame(frame_);
-    const gfx::Point offset = content_offset();
-    if (frame_dirty_) {
+  if (look_frame_->decorator() != nullptr) {
+    const gfx::Rect outer = look_frame_->outer(frame_);
+    const gfx::Point offset = look_frame_->content_offset();
+    if (look_frame_->is_dirty()) {
       areas.emplace_back(0.0F, 0.0F, outer.width(), outer.height());
     } else {
       for (const gfx::Rect& rect : dirty_) {
@@ -277,10 +280,13 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   frame_count_++;
   const std::vector<gfx::Rect> areas = surface_areas();
   // only those rastered anew, the surface keeps the rest (24.12)
-  if (decorator_ != nullptr) {
+  if (look_frame_->decorator() != nullptr) {
     // NewGUI's frame around the content, on a transparent window
     backend_->begin_partial_frame(*surface_, gfx::Color{0, 0, 0, 0}, areas);
-    backend_->render(*with_frame(last_frame_, environment), {0, 0});
+    backend_->render(
+        *look_frame_->draw(last_frame_, {frame_.width(), frame_.height()},
+                           environment),
+        {0, 0});
   } else {
     backend_->begin_partial_frame(
         *surface_, palette_.get(look::ColorRole::panel_background), areas);
@@ -292,7 +298,7 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
     details::present(*platform_window_, *surface_, areas, scale_);
   }
   dirty_.clear();
-  frame_dirty_ = false;
+  look_frame_->set_dirty(false);
   return true;
 }
 

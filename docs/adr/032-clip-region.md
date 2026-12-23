@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-013 (the licence of the X11 region code), ADR-025 (the Canvas that computes the clip), ADR-027
 (the clip table in the DisplayList), ADR-029 (Blend2D's fan-out), ADR-031 (rounding of clip edges)
@@ -33,9 +34,11 @@ The region is **ported from Haiku** as `gfx::Region` (PR #11):
 - A new name per K5, because the API takes half-open `IntRect`s; internally Haiku already stored exclusive bounds,
   so `_ConvertToInternal` is dropped and the banding algorithm is untouched. `IntRect::RoundedFrom()` applies the clip
   rounding, limited to ±2^30.
-- Memory stays `malloc`/`realloc` instead of `std::vector`, because the vector throws when memory runs out (rule 2:
-  no exceptions across the API) and to keep the diff to Haiku small. A failed allocation leaves the region empty.
-- `RegionSupport.*` (X11 code) changes only in names; `Contains(Point)` rounds with `floor()` instead of toward zero,
+- The rectangles are in a `std::vector`; the only rectangle of a region is kept in the object, so that the most
+  common clip allocates nothing (amended 2026-12-23). Until then the port kept Haiku's `malloc`/`realloc`, because a
+  vector throws when memory runs out and to keep the diff to Haiku small, and a failed allocation left the region
+  empty. Running out of memory ends the program since ADR-151, and the diff had grown anyway.
+- `RegionSupport.*` (X11 code) keeps its algorithm; `Contains(Point)` rounds with `floor()` instead of toward zero,
   which had put `(-0.5, 0)` into pixel 0.
 
 Backends: Skia sets one rectangle with `clipRect` and several with `SkRegion::setRects` and `clipRegion` in device
@@ -54,7 +57,6 @@ pixels; Blend2D fans out per rectangle (ADR-029).
 
 - No rounded or path clipping for applications.
 - Clip edges are whole logical pixels; at fractional scales they are rounded once more to device pixels (ADR-031).
-- Manual memory management with `malloc`/`realloc` stays in the code base.
 
 **Neutral:**
 

@@ -40,6 +40,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/press.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 #include <libngui/window.hpp>
 
@@ -299,18 +300,18 @@ void Button::mouse_moved(gfx::Point where, MouseTransit transit,
     invalidate();
   }
 
-  if (!is_tracking()) {
-    return;
+  if (is_tracking()) {
+    show_press(inside && is_enabled());
   }
+}
 
-  if (behavior_ == Behavior::toggle) {
-    const bool pressed = inside ^ has_flag(Flag::was_pressed);
-    set_value(pressed ? control_on : control_off);
-  } else {
-    if ((value() == control_on) != inside) {
-      set_value(inside ? control_on : control_off);
-    }
-  }
+// Shows whether the press holds: a toggle button in the other state, another
+// one pressed.
+void Button::show_press(bool holds) {
+  const bool on = behavior_ == Behavior::toggle
+                      ? holds != has_flag(Flag::was_pressed)
+                      : holds;
+  set_value(on ? control_on : control_off);
 }
 
 void Button::mouse_up(gfx::Point where) {
@@ -318,17 +319,18 @@ void Button::mouse_up(gfx::Point where) {
     return;
   }
 
-  if (bounds().contains(where)) {
-    if (behavior_ == Behavior::toggle) {
-      set_value(has_flag(Flag::was_pressed) ? control_off : control_on);
-    }
-
-    (void)invoke();
-  } else if (has_flag(Flag::flat)) {
-    invalidate();
-  }
-
   set_tracking(false);
+  if (details::press_holds(*this, where)) {
+    if (behavior_ == Behavior::toggle) {
+      show_press(true);
+    }
+    (void)invoke();
+  } else {
+    show_press(false);
+    if (has_flag(Flag::flat)) {
+      invalidate();
+    }
+  }
 }
 
 void Button::set_value(std::int32_t value) {

@@ -84,7 +84,6 @@ class SdlWindow final : public extension::PlatformWindow {
 
   // What the platform keeps of the window.
   [[nodiscard]] const std::shared_ptr<WindowState>& state() const;
-  void set_target(Messenger target) override;
   std::expected<void, Error> present(
       const gfx::extension::CpuPixels& pixels,
       std::span<const gfx::IntRect> dirty) override;
@@ -92,10 +91,10 @@ class SdlWindow final : public extension::PlatformWindow {
  private:
   template <typename Task>
   void run_on_main(Task task) {
-    if (platform_->on_main_thread()) {
+    if (platform_->main_thread.on_main_thread()) {
       task();
     } else {
-      platform_->queue(std::move(task));
+      platform_->main_thread.queue(std::move(task));
     }
   }
 

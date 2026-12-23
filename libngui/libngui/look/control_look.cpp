@@ -11,6 +11,7 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/material.hpp>
@@ -27,6 +28,169 @@
 #include <string_view>
 
 namespace ngui::look {
+
+namespace {
+
+// The radii of the four corners as a hook takes them.
+gfx::Radii radii_of(float left_top, float right_top, float left_bottom,
+                    float right_bottom) {
+  return {
+      .tl = left_top, .tr = right_top, .br = right_bottom, .bl = left_bottom};
+}
+
+}  // namespace
+
+void ControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                                    const gfx::Color& base,
+                                    const gfx::Color& background,
+                                    ControlStateFlags flags,
+                                    BorderFlags borders) const {
+  do_draw_button_frame(context, rect, std::nullopt, base, background, flags,
+                       borders);
+}
+
+void ControlLook::draw_button_frame(DrawContext& context, gfx::Rect& rect,
+                                    float radius, const gfx::Color& base,
+                                    const gfx::Color& background,
+                                    ControlStateFlags flags,
+                                    BorderFlags borders) const {
+  do_draw_button_frame(context, rect, gfx::Radii::uniform(radius), base,
+                       background, flags, borders);
+}
+
+void ControlLook::draw_button_frame(
+    DrawContext& context, gfx::Rect& rect, float left_top_radius,
+    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
+    const gfx::Color& base, const gfx::Color& background,
+    ControlStateFlags flags, BorderFlags borders) const {
+  do_draw_button_frame(context, rect,
+                       radii_of(left_top_radius, right_top_radius,
+                                left_bottom_radius, right_bottom_radius),
+                       base, background, flags, borders);
+}
+
+void ControlLook::draw_button_background(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags borders,
+    layout::Orientation orientation) const {
+  do_draw_button_background(context, rect, std::nullopt, base, flags, borders,
+                            orientation);
+}
+
+void ControlLook::draw_button_background(
+    DrawContext& context, gfx::Rect& rect, float radius, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags borders,
+    layout::Orientation orientation) const {
+  do_draw_button_background(context, rect, gfx::Radii::uniform(radius), base,
+                            flags, borders, orientation);
+}
+
+void ControlLook::draw_button_background(
+    DrawContext& context, gfx::Rect& rect, float left_top_radius,
+    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
+    const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
+    layout::Orientation orientation) const {
+  do_draw_button_background(context, rect,
+                            radii_of(left_top_radius, right_top_radius,
+                                     left_bottom_radius, right_bottom_radius),
+                            base, flags, borders, orientation);
+}
+
+void ControlLook::draw_button_with_pop_up_background(
+    DrawContext& context, gfx::Rect& rect, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags borders,
+    layout::Orientation orientation) const {
+  do_draw_button_with_pop_up_background(context, rect, std::nullopt, base,
+                                        flags, borders, orientation);
+}
+
+void ControlLook::draw_button_with_pop_up_background(
+    DrawContext& context, gfx::Rect& rect, float radius, const gfx::Color& base,
+    ControlStateFlags flags, BorderFlags borders,
+    layout::Orientation orientation) const {
+  do_draw_button_with_pop_up_background(context, rect,
+                                        gfx::Radii::uniform(radius), base,
+                                        flags, borders, orientation);
+}
+
+void ControlLook::draw_button_with_pop_up_background(
+    DrawContext& context, gfx::Rect& rect, float left_top_radius,
+    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
+    const gfx::Color& base, ControlStateFlags flags, BorderFlags borders,
+    layout::Orientation orientation) const {
+  do_draw_button_with_pop_up_background(
+      context, rect,
+      radii_of(left_top_radius, right_top_radius, left_bottom_radius,
+               right_bottom_radius),
+      base, flags, borders, orientation);
+}
+
+void ControlLook::draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                                        const gfx::Color& base,
+                                        const gfx::Color& background,
+                                        ControlStateFlags flags,
+                                        BorderFlags borders) const {
+  do_draw_menu_field_frame(context, rect, std::nullopt, base, background, flags,
+                           borders);
+}
+
+void ControlLook::draw_menu_field_frame(DrawContext& context, gfx::Rect& rect,
+                                        float radius, const gfx::Color& base,
+                                        const gfx::Color& background,
+                                        ControlStateFlags flags,
+                                        BorderFlags borders) const {
+  do_draw_menu_field_frame(context, rect, gfx::Radii::uniform(radius), base,
+                           background, flags, borders);
+}
+
+void ControlLook::draw_menu_field_frame(
+    DrawContext& context, gfx::Rect& rect, float left_top_radius,
+    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
+    const gfx::Color& base, const gfx::Color& background,
+    ControlStateFlags flags, BorderFlags borders) const {
+  do_draw_menu_field_frame(context, rect,
+                           radii_of(left_top_radius, right_top_radius,
+                                    left_bottom_radius, right_bottom_radius),
+                           base, background, flags, borders);
+}
+
+void ControlLook::draw_menu_field_background(DrawContext& context,
+                                             gfx::Rect& rect,
+                                             const gfx::Color& base,
+                                             bool popup_indicator,
+                                             ControlStateFlags flags) const {
+  do_draw_menu_field_background(context, rect, std::nullopt, base,
+                                popup_indicator, flags);
+}
+
+void ControlLook::draw_menu_field_background(DrawContext& context,
+                                             gfx::Rect& rect, float radius,
+                                             const gfx::Color& base,
+                                             bool popup_indicator,
+                                             ControlStateFlags flags) const {
+  do_draw_menu_field_background(context, rect, gfx::Radii::uniform(radius),
+                                base, popup_indicator, flags);
+}
+
+void ControlLook::draw_menu_field_background(
+    DrawContext& context, gfx::Rect& rect, float left_top_radius,
+    float right_top_radius, float left_bottom_radius, float right_bottom_radius,
+    const gfx::Color& base, bool popup_indicator,
+    ControlStateFlags flags) const {
+  do_draw_menu_field_background(
+      context, rect,
+      radii_of(left_top_radius, right_top_radius, left_bottom_radius,
+               right_bottom_radius),
+      base, popup_indicator, flags);
+}
+
+void ControlLook::draw_menu_field_background(DrawContext& context,
+                                             gfx::Rect& rect,
+                                             const gfx::Color& base,
+                                             ControlStateFlags flags,
+                                             BorderFlags borders) const {
+  do_draw_plain_menu_field_background(context, rect, base, flags, borders);
+}
 
 void ControlLook::draw_label(DrawContext& context, std::string_view label,
                              gfx::ImageHandle icon, gfx::Rect rect,

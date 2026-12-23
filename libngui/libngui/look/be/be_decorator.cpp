@@ -249,14 +249,14 @@ void BeDecorator::draw_close(gfx::Canvas& canvas, const gfx::Rect& rect) const {
   fill_rect(canvas, rect, colors.face);
 
   // draw outer bevel
-  draw_bevel_rect(canvas, rect, tab_.close_pressed, colors.light2,
+  draw_bevel_rect(canvas, rect, is_pressed(Region::close_button), colors.light2,
                   colors.shadow2);
 
   // fill bg, inset by bevel
   const gfx::Rect inner = rect.inset_by_copy(2, 2);
   fill_rect(canvas, inner, colors.light1);
 
-  if (tab_.close_pressed) {
+  if (is_pressed(Region::close_button)) {
     // Draw glint in bottom right, then combined inner and outer
     // shadow in top left, the bitmaps turned by 180°.
     draw_bits(canvas, glint_bits, {}, 3, true, right_bottom_square(inner, 3),
@@ -276,7 +276,7 @@ void BeDecorator::draw_zoom(gfx::Canvas& canvas, const gfx::Rect& rect) const {
   // _GetBitmapForButton() of COMPONENT_ZOOM_BUTTON, drawn in place; BeOS R5's
   // darker shadow: active 210, 158, 0, inactive 187, 187, 187
   const ButtonColors colors = button_shades(tab_color(), -45);
-  const bool pressed = tab_.zoom_pressed;
+  const bool pressed = is_pressed(Region::zoom_button);
 
   // fill the background
   fill_rect(canvas, rect, colors.face);

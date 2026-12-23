@@ -169,7 +169,7 @@ void HaikuDecorator::draw_tab_background(gfx::Canvas& canvas) const {
 void HaikuDecorator::draw_close(gfx::Canvas& canvas,
                                 const gfx::Rect& rect) const {
   // _GetBitmapForButton() of COMPONENT_CLOSE_BUTTON, drawn in place
-  draw_blended_rect(canvas, rect, tab_.close_pressed);
+  draw_blended_rect(canvas, rect, is_pressed(Region::close_button));
 }
 
 void HaikuDecorator::draw_zoom(gfx::Canvas& canvas,
@@ -180,12 +180,12 @@ void HaikuDecorator::draw_zoom(gfx::Canvas& canvas,
   float inset = std::floor(rect.width() / 4.0F);
   draw_blended_rect(canvas,
                     {rect.x0 + inset, rect.y0 + inset, rect.x1, rect.y1},
-                    tab_.zoom_pressed);
+                    is_pressed(Region::zoom_button));
 
   inset = std::floor(rect.width() / 2.1F);
   draw_blended_rect(canvas,
                     {rect.x0, rect.y0, rect.x1 - inset, rect.y1 - inset},
-                    tab_.zoom_pressed);
+                    is_pressed(Region::zoom_button));
 }
 
 void HaikuDecorator::draw_blended_rect(gfx::Canvas& canvas,

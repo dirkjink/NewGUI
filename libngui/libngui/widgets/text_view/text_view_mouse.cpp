@@ -41,6 +41,9 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/private/click_speed.hpp>
+#include <libngui/widgets/private/scroll_extent.hpp>
+#include <libngui/widgets/private/text_selection.hpp>
 #include <libngui/widgets/private/text_view_internal.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -64,9 +67,6 @@ namespace {
 
 // Haiku: 40 scroll steps per second
 constexpr Clock::Time auto_scroll_rate = 25ms;
-
-// Haiku's default click speed (get_click_speed())
-constexpr Clock::Time click_speed = 500ms;
 
 }  // namespace
 
@@ -117,7 +117,8 @@ void TextView::mouse_down(gfx::Point where) {
   const Clock::Time click_time = Clock::get_default().now();
   const bool multiple_click =
       click_time_.has_value() &&
-      click_time - std::chrono::microseconds(*click_time_) < click_speed &&
+      click_time - std::chrono::microseconds(*click_time_) <
+          details::click_speed &&
       last_click_offset_ == tracking_mouse_->click_offset;
   const auto click_microseconds =
       std::chrono::duration_cast<std::chrono::microseconds>(click_time).count();
@@ -128,10 +129,10 @@ void TextView::mouse_down(gfx::Point where) {
   // NOLINTBEGIN(bugprone-unchecked-optional-access)
   // NewGUI: not in hidden text, whose selection would leave the view as
   // clear text in the drag message (ADR-067); the press is a click there
-  if (sel_start_ != sel_end_ && !tracking_mouse_->shift_down &&
+  if (!selection_->is_empty() && !tracking_mouse_->shift_down &&
       !multiple_click && !hide_typing_) {
     gfx::Region region;
-    get_text_region(sel_start_, sel_end_, &region);
+    get_text_region(selection_->start(), selection_->end(), &region);
     if (region.contains(where)) {
       // Setup things for dragging
       tracking_mouse_->dragging = true;
@@ -151,7 +152,8 @@ void TextView::mouse_down(gfx::Point where) {
       click_time_ = click_microseconds;
     }
   } else if (!tracking_mouse_->shift_down) {
-    last_click_offset_ = caret_offset_ = tracking_mouse_->click_offset;
+    last_click_offset_ = tracking_mouse_->click_offset;
+    selection_->move_caret(last_click_offset_);
     click_count_ = 1;
     click_time_ = click_microseconds;
 
@@ -164,9 +166,9 @@ void TextView::mouse_down(gfx::Point where) {
     return;
   }
 
-  std::int32_t offset = sel_start_;
-  if (tracking_mouse_->click_offset > sel_start_) {
-    offset = sel_end_;
+  std::int32_t offset = selection_->start();
+  if (tracking_mouse_->click_offset > selection_->start()) {
+    offset = selection_->end();
   }
 
   tracking_mouse_->anchor = offset;
@@ -258,19 +260,21 @@ bool TextView::perform_mouse_moved(gfx::Point where) {
       // new click, extend selection char by char
       if (current_offset <= tracking.anchor) {
         tracking.sel_start = current_offset;
-        tracking.sel_end = tracking.shift_down ? sel_end_ : tracking.anchor;
+        tracking.sel_end =
+            tracking.shift_down ? selection_->end() : tracking.anchor;
       } else {
-        tracking.sel_start = tracking.shift_down ? sel_start_ : tracking.anchor;
+        tracking.sel_start =
+            tracking.shift_down ? selection_->start() : tracking.anchor;
         tracking.sel_end = current_offset;
       }
       break;
   }
 
   // position caret to follow the direction of the selection
-  if (tracking.sel_end != sel_end_) {
-    caret_offset_ = tracking.sel_end;
-  } else if (tracking.sel_start != sel_start_) {
-    caret_offset_ = tracking.sel_start;
+  if (tracking.sel_end != selection_->end()) {
+    selection_->move_caret(tracking.sel_end);
+  } else if (tracking.sel_start != selection_->start()) {
+    selection_->move_caret(tracking.sel_start);
   }
 
   select(tracking.sel_start, tracking.sel_end);
@@ -284,11 +288,11 @@ void TextView::extend_tracking_by_lines(TrackState* tracking,
   if (current_offset <= tracking->anchor) {
     tracking->sel_start = offset_at(line_at(current_offset));
     tracking->sel_end = tracking->shift_down
-                            ? sel_end_
+                            ? selection_->end()
                             : offset_at(line_at(tracking->anchor) + 1);
   } else {
     tracking->sel_start = tracking->shift_down
-                              ? sel_start_
+                              ? selection_->start()
                               : offset_at(line_at(tracking->anchor));
     tracking->sel_end = offset_at(line_at(current_offset) + 1);
   }
@@ -300,11 +304,12 @@ void TextView::extend_tracking_by_words(TrackState* tracking,
                                         std::int32_t current_offset) {
   if (current_offset <= tracking->anchor) {
     tracking->sel_start = previous_word_boundary(current_offset);
-    tracking->sel_end =
-        tracking->shift_down ? sel_end_ : next_word_boundary(tracking->anchor);
+    tracking->sel_end = tracking->shift_down
+                            ? selection_->end()
+                            : next_word_boundary(tracking->anchor);
   } else {
     tracking->sel_start = tracking->shift_down
-                              ? sel_start_
+                              ? selection_->start()
                               : previous_word_boundary(tracking->anchor);
     tracking->sel_end = next_word_boundary(current_offset);
   }
@@ -312,7 +317,7 @@ void TextView::extend_tracking_by_words(TrackState* tracking,
 
 void TextView::track_mouse(gfx::Point where, const Message* message) {
   gfx::Region text_region;
-  get_text_region(sel_start_, sel_end_, &text_region);
+  get_text_region(selection_->start(), selection_->end(), &text_region);
 
   if (message != nullptr && accepts_drop(message)) {
     track_drag(where);
@@ -340,7 +345,7 @@ void TextView::drag_caret(std::int32_t offset) {
   // NewGUI: draw() draws it, so only the offset changes here
   if (offset != -1 && active_) {
     // ignore if offset is within active selection
-    if (offset >= sel_start_ && offset <= sel_end_) {
+    if (offset >= selection_->start() && offset <= selection_->end()) {
       offset = -1;
     }
   }
@@ -372,7 +377,7 @@ void TextView::initiate_drag() {
                        drag_handler);
   } else {
     gfx::Region region;
-    get_text_region(sel_start_, sel_end_, &region);
+    get_text_region(selection_->start(), selection_->end(), &region);
     const gfx::Rect bounds = this->bounds();
     gfx::Rect drag_rect = region.bounds().to_rect();
     drag_rect = bounds & drag_rect;
@@ -528,28 +533,22 @@ void TextView::update_scrollbars() {
 
   // do we have a horizontal scroll bar?
   if (horizontal_scroll_bar != nullptr) {
-    const float view_width = bounds.width();
     const float data_width = std::ceil(text_width());
 
-    const float max_range = std::max(data_width - view_width, 0.0F);
-
-    horizontal_scroll_bar->set_range(0, max_range);
-    horizontal_scroll_bar->set_proportion(view_width / data_width);
+    details::set_scroll_extent(*horizontal_scroll_bar, bounds.width(),
+                               data_width);
     horizontal_scroll_bar->set_steps(details::horizontal_scroll_bar_step,
                                      data_width / 10);
   }
 
   // how about a vertical scroll bar?
   if (vertical_scroll_bar != nullptr) {
-    const float view_height = bounds.height();
     const float data_height = std::ceil(full_text_height());
 
-    const float max_range = std::max(data_height - view_height, 0.0F);
-
-    vertical_scroll_bar->set_range(0, max_range);
-    vertical_scroll_bar->set_proportion(view_height / data_height);
+    details::set_scroll_extent(*vertical_scroll_bar, bounds.height(),
+                               data_height);
     vertical_scroll_bar->set_steps(details::vertical_scroll_bar_step,
-                                   view_height);
+                                   bounds.height());
   }
 }
 

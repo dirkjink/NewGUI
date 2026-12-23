@@ -37,6 +37,14 @@ struct PlatformEventMark {
   static bool take(Message& message) {
     return std::exchange(message.platform_event_, false);
   }
+
+  // Marks a mouse move that its looper may drop when it comes late and a
+  // newer one follows it. Only the window system's moves: the test kit and a
+  // replay count on every one of theirs.
+  static void set_may_drop(Message& message) { message.may_drop_ = true; }
+  [[nodiscard]] static bool may_drop(const Message& message) {
+    return message.may_drop_;
+  }
 };
 
 // Hears the events of the platform as the loopers dispatch them. Its members

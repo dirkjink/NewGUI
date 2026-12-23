@@ -8,7 +8,8 @@
 // The bridge between a window's accessibility tree
 // (accessibility::AccessibleTree) and AccessKit's adapter of the platform:
 // AT-SPI on Linux, UI Automation on Windows, NSAccessibility on macOS (where
-// SDL's window is an NSWindow, not with the offscreen driver).
+// SDL's window is an NSWindow, not with the offscreen driver). Built without
+// AccessKit, null/null_accesskit_bridge.cpp takes its place.
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/details/platform_config.hpp>
@@ -45,7 +46,7 @@ inline constexpr bool has_accesskit_adapter = false;
 // shown first, freed there before the window goes.
 class AccessKitBridge {
  public:
-  // nullptr where there is no adapter.
+  // nullptr where there is no adapter, or built without AccessKit.
   [[nodiscard]] static std::unique_ptr<AccessKitBridge> create(
       SDL_Window* window, Messenger target, std::string title);
   ~AccessKitBridge();
@@ -57,9 +58,6 @@ class AccessKitBridge {
 
   // Whether assistive technology listens (any thread).
   bool is_active() const;
-  // Where the requests of assistive technology go from now on (any
-  // thread).
-  void set_target(Messenger target);
   // Keeps \a tree for the next push() (any thread).
   void set_tree(const accessibility::AccessibleTree& tree, double scale);
   // Passes the kept tree to the adapter (main thread).

@@ -23,6 +23,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace ngui::widgets {
@@ -94,8 +95,9 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// left its window.
   void detached_from_window() override;
   void targeted_by_scroll_view(ScrollView* view) override;
-  /// Up, Down, Home, End select; Page Up and Down scroll; Enter and Space
-  /// invoke.
+  /// Up, Down, Home, End select; Page Up and Down scroll and leave the
+  /// selection; Enter and Space invoke. As in Haiku; ColumnListView, which has
+  /// a focus row, treats Page Up, Page Down and Space differently (ADR-066).
   /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   /// Selects; a double click invokes.
@@ -244,7 +246,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] std::int32_t count_items() const;
   /// All items in order (Haiku's Items(), the array of the list).
   /// \return The items, owned by the list; valid until the list changes.
-  [[nodiscard]] std::span<const std::unique_ptr<ListItem>> items() const;
+  [[nodiscard]] std::span<ListItem* const> items() const;
   /// Destroys all items. Deselects them first and notifies if one was
   /// selected (hook, then message, before the items leave).
   virtual void make_empty();
@@ -419,7 +421,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Role list; focus.
   /// \param info Receives the description; nothing happens for nullptr.
   void get_accessible_info(accessibility::AccessibleInfo* info) const override;
-  /// Its items: AccessibleRole::list_item, the text of a StringItem as name,
+  /// Its items: AccessibleRole::list_item, ListItem::accessible_name(),
   /// AccessibleState::selected, AccessibleState::disabled;
   /// AccessibleAction::click.
   /// \param items Receives the items, in their order; nothing happens for
@@ -480,6 +482,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
  private:
   friend class OutlineListView;
 
+  // Whether the look draws it as an outline (look_kind()); an
+  // OutlineListView is one.
+  [[nodiscard]] virtual bool is_outline() const;
+
   // What mouse_down() starts (Haiku's track_data).
   struct TrackData {
     gfx::Point drag_start{};
@@ -497,6 +503,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] look::ControlStateFlags row_flags(const ListItem* item) const;
   [[nodiscard]] std::int32_t pressed_index() const;
   void init_object(ListViewType type);
+  // Takes \a item, which must not be nullptr, into owned_, and gives it back
+  // (nullptr for an item the list does not own); list_ is the caller's.
+  ListItem* own(std::unique_ptr<ListItem> item);
+  [[nodiscard]] std::unique_ptr<ListItem> release(const ListItem* item);
   void fixup_scroll_bar();
   void invalidate_from(std::int32_t index);
   void update_items();
@@ -527,7 +537,12 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] std::expected<void, Error> set_whole_selection(
       const Message& message);
 
-  std::vector<std::unique_ptr<ListItem>> list_;
+  // Every item of the list, those an OutlineListView hides, too. An item
+  // enters as it is added and leaves as it is removed, replaced or the list
+  // ends, at no other time.
+  std::unordered_map<const ListItem*, std::unique_ptr<ListItem>> owned_;
+  // The items shown, in order: each is in owned_.
+  std::vector<ListItem*> list_;
   ListViewType selection_mode_ = ListViewType::single_selection;
   std::int32_t first_selected_ = -1;
   std::int32_t last_selected_ = -1;

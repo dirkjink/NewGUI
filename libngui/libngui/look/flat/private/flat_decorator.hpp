@@ -10,7 +10,7 @@
 #pragma once
 
 // The window frame of the look "flat": Haiku's FlatDecorator (made for the
-// dark themes), ported line by line (K3); the buttons' bitmaps are drawn
+// dark themes), ported (K3, ADR-051); the buttons' bitmaps are drawn
 // directly.
 
 #include <libngui/gfx/rect.hpp>

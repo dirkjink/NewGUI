@@ -6,6 +6,8 @@
 
 #include <libngui/svg/private/icon_gamma.hpp>
 
+#include <libngui/private/foundation/decimal_text.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -100,38 +102,16 @@ void skip_spaces(std::string_view& text) {
 
 // The number, or percentage of 255, at the start of \a inner after white
 // space, which it removes from \a inner; std::nullopt if there is none.
-// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
-// from_chars() for floats.
 std::optional<double> read_component(std::string_view& inner) {
   skip_spaces(inner);
   std::size_t end = 0;
-  while (end < inner.size() &&
-         ((inner[end] >= '0' && inner[end] <= '9') || inner[end] == '.')) {
-    end++;
-  }
-  if (end == 0) {
+  std::optional<double> number = ngui::details::read_decimal(inner, end);
+  if (!number.has_value()) {
     return std::nullopt;
-  }
-  double number = 0;
-  double fraction = 0;
-  bool point = false;
-  for (const char c : inner.substr(0, end)) {
-    if (c == '.') {
-      if (point) {
-        return std::nullopt;
-      }
-      point = true;
-      fraction = 1;
-    } else if (point) {
-      fraction /= 10;
-      number += (c - '0') * fraction;
-    } else {
-      number = number * 10 + (c - '0');
-    }
   }
   inner.remove_prefix(end);
   if (!inner.empty() && inner.front() == '%') {
-    number = number * 255 / 100;
+    number = *number * 255 / 100;
     inner.remove_prefix(1);
   }
   return number;

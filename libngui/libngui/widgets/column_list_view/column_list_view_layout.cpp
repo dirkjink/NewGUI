@@ -21,6 +21,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
+#include <libngui/widgets/private/scroll_extent.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 
 #include <algorithm>
@@ -300,13 +301,8 @@ float ColumnListView::bottom_row_height() const {
 void ColumnListView::fix_scroll_bars() {
   const gfx::Rect bounds = row_view_->bounds();
 
-  const float height = content_height();
-  if (height <= bounds.height()) {
-    vertical_scroll_bar_->set_range(0, 0);
-  } else {
-    vertical_scroll_bar_->set_range(0, height - bounds.height());
-    vertical_scroll_bar_->set_proportion(bounds.height() / height);
-  }
+  details::set_scroll_extent(*vertical_scroll_bar_, bounds.height(),
+                             content_height());
   vertical_scroll_bar_->set_steps(std::ceil(default_row_height()),
                                   bounds.height());
 
@@ -314,13 +310,8 @@ void ColumnListView::fix_scroll_bars() {
     return;
   }
 
-  const float width = content_width();
-  if (width <= bounds.width()) {
-    horizontal_scroll_bar_->set_range(0, 0);
-  } else {
-    horizontal_scroll_bar_->set_range(0, width - bounds.width());
-    horizontal_scroll_bar_->set_proportion(bounds.width() / width);
-  }
+  details::set_scroll_extent(*horizontal_scroll_bar_, bounds.width(),
+                             content_width());
   horizontal_scroll_bar_->set_steps(details::text_margin, bounds.width());
 }
 

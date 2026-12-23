@@ -16,6 +16,7 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/rrect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
@@ -32,6 +33,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -58,10 +60,6 @@ ButtonSeen& seen() {
 // background of a button with a pop-up marker takes 20 on the right.
 class ButtonRecordingLook : public StubLook {
  public:
-  using StubLook::draw_button_background;
-  using StubLook::draw_button_frame;
-  using StubLook::draw_button_with_pop_up_background;
-
   look::LookInfo info() const override {
     return {.id = "button recording",
             .display_name = "Button recording",
@@ -80,27 +78,28 @@ class ButtonRecordingLook : public StubLook {
             .bottom = 4};
   }
 
-  void draw_button_frame(look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
-                         const gfx::Color& /*unused*/,
-                         const gfx::Color& /*unused*/,
-                         look::ControlStateFlags flags,
-                         look::BorderFlags /*unused*/) const override {
+  void do_draw_button_frame(look::DrawContext& /*unused*/,
+                            gfx::Rect& /*unused*/,
+                            const std::optional<gfx::Radii>& /*unused*/,
+                            const gfx::Color& /*unused*/,
+                            const gfx::Color& /*unused*/,
+                            look::ControlStateFlags flags,
+                            look::BorderFlags /*unused*/) const override {
     seen().frame_flags = flags;
   }
 
-  void draw_button_background(look::DrawContext& /*unused*/,
-                              gfx::Rect& /*unused*/,
-                              const gfx::Color& /*unused*/,
-                              look::ControlStateFlags /*unused*/,
-                              look::BorderFlags /*unused*/,
-                              layout::Orientation /*unused*/) const override {
+  void do_draw_button_background(
+      look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
+      const std::optional<gfx::Radii>& /*unused*/, const gfx::Color& /*unused*/,
+      look::ControlStateFlags /*unused*/, look::BorderFlags /*unused*/,
+      layout::Orientation /*unused*/) const override {
     seen().plain_background = true;
   }
 
-  void draw_button_with_pop_up_background(
+  void do_draw_button_with_pop_up_background(
       look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
-      const gfx::Color& /*unused*/, look::ControlStateFlags /*unused*/,
-      look::BorderFlags /*unused*/,
+      const std::optional<gfx::Radii>& /*unused*/, const gfx::Color& /*unused*/,
+      look::ControlStateFlags /*unused*/, look::BorderFlags /*unused*/,
       layout::Orientation /*unused*/) const override {
     seen().pop_up_background = true;
   }

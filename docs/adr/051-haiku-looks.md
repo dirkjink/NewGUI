@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-22  
+**Last updated:** 2026-12-23  
 **Deciders:** Maintainer  
 **Related:** ADR-050 (the interface the ports implement), ADR-011 (the compatibility layer they run on),
 ADR-012 (how deviations are marked), ADR-039 (the pressed button without invert), ADR-055 (no Haiku pixel
@@ -18,8 +18,8 @@ Alternative recorded: porting the Haiku look first. The sources record no altern
 
 ## Decision
 
-**All three looks are ported line by line** from Haiku commit `b1d497bb69` over the internal compatibility layer
-(`CompatView`, `BGradientLinear`, lines-only `BShape`, …). Only header, includes, namespace and spots marked
+**All three looks were ported line by line** (until 2026-12-13, see *Consequences*) from Haiku commit `b1d497bb69`
+over the internal compatibility layer (`CompatView`, `BGradientLinear`, lines-only `BShape`, …). Only header, includes, namespace and spots marked
 `NewGUI:` change. A shared adapter template `PortedLook<Look>` (`src/looks/PortedLook.h`) turns each port into an
 `ngui::ControlLook`, so the Haiku and Flat looks need no second adapter. Vertical gradients reproduce Haiku's
 `Painter::FillRectVerticalGradient()` sampling.

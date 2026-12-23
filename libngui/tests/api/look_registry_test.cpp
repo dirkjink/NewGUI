@@ -5,7 +5,10 @@
  */
 
 #include "look/stub_look.hpp"
+#include "support/pixel_backend.hpp"
+#include "support/scoped_environment.hpp"
 #include <libngui/error.hpp>
+#include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -15,6 +18,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <expected>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -55,6 +59,7 @@ gfx::extension::Caps with_concave_polygons() {
 // A registry with "be", "plain" (C2) and "fancy" (Extended, concave
 // polygons), on a backend with the core profile only.
 void fill(look::LookRegistry& registry) {
+  registry.set_backend_caps({});
   (void)registry.add("be", look::create_be_look);
   (void)registry.add("plain", [] {
     return std::make_shared<const TestLook>("plain",
@@ -189,6 +194,48 @@ TEST(LookRegistryTest, SetCurrentRefusesIncompatibleLooks) {
   ASSERT_TRUE(registry.set_current("counted").has_value());
   EXPECT_EQ(registry.current(), first);
   EXPECT_EQ(made, 1);
+}
+
+TEST(LookRegistryTest, TheCapabilitiesAreThoseOfThePreferredBackend) {
+  // What is tested: A registry with the look "fancy", which needs concave
+  //   polygons, told nothing about a backend: backend_caps() and
+  //   set_current(), with a preferred backend that has concave polygons;
+  //   then after set_backend_caps() with the core profile.
+  // Success criteria: The preferred backend's capabilities count: "fancy"
+  //   becomes current. Those set count more: "fancy" is refused.
+  // Why it matters: Rule L9 checks against the active backend. The registry
+  //   never learned about it, so a look one window could use was refused for
+  //   the application.
+  //
+  // Given
+  class ConcaveBackend : public test::PixelBackend {
+   public:
+    [[nodiscard]] gfx::extension::Caps capabilities() const override {
+      return with_concave_polygons();
+    }
+  };
+  ASSERT_TRUE(
+      gfx::BackendRegistry::get_default()
+          .add("concave", -1, [] { return std::make_unique<ConcaveBackend>(); })
+          .has_value());
+  const test::ScopedEnvironment preferred("NGUI_BACKEND", "concave");
+  look::LookRegistry registry;
+  (void)registry.add("fancy", [] {
+    return std::make_shared<const TestLook>(
+        "fancy", look::ConformanceLevel::extended, with_concave_polygons());
+  });
+
+  // When
+  const bool concave = registry.backend_caps().concave_polygons;
+  const bool selected = registry.set_current("fancy").has_value();
+  registry.set_backend_caps({});
+  const std::expected<void, Error> refused = registry.set_current("fancy");
+
+  // Then
+  EXPECT_TRUE(concave);
+  EXPECT_TRUE(selected);
+  ASSERT_FALSE(refused.has_value());
+  EXPECT_EQ(refused.error().code, ErrorCode::not_supported);
 }
 
 TEST(LookRegistryTest, StartFallsBackToTheBeOSLook) {

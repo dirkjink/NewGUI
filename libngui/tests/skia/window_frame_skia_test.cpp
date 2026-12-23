@@ -96,7 +96,7 @@ class FramedSession {
   FramedSession(FramedSession&&) = delete;
   FramedSession& operator=(FramedSession&&) = delete;
 
-  WindowRef window() const { return driver_->window("Frames"); }
+  [[nodiscard]] WindowRef window() const { return driver_->window("Frames"); }
 
   // Presses the close button and keeps the mouse on it.
   void press_close() {

@@ -5,7 +5,6 @@
  */
 
 #include "region_invariants.hpp"
-#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/region.hpp>
@@ -13,15 +12,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
-#include <cstdlib>
-#include <fstream>
 #include <limits>
 #include <utility>
-
-#if LIBNGUI_IS(OS_LINUX)
-#  include <sys/resource.h>
-#  include <unistd.h>
-#endif
 
 namespace {
 
@@ -29,31 +21,6 @@ using ngui::gfx::IntRect;
 using ngui::gfx::Point;
 using ngui::gfx::Region;
 using ngui::test::is_canonical;
-
-#if LIBNGUI_IS(OS_LINUX)
-// Ends a death-test child with \a code: with std::exit(), not
-// std::_Exit(), so that the handlers at exit run, which in coverage builds
-// write the counters of the code under test the child ran.
-[[noreturn]] void exit_child(int code) { std::exit(code); }
-
-// Lets the address space grow by 4 MB only from now on, so that a larger
-// allocation fails; false if the limit could not be set.
-bool limit_address_space() {
-  std::ifstream statm("/proc/self/statm");
-  unsigned long long pages = 0;
-  statm >> pages;
-  rlimit limit{};
-  if (pages == 0 || getrlimit(RLIMIT_AS, &limit) != 0) {
-    return false;
-  }
-  const auto page_size = static_cast<unsigned long long>(sysconf(_SC_PAGESIZE));
-  limit.rlim_cur = static_cast<rlim_t>((pages * page_size) + (4U << 20));
-  if (limit.rlim_max != RLIM_INFINITY && limit.rlim_cur > limit.rlim_max) {
-    return false;
-  }
-  return setrlimit(RLIMIT_AS, &limit) == 0;
-}
-#endif
 
 TEST(RegionTest, RectangleIsHalfOpen) {
   // What is tested: A region made from IntRect{0, 0, 10, 10}: its frame, its
@@ -248,120 +215,6 @@ TEST(RegionTest, PointsBeyondInt32AreOutside) {
   EXPECT_FALSE(region.contains(Point{3e9F, 0}));
   EXPECT_FALSE(region.contains(Point{-3e9F, 0}));
   EXPECT_FALSE(Region(IntRect{0, min, 10, min + 10}).contains(Point{0, 3e9F}));
-}
-
-TEST(RegionTest, AFailedAllocationLeavesTheRegionEmpty) {
-  // What is tested: intersect_with(), include(), exclude() and
-  // exclusive_include() of 1000 horizontal and 1000 vertical stripes (each
-  // a result of a million rectangles, 16 MB), each in a child process
-  // whose address space may grow by 4 MB only (Linux; skipped elsewhere
-  // and under AddressSanitizer, which reserves its memory up front).
-  // Success criteria: No child crashes, and in each the region is empty.
-  // Why it matters: The region code grows its rectangles with realloc();
-  // on failure it lost the old buffer and wrote through a null pointer.
-  // Region documents that a failed allocation leaves the region empty.
-  //
-  // Given
-#if !LIBNGUI_IS(OS_LINUX) || defined(__SANITIZE_ADDRESS__)
-  GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
-#elif defined(__has_feature)
-#  if __has_feature(address_sanitizer)
-  GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
-#  endif
-#endif
-#if LIBNGUI_IS(OS_LINUX)
-  Region rows;
-  Region columns;
-  for (std::int32_t i = 0; i < 1000; i++) {
-    rows.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 2000, .y1 = (2 * i) + 1});
-    columns.include(
-        IntRect{.x0 = 2 * i, .y0 = 0, .x1 = (2 * i) + 1, .y1 = 2000});
-  }
-  ASSERT_EQ(rows.count_rects(), 1000);
-
-  // When / Then
-  EXPECT_EXIT(
-      {
-        if (!limit_address_space()) {
-          exit_child(2);
-        }
-        rows.intersect_with(columns);
-        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
-      },
-      ::testing::ExitedWithCode(0), "");
-  EXPECT_EXIT(
-      {
-        if (!limit_address_space()) {
-          exit_child(2);
-        }
-        rows.include(columns);
-        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
-      },
-      ::testing::ExitedWithCode(0), "");
-  EXPECT_EXIT(
-      {
-        if (!limit_address_space()) {
-          exit_child(2);
-        }
-        rows.exclude(columns);
-        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
-      },
-      ::testing::ExitedWithCode(0), "");
-  EXPECT_EXIT(
-      {
-        if (!limit_address_space()) {
-          exit_child(2);
-        }
-        rows.exclusive_include(columns);
-        exit_child(rows.is_empty() && rows.count_rects() == 0 ? 0 : 1);
-      },
-      ::testing::ExitedWithCode(0), "");
-#endif
-}
-
-TEST(RegionTest, AFailedAllocationEmptiesASingleRectangleRegion) {
-  // What is tested: copying a region of a million rectangles (16 MB) into
-  // a region made from one rectangle, in a child process whose address
-  // space may grow by 4 MB only (Linux; skipped elsewhere and under
-  // AddressSanitizer, which reserves its memory up front).
-  // Success criteria: The child does not crash, and the target region is
-  // empty.
-  // Why it matters: A region of one rectangle keeps it inside the object;
-  // the first larger buffer came from malloc(), and the rectangle was
-  // copied into it without checking the result, so a failed allocation
-  // wrote through a null pointer.
-  //
-  // Given
-#if !LIBNGUI_IS(OS_LINUX) || defined(__SANITIZE_ADDRESS__)
-  GTEST_SKIP() << "needs RLIMIT_AS (Linux) without AddressSanitizer";
-#elif defined(__has_feature)
-#  if __has_feature(address_sanitizer)
-  GTEST_SKIP() << "needs RLIMIT_AS without AddressSanitizer";
-#  endif
-#endif
-#if LIBNGUI_IS(OS_LINUX)
-  Region grid;
-  Region columns;
-  for (std::int32_t i = 0; i < 1000; i++) {
-    grid.include(IntRect{.x0 = 0, .y0 = 2 * i, .x1 = 2000, .y1 = (2 * i) + 1});
-    columns.include(
-        IntRect{.x0 = 2 * i, .y0 = 0, .x1 = (2 * i) + 1, .y1 = 2000});
-  }
-  grid.intersect_with(columns);
-  ASSERT_EQ(grid.count_rects(), 1000 * 1000);
-
-  // When / Then
-  EXPECT_EXIT(
-      {
-        Region single(IntRect{.x0 = 0, .y0 = 0, .x1 = 10, .y1 = 10});
-        if (!limit_address_space()) {
-          exit_child(2);
-        }
-        single = grid;
-        exit_child(single.is_empty() && single.count_rects() == 0 ? 0 : 1);
-      },
-      ::testing::ExitedWithCode(0), "");
-#endif
 }
 
 TEST(RegionTest, CopyMoveAndOffset) {

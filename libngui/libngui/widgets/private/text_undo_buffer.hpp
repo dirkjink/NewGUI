@@ -25,6 +25,7 @@
 
 #include <libngui/clipboard.hpp>
 #include <libngui/private/view_private.hpp>
+#include <libngui/widgets/private/text_selection.hpp>
 #include <libngui/widgets/private/text_style_buffer.hpp>
 #include <libngui/widgets/private/text_view_internal.hpp>
 #include <libngui/widgets/text_view.hpp>
@@ -53,8 +54,8 @@ class TextView::UndoBuffer {
  public:
   UndoBuffer(TextView* text_view, UndoState state)
       : text_view_(text_view),
-        start_(text_view->sel_start_),
-        end_(text_view->sel_end_),
+        start_(text_view->selection_->start()),
+        end_(text_view->selection_->end()),
         state_(state) {
     text_data_ = text_view_->get_text(start_, end_ - start_);
     if (text_view_->is_stylable()) {
@@ -298,8 +299,8 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
         typed_end_(end_) {}
 
   void input_character(std::int32_t length) {
-    const std::int32_t start = text_view_->sel_start_;
-    const std::int32_t end = text_view_->sel_end_;
+    const std::int32_t start = text_view_->selection_->start();
+    const std::int32_t end = text_view_->selection_->end();
 
     if (!continues_at(start, end)) {
       reset();
@@ -313,8 +314,8 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   void backward_erase() {
-    const std::int32_t start = text_view_->sel_start_;
-    const std::int32_t end = text_view_->sel_end_;
+    const std::int32_t start = text_view_->selection_->start();
+    const std::int32_t end = text_view_->selection_->end();
 
     // the grapheme Backspace removes (Haiku: the code point)
     const std::int32_t char_len =
@@ -334,8 +335,8 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   void forward_erase() {
-    const std::int32_t start = text_view_->sel_start_;
-    const std::int32_t end = text_view_->sel_end_;
+    const std::int32_t start = text_view_->selection_->start();
+    const std::int32_t end = text_view_->selection_->end();
 
     // the grapheme Delete removes (Haiku: the code point)
     const std::int32_t char_len =
@@ -384,8 +385,8 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   void reset() {
-    start_ = text_view_->sel_start_;
-    end_ = text_view_->sel_end_;
+    start_ = text_view_->selection_->start();
+    end_ = text_view_->selection_->end();
     text_data_ = text_view_->get_text(start_, end_ - start_);
     typed_start_ = start_;
     typed_end_ = start_;

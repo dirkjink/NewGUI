@@ -175,7 +175,7 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   // (10, 10), msg_drop_position at (30, 20), and at the drop msg_drop_position,
   // drop_data with text/plain and image/png, msg_drop_complete, all at
   // (30, 20); the effect is a copy. The drag that leaves ends with
-  // msg_drop_complete and no data.
+  // msg_drop_complete and no data. Every message has its time ("when").
   // Why it matters: Windows hands drops to the window's IDropTarget; the
   // window's views must get the drag's position and all its data by MIME
   // type, as from SDL on the other systems.
@@ -234,6 +234,9 @@ TEST(OleDragDropTest, TheDropTargetReportsDropsWithTheirData) {
   EXPECT_EQ(messages[7].what, msg_drop_position);
   EXPECT_EQ(messages[8].what, msg_drop_complete);
   EXPECT_FALSE(messages[8].has_data("text/plain"));
+  for (const Message& message : messages) {
+    EXPECT_TRUE(message.has_int64("when"));
+  }
 }
 
 }  // namespace

@@ -40,6 +40,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/look/be/private/be_decorator.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/look/private/brightness.hpp>
@@ -167,7 +168,7 @@ float BeControlLook::default_item_spacing(const text::TextSystem& text) const {
 
 std::unique_ptr<WindowDecorator> BeControlLook::create_window_decorator(
     const text::TextSystem& text) const {
-  return make_decorator("be", text);
+  return make_decorator<BeDecorator>(text);
 }
 
 void BeControlLook::draw_check_box(DrawContext& context, gfx::Rect& rect,

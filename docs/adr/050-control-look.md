@@ -75,3 +75,17 @@ looks have the same code, and the macOS look passed the call on. Interface versi
 `Control::look_state()` returns the same flags, and the controls pass them to the look as before. A look that overrode
 the function drops it; a program calls `control.look_state()` instead of `look.flags(control)`. Plugins built for
 version 24 are refused (L12).
+
+## Addendum: one function for the overloads with radii (interface version 26)
+
+Haiku's class has the frame and the background of a button and of a menu field, and the background of a button with a
+pop-up marker, three times each: without a radius, with one and with four. That is a convenience for the caller, but
+each overload was a pure virtual function, so every look had ten functions that only passed the call on, and no
+control calls them. Interface version 26 (2026-12-23) keeps the overloads for callers as ordinary functions. They call
+one protected virtual function with optional radii, `std::nullopt` standing for the look's own: `do_draw_button_frame()`,
+`do_draw_button_background()`, `do_draw_button_with_pop_up_background()`, `do_draw_menu_field_frame()` and
+`do_draw_menu_field_background()`. The menu field background that takes the sides to draw has no radii and is
+`do_draw_plain_menu_field_background()`; a look may draw other sides without an indicator, as Flat does, so the two
+stay apart. The class has 45 pure virtual functions instead of 55.
+
+A look overrides the six functions instead of the sixteen overloads. Plugins built for version 25 are refused (L12).

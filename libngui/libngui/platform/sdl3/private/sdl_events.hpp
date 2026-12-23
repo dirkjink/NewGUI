@@ -7,12 +7,15 @@
 
 // The translation of SDL's events into NewGUI's messages:
 // pure functions over a batch of events, so that tests can feed them
-// events without a window system.
+// events without a window system. The messages of a drag are made here for
+// all systems, for OLE's drop target, too, which sends them itself.
 
 #include <libngui/clock.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
+#include <libngui/platform/extension/platform.hpp>
 
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_keycode.h>
@@ -53,6 +56,16 @@ struct TranslationContext {
 
 ModifierFlags modifiers_of(SDL_Keymod modifiers);
 MouseButtons buttons_of(SDL_MouseButtonFlags buttons);
+
+// A message of a drag over a window: \a what is msg_drop_begin,
+// msg_drop_position or msg_drop_complete, \a where the point of the window's
+// content in logical pixels.
+Message drop_message(std::uint32_t what, gfx::Point where, Clock::Time when);
+
+// The message of a drop with all its data (extension::drop_data): each of
+// \a items under its MIME type.
+Message drop_data_message(std::span<const extension::DragItem> items,
+                          gfx::Point where, Clock::Time when);
 
 // The messages of \a events, in order. A key down followed by the text it
 // typed becomes one msg_key_down with "bytes"; text on its own becomes a

@@ -6,6 +6,8 @@
 
 #include <libngui/svg/media_queries.hpp>
 
+#include <libngui/private/foundation/decimal_text.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <optional>
@@ -59,36 +61,6 @@ std::string_view next_term(std::string_view& text) {
   return term;
 }
 
-// A CSS number without sign or exponent ("21.07", ".5"); std::nullopt for
-// anything else.
-// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
-// from_chars() for floats.
-std::optional<float> number(std::string_view text) {
-  double value = 0;
-  double fraction = 1;
-  bool point = false;
-  bool digits = false;
-  for (const char c : text) {
-    if (c == '.' && !point) {
-      point = true;
-    } else if (c >= '0' && c <= '9') {
-      digits = true;
-      if (point) {
-        fraction /= 10;
-        value += (c - '0') * fraction;
-      } else {
-        value = value * 10 + (c - '0');
-      }
-    } else {
-      return std::nullopt;
-    }
-  }
-  if (!digits) {
-    return std::nullopt;
-  }
-  return static_cast<float>(value);
-}
-
 // Whether the feature "(name:value)" holds for \a width.
 bool feature_holds(std::string_view feature, float width) {
   feature =
@@ -104,15 +76,18 @@ bool feature_holds(std::string_view feature, float width) {
     return false;
   }
   value.remove_suffix(2);
-  const std::optional<float> limit = number(value);
-  if (!limit.has_value()) {
+  // a CSS number without sign or exponent ("21.07", ".5")
+  const std::optional<double> number = ngui::details::decimal_from_text(value);
+  if (!number.has_value()) {
     return false;
   }
+  // as precise as \a width, for the width that equals the limit
+  const auto limit = static_cast<float>(*number);
   if (equals_ignoring_case(name, "min-width")) {
-    return width >= *limit;
+    return width >= limit;
   }
   if (equals_ignoring_case(name, "max-width")) {
-    return width <= *limit;
+    return width <= limit;
   }
   return false;
 }

@@ -203,13 +203,6 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
     return false;
   }
 
-  if (super_ != nullptr) {
-    const gfx::Rect bounds = super_->bounds();
-    const gfx::Point origin = super_->convert_to_screen({bounds.x0, bounds.y0});
-    superbounds_ = {origin.x, origin.y, origin.x + bounds.width(),
-                    origin.y + bounds.height()};
-  }
-
   // the items made when the menu opens (Haiku: in AttachedToWindow(),
   // before the menu window was sized)
   add_dynamic_items();

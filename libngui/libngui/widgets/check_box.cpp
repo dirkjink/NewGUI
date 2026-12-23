@@ -35,6 +35,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/press.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
@@ -154,22 +155,13 @@ void CheckBox::mouse_up(gfx::Point where) {
     return;
   }
 
-  const bool inside = bounds().contains(where);
-
-  if (outlined_ != inside) {
-    outlined_ = inside;
-    invalidate();
-  }
-
-  if (outlined_) {
-    outlined_ = false;
+  set_tracking(false);
+  outlined_ = false;
+  invalidate();
+  if (details::press_holds(*this, where)) {
     set_value(next_state());
     (void)invoke();
-  } else {
-    invalidate();
   }
-
-  set_tracking(false);
 }
 
 void CheckBox::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
@@ -178,12 +170,7 @@ void CheckBox::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
     return;
   }
 
-  const bool inside = bounds().contains(where);
-
-  if (outlined_ != inside) {
-    outlined_ = inside;
-    invalidate();
-  }
+  details::follow_press(*this, where, outlined_);
 }
 
 void CheckBox::get_preferred_size(float* width, float* height) {

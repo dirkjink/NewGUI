@@ -5,14 +5,14 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/look_drawing.hpp"
 #include "support/look_variants.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/application.hpp>
-#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/haiku_look.hpp>
@@ -35,29 +35,7 @@ namespace {
 
 using namespace ngui;
 using ngui::test::FixedTextSystem;
-
-// A Canvas of 100 × 40 and a DrawContext over it with the default palette
-// and the fixed metrics (size 12, ascent 9, descent 3, 7 px per byte).
-class Drawing {
- public:
-  explicit Drawing(const look::Palette& palette = look::Palette::light())
-      : canvas_({0, 0, 100, 40}),
-        context_{.canvas = canvas_,
-                 .caps = caps_,
-                 .palette = palette,
-                 .text = text_,
-                 .scale = 1} {}
-
-  look::DrawContext& context() { return context_; }
-
-  gfx::DisplayListRef finish() { return canvas_.finish(); }
-
- private:
-  gfx::Canvas canvas_;
-  const gfx::extension::Caps caps_;
-  const FixedTextSystem text_;
-  look::DrawContext context_;
-};
+using ngui::test::LookDrawing;
 
 // The fixed metrics at another font size.
 class SizedText : public FixedTextSystem {
@@ -177,7 +155,7 @@ TEST(HaikuLookTest, ButtonIsHaikusGradientBevel) {
   for (const std::string_view scheme : test::color_schemes) {
     const look::Palette& palette = palette_of(scheme);
     const gfx::Color base = palette.get(look::ColorRole::panel_background);
-    Drawing drawing(palette);
+    LookDrawing drawing({100, 40}, palette);
     gfx::Rect rect{0, 0, 100, 24};
 
     // When
@@ -213,7 +191,7 @@ TEST(HaikuLookTest, EveryMethodDraws) {
   for (const test::LookCall& call : calls) {
     for (const look::ControlStateFlags state : states) {
       // When
-      Drawing drawing;
+      LookDrawing drawing({100, 40});
       gfx::Rect rect{0, 0, 100, 40};
       call.draw(drawing.context(), rect, state);
       const gfx::DisplayListRef list = drawing.finish();

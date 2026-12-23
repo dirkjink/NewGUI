@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/wrap_item.hpp"
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/grid_layout.hpp>
 #include <libngui/layout/grid_view.hpp>
 #include <libngui/layout/group_layout.hpp>
@@ -31,6 +31,7 @@
 namespace {
 
 using namespace ngui;
+using ngui::test::WrapItem;
 
 // A child view of \a min, at most \a max, added to \a layout.
 View* add_box(layout::Layout* layout, gfx::Size min,
@@ -327,39 +328,6 @@ TEST(GridLayoutTest, AlignedLayoutsShareTheirColumns) {
   EXPECT_EQ(wide->frame(), (gfx::Rect{0, 0, 120, 50}));
   EXPECT_EQ(narrow->frame(), (gfx::Rect{0, 0, 120, 50}));
 }
-
-// An item whose height depends on its width, as wrapped text: it needs
-// 2000 / width pixels (rounded up), at least 20 wide.
-class WrapItem : public layout::AbstractLayoutItem {
- public:
-  gfx::Size base_min_size() override { return {20, 0}; }
-
-  bool has_height_for_width() override { return true; }
-
-  void get_height_for_width(float width, float* min, float* max,
-                            float* preferred) override {
-    const float height = std::ceil(2000 / width);
-    if (min != nullptr) {
-      *min = height;
-    }
-    if (max != nullptr) {
-      *max = height;
-    }
-    if (preferred != nullptr) {
-      *preferred = height;
-    }
-  }
-
-  bool is_visible() override { return true; }
-
-  void set_visible(bool /*visible*/) override {}
-
-  gfx::Rect frame() override { return area; }
-
-  void set_frame(gfx::Rect new_frame) override { area = new_frame; }
-
-  gfx::Rect area = {0, 0, 0, 0};
-};
 
 TEST(GroupLayoutTest, HeightForWidthIsLaidOutWithTheWidth) {
   // What is tested: A vertical group in a view of 100 × 300 holding an

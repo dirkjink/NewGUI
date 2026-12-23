@@ -20,6 +20,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
 
@@ -560,6 +561,80 @@ TEST(ListViewTest, SelectionsOutsideTheListAreIgnored) {
   EXPECT_EQ(moved_before, std::vector<std::int32_t>{3});
   EXPECT_EQ(after_before, std::vector<std::int32_t>{4});
   EXPECT_EQ(last, "c");
+}
+
+TEST(ListViewTest, AnItemOfItsOwnNamesItselfToScreenReaders) {
+  // What is tested: A list with a string item, an item that overrides
+  //   accessible_name() and one that does not; its accessible items.
+  // Success criteria: They are called by the string item's text, by the
+  //   name the item gives, and not at all.
+  // Why it matters: Only string items had a name; an application with items
+  //   of its own had to override the list's whole method.
+  //
+  // Given
+  class NamedItem : public PlainItem {
+   public:
+    [[nodiscard]] std::string accessible_name() const override {
+      return "drawn text";
+    }
+  };
+  widgets::ListView list(gfx::Rect{0, 0, 100, 50}, "list");
+  list.add_item(std::make_unique<widgets::StringItem>("one"));
+  list.add_item(std::make_unique<NamedItem>());
+  list.add_item(std::make_unique<PlainItem>());
+
+  // When
+  std::vector<accessibility::AccessibleItem> items;
+  list.get_accessible_items(&items);
+
+  // Then
+  ASSERT_EQ(items.size(), 3U);
+  EXPECT_EQ(items[0].info.name, "one");
+  EXPECT_EQ(items[1].info.name, "drawn text");
+  EXPECT_EQ(items[2].info.name, "");
+}
+
+TEST(ListViewTest, AListThatFitsAgainFillsItsScrollBar) {
+  // What is tested: A list of 100 × 50 with a vertical scroll bar: ten
+  //   items, scrolled to the last; then all but one removed.
+  // Success criteria: With ten items the bar has a range and a proportion
+  //   below 1; with one it is back at 0, without a range, its proportion 1.
+  // Why it matters: The list kept the proportion of the longer content,
+  //   other views did not; all of them share one rule now.
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
+  Window window({0, 0, 200, 100}, "lists");
+  auto owned =
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list");
+  widgets::ListView* const list = owned.get();
+  window.add_child(std::move(owned));
+  auto bar = std::make_unique<widgets::ScrollBar>(
+      gfx::Rect{100, 0, 115, 50}, "bar", list, 0.0F, 0.0F,
+      layout::Orientation::vertical);
+  const widgets::ScrollBar* const scroll_bar = bar.get();
+  window.add_child(std::move(bar));
+
+  // When
+  for (int i = 0; i < 10; i++) {
+    list->add_item(std::make_unique<widgets::StringItem>("item"));
+  }
+  list->scroll_to(9);
+  const float scrolled = scroll_bar->value();
+  const float long_range = scroll_bar->range().max;
+  const float part = scroll_bar->proportion();
+  while (list->count_items() > 1) {
+    (void)list->remove_item(1);
+  }
+
+  // Then
+  EXPECT_GT(scrolled, 0);
+  EXPECT_GT(long_range, 0);
+  EXPECT_LT(part, 1);
+  EXPECT_EQ(scroll_bar->value(), 0);
+  EXPECT_EQ(scroll_bar->range().max, 0);
+  EXPECT_EQ(scroll_bar->proportion(), 1);
 }
 
 }  // namespace

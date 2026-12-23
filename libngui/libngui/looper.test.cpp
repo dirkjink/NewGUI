@@ -20,6 +20,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/application_private.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/private/platform_event.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -486,9 +487,9 @@ TEST(LooperTest, TheEndOfTheApplicationNamesAWindowThatDoesNotEnd) {
   EXPECT_TRUE(window_ended);
 }
 
-TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
+TEST(LooperTest, AnUnrunLooperManagesHandlersAndFilters) {
   // What is tested: On a looper that does not run (its methods are its
-  // owner's then): run() of nullptr; lock(), is_locked() and unlock();
+  // owner's then): run() of nullptr;
   // add_handler() of two handlers, the second passing on to the first;
   // set_preferred_handler() and preferred_handler(); remove_handler() of
   // the preferred one, of the looper itself, of nullptr and of a handler
@@ -497,10 +498,9 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
   // common_filter_list(), remove_common_filter() of one it does not have
   // and of its own; get_supported_suites() with and without a message;
   // post_message() to a handler of another looper.
-  // Success criteria: run() refuses nullptr; the lock is held between
-  // lock() and unlock(); removing the preferred handler clears the
-  // preference and makes the handlers that passed on to it pass on to the
-  // looper; the looper and nullptr are invalid_argument, a handler that
+  // Success criteria: run() refuses nullptr; removing the preferred handler
+  // clears the preference and makes the handlers that passed on to it pass on
+  // to the looper; the looper and nullptr are invalid_argument, a handler that
   // left not_found (ADR-138); filters come back as added and removed, without
   // owner afterwards; the suites are the looper's, then the handler's; a
   // handler of another looper is invalid_argument.
@@ -518,10 +518,6 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
 
   // When
   const auto no_looper = Looper::run(nullptr);
-  const bool locked = looper.lock();
-  const bool while_locked = looper.is_locked();
-  looper.unlock();
-  const bool after_unlock = looper.is_locked();
   looper.add_handler(&first);
   looper.add_handler(&second);
   second.set_next_handler(&first);
@@ -548,9 +544,6 @@ TEST(LooperTest, AnUnrunLooperManagesHandlersFiltersAndItsLock) {
 
   // Then
   EXPECT_EQ(no_looper.error().code, ErrorCode::invalid_argument);
-  EXPECT_TRUE(locked);
-  EXPECT_TRUE(while_locked);
-  EXPECT_FALSE(after_unlock);
   EXPECT_EQ(preferred, &first);
   EXPECT_TRUE(removed.has_value());
   EXPECT_EQ(looper.preferred_handler(), nullptr);
@@ -933,22 +926,81 @@ TEST(LooperTest, RepliesFindTheirHandler) {
                                 answered, answered, asked, answered}));
 }
 
+// Notes the int32 "n" of the mouse messages it gets, in order.
+class MoveLooper : public Looper {
+ public:
+  explicit MoveLooper(std::vector<std::int32_t>* got)
+      : Looper("moves"), got_(got) {}
+
+  void message_received(Message* message) override {
+    if (message->what == msg_mouse_moved || message->what == msg_mouse_down) {
+      got_->push_back(message->get_int32("n", -1));
+      return;
+    }
+    Looper::message_received(message);
+  }
+
+ private:
+  std::vector<std::int32_t>* got_;
+};
+
+TEST(LooperTest, ALateMouseMoveGivesWayToANewerOne) {
+  // What is tested: Mouse messages that wait in the queue of a looper before
+  //   it runs: move 1, late, before move 2; move 2, late, before a press (3);
+  //   move 4, late but not marked as droppable, before move 5; move 5, not
+  //   late, before move 6; move 6, late, the last one.
+  // Success criteria: The looper gets all of them but move 1.
+  // Why it matters: A view whose mouse_moved() takes longer than the moves
+  //   take to come fell behind without a limit: at 1000 moves a second and
+  //   5 ms for each, the window lagged by 12 s after 3 s. What a press comes
+  //   after, and the moves of the test kit and of a replay, must arrive.
+  //
+  // Given
+  std::vector<std::int32_t> got;
+  auto looper = std::make_unique<MoveLooper>(&got);
+  const Clock::Time now = Clock::get_default().now();
+  const auto post = [&](std::uint32_t what, std::int32_t n, Clock::Time when,
+                        bool may_drop) {
+    Message message(what);
+    (void)message.add_int32("n", n);
+    (void)message.add_int64("when", when.count());
+    if (may_drop) {
+      ngui::details::PlatformEventMark::set_may_drop(message);
+    }
+    ASSERT_TRUE(looper->post_message(message).has_value());
+  };
+  const Clock::Time late = now - 1s;
+  post(msg_mouse_moved, 1, late, true);
+  post(msg_mouse_moved, 2, late, true);
+  post(msg_mouse_down, 3, late, false);
+  post(msg_mouse_moved, 4, late, false);
+  post(msg_mouse_moved, 5, now + 1h, true);
+  post(msg_mouse_moved, 6, late, true);
+
+  // When
+  const Messenger messenger = *Looper::run(std::move(looper));
+  quit_and_wait(messenger);
+
+  // Then
+  EXPECT_EQ(got, (std::vector<std::int32_t>{2, 3, 4, 5, 6}));
+}
+
 TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   // What is tested: On a running looper, from the test thread (not the
-  //   looper's): lock(), post_message(), add_common_filter(), add_handler(),
+  //   looper's): post_message(), add_common_filter(), add_handler(),
   //   set_preferred_handler(), the looper's own add_filter(),
   //   set_next_handler() and set_name() as a handler, a Messenger made from a
   //   handler of the looper and Messenger::set_to() with it, a Messenger to the
-  //   looper itself, and quit(); in a debug build lock() alone.
+  //   looper itself, and quit(); in a debug build post_message() alone.
   // Success criteria: In a release build none of them changes anything:
-  //   lock() returns false, post_message() returns invalid_argument, the
+  //   post_message() returns invalid_argument, the
   //   filters and the handler are not added, the preferred and the next
   //   handler, both set to a handler of the looper before it ran, stay, so
   //   does the name, the messenger to the handler is invalid and set_to()
   //   returns invalid_argument, and the looper still answers a message after
   //   quit(). The messenger to the looper itself is valid: a looper is its own
-  //   handler all its life. In a debug build lock() from another thread fails
-  //   its assertion.
+  //   handler all its life. In a debug build post_message() from another thread
+  //   fails its assertion.
   // Why it matters: These belong to the looper's thread (ADR-019). In a
   //   release build some of them asserted and carried on, a data race with
   //   the looper's dispatch; a programming error is now ignored the same way
@@ -973,7 +1025,6 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   Handler handler("handler");
 
   // When
-  const bool locked = looper->lock();
   const auto posted = looper->post_message(marker);
   MessageFilter* const filter =
       looper->add_common_filter(std::make_unique<MessageFilter>(marker));
@@ -991,7 +1042,6 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   looper->quit();
 
   // Then
-  EXPECT_FALSE(locked);
   EXPECT_FALSE(to_handler.is_valid());
   EXPECT_EQ(to_handler, Messenger());
   EXPECT_EQ(to_looper, messenger);
@@ -1013,7 +1063,7 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   EXPECT_TRUE(record->wait_for(1));
 #else
   // When / Then
-  EXPECT_DEATH((void)looper->lock(), "from another thread");
+  EXPECT_DEATH((void)looper->post_message(marker), "from another thread");
 #endif
   (void)next;
   quit_and_wait(messenger);

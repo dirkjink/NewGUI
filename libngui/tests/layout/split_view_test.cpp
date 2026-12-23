@@ -5,12 +5,12 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/wrap_item.hpp"
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/layout/split_view.hpp>
@@ -33,6 +33,7 @@
 namespace {
 
 using namespace ngui;
+using ngui::test::WrapItem;
 
 // A pane of minimum \a min × \a min, preferred 10 more, unlimited maximum.
 std::unique_ptr<View> pane(std::string_view name, float min) {
@@ -83,40 +84,6 @@ struct Split {
   layout::SplitView view;
   View* a = nullptr;
   View* b = nullptr;
-};
-
-// An item whose height depends on its width, as wrapped text: it needs
-// 2000 / width pixels (rounded up), at least 20 wide.
-class WrapItem : public layout::AbstractLayoutItem {
- public:
-  gfx::Size base_min_size() override { return {20, 0}; }
-
-  bool has_height_for_width() override { return true; }
-
-  void get_height_for_width(float width, float* min, float* max,
-                            float* preferred) override {
-    const float height = std::ceil(2000 / width);
-    if (min != nullptr) {
-      *min = height;
-    }
-    if (max != nullptr) {
-      *max = height;
-    }
-    if (preferred != nullptr) {
-      *preferred = height;
-    }
-  }
-
-  bool is_visible() override { return visible; }
-
-  void set_visible(bool shown) override { visible = shown; }
-
-  gfx::Rect frame() override { return area; }
-
-  void set_frame(gfx::Rect new_frame) override { area = new_frame; }
-
-  gfx::Rect area = {0, 0, 0, 0};
-  bool visible = true;
 };
 
 TEST(SplitViewTest, InsetsSpacingAndSplitterSizeChangeTheMinimum) {

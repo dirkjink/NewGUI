@@ -4,9 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
-// The part of Window that handles drag and drop in a window: drops, the drag
-// image and the drag of the application across its windows. The other parts are
+// Drag and drop in a window (details::WindowDrag): drops, the drag image and
+// the drag of the application across its windows. The other parts are
 // in window.cpp and the other window_*.cpp files.
+
+#include <libngui/window/private/window_drag.hpp>
 
 #include <libngui/app_defs.hpp>
 #include <libngui/cursor.hpp>
@@ -187,9 +189,7 @@ std::optional<Message> ExternalDrop::dropped() const {
   return dropped;
 }
 
-}  // namespace details
-
-void Window::drop_event(Message* message) {
+void WindowDrag::external_event(Message* message) {
   // NewGUI: files and text dragged from other applications.
   // The platform reports them one by one; the drop goes, as Haiku's
   // app_server delivers it, to the view under the drop point as
@@ -197,22 +197,22 @@ void Window::drop_event(Message* message) {
   const gfx::Point where = message->get_point("where", {0, 0});
   switch (message->what) {
     case msg_drop_begin:
-      drop_ = std::make_unique<details::ExternalDrop>();
+      external_ = std::make_unique<ExternalDrop>();
       return;
     case platform::extension::drop_data:
-      external_drop().add_data(*message);
+      external().add_data(*message);
       return;
     case msg_drop_position:
-      drag_moved(where, Message(msg_simple_data));
+      moved(where, Message(msg_simple_data));
       return;
     case msg_drop_file:
       if (auto path = message->find_string("path")) {
-        external_drop().add_path(*path);
+        external().add_path(*path);
       }
       return;
     case msg_drop_text:
       if (auto text = message->find_string("text")) {
-        external_drop().add_text(*text);
+        external().add_text(*text);
       }
       return;
     default:
@@ -221,51 +221,46 @@ void Window::drop_event(Message* message) {
 
   // msg_drop_complete: the drag ends over the window
   const Message drag(msg_simple_data);
-  if (drag_view_ != nullptr) {
-    drag_view_->mouse_moved(drag_view_->convert_from_window(where),
-                            MouseTransit::exited, &drag);
-    drag_view_ = nullptr;
+  if (view_ != nullptr) {
+    view_->mouse_moved(view_->convert_from_window(where), MouseTransit::exited,
+                       &drag);
+    view_ = nullptr;
   }
-  const std::unique_ptr<details::ExternalDrop> drop = std::move(drop_);
+  const std::unique_ptr<ExternalDrop> drop = std::move(external_);
   std::optional<Message> dropped =
       drop != nullptr ? drop->dropped() : std::nullopt;
   if (!dropped.has_value()) {
     return;
   }
-  dropped->drop_point_ = gfx::Point{where.x + frame_.x0, where.y + frame_.y0};
-
-  // to the view under the drop point, through the filters as a message
-  // of the queue; its parents and the window get it if it does not handle
-  // it (Handler's next handler)
-  View* target = details::view_at(root_.get(), where);
-  dispatch_nested(std::make_unique<Message>(std::move(*dropped)),
-                  target != nullptr ? static_cast<Handler*>(target) : this);
+  const gfx::Point screen{where.x + window_.frame_.x0,
+                          where.y + window_.frame_.y0};
+  window_.deliver_drop(std::move(*dropped), where, screen, {0, 0}, Messenger());
 }
 
 // The drop from another application under way, a new one if the platform
 // began none (msg_drop_begin).
-details::ExternalDrop& Window::external_drop() {
-  if (drop_ == nullptr) {
-    drop_ = std::make_unique<details::ExternalDrop>();
+ExternalDrop& WindowDrag::external() {
+  if (external_ == nullptr) {
+    external_ = std::make_unique<ExternalDrop>();
   }
-  return *drop_;
+  return *external_;
 }
 
-void Window::drag_moved(gfx::Point where, const Message& drag) {
+void WindowDrag::moved(gfx::Point where, const Message& drag) {
   // Haiku: the views get MouseMoved() with the drag message. NewGUI: from
   // another application the platform tells the content only at the drop,
   // so that message has no fields while dragging.
-  move_over(
-      drag_view_, details::view_at(root_.get(), where),
+  Window::move_over(
+      view_, view_at(window_.root_.get(), where),
       [where](const View& view) { return view.convert_from_window(where); },
       &drag);
 }
 
-void Window::start_drag(const Message& message,
-                        std::unique_ptr<gfx::Bitmap> image, gfx::Point offset,
-                        Messenger reply_to) {
+void WindowDrag::start(const Message& message,
+                       std::unique_ptr<gfx::Bitmap> image, gfx::Point offset,
+                       Messenger reply_to) {
   // a drag that is running ends first, without a drop
-  end_drag();
+  end();
   // NewGUI: the view it was over hears that, and its hook may start a drag
   // of its own: that one, started last, goes on
   if (drag_ != nullptr) {
@@ -276,23 +271,23 @@ void Window::start_drag(const Message& message,
   drag_->reply_to = std::move(reply_to);
   drag_->offset = offset;
   drag_->number = next_drag_number();
-  const gfx::Point mouse =
-      last_mouse_.value_or(gfx::Point{frame_.x0, frame_.y0});
+  const gfx::Point mouse = window_.last_mouse_.value_or(
+      gfx::Point{window_.frame_.x0, window_.frame_.y0});
   if (image != nullptr && image->is_valid()) {
     const gfx::Rect bounds = image->bounds();
     const gfx::Rect frame{mouse.x - offset.x, mouse.y - offset.y,
                           mouse.x - offset.x + bounds.width(),
                           mouse.y - offset.y + bounds.height()};
     // a tooltip's popup: it takes no input, the mouse stays the window's
-    drag_->image = open_popup_surface(
+    drag_->image = window_.open_popup_surface(
         std::make_unique<DragImageView>(frame, std::move(image)), true);
   }
-  drag_to(mouse, false);
+  move_to(mouse, false);
 }
 
 // The mouse of a drag at \a screen: the image follows, the window under it
 // hears of the drag; \a drop ends it there.
-void Window::drag_to(gfx::Point screen, bool drop) {
+void WindowDrag::move_to(gfx::Point screen, bool drop) {
   if (drag_ == nullptr) {
     return;
   }
@@ -306,19 +301,19 @@ void Window::drag_to(gfx::Point screen, bool drop) {
     drag_->image->move_to(
         {screen.x - drag_->offset.x, screen.y - drag_->offset.y});
   }
-  const Messenger self(this);
+  const Messenger self(&window_);
   const Messenger over = window_at(screen);
   // \a reply_to: where the replies to a drop go, none for the other phases
   const auto send = [this, &self](const Messenger& window, Message& track,
                                   const Messenger& reply_to) {
     // this window at once, in order with its own events
     if (window == self) {
-      drag_track(&track, reply_to);
+      this->track(&track, reply_to);
     } else {
       (void)window.send_message(track, reply_to);
     }
   };
-  Message track(details::msg_drag_track);
+  Message track(msg_drag_track);
   (void)track.add_point(drag_track_where, screen);
   (void)track.add_message(drag_track_message, drag_->message);
   (void)track.add_point(drag_track_offset, drag_->offset);
@@ -332,13 +327,14 @@ void Window::drag_to(gfx::Point screen, bool drop) {
   }
   drag_->over = over;
   // out of the application's windows: to the system, if it takes the data
-  if (!over.is_valid() && !drop && platform_window_ != nullptr &&
-      platform_window_->can_drag_to_system()) {
+  if (!over.is_valid() && !drop && window_.platform_window_ != nullptr &&
+      window_.platform_window_->can_drag_to_system()) {
     std::vector<platform::extension::DragItem> items =
         drag_items_of(drag_->message);
     if (!items.empty() &&
-        platform_window_->start_system_drag(std::move(items)).has_value()) {
-      end_drag();
+        window_.platform_window_->start_system_drag(std::move(items))
+            .has_value()) {
+      end();
       return;
     }
   }
@@ -356,12 +352,12 @@ void Window::drag_to(gfx::Point screen, bool drop) {
     // the window of the drop has heard of it, or will: it is not told
     // that the drag is gone
     drag_->over = Messenger();
-    end_drag();
+    end();
   }
 }
 
 // Ends the drag without a drop: the window it is over hears it is gone.
-void Window::end_drag() {
+void WindowDrag::end() {
   // NewGUI: taken over first, its image closed, before the views hear it
   // is gone: a hook that ends it once more (quit() does) finds no drag
   std::unique_ptr<Drag> drag = std::move(drag_);
@@ -369,16 +365,16 @@ void Window::end_drag() {
     return;
   }
   if (drag->image != nullptr) {
-    (void)close_popup_surface(drag->image);
+    (void)window_.close_popup_surface(drag->image);
   }
   if (drag->over.is_valid()) {
-    Message gone(details::msg_drag_track);
+    Message gone(msg_drag_track);
     (void)gone.add_int32(drag_track_phase, drag_gone);
     (void)gone.add_point(drag_track_where,
-                         last_mouse_.value_or(gfx::Point{0, 0}));
+                         window_.last_mouse_.value_or(gfx::Point{0, 0}));
     (void)gone.add_message(drag_track_message, drag->message);
-    if (drag->over == Messenger(this)) {
-      drag_track(&gone, Messenger());
+    if (drag->over == Messenger(&window_)) {
+      track(&gone, Messenger());
     } else {
       (void)drag->over.send_message(gone);
     }
@@ -387,14 +383,15 @@ void Window::end_drag() {
 
 // A drag of the application over this window (msg_drag_track); the replies
 // to a drop go to \a reply_to. Where they go travels with the message of the
-// drop, as its reply address (Message::return_address()), set in drag_to()
+// drop, as its reply address (Message::return_address()), set in move_to()
 // and attached here: it ends with that message, also when the window it was
 // sent to quits before it gets there. NewGUI kept it in a list of the
 // process by the drag's number before, which the window of the drop
 // cleared; a drop that was never delivered left its entry there for good.
-void Window::drag_track(Message* track, const Messenger& reply_to) {
+void WindowDrag::track(Message* track, const Messenger& reply_to) {
   const gfx::Point screen = track->get_point(drag_track_where, {0, 0});
-  const gfx::Point where{screen.x - frame_.x0, screen.y - frame_.y0};
+  const gfx::Point where{screen.x - window_.frame_.x0,
+                         screen.y - window_.frame_.y0};
   const std::int32_t phase = track->get_int32(drag_track_phase, drag_over);
   // read before the views' hooks below, which may take \a track
   // (detach_current_message()) and destroy it
@@ -404,35 +401,47 @@ void Window::drag_track(Message* track, const Messenger& reply_to) {
     drag = std::move(*found);
   }
   if (phase == drag_over) {
-    drag_moved(where, drag);
-    drag_over_ = std::move(drag);
+    moved(where, drag);
+    over_ = std::move(drag);
     return;
   }
-  if (drag_view_ != nullptr) {
+  if (view_ != nullptr) {
     // NewGUI: taken before the hook, which may end the drag once more
     // (quit()): the view hears once that it is gone
-    View* const view = std::exchange(drag_view_, nullptr);
-    std::optional<Message> over = std::move(drag_over_);
-    drag_over_.reset();
+    View* const view = std::exchange(view_, nullptr);
+    std::optional<Message> over = std::move(over_);
+    over_.reset();
     view->mouse_moved(view->convert_from_window(where), MouseTransit::exited,
                       over.has_value() ? &*over : &drag);
   }
-  drag_over_.reset();
+  over_.reset();
   if (phase != drag_dropped) {
     return;
   }
 
   // Haiku's drop: to the view under the mouse, its parents and the window
   // if it does not handle it; replies to the drag's replyTo.
-  drag.drop_point_ = screen;
-  drag.drop_offset_ = drop_offset;
+  window_.deliver_drop(std::move(drag), where, screen, drop_offset, reply_to);
+}
+
+}  // namespace details
+
+// Hands \a dropped to the view at \a where in the content, \a screen on the
+// screen, through the filters as a message of the queue; its parents and the
+// window get it if it does not handle it (Handler's next handler). \a offset is
+// the mouse in the drag's image, and \a reply_to where replies go, if it is
+// valid.
+void Window::deliver_drop(Message dropped, gfx::Point where, gfx::Point screen,
+                          gfx::Point offset, const Messenger& reply_to) {
+  dropped.drop_point_ = screen;
+  dropped.drop_offset_ = offset;
   if (reply_to.is_valid()) {
-    drag.delivery_ = std::make_unique<details::MessageDelivery>();
-    drag.delivery_->reply = std::make_unique<details::ReplyToken>(
+    dropped.delivery_ = std::make_unique<details::MessageDelivery>();
+    dropped.delivery_->reply = std::make_unique<details::ReplyToken>(
         std::weak_ptr<details::ReplyWaiter>(), reply_to);
   }
   View* target = details::view_at(root_.get(), where);
-  dispatch_nested(std::make_unique<Message>(std::move(drag)),
+  dispatch_nested(std::make_unique<Message>(std::move(dropped)),
                   target != nullptr ? static_cast<Handler*>(target) : this);
 }
 

@@ -6,8 +6,8 @@
  *
  * Ported from Haiku: src/kits/interface/OutlineListView.cpp (commit
  * b1d497bb69), without archiving and scripting. NewGUI:
- * - The visible items are owned by the ListView, the hidden ones by
- *   hidden_; expanding and collapsing moves them between both.
+ * - The ListView owns every item, the hidden ones, too; expanding and
+ *   collapsing changes only which of them its list shows.
  * - The first and last selected index are taken from the items
  *   (ListView::update_selection_range()) after expanding, collapsing,
  *   swapping and sorting.
@@ -187,7 +187,7 @@ bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
   const ListItem* next = full_list_item_at(super_index + 2);
   if (next != nullptr && next->level_ > added->level_) {
     added->set_item_visible(false);
-    hidden_.emplace(added, std::move(item));
+    (void)own(std::move(item));
     restructure();
     return true;
   }
@@ -201,7 +201,7 @@ bool OutlineListView::add_under(std::unique_ptr<ListItem> item,
     invalidate();
   } else {
     added->set_item_visible(false);
-    hidden_.emplace(added, std::move(item));
+    (void)own(std::move(item));
   }
 
   return true;
@@ -228,7 +228,7 @@ bool OutlineListView::add_item(std::unique_ptr<ListItem> item,
   const ListItem* next = full_list_item_at(full_list_index + 1);
   if (next != nullptr && next->level_ > added->level_) {
     added->set_item_visible(false);
-    hidden_.emplace(added, std::move(item));
+    (void)own(std::move(item));
     restructure();
     return true;
   }
@@ -241,7 +241,7 @@ bool OutlineListView::add_item(std::unique_ptr<ListItem> item,
 
       if (!super->is_item_visible() || !super->is_expanded()) {
         added->set_item_visible(false);
-        hidden_.emplace(added, std::move(item));
+        (void)own(std::move(item));
         return true;
       }
 
@@ -373,7 +373,6 @@ void OutlineListView::make_empty() {
   // and the visible one are empty; without a selection the base says nothing
   const bool deselected = deselect_all_except(-1, -1);
   full_list_.clear();
-  hidden_.clear();
   ListView::make_empty();
   if (deselected) {
     notify_selection();
@@ -668,7 +667,7 @@ void OutlineListView::show_subitems(ListItem* item,
     ListItem* sub_item = full_list_item_at(i);
 
     if (!sub_item->is_item_visible()) {
-      list_.insert(list_.begin() + index++, take_hidden(sub_item));
+      list_.insert(list_.begin() + index++, sub_item);
       sub_item->set_item_visible(true);
       if (window() != nullptr) {
         sub_item->update(this, text, own_font());
@@ -702,17 +701,12 @@ void OutlineListView::hide_subitems(ListItem* item, std::uint32_t level) {
   // the visible subitems follow the item
   while (index + 1 < count_items() && item_at(index + 1)->level_ > level) {
     ListItem* sub_item = item_at(index + 1);
-    std::unique_ptr<ListItem> owned
-        // A valid index in int.
-        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        = std::move(list_[static_cast<std::size_t>(index + 1)]);
     list_.erase(list_.begin() + index + 1);
     sub_item->set_item_visible(false);
     if (sub_item->is_selected()) {
       selection_changed = true;
       sub_item->deselect();
     }
-    hidden_.emplace(sub_item, std::move(owned));
     count++;
   }
 
@@ -960,6 +954,7 @@ void OutlineListView::restructure(
     bool shows_subitems;
   };
   std::vector<Ancestor> ancestors;
+  std::vector<ListItem*> visible_items;
   std::vector<ListItem*> shown;
   bool selection_lost = false;
   for (ListItem* item : full_list_) {
@@ -969,28 +964,23 @@ void OutlineListView::restructure(
     const bool visible = ancestors.empty() || ancestors.back().shows_subitems;
     ancestors.push_back({item->level_, visible && item->is_expanded()});
 
+    if (visible) {
+      visible_items.push_back(item);
+    }
     if (visible == item->is_item_visible()) {
       continue;
     }
 
+    item->set_item_visible(visible);
     if (visible) {
-      list_.push_back(take_hidden(item));
-      item->set_item_visible(true);
       shown.push_back(item);
-    } else {
-      const auto index = static_cast<std::size_t>(index_of(item));
-      std::unique_ptr<ListItem> owned = std::move(list_[index]);
-      list_.erase(list_.begin() + static_cast<std::ptrdiff_t>(index));
-      item->set_item_visible(false);
-      if (item->is_selected()) {
-        item->deselect();
-        selection_lost = true;
-      }
-      hidden_.emplace(item, std::move(owned));
+    } else if (item->is_selected()) {
+      item->deselect();
+      selection_lost = true;
     }
   }
 
-  order_visible_items();
+  list_ = std::move(visible_items);
   if (window() != nullptr) {
     const text::TextSystem& text = text::TextSystem::get_default();
     for (ListItem* item : shown) {
@@ -1009,18 +999,6 @@ void OutlineListView::restructure(
 
   fixup_scroll_bar();
   invalidate();
-}
-
-void OutlineListView::order_visible_items() {
-  std::unordered_map<const ListItem*, std::size_t> place;
-  for (std::size_t i = 0; i < full_list_.size(); i++) {
-    place.emplace(full_list_[i], i);
-  }
-
-  std::ranges::stable_sort(list_, [&place](const std::unique_ptr<ListItem>& a,
-                                           const std::unique_ptr<ListItem>& b) {
-    return place.at(a.get()) < place.at(b.get());
-  });
 }
 
 std::unique_ptr<ListItem> OutlineListView::take_item(
@@ -1097,7 +1075,7 @@ std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
       update_selection_range();
     }
     return leaving->is_item_visible() ? ListView::remove_item(leaving)
-                                      : take_hidden(leaving);
+                                      : release(leaving);
   };
   // NewGUI: the subtree is given back in the order of the full list, so
   // that add_list() can add it again (ADR-138)
@@ -1179,11 +1157,6 @@ bool OutlineListView::items_under_setup(ListItem* super_item,
   return true;
 }
 
-std::unique_ptr<ListItem> OutlineListView::take_hidden(ListItem* item) {
-  auto node = hidden_.extract(item);
-  return node.empty() ? nullptr : std::move(node.mapped());
-}
-
 void OutlineListView::get_accessible_info(
     accessibility::AccessibleInfo* info) const {
   ListView::get_accessible_info(info);
@@ -1237,5 +1210,7 @@ std::expected<void, Error> OutlineListView::perform_accessible_item_action(
   }
   return {};
 }
+
+bool OutlineListView::is_outline() const { return true; }
 
 }  // namespace ngui::widgets

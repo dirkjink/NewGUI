@@ -60,9 +60,8 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
-#include <libngui/widgets/outline_list_view.hpp>
+#include <libngui/widgets/private/click_speed.hpp>
 #include <libngui/widgets/scroll_view.hpp>
-#include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
@@ -71,7 +70,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <string_view>
@@ -85,8 +83,6 @@ using namespace std::chrono_literals;
 namespace {
 
 constexpr float double_click_threshold = 6.0F;
-// Haiku's default click speed (get_click_speed())
-constexpr Clock::Time click_speed = 500ms;
 
 }  // namespace
 
@@ -361,11 +357,12 @@ void ListView::mouse_down(gfx::Point where) {
   const Clock::Time now = Clock::get_default().now();
 
   // was this a double click?
-  const bool double_click = track_.last_click_time.has_value() &&
-                            now - *track_.last_click_time < click_speed &&
-                            std::fabs(delta.x) < double_click_threshold &&
-                            std::fabs(delta.y) < double_click_threshold &&
-                            track_.item_serial == serial;
+  const bool double_click =
+      track_.last_click_time.has_value() &&
+      now - *track_.last_click_time < details::click_speed &&
+      std::fabs(delta.x) < double_click_threshold &&
+      std::fabs(delta.y) < double_click_threshold &&
+      track_.item_serial == serial;
 
   if (double_click && index >= first_selected_ && index <= last_selected_) {
     track_.drag_start = {1e9F, 1e9F};
@@ -399,10 +396,9 @@ void ListView::mouse_down(gfx::Point where) {
 // Where the pressed item is now: -1 if none was pressed, or if it left the
 // list since.
 std::int32_t ListView::pressed_index() const {
-  const auto found = std::ranges::find_if(
-      list_, [this](const std::unique_ptr<ListItem>& item) {
-        return item->serial_ == track_.item_serial;
-      });
+  const auto found = std::ranges::find_if(list_, [this](const ListItem* item) {
+    return item->serial_ == track_.item_serial;
+  });
   return found != list_.end() ? static_cast<std::int32_t>(found - list_.begin())
                               : -1;
 }
@@ -593,13 +589,24 @@ void ListView::window_activated(bool active) {
   }
 }
 
+ListItem* ListView::own(std::unique_ptr<ListItem> item) {
+  ListItem* const owned = item.get();
+  owned_.emplace(owned, std::move(item));
+  return owned;
+}
+
+std::unique_ptr<ListItem> ListView::release(const ListItem* item) {
+  auto node = owned_.extract(item);
+  return node.empty() ? nullptr : std::move(node.mapped());
+}
+
 bool ListView::add_item(std::unique_ptr<ListItem> item, std::int32_t index) {
   if (item == nullptr || index < 0 || index > count_items()) {
     return false;
   }
 
-  ListItem* added = item.get();
-  list_.insert(list_.begin() + index, std::move(item));
+  ListItem* added = own(std::move(item));
+  list_.insert(list_.begin() + index, added);
 
   if (first_selected_ != -1 && index <= first_selected_) {
     first_selected_++;
@@ -640,8 +647,12 @@ bool ListView::add_list(std::vector<std::unique_ptr<ListItem>> items,
   }
 
   const auto count = static_cast<std::int32_t>(items.size());
-  list_.insert(list_.begin() + index, std::make_move_iterator(items.begin()),
-               std::make_move_iterator(items.end()));
+  std::vector<ListItem*> added;
+  added.reserve(items.size());
+  for (std::unique_ptr<ListItem>& item : items) {
+    added.push_back(own(std::move(item)));
+  }
+  list_.insert(list_.begin() + index, added.begin(), added.end());
 
   // NewGUI: also at the selected index, as add_item() (Haiku: index <)
   if (first_selected_ != -1 && index <= first_selected_) {
@@ -680,8 +691,7 @@ std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
     return nullptr;
   }
 
-  std::unique_ptr<ListItem> removed =
-      std::move(list_[static_cast<std::size_t>(index)]);
+  std::unique_ptr<ListItem> removed = release(item_at(index));
   list_.erase(list_.begin() + index);
 
   // NewGUI: notified last (ADR-140); Haiku deselects the item in the list and
@@ -742,7 +752,11 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
 
   count = std::min(count, count_items() - index);
   const auto first = list_.begin() + index;
+  const std::vector<ListItem*> removed(first, first + count);
   list_.erase(first, first + count);
+  for (const ListItem* item : removed) {
+    (void)release(item);
+  }
   // it may be stale: nothing in it was selected
   update_selection_range();
   if (anchor_index_ >= count_items()) {
@@ -766,7 +780,7 @@ ListItem* ListView::item_at(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
-  return list_[static_cast<std::size_t>(index)].get();
+  return list_[static_cast<std::size_t>(index)];
 }
 
 void ListView::draw_item(ListItem* item, look::DrawContext& context,
@@ -801,8 +815,10 @@ void ListView::set_sidebar(bool sidebar) {
 
 bool ListView::is_sidebar() const { return sidebar_; }
 
+bool ListView::is_outline() const { return false; }
+
 look::ListKind ListView::look_kind() const {
-  const bool outline = dynamic_cast<const OutlineListView*>(this) != nullptr;
+  const bool outline = is_outline();
   if (sidebar_) {
     return outline ? look::ListKind::sidebar_outline
                    : look::ListKind::sidebar_list;
@@ -858,9 +874,7 @@ void ListView::get_accessible_items(
     const ListItem* item = item_at(i);
     accessibility::AccessibleItem entry;
     entry.info.role = accessibility::AccessibleRole::list_item;
-    if (const auto* text = dynamic_cast<const StringItem*>(item)) {
-      entry.info.name = text->text();
-    }
+    entry.info.name = item->accessible_name();
     if (is_item_selected(i)) {
       entry.info.states |= accessibility::AccessibleState::selected;
     }
