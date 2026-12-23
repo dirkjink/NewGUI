@@ -273,14 +273,17 @@ gfx::Point aligned_in(const gfx::Rect& rect, gfx::Size size,
 }
 
 gfx::Size icon_size(gfx::ImageHandle icon) {
-  return gfx::ImageRegistry::get_default().pixel_size(icon).value_or(
+  return gfx::ImageRegistry::get_default().logical_size(icon).value_or(
       gfx::Size{0, 0});
 }
 
 void draw_icon(gfx::Canvas& canvas, gfx::ImageHandle icon, gfx::Point where) {
   const gfx::Size size = icon_size(icon);
+  const gfx::Size pixels =
+      gfx::ImageRegistry::get_default().pixel_size(icon).value_or(
+          gfx::Size{0, 0});
   if (size.w > 0 && size.h > 0) {
-    canvas.draw_image(icon, {0, 0, size.w, size.h},
+    canvas.draw_image(icon, {0, 0, pixels.w, pixels.h},
                       {where.x, where.y, where.x + size.w, where.y + size.h});
   }
 }

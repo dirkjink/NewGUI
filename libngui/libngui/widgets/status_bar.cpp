@@ -208,6 +208,17 @@ void StatusBar::draw(look::DrawContext& context) {
 
 void StatusBar::message_received(Message* message) {
   switch (message->what) {
+    case msg_look_changed:
+      // NewGUI: without a layout it takes the height attached_to_window()
+      // would give it now (18.7)
+      if (!flags().has(ViewFlag::supports_layout)) {
+        float width = 0.0F;
+        float height = 0.0F;
+        get_preferred_size(&width, &height);
+        resize_to(bounds().width(), height);
+      }
+      View::message_received(message);
+      break;
     case msg_update_status_bar: {
       const float delta = message->get_float("delta", 0.0F);
       std::optional<std::string_view> text;
@@ -249,7 +260,6 @@ void StatusBar::set_bar_height(float bar_height) {
   }
   const float old_height = this->bar_height();
 
-  custom_bar_height_ = true;
   bar_height_ = bar_height;
 
   if (bar_height == old_height) {
@@ -361,14 +371,14 @@ gfx::Color StatusBar::bar_color() const {
 }
 
 float StatusBar::bar_height() const {
-  if (!custom_bar_height_ && bar_height_ == -1) {
-    // the default bar height is as height as the label
-    const text::FontHeight font_height =
-        details::ViewText::height(own_font(), text::TextSystem::get_default());
-    bar_height_ = font_height.ascent + font_height.descent + 5;
+  if (bar_height_.has_value()) {
+    return std::ceil(*bar_height_);
   }
-
-  return std::ceil(bar_height_);
+  // the default bar height is as height as the label; NewGUI: measured each
+  // time, since the font changes with the look (Haiku keeps the first)
+  const text::FontHeight font_height =
+      details::ViewText::height(own_font(), text::TextSystem::get_default());
+  return std::ceil(font_height.ascent + font_height.descent + 5);
 }
 
 const std::string& StatusBar::text() const { return text_; }

@@ -74,3 +74,12 @@ a `BBitmap`.
   had drawn every dashed stroke solid ("Icons need no dashes; Haiku's HVIF has none."): plutovg made every
   dash a path of its own, and a long line with short dashes took gigabytes. `bounded-dashes.patch` in the plutovg
   overlay port bounds that work instead, and was proposed upstream in sammycage/plutovg#98.
+
+## Addendum: an icon for every scale (2026-12-23)
+
+`Control::set_icon()` and `BitmapColumn` took only bitmaps, whose pixels count as logical pixels, so an SVG icon was
+blurred on a window of scale 2 unless the program drew it itself. `gfx::Icon` is a system icon or an SVG with a size
+in logical pixels; it draws a bitmap once per scale and keeps it. Controls and `BitmapField` take it beside a bitmap.
+A bitmap made for a scale says its size on the screen (`Bitmap::logical_size()`,
+`ImageRegistry::logical_size()`), and the looks draw a control's icon at that size. There is no icon theme and no
+registry of icons.

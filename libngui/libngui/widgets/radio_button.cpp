@@ -24,6 +24,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -97,6 +98,7 @@ void RadioButton::draw(look::DrawContext& context) {
   gfx::Rect label_rect = bounds();
   label_rect.x0 = knob_rect.x1 + look.default_label_spacing(context.text);
 
+  prepare_icon(context.scale);
   const gfx::Bitmap* icon = icon_bitmap(IconState::inactive, !is_enabled());
   const layout::Alignment alignment{
       .horizontal = layout::HorizontalAlignment::left,
@@ -182,9 +184,9 @@ void RadioButton::get_preferred_size(float* width, float* height) {
   const gfx::Bitmap* icon = icon_bitmap(IconState::inactive);
   if (icon != nullptr) {
     preferred_width +=
-        look().default_label_spacing(text) + icon->bounds().width();
+        look().default_label_spacing(text) + icon->logical_size().w;
     // Haiku: the icon's inclusive preferred_height
-    preferred_height = std::max(preferred_height, icon->bounds().height() - 1);
+    preferred_height = std::max(preferred_height, icon->logical_size().h - 1);
   }
 
   if (!label().empty()) {
@@ -228,6 +230,8 @@ void RadioButton::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
 
   details::follow_press(*this, where, outlined_);
 }
+
+void RadioButton::cancel_press() { outlined_ = false; }
 
 void RadioButton::frame_resized(float new_width, float new_height) {
   invalidate();
@@ -285,6 +289,11 @@ void RadioButton::get_accessible_info(
 std::expected<void, Error> RadioButton::set_icon(const gfx::Bitmap* bitmap,
                                                  IconFlags flags) {
   return Control::set_icon(bitmap, flags | IconFlag::create_disabled);
+}
+
+std::expected<void, Error> RadioButton::set_icon(const gfx::Icon& icon,
+                                                 IconFlags flags) {
+  return Control::set_icon(icon, flags | IconFlag::create_disabled);
 }
 
 }  // namespace ngui::widgets

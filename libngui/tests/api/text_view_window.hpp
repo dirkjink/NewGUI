@@ -10,6 +10,7 @@
 // state it reports back, and an input method's composition.
 
 #include "support/fixed_text_system.hpp"
+#include "support/running_window.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -104,55 +105,16 @@ struct TextState {
 
 // The fixed text system for the duration of a test, and a running
 // TextWindow, activated.
-class RunningText {
+class RunningText : private test::FixedText, public test::RunningWindow {
  public:
-  RunningText() {
-    text::TextSystem::set_default(&text_);
-    window_ = *Looper::run(std::make_unique<TextWindow>());
-    Message activated(msg_window_activated);
-    (void)activated.add_bool("active", true);
-    EXPECT_TRUE(window_.send_message(activated).has_value());
-  }
-
-  ~RunningText() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-    text::TextSystem::set_default(nullptr);
-  }
-  RunningText(const RunningText&) = delete;
-  RunningText& operator=(const RunningText&) = delete;
-  RunningText(RunningText&&) = delete;
-  RunningText& operator=(RunningText&&) = delete;
-
-  void key(std::string_view bytes, ModifierFlags modifiers = {}) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", bytes);
-    (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+  RunningText() : RunningWindow(std::make_unique<TextWindow>()) {
+    activate(true);
   }
 
   void type(std::string_view text) {
     for (const char c : text) {
       key(std::string(1, c));
     }
-  }
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
-             ModifierFlags modifiers = {}) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void click(gfx::Point where, ModifierFlags modifiers = {}) {
-    mouse(msg_mouse_down, where, 1, modifiers);
-    mouse(msg_mouse_up, where, 0, modifiers);
-  }
-
-  void send(std::uint32_t what) {
-    EXPECT_TRUE(window_.send_message(Message(what)).has_value());
   }
 
   void compose(std::string_view text, bool confirmed = false) {
@@ -167,32 +129,32 @@ class RunningText {
       (void)message.add_int32("be:selection",
                               static_cast<std::int32_t>(text.size()));
     }
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   void hide(bool hide) {
     Message message(msg_hide);
     (void)message.add_bool("hide", hide);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   void delete_range(std::int32_t from, std::int32_t to) {
     Message message(msg_delete_range);
     (void)message.add_int32("from", from);
     (void)message.add_int32("to", to);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   void set_text(std::string_view text) {
     Message message(msg_set_text);
     (void)message.add_string("text", text);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   TextState ask() {
     Message reply;
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
     return {.text = std::string(reply.get_string("text", "?")),
             .start = reply.get_int32("start", -1),
             .end = reply.get_int32("end", -1),
@@ -201,10 +163,6 @@ class RunningText {
             .top = reply.get_float("top", -1),
             .popups = reply.get_int32("popups", -1)};
   }
-
- private:
-  test::FixedTextSystem text_;
-  Messenger window_;
 };
 
 // An input method's message with the text it composes, or the one that

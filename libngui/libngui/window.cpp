@@ -894,7 +894,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     case msg_quit_requested: {
       // The user's request to close a window that may not be closed: the
       // close event of the window system, or the close button of NewGUI's
-      // frame (frame_tracking_released()), which both mark it with
+      // frame (FrameMouse::tracking_released()), which both mark it with
       // user_close_field. A request of the program still counts, whatever
       // else it carries: a control, a menu item or a shortcut adds "when".
       if (flags_.has(WindowFlag::not_closable) &&

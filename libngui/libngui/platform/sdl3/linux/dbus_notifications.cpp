@@ -10,6 +10,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/private/notification_parts.hpp>
 #include <libngui/platform/sdl3/linux/private/dbus.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/private/foundation/utf8_text.hpp>
@@ -17,7 +18,6 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -172,7 +172,7 @@ struct DbusNotifications::Impl {
     DBusMessageIter args;
     dbus.iter_init_append(call, &args);
     // app_name, replaces_id, app_icon, summary, body
-    append_string(&args, spec.group.empty() ? spec.application : spec.group);
+    append_string(&args, notification_sender(spec));
     dbus_uint32_t replaces = 0;
     if (const auto found = ids.find(spec.id);
         !spec.id.empty() && found != ids.end()) {
@@ -206,17 +206,13 @@ struct DbusNotifications::Impl {
     }
     if (spec.kind == extension::NotificationSpec::Kind::progress) {
       append_hint(&hints, "value", "i", [&](DBusMessageIter* value) {
-        const auto percent =
-            static_cast<dbus_int32_t>(std::lround(spec.progress * 100));
+        const dbus_int32_t percent = notification_percent(spec);
         (void)dbus.append_basic(value, DBUS_TYPE_INT32, &percent);
       });
     }
-    const auto pixels = static_cast<std::size_t>(spec.icon_width) *
-                        static_cast<std::size_t>(spec.icon_height);
     // an icon longer than the longest array of a D-Bus message is left out:
     // libdbus ends the process over such an array
-    if (spec.icon_width > 0 && spec.icon_height > 0 &&
-        spec.icon.size() == pixels * 4 &&
+    if (has_notification_icon(spec) &&
         std::cmp_less_equal(spec.icon.size(), DBUS_MAXIMUM_ARRAY_LENGTH)) {
       // width, height, rowstride, has_alpha, bits_per_sample, channels,
       // data: RGBA, not premultiplied

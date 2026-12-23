@@ -210,6 +210,7 @@ class LIBNGUI_EXPORT ColorControl : public Control {
       accessibility::AccessibleAction action, const Message& data) override;
 
  private:
+  void cancel_press() override;
   void init_data(ColorControlLayout layout, float size);
   void layout_view();
   void draw_color_area(look::DrawContext& context);

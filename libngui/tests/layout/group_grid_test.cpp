@@ -846,4 +846,35 @@ TEST(GroupLayoutTest, WeightsAndSpacingsOutsideTheirRangeAreLimited) {
   EXPECT_EQ(grid->column_weight(1), infinity);
 }
 
+TEST(GroupLayoutTest, ASpacingThatIsNoNumberKeepsTheOldOne) {
+  // What is tested: A group with spacing 4 and a grid with 5 and 6, then NaN
+  //   set as each of the three, NaN and 8 set together on the grid, and
+  //   infinity on the group.
+  // Success criteria: The spacings stay 4, 5 and 6; the grid then has 5 and
+  //   8, the group size_unlimited.
+  // Why it matters: ADR-138: NaN keeps the old value. A split view did, group
+  //   and grid took 0 for it.
+  //
+  // Given
+  const float nan = std::numeric_limits<float>::quiet_NaN();
+  layout::GroupLayout group(layout::Orientation::horizontal, 4);
+  layout::GridLayout grid(5, 6);
+
+  // When
+  group.set_spacing(nan);
+  const float kept = group.spacing();
+  grid.set_horizontal_spacing(nan);
+  grid.set_vertical_spacing(nan);
+  const gfx::Size both(grid.horizontal_spacing(), grid.vertical_spacing());
+  grid.set_spacing(nan, 8);
+  group.set_spacing(std::numeric_limits<float>::infinity());
+
+  // Then
+  EXPECT_EQ(kept, 4);
+  EXPECT_EQ(both, (gfx::Size{5, 6}));
+  EXPECT_EQ(grid.horizontal_spacing(), 5);
+  EXPECT_EQ(grid.vertical_spacing(), 8);
+  EXPECT_EQ(group.spacing(), layout::size_unlimited);
+}
+
 }  // namespace

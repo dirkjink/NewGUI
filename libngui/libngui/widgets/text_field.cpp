@@ -46,6 +46,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/field_label.hpp>
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/text_input.hpp>
@@ -72,10 +73,6 @@ constexpr float label_input_spacing = 3;
 
 // No frame yet (Haiku's invalid BRect()).
 constexpr gfx::Rect no_frame = {0, 0, -1, -1};
-
-bool is_valid_frame(const gfx::Rect& frame) {
-  return frame.x1 >= frame.x0 && frame.y1 >= frame.y0;
-}
 
 // Haiku's hsl_color, enough for mark_as_invalid(): \a color with the
 // lightness of \a lightness_of, kept between 0.15 and 0.95.
@@ -487,10 +484,8 @@ void TextField::do_layout() {
     }
     text_frame = layout_data_.text_view_layout_item->frame_in_parent();
   } else {
-    if (layout_data_.label_width > 0) {
-      divider = layout_data_.label_width +
-                look().default_label_spacing(text::TextSystem::get_default());
-    }
+    divider = details::FieldLabel::minimal_divider(
+        layout_data_.label_width, look(), text::TextSystem::get_default());
     text_frame = {divider, 0, size.w, size.h};
   }
 
@@ -611,7 +606,7 @@ void TextField::update_frame() {
   }
 
   gfx::Rect frame{};
-  if (is_valid_frame(label_frame)) {
+  if (details::FieldLabel::is_valid_frame(label_frame)) {
     frame = {std::min(text_frame.x0, label_frame.x0),
              std::min(text_frame.y0, label_frame.y0),
              std::max(text_frame.x1, label_frame.x1),
@@ -640,23 +635,13 @@ void TextField::validate_layout_data() {
   }
 
   const text::TextSystem& system = text::TextSystem::get_default();
-  if (!label().empty()) {
-    const text::FontHeight fh = details::ViewText::height(own_font(), system);
-    layout_data_.label_width =
-        std::ceil(details::ViewText::width(own_font(), system, label()));
-    // NewGUI: a pixel count, one more than Haiku's height
-    layout_data_.label_height =
-        std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;
-  } else {
-    layout_data_.label_width = 0;
-    layout_data_.label_height = 0;
-  }
+  const gfx::Size label_size =
+      details::FieldLabel::size(own_font(), system, label());
+  layout_data_.label_width = label_size.w;
+  layout_data_.label_height = label_size.h;
 
-  // compute the minimal divider
-  float divider = 0;
-  if (layout_data_.label_width > 0) {
-    divider = layout_data_.label_width + look().default_label_spacing(system);
-  }
+  float divider = details::FieldLabel::minimal_divider(layout_data_.label_width,
+                                                       look(), system);
 
   // If we shan't do real layout, we let the current divider take influence.
   if (!flags().has(ViewFlag::supports_layout)) {

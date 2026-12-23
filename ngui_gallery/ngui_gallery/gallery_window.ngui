@@ -6,7 +6,8 @@
 // language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
 // compiles this file: GalleryWindow builds the same tree by hand, with the
 // same names. The package's docs/ui-description.md compares the two; what
-// stays in C++ is named in comments here.
+// stays in C++ is named in comments here. It describes the window as of
+// commit 90cb9dca and need not follow it until ngui_uic exists.
 using ngui 1;
 // The gallery's own types: ToolButton, InfoHeader and NameColumn. Each takes
 // the window's IconCache through set_icons(), which GalleryWindow calls on

@@ -61,3 +61,11 @@ Recorded in specification 18.13 (rule L18) and 18.2.
 
 - A general "metrics" object for all controls was not chosen: each hook is where Haiku has a fixed value, with
   Haiku's value as its default (L8).
+
+## Addendum: no height is kept from the first look (2026-12-23)
+
+`StatusBar` and `TabView` measured the height of the bar and of the tabs once and kept it, so that after a change to
+a look with another font they were 3 pixels lower or higher than in a window made in that look. Both measure each
+time now; a height set by `set_bar_height()` or `set_tab_height()` counts as before. Found by switching the gallery
+between all looks and comparing its layout with that of a new window; the gallery laid itself out a second time after
+each switch, which changed nothing and is gone.

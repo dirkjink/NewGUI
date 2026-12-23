@@ -31,7 +31,6 @@ class Switch;
 namespace ngui_gallery_app {
 
 class DesktopFrame;
-class IconCache;
 class InfoHeader;
 
 /// Sets the desktop of a screenshot window: "white" (bool) for white, else
@@ -64,9 +63,9 @@ class GalleryWindow : public ngui::Window {
   void dispatch_message(ngui::Message* message, ngui::Handler* target) override;
 
  private:
-  // The parts of the window that keep views or icons, left to right.
+  // The parts of the window, left to right.
   std::unique_ptr<ngui::View> make_toolbar();
-  std::unique_ptr<ngui::View> make_sidebar();
+  static std::unique_ptr<ngui::View> make_sidebar();
   std::unique_ptr<ngui::View> make_files();
   std::unique_ptr<ngui::View> make_inspector();
 
@@ -75,7 +74,6 @@ class GalleryWindow : public ngui::Window {
   // The chosen file in the inspector's head and the status line.
   void show_selection();
 
-  std::shared_ptr<IconCache> icons_;
   std::vector<std::string> looks_;
   ngui::widgets::OptionPopUp* look_popup_ = nullptr;
   ngui::widgets::Switch* dark_switch_ = nullptr;

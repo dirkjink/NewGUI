@@ -10,6 +10,7 @@
 
 #include "api/column_list_rows.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
@@ -155,42 +156,13 @@ class ListWindow : public Window {
 
 // A running ListWindow, activated, with a ManualClock and the fixed text
 // system for the duration of a test.
-class RunningList {
+class RunningList : private test::TestClock,
+                    private test::FixedText,
+                    public test::RunningWindow {
  public:
-  explicit RunningList(float height = 200) {
-    Clock::set_default(&clock_);
-    text::TextSystem::set_default(&text_);
-    window_ = *Looper::run(std::make_unique<ListWindow>(height));
-    Message activated(msg_window_activated);
-    (void)activated.add_bool("active", true);
-    EXPECT_TRUE(window_.send_message(activated).has_value());
-  }
-
-  ~RunningList() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-    text::TextSystem::set_default(nullptr);
-    Clock::set_default(nullptr);
-  }
-  RunningList(const RunningList&) = delete;
-  RunningList& operator=(const RunningList&) = delete;
-  RunningList(RunningList&&) = delete;
-  RunningList& operator=(RunningList&&) = delete;
-
-  void key(char byte, ModifierFlags modifiers = {}) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", std::string(1, byte));
-    (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
-             ModifierFlags modifiers = {}) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+  explicit RunningList(float height = 200)
+      : RunningWindow(std::make_unique<ListWindow>(height)) {
+    activate(true);
   }
 
   // A click at \a x into visible row \a row (-1: the titles).
@@ -203,8 +175,8 @@ class RunningList {
     mouse(msg_mouse_up, where, 0, modifiers);
     // the window must have seen the click before the time moves on
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
-    clock_.advance(1s);
+    (void)messenger().send_message(Message(msg_ask), &reply);
+    manual_clock.advance(1s);
   }
 
   // A press on visible row \a row, moved down by \a moves one after the
@@ -221,8 +193,8 @@ class RunningList {
     }
     mouse(msg_mouse_up, to, 0);
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
-    clock_.advance(1s);
+    (void)messenger().send_message(Message(msg_ask), &reply);
+    manual_clock.advance(1s);
   }
 
   // Files dropped from another application at \a where.
@@ -234,7 +206,7 @@ class RunningList {
       if (!path.empty()) {
         (void)message.add_string("path", path);
       }
-      EXPECT_TRUE(window_.send_message(message).has_value());
+      send(message);
     };
     event(msg_drop_begin);
     event(msg_drop_position);
@@ -247,14 +219,14 @@ class RunningList {
   // Whether Row 1 is expanded.
   bool row1_expanded() {
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
     return reply.get_bool("expanded", false);
   }
 
   // The drag records of the list.
   std::vector<std::string> drags() {
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
     std::vector<std::string> drags;
     for (std::int32_t i = 0; auto drag = reply.find_string("drag", i); i++) {
       drags.emplace_back(*drag);
@@ -269,8 +241,8 @@ class RunningList {
     // the list posts its messages to the window: the first answer may
     // come before them
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
-    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
     std::vector<std::string> received;
     for (std::int32_t i = 0; auto record = reply.find_string("received", i);
          i++) {
@@ -289,11 +261,6 @@ class RunningList {
               static_cast<std::int32_t>(received.size()));
     return received;
   }
-
- private:
-  ManualClock clock_;
-  test::FixedTextSystem text_;
-  Messenger window_;
 };
 
 TEST(ColumnListViewInputTest, RowsAreChosenWithTheMouse) {

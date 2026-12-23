@@ -9,8 +9,10 @@
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/look/control_look.hpp>
@@ -98,13 +100,10 @@ void TitledColumn::draw_string(std::string_view string, View* /* owner*/,
     return;
   }
 
-  std::string shown(string);
   // in the font of the view drawn (Haiku: owner's)
   const text::Font* font = context.font;
-  if (details::ViewText::width(font, text, shown) > available) {
-    shown = details::ViewText::truncate(font, text, string, available,
-                                        text::TruncationMode::end);
-  }
+  const std::string shown = details::ViewText::truncate(
+      font, text, string, available, text::TruncationMode::end);
   const float width = details::ViewText::width(font, text, shown);
 
   float x = rect.x0 + text_margin;
@@ -153,14 +152,9 @@ void StringColumn::draw_field(Field* field, View* owner,
     return;
   }
 
-  if (details::ViewText::width(context.font, context.text, string) <=
-      available) {
-    draw_string(string, owner, context, rect, text_color);
-  } else {
-    draw_string(details::ViewText::truncate(context.font, context.text, string,
-                                            available, truncate_),
-                owner, context, rect, text_color);
-  }
+  draw_string(details::ViewText::truncate(context.font, context.text, string,
+                                          available, truncate_),
+              owner, context, rect, text_color);
 }
 
 int StringColumn::compare_fields(const Field* field1, const Field* field2) {
@@ -409,8 +403,16 @@ void GraphColumn::get_field_text(Field* field, std::string* into) const {
 BitmapField::BitmapField(std::shared_ptr<const gfx::Bitmap> bitmap)
     : bitmap_(std::move(bitmap)) {}
 
+BitmapField::BitmapField(gfx::Icon icon) : icon_(std::move(icon)) {}
+
 void BitmapField::set_bitmap(std::shared_ptr<const gfx::Bitmap> bitmap) {
   bitmap_ = std::move(bitmap);
+  icon_.reset();
+}
+
+const gfx::Bitmap* BitmapField::bitmap_for(float scale) const {
+  return icon_.has_value() ? icon_->bitmap(scale).value_or(nullptr)
+                           : bitmap_.get();
 }
 
 const gfx::Bitmap* BitmapField::bitmap() const { return bitmap_.get(); }
@@ -423,21 +425,22 @@ BitmapColumn::BitmapColumn(std::string_view title, float width, float min_width,
 void BitmapColumn::draw_field(Field* field, View* /* owner*/,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& /* text_color*/) {
-  const gfx::Bitmap* bitmap = dynamic_cast<BitmapField*>(field)->bitmap();
+  const gfx::Bitmap* bitmap =
+      dynamic_cast<BitmapField*>(field)->bitmap_for(context.scale);
   if (bitmap == nullptr) {
     return;
   }
 
-  const gfx::Rect pixels = bitmap->bounds();
+  const gfx::Size size = bitmap->logical_size();
   const float available = rect.width() - (2 * text_margin);
-  if (pixels.is_empty() || available <= 0 || rect.height() <= 0) {
+  if (size.w <= 0 || size.h <= 0 || available <= 0 || rect.height() <= 0) {
     return;
   }
 
-  const float scale = std::min(
-      {1.0F, available / pixels.width(), rect.height() / pixels.height()});
-  const float width = std::round(pixels.width() * scale);
-  const float height = std::round(pixels.height() * scale);
+  const float scale =
+      std::min({1.0F, available / size.w, rect.height() / size.h});
+  const float width = std::round(size.w * scale);
+  const float height = std::round(size.h * scale);
 
   float x = rect.x0 + text_margin;
   switch (alignment()) {
@@ -454,7 +457,8 @@ void BitmapColumn::draw_field(Field* field, View* /* owner*/,
   }
   const float y = std::round(rect.y0 + ((rect.height() - height) / 2));
   context.canvas.draw_image(bitmap->image(),
-                            {0, 0, pixels.width(), pixels.height()},
+                            {0, 0, static_cast<float>(bitmap->pixel_width()),
+                             static_cast<float>(bitmap->pixel_height())},
                             {x, y, x + width, y + height});
 }
 
@@ -471,8 +475,8 @@ float BitmapColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
-  const gfx::Bitmap* bitmap = dynamic_cast<BitmapField*>(field)->bitmap();
-  return (bitmap != nullptr ? bitmap->bounds().width() : 0.0F) +
+  const gfx::Bitmap* bitmap = dynamic_cast<BitmapField*>(field)->bitmap_for(1);
+  return (bitmap != nullptr ? bitmap->logical_size().w : 0.0F) +
          (2 * text_margin);
 }
 

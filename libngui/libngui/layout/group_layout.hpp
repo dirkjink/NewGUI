@@ -38,7 +38,8 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   /// The spacing between items, constants resolved.
   /// \return The spacing between items, in logical pixels.
   [[nodiscard]] float spacing() const;
-  /// Sets the spacing (pixels or a spacing constant); NaN counts as 0.
+  /// Sets the spacing (pixels or a spacing constant). NaN is ignored; pixels
+  /// stop at size_unlimited in both directions.
   /// \param spacing The space between items, in logical pixels or a spacing
   /// constant such as use_default_spacing.
   void set_spacing(float spacing);

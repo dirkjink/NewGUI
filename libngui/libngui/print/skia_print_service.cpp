@@ -263,21 +263,20 @@ std::expected<void, Error> SkiaPrintService::print(
     }
   }
   const std::string bytes = std::move(memory).str();
-  if (printer->writes_file) {
-    // UTF-8, not the narrow string MSVC takes in the system's code page
-    const std::optional<std::filesystem::path> path =
-        ngui::details::path_from_utf8(settings.file);
-    if (!path.has_value()) {
-      return failure(ErrorCode::io_error, "cannot write " + settings.file);
-    }
-    if (!replace_file(*path, bytes)) {
-      return failure(ErrorCode::io_error, "cannot write " + settings.file);
-    }
-    return {};
+#if !LIBNGUI_IS(OS_WINDOWS)
+  if (!printer->writes_file) {
+    return details::cups_print(data_->options.cups_library, printer->name,
+                               job_name, std::as_bytes(std::span(bytes)),
+                               settings.copies);
   }
-  return details::cups_print(data_->options.cups_library, printer->name,
-                             job_name, std::as_bytes(std::span(bytes)),
-                             settings.copies);
+#endif
+  // UTF-8, not the narrow string MSVC takes in the system's code page
+  const std::optional<std::filesystem::path> path =
+      ngui::details::path_from_utf8(settings.file);
+  if (!path.has_value() || !replace_file(*path, bytes)) {
+    return failure(ErrorCode::io_error, "cannot write " + settings.file);
+  }
+  return {};
 }
 
 std::int32_t SkiaPrintService::resolution(std::string_view printer) const {

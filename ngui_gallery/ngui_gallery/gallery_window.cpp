@@ -84,7 +84,6 @@ constexpr std::uint32_t msg_look = four_char_code("GLOK");
 constexpr std::uint32_t msg_dark = four_char_code("GDRK");
 constexpr std::uint32_t msg_file_chosen = four_char_code("GFIL");
 constexpr std::uint32_t msg_about = four_char_code("GABT");
-constexpr std::uint32_t msg_relayout = four_char_code("GRLY");
 // The menu items and controls that only show themselves.
 constexpr std::uint32_t msg_shown = four_char_code("GSHW");
 
@@ -420,13 +419,6 @@ std::unique_ptr<View> make_appearance_page() {
       "sync_switch", LIBNGUI_TRANSLATE("Sync automatically"),
       std::make_unique<Message>(msg_shown));
   sync->set_value(widgets::control_on);
-  // Workaround (libngui 0.1.0): in the looks haiku and flat a CheckBox laid
-  // out at its preferred width cuts its label short ("Show hidden fil..."),
-  // the look be does not. Given the whole width of the page, the labels
-  // show; this goes when CheckBox measures its label as those looks draw it.
-  for (View* line : std::to_array<View*>({hidden.get(), extensions.get()})) {
-    line->set_explicit_max_size({layout::size_unlimited, layout::size_unset});
-  }
 
   auto revert = std::make_unique<widgets::Button>(
       "revert_button", LIBNGUI_TRANSLATE("Revert"),
@@ -464,7 +456,9 @@ std::unique_ptr<View> make_appearance_page() {
       .add(std::move(sync))
       .add_glue()
       .add(buttons_row(std::move(revert), std::move(apply)));
-  // Enter applies; the default button once it is in the window
+  // Enter applies; the default button once it is in the window. The analyzer
+  // loses the button on its way into the row, which owns it.
+  // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDelete)
   apply_button->make_default(true);
   return page;
 }
@@ -506,8 +500,7 @@ GalleryWindow::GalleryWindow(gfx::Rect frame, Presentation presentation)
              presentation == Presentation::window
                  ? WindowFlag::quit_on_window_close |
                        WindowFlag::auto_update_size_limits
-                 : WindowFlags(WindowFlag::not_resizable)),
-      icons_(std::make_shared<IconCache>()) {
+                 : WindowFlags(WindowFlag::not_resizable)) {
   auto content =
       std::make_unique<layout::GroupView>(layout::Orientation::vertical, 0.0F);
   auto panes =
@@ -574,11 +567,6 @@ void GalleryWindow::message_received(Message* message) {
     case msg_file_chosen:
       show_selection();
       return;
-    case msg_relayout:
-      // another look measures otherwise: its fonts and frames may need
-      // other room
-      root_view()->invalidate_layout(true);
-      return;
     case msg_about: {
       auto alert = std::make_unique<widgets::Alert>(
           LIBNGUI_TRANSLATE("About NewGUI Gallery"),
@@ -613,10 +601,8 @@ void GalleryWindow::dispatch_message(Message* message, Handler* target) {
   if (target != this) {
     return;
   }
-  if (message->what == msg_look_changed) {
-    (void)post_message(msg_relayout);
-    show_look_and_colors();
-  } else if (message->what == msg_colors_updated) {
+  if (message->what == msg_look_changed ||
+      message->what == msg_colors_updated) {
     show_look_and_colors();
   }
 }
@@ -627,23 +613,19 @@ std::unique_ptr<View> GalleryWindow::make_toolbar() {
   // icons without a label: what a screen reader says, and the mouse's tip
   back->set_accessible_name(LIBNGUI_TRANSLATE("Back"));
   back->set_tool_tip(LIBNGUI_TRANSLATE("Back"));
-  back->set_icons(icons_);
   auto forward =
       std::make_unique<ToolButton>("forward_button", "Action_GoForward_3",
                                    std::make_unique<Message>(msg_shown));
   forward->set_accessible_name(LIBNGUI_TRANSLATE("Forward"));
   forward->set_enabled(false);
-  forward->set_icons(icons_);
   auto up = std::make_unique<ToolButton>("up_button", "Action_GoUp_3_Large",
                                          std::make_unique<Message>(msg_shown));
   up->set_accessible_name(LIBNGUI_TRANSLATE("Up"));
   up->set_tool_tip(LIBNGUI_TRANSLATE("Up"));
-  up->set_icons(icons_);
   auto home = std::make_unique<ToolButton>(
       "home_button", "Action_GoHome_3", std::make_unique<Message>(msg_shown));
   home->set_accessible_name(LIBNGUI_TRANSLATE("Home"));
   home->set_tool_tip(LIBNGUI_TRANSLATE("Home"));
-  home->set_icons(icons_);
   auto path = std::make_unique<widgets::Label>(
       "path_label", LIBNGUI_TRANSLATE("Home \u203a Projects \u203a NewGUI"));
   auto search = std::make_unique<widgets::TextField>(
@@ -722,8 +704,8 @@ std::unique_ptr<View> GalleryWindow::make_sidebar() {
     if (std::string_view(place.name) == "NewGUI") {
       chosen = list->full_list_count_items();
     }
-    list->add_item(std::make_unique<IconItem>(place.name, place.icon,
-                                              place.level, icons_));
+    list->add_item(
+        std::make_unique<IconItem>(place.name, place.icon, place.level));
   }
   list->select(chosen);
   list->set_selection_message(std::make_unique<Message>(msg_shown));
@@ -752,7 +734,6 @@ std::unique_ptr<View> GalleryWindow::make_files() {
   files->set_latch_width(0);
   auto name_column = std::make_unique<NameColumn>(LIBNGUI_TRANSLATE("Name"),
                                                   210.0F, 100.0F, 480.0F);
-  name_column->set_icons(icons_);
   files->add_column(std::move(name_column), 0);
   files->add_column(std::make_unique<widgets::SizeColumn>(
                         LIBNGUI_TRANSLATE("Size"), 80.0F, 50.0F, 160.0F,
@@ -797,7 +778,6 @@ std::unique_ptr<View> GalleryWindow::make_files() {
 
 std::unique_ptr<View> GalleryWindow::make_inspector() {
   auto header = std::make_unique<InfoHeader>("info_header");
-  header->set_icons(icons_);
   header_ = header.get();
   auto tabs = std::make_unique<widgets::TabView>("inspector_tabs");
   tabs->add_tab(make_general_page());

@@ -19,6 +19,7 @@
 
 #if LIBNGUI_IS(OS_MACOS)
 #  include <libngui/private/foundation/byte_view.hpp>
+#  include <libngui/text/private/font_weight.hpp>
 #  include <libngui/text/private/harfbuzz_holders.hpp>
 #  include <libngui/text/private/named_instances.hpp>
 
@@ -56,9 +57,8 @@ constexpr CGFloat base_size = 12;
 // CoreText's weights (CTFontDescriptor's kCTFontWeightTrait, -1 to 1) at
 // Haiku's faces: bold from 0.4 (700), heavy from 0.56 (900), light up to
 // -0.4 (300), as DirectWrite's weights.
-constexpr double bold_weight = 0.4;
-constexpr double heavy_weight = 0.56;
-constexpr double light_weight = -0.4;
+constexpr details::WeightLimits core_text_weights{
+    .light = -0.4, .bold = 0.4, .heavy = 0.56};
 
 // Holds a CoreFoundation object and releases it.
 template <typename T>
@@ -408,7 +408,7 @@ class CoreTextSource final : public FontSource {
       }
       seen.emplace(family, style);
 
-      FontFaceFlags face;
+      FontFaceFlags face = FontFace::regular;
       bool fixed = false;
       const Cf<CFTypeRef> traits(
           CTFontDescriptorCopyAttribute(descriptor, kCTFontTraitsAttribute));
@@ -423,21 +423,12 @@ class CoreTextSource final : public FontSource {
         const double weight =
             trait<double>(dictionary, kCTFontWeightTrait, kCFNumberDoubleType)
                 .value_or(0);
-        if (weight >= heavy_weight) {
-          face |= FontFace::heavy;
-        } else if (weight >= bold_weight ||
-                   (symbolic & kCTFontTraitBold) != 0) {
-          face |= FontFace::bold;
-        } else if (weight <= light_weight) {
-          face |= FontFace::light;
-        }
-        if ((symbolic & kCTFontTraitItalic) != 0) {
-          face |= FontFace::italic;
-        }
+        // some bold fonts say so only in their symbolic traits
+        const bool bold = (symbolic & kCTFontTraitBold) != 0;
+        face = details::face_of_weight(
+            bold ? std::max(weight, core_text_weights.bold) : weight,
+            core_text_weights, (symbolic & kCTFontTraitItalic) != 0);
         fixed = (symbolic & kCTFontTraitMonoSpace) != 0;
-      }
-      if (face.is_empty()) {
-        face = FontFace::regular;
       }
       list.push_back({std::move(*location), std::move(family), std::move(style),
                       face, fixed});

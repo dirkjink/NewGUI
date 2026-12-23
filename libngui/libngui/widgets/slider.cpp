@@ -313,7 +313,9 @@ void Slider::mouse_up(gfx::Point point) {
 
 void Slider::mouse_moved(gfx::Point point, MouseTransit transit,
                          const Message* message) {
-  if (is_tracking()) {
+  // NewGUI: a slider disabled during the drag keeps its value, as
+  // ChannelSlider does
+  if (is_enabled() && is_tracking()) {
     if (constrain_point(point, location())) {
       const std::int32_t value = value_for_point(point);
       if (value != this->value()) {

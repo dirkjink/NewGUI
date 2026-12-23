@@ -450,14 +450,14 @@ void TabView::attached_to_window() {
   }
 
   // NewGUI: the window's look may set the height of the tabs (18.13)
-  if (!tab_height_set_) {
+  if (!tab_height_.has_value()) {
     layout_container_view(get_layout() != nullptr);
   }
 }
 
 void TabView::message_received(Message* message) {
   // NewGUI: the new look may set another height of the tabs (18.13)
-  if (message->what == msg_look_changed && !tab_height_set_) {
+  if (message->what == msg_look_changed && !tab_height_.has_value()) {
     layout_container_view(get_layout() != nullptr);
     invalidate();
   }
@@ -934,26 +934,30 @@ void TabView::set_tab_height(float height) {
     return;
   }
   height = std::max(height, 0.0F);
-  if (tab_height_set_ && tab_height_ == height) {
+  if (tab_height_ == height) {
     return;
   }
 
   tab_height_ = height;
-  tab_height_set_ = true;
   layout_container_view(get_layout() != nullptr);
 
   invalidate();
 }
 
 float TabView::tab_height() const {
-  // NewGUI: the look's height, a pixel count (18.13)
-  if (!tab_height_set_) {
-    if (const std::optional<float> height = look().control_height(
-            look::ControlKind::tab_bar, text::TextSystem::get_default())) {
-      return *height - 1;
-    }
+  if (tab_height_.has_value()) {
+    return *tab_height_;
   }
-  return tab_height_;
+  // NewGUI: the look's height, a pixel count (18.13), else Haiku's, both
+  // measured each time, since the font changes with the look
+  const text::TextSystem& text = text::TextSystem::get_default();
+  if (const std::optional<float> height =
+          look().control_height(look::ControlKind::tab_bar, text)) {
+    return *height - 1;
+  }
+  const text::FontHeight fh = details::ViewText::height(own_font(), text);
+  return std::ceil(fh.ascent + fh.descent + fh.leading +
+                   (look().default_label_spacing(text) * 1.3F));
 }
 
 void TabView::set_border(BorderStyle border_style) {
@@ -1020,11 +1024,6 @@ void TabView::init_object(bool layouted, ButtonWidth width) {
   tab_side_ = TabSide::top;
 
   set_view_color(look::ColorRole::panel_background);
-
-  const text::TextSystem& text = text::TextSystem::get_default();
-  const text::FontHeight fh = details::ViewText::height(own_font(), text);
-  tab_height_ = std::ceil(fh.ascent + fh.descent + fh.leading +
-                          (look().default_label_spacing(text) * 1.3F));
 
   container_view_ = nullptr;
   init_container_view(layouted);

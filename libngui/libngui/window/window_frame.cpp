@@ -123,16 +123,22 @@ void Window::look_changed() {
       look_frame_->set(frame_look, std::move(next));
       // the content stays where it is; the window around it changes
       if (platform_window_ != nullptr) {
-        const gfx::Rect outer = look_frame_->outer(frame_);
-        platform_window_->move_to({outer.x0, outer.y0});
-        platform_window_->resize_to({outer.width(), outer.height()});
-        set_size_limits(min_size_.w, max_size_.w, min_size_.h, max_size_.h);
+        fit_platform_window();
       }
       surface_.reset();
       frame_changed();
     }
   }
   invalidate_all_views();
+}
+
+// Puts the platform's window around the content and the frame drawn now, and
+// its size limits with it.
+void Window::fit_platform_window() {
+  const gfx::Rect outer = look_frame_->outer(frame_);
+  platform_window_->move_to({outer.x0, outer.y0});
+  platform_window_->resize_to({outer.width(), outer.height()});
+  set_size_limits(min_size_.w, max_size_.w, min_size_.h, max_size_.h);
 }
 
 std::expected<void, Error> Window::set_decorator_settings(
@@ -208,10 +214,7 @@ void Window::set_look(WindowLook look) {
   }
   // the content stays where it is; the window around it changes
   if (platform_window_ != nullptr) {
-    const gfx::Rect outer = look_frame_->outer(frame_);
-    platform_window_->move_to({outer.x0, outer.y0});
-    platform_window_->resize_to({outer.width(), outer.height()});
-    set_size_limits(min_size_.w, max_size_.w, min_size_.h, max_size_.h);
+    fit_platform_window();
     if (look_frame_->decorator() == nullptr) {
       platform_window_->set_frame_layout({});
     }

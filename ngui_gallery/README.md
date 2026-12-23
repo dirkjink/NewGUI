@@ -102,7 +102,7 @@ views by the names of the file.
 | `ngui_gallery/ngui_gallery.cpp` | `main()`, the options, the application and the screenshots: the snapshot loop and the difference matting |
 | `ngui_gallery/gallery_window.hpp`, `.cpp` | the window: menu bar, toolbar, sidebar, table, inspector with its three pages, the look and colors switches |
 | `ngui_gallery/gallery_window.ngui` | the window's content in the language of ADR-146; not built |
-| `ngui_gallery/gallery_views.hpp`, `.cpp` | what the gallery adds: icons drawn for the device pixels (`IconCache`), a list item with an icon, a toolbar button, the inspector's head, the column of names, and `DesktopFrame` |
+| `ngui_gallery/gallery_views.hpp`, `.cpp` | what the gallery adds: a list item with an icon, a toolbar button of a fixed size, the inspector's head, the column of names, and `DesktopFrame` |
 
-Haiku's icons are drawn from their SVG files for the window's scale, so that they stay sharp at `--scale 2`; the
-gallery does not use `Control::set_icon()` or `BitmapColumn` for them, which take bitmaps of a fixed pixel size.
+Haiku's icons are `gfx::Icon`s, drawn from their SVG files for the window's scale, so that they stay sharp at
+`--scale 2`.

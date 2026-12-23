@@ -10,6 +10,7 @@
 #include <libngui/widgets/pop_up_menu.hpp>
 
 #include "support/menu_items.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
@@ -17,7 +18,6 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -28,7 +28,6 @@
 #include <gtest/gtest.h>
 
 #include <atomic>
-#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -190,48 +189,21 @@ struct PopUpState {
   std::vector<std::string> done;
 };
 
-class RunningPopUps {
+class RunningPopUps : public test::RunningWindow {
  public:
-  RunningPopUps() : window_(*Looper::run(std::make_unique<PopUpWindow>())) {}
-
-  ~RunningPopUps() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-  }
-  RunningPopUps(const RunningPopUps&) = delete;
-  RunningPopUps& operator=(const RunningPopUps&) = delete;
-  RunningPopUps(RunningPopUps&&) = delete;
-  RunningPopUps& operator=(RunningPopUps&&) = delete;
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void click(gfx::Point where) {
-    mouse(msg_mouse_down, where, 1);
-    mouse(msg_mouse_up, where, 0);
-  }
-
-  void key(char byte) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", std::string(1, byte));
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
+  RunningPopUps() : RunningWindow(std::make_unique<PopUpWindow>()) {}
 
   void mode(std::int32_t mode) {
     Message message(pop_up_mode);
     (void)message.add_int32("mode", mode);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   PopUpState ask() {
     // Twice, as RunningMenus::ask().
     Message reply;
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
     PopUpState state;
     state.popups = reply.get_int32("popups", -1);
     state.tracking = reply.get_bool("tracking", false);
@@ -244,9 +216,6 @@ class RunningPopUps {
     }
     return state;
   }
-
- private:
-  Messenger window_;
 };
 
 TEST(PopUpMenuTest, GoOpensWhereTheMouseIsAndChooses) {

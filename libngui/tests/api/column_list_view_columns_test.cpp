@@ -10,6 +10,7 @@
 
 #include "api/column_list_rows.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
@@ -32,7 +33,6 @@
 
 #include <gtest/gtest.h>
 
-#include <chrono>
 #include <cstdint>
 #include <initializer_list>
 #include <memory>
@@ -112,31 +112,11 @@ class TitleWindow : public Window {
 };
 
 // A running TitleWindow with a ManualClock and the fixed text system.
-class RunningTitles {
+class RunningTitles : private test::TestClock,
+                      private test::FixedText,
+                      public test::RunningWindow {
  public:
-  RunningTitles() {
-    Clock::set_default(&clock_);
-    text::TextSystem::set_default(&text_);
-    window_ = *Looper::run(std::make_unique<TitleWindow>());
-  }
-
-  ~RunningTitles() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-    text::TextSystem::set_default(nullptr);
-    Clock::set_default(nullptr);
-  }
-  RunningTitles(const RunningTitles&) = delete;
-  RunningTitles& operator=(const RunningTitles&) = delete;
-  RunningTitles(RunningTitles&&) = delete;
-  RunningTitles& operator=(RunningTitles&&) = delete;
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
+  RunningTitles() : RunningWindow(std::make_unique<TitleWindow>()) {}
 
   // Pressed at x on the titles, moved to \a to and released there.
   void drag(float x, gfx::Point to) {
@@ -145,38 +125,33 @@ class RunningTitles {
     mouse(msg_mouse_up, to, 0);
     // the window must have seen the drag before the time moves on
     (void)columns();
-    clock_.advance(1s);
-  }
-
-  void key(char byte) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", std::string(1, byte));
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    manual_clock.advance(1s);
   }
 
   void set_flags(widgets::ColumnFlags flags) {
     Message message(TitleWindow::msg_flags);
     (void)message.add_int32("flags", static_cast<std::int32_t>(flags.raw()));
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   void move_first_column_last() {
-    EXPECT_TRUE(window_.send_message(Message(TitleWindow::msg_move_first_last))
+    EXPECT_TRUE(messenger()
+                    .send_message(Message(TitleWindow::msg_move_first_last))
                     .has_value());
   }
 
   // The selected rows.
   std::string selected() {
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
     return std::string(reply.get_string("selected", "?"));
   }
 
   std::vector<std::string> columns(std::int32_t* sorted = nullptr,
                                    std::int32_t* popups = nullptr) {
     Message reply;
-    (void)window_.send_message(Message(msg_ask), &reply);
-    (void)window_.send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
+    (void)messenger().send_message(Message(msg_ask), &reply);
     std::vector<std::string> columns;
     for (std::int32_t i = 0; auto column = reply.find_string("column", i);
          i++) {
@@ -190,11 +165,6 @@ class RunningTitles {
     }
     return columns;
   }
-
- private:
-  ManualClock clock_;
-  test::FixedTextSystem text_;
-  Messenger window_;
 };
 
 TEST(ColumnListViewColumnsTest, TitlesResizeMoveAndHideColumns) {

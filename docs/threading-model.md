@@ -187,7 +187,7 @@ This is why a looper must not move between threads, and why the end of `Applicat
 ## Tests
 
 - **`test::Driver`** runs `Application::run()` with the headless platform on a runner thread of its own. For that application the runner is the main thread in the sense of the terms above. The test's own thread drives it from outside, as any other thread would (ADR-087).
-- **Queries of the test kit** (`find<T>()`, `find_by_label()`, `frame()`, `value()`, ...) run on the window's thread through `details::run_on_looper()`, which runs work on a looper's thread with the looper locked and waits for it. The member forms of `Window::snapshot()`, `capture_frame()` and `record()` may be called from any thread for the same reason (ADR-090).
+- **Queries of the test kit** (`find<T>()`, `find_by_label()`, `frame()`, `value()`, ...) run on the window's thread through `details::run_on_looper()`, which runs work on a looper's thread and waits for it. The member forms of `Window::snapshot()`, `capture_frame()` and `record()` may be called from any thread for the same reason (ADR-090).
 - **`ManualClock`** makes time a parameter of the test: timers run when the test advances the clock, on the test's thread.
 - The thread tests run in every build of the matrix and in the AddressSanitizer + UndefinedBehaviorSanitizer preset. There is no ThreadSanitizer preset and no ThreadSanitizer job in CI; ADR-050 records one ThreadSanitizer run for the look switch.
 

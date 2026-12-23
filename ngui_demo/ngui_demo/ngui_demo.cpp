@@ -23,6 +23,7 @@
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/icon_utils.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/picture.hpp>
@@ -100,6 +101,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 #ifdef NGUI_DEMO_WITH_BLEND2D
 #  include <libngui/gfx/blend2d_backend.hpp>
 #endif
@@ -231,24 +233,20 @@ class IconSheet : public View {
     const float height = gap + (16 + gap) + (32 + gap) + (largest + gap);
     set_explicit_min_size({width, height});
     set_explicit_preferred_size({width, height});
+    for (const float side : sides) {
+      for (const std::string_view name : names) {
+        icons_.push_back(gfx::Icon::system(name, {side, side}));
+      }
+    }
   }
 
   void draw(look::DrawContext& context) override {
-    if (scale_ != context.scale) {
-      icons_.clear();
-      scale_ = context.scale;
-    }
     float y = gap;
-    for (const float side : {16.0F, 32.0F, largest}) {
+    std::size_t next = 0;
+    for (const float side : sides) {
       float x = gap;
-      for (const std::string_view name : names) {
-        const gfx::Bitmap* icon = icon_named(name, side);
-        if (icon != nullptr) {
-          const gfx::Rect pixels = icon->bounds();
-          context.canvas.draw_image(icon->image(),
-                                    {0, 0, pixels.width(), pixels.height()},
-                                    {x, y, x + side, y + side});
-        }
+      for (std::size_t i = 0; i < names.size(); i++) {
+        icons_[next++].draw(context.canvas, {x, y}, context.scale);
         x += largest + gap;
       }
       y += side + gap;
@@ -258,28 +256,14 @@ class IconSheet : public View {
  private:
   static constexpr float gap = 8;
   static constexpr float largest = 64;
+  static constexpr std::array<float, 3> sides = {16, 32, largest};
   static constexpr std::array<std::string_view, 11> names = {
       "Alert_Info",    "Alert_Idea",     "Alert_Warning",   "Alert_Stop",
       "Notify_Notice", "Notify_Achtung", "Notify_Danger",   "Folder_generic",
       "File_PDF",      "App_Generic_2",  "flags/DE Germany"};
 
-  const gfx::Bitmap* icon_named(std::string_view name, float side) {
-    const std::string key = std::string(name) + "@" + std::to_string(side);
-    auto found = icons_.find(key);
-    if (found == icons_.end()) {
-      const float pixels = std::ceil(side * scale_);
-      auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, pixels, pixels},
-                                                gfx::ColorSpace::rgba32);
-      if (!gfx::IconUtils::get_system_icon(name, *icon).has_value()) {
-        icon.reset();
-      }
-      found = icons_.emplace(key, std::move(icon)).first;
-    }
-    return found->second.get();
-  }
-
-  std::map<std::string, std::unique_ptr<gfx::Bitmap>> icons_;
-  float scale_ = 1;
+  // the names at each of the sides, in the order they are drawn
+  std::vector<gfx::Icon> icons_;
 };
 
 // The counter's label: a right click opens a context menu with the

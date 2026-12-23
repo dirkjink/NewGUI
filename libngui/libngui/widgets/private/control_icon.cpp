@@ -17,6 +17,8 @@
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 
 #include <algorithm>
@@ -51,6 +53,7 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> to_rgba32(
   if (auto imported = converted->import_bits(bitmap); !imported.has_value()) {
     return std::unexpected(imported.error());
   }
+  converted->set_logical_size(bitmap.logical_size());
   return converted;
 }
 
@@ -109,6 +112,11 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> trimmed_bitmap(
     std::ranges::copy(bits.subspan(static_cast<std::size_t>(from), row_bytes),
                       dst.subspan(static_cast<std::size_t>(to)).begin());
   }
+  const gfx::Size size = bitmap.logical_size();
+  trimmed->set_logical_size({static_cast<float>(right - left + 1) * size.w /
+                                 static_cast<float>(width),
+                             static_cast<float>(bottom - top + 1) * size.h /
+                                 static_cast<float>(height)});
   return trimmed;
 }
 
@@ -212,6 +220,7 @@ std::expected<void, Error> ControlIcon::set_to(const gfx::Bitmap& bitmap,
     *rgba = std::move(*trimmed);
   }
 
+  icon_.reset();
   for (auto& slot : enabled_) {
     slot.reset();
   }
@@ -219,6 +228,35 @@ std::expected<void, Error> ControlIcon::set_to(const gfx::Bitmap& bitmap,
     slot.reset();
   }
   return make_bitmaps(**rgba, flags);
+}
+
+std::expected<void, Error> ControlIcon::set_to(const gfx::Icon& icon,
+                                               IconFlags flags) {
+  // the size of an icon says where it is on the screen: nothing to trim
+  flags.clear(IconFlag::trim);
+  flags.clear(IconFlag::trim_keep_aspect);
+  const auto bitmap = icon.bitmap(1);
+  if (!bitmap.has_value()) {
+    return std::unexpected(bitmap.error());
+  }
+  if (auto made = set_to(**bitmap, flags); !made.has_value()) {
+    return made;
+  }
+  icon_ = icon;
+  flags_ = flags;
+  scale_ = 1;
+  return {};
+}
+
+void ControlIcon::prepare(float scale) {
+  if (!icon_.has_value() || scale == scale_) {
+    return;
+  }
+  // without one for this scale, those of the last one are drawn
+  const auto bitmap = icon_->bitmap(scale);
+  if (bitmap.has_value() && make_bitmaps(**bitmap, flags_).has_value()) {
+    scale_ = scale;
+  }
 }
 
 std::expected<void, Error> ControlIcon::set_bitmap(const gfx::Bitmap* bitmap,
@@ -231,6 +269,8 @@ std::expected<void, Error> ControlIcon::set_bitmap(const gfx::Bitmap* bitmap,
   if (!known) {
     return failure(ErrorCode::invalid_argument, "no such icon state");
   }
+  // from now on single bitmaps, which prepare() must not replace
+  icon_.reset();
   if (bitmap == nullptr) {
     slot(which, disabled).reset();
     return {};
@@ -268,8 +308,10 @@ bool ControlIcon::is_empty() const {
 std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
                                                      IconFlags flags) {
   const gfx::Rect bounds = bitmap.bounds();
-  const auto make = [&bounds]() {
+  const gfx::Size size = bitmap.logical_size();
+  const auto make = [&bounds, size]() {
     auto made = std::make_unique<gfx::Bitmap>(bounds, gfx::ColorSpace::rgba32);
+    made->set_logical_size(size);
     return made->is_valid() ? std::move(made) : nullptr;
   };
   auto normal = make();

@@ -866,7 +866,9 @@ void ColorControl::mouse_down(gfx::Point where) {
 
 void ColorControl::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
                                const Message* /* dragged*/) {
-  if (!is_tracking()) {
+  // NewGUI: a control disabled during the drag keeps its color, as
+  // ChannelSlider does
+  if (!is_enabled() || !is_tracking()) {
     return;
   }
 
@@ -893,6 +895,8 @@ void ColorControl::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
 
   notify_modification(before);
 }
+
+void ColorControl::cancel_press() { clicked_ramp_ = -1; }
 
 void ColorControl::get_preferred_size(float* width, float* height) {
   // NewGUI: pixel counts from 0 (the palette frame begins there)

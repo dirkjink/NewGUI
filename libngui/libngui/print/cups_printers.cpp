@@ -235,17 +235,4 @@ std::expected<void, Error> details::cups_print(const std::string& library,
   return {};
 }
 
-std::vector<PrinterInfo> details::gdi_printers() { return {}; }
-
-std::expected<void, Error> details::gdi_print(
-    std::string_view /* printer*/, std::string_view /* title*/,
-    std::span<const PrintPage> /* pages*/, const PrintSettings& /* settings*/,
-    const details::PageRasterizer& /* raster*/) {
-  return failure(ErrorCode::not_supported, "GDI is Windows only");
-}
-
-std::int32_t details::gdi_resolution(std::string_view /* printer*/) {
-  return 300;
-}
-
 }  // namespace ngui::print

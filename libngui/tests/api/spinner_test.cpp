@@ -5,6 +5,7 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
@@ -109,71 +110,35 @@ struct SpinState {
 };
 
 // A running SpinnerWindow, activated, with the fixed text system.
-class RunningSpinner {
+class RunningSpinner : private test::FixedText, public test::RunningWindow {
  public:
-  RunningSpinner() {
-    text::TextSystem::set_default(&text_);
-    window_ = *Looper::run(std::make_unique<SpinnerWindow>());
+  RunningSpinner() : RunningWindow(std::make_unique<SpinnerWindow>()) {
     activate(true);
-  }
-
-  ~RunningSpinner() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-    text::TextSystem::set_default(nullptr);
-  }
-  RunningSpinner(const RunningSpinner&) = delete;
-  RunningSpinner& operator=(const RunningSpinner&) = delete;
-  RunningSpinner(RunningSpinner&&) = delete;
-  RunningSpinner& operator=(RunningSpinner&&) = delete;
-
-  void activate(bool active) const {
-    Message activated(msg_window_activated);
-    (void)activated.add_bool("active", active);
-    EXPECT_TRUE(window_.send_message(activated).has_value());
   }
 
   // Enables or disables the spinner; its field gets the focus.
   void enable(bool enabled) const {
     Message message(msg_enable);
     (void)message.add_bool("enabled", enabled);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void key(std::string_view bytes, ModifierFlags modifiers = {}) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", bytes);
-    (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   void style(widgets::SpinnerButtonStyle style) {
     Message message(four_char_code("STYL"));
     (void)message.add_int32("style", static_cast<std::int32_t>(style));
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   SpinState ask() {
     Message reply;
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
     return {.value = reply.get_int32("value", -1),
             .text = std::string(reply.get_string("text", "?")),
             .sent = reply.get_int32("sent", -1),
             .up = reply.get_bool("up", false),
             .down = reply.get_bool("down", false)};
   }
-
- private:
-  FixedTextSystem text_;
-  Messenger window_;
 };
 
 // The spinner "count" of 200 × 24 at (10, 10): its text field ends 3

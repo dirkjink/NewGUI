@@ -67,3 +67,11 @@ The text subsystem `ngui_text` (vcpkg feature `text`) is built from three small 
 `TextView` laid text without wrapping out twice for each change: once for the widest line, then again in a text
 rectangle of that width. The width only moves such lines by the alignment, so `TextLayout::set_width()` sets it
 afterwards. One typed character in 200 KB takes 34 ms instead of 67 ms.
+
+## Addendum: a text that fits is not truncated (2026-12-23)
+
+`truncate()` is Haiku's algorithm with the advances of the single characters, while `string_width()` is the advance
+of the shaped text, kerning included. The sum of the advances can be larger, so a label drawn at exactly the width
+its control had measured was cut ("Show hidden files" in Noto Sans at 12 px: 98.99 px shaped, 99.23 px summed).
+`FontTextSystem::truncate()` now returns a text whole if its shaped width fits; only a text that does not is cut, by
+Haiku's algorithm. The price is one shaping per call.

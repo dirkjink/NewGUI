@@ -24,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -165,6 +166,41 @@ TEST(FontTextSystemTest, TruncationUsesTheCharactersAdvances) {
   EXPECT_EQ(fonts[2].role, text::FontRole::fixed);
   for (const text::FontFile& font : fonts) {
     EXPECT_GT(font.data.size(), 100000U);
+  }
+}
+
+TEST(FontTextSystemTest, ATextThatFitsByItsWidthIsNotTruncated) {
+  // What is tested: truncate() of usual labels at exactly their
+  //   string_width(), in every mode, with the fonts of the three looks, plain
+  //   and bold.
+  // Success criteria: Every label stays whole.
+  // Why it matters: Controls measure their label with string_width() and the
+  //   looks draw it truncated to that width; the kerning, which the sum of
+  //   the single advances lacks, cut "Show hidden files" short.
+  //
+  // Given
+  const auto labels = std::to_array<std::string_view>(
+      {"Show hidden files", "Show extensions of some files", "Word wrap",
+       "Tab width", "AVAVAV", "To: Vera"});
+
+  for (const char* const look : {"be", "haiku", "flat"}) {
+    const test::ScopedLook scoped(look);
+    const auto text = bundled();
+    for (const std::string_view label : labels) {
+      for (const text::FontRole role :
+           {text::FontRole::plain, text::FontRole::bold}) {
+        for (const text::TruncationMode mode :
+             {text::TruncationMode::beginning, text::TruncationMode::middle,
+              text::TruncationMode::end}) {
+          // When
+          const std::string shown = text->truncate(
+              label, text->string_width(label, role), mode, role);
+
+          // Then
+          EXPECT_EQ(shown, label) << look;
+        }
+      }
+    }
   }
 }
 

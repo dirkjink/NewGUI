@@ -6,10 +6,9 @@
 
 #include <ngui_gallery/gallery_views.hpp>
 
-#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
-#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/rrect.hpp>
@@ -33,7 +32,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <format>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -87,43 +85,18 @@ std::unique_ptr<look::WindowDecorator> decorator_of(
 
 }  // namespace
 
-const gfx::Bitmap* IconCache::get(std::string_view name, float side,
-                                  float scale) {
-  const float pixels = std::ceil(side * std::max(scale, 1.0F));
-  const std::string key = std::format("{}@{}", name, pixels);
-  auto found = icons_.find(key);
-  if (found == icons_.end()) {
-    auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, pixels, pixels},
-                                              gfx::ColorSpace::rgba32);
-    if (!gfx::IconUtils::get_system_icon(name, *icon).has_value()) {
-      icon.reset();
-    }
-    found = icons_.emplace(key, std::move(icon)).first;
+IconItem::IconItem(std::string_view text, std::string_view icon,
+                   std::uint32_t level)
+    : widgets::StringItem(text, level) {
+  if (!icon.empty()) {
+    icon_ = gfx::Icon::system(icon, {small_icon, small_icon});
   }
-  return found->second.get();
 }
-
-void IconCache::draw(look::DrawContext& context, std::string_view name,
-                     gfx::Rect where, float alpha) {
-  const gfx::Bitmap* icon = get(name, where.width(), context.scale);
-  if (icon == nullptr) {
-    return;
-  }
-  const gfx::Rect pixels = icon->bounds();
-  context.canvas.draw_image(
-      icon->image(), {0, 0, pixels.width(), pixels.height()}, where, alpha);
-}
-
-IconItem::IconItem(std::string_view text, std::string icon, std::uint32_t level,
-                   std::shared_ptr<IconCache> icons)
-    : widgets::StringItem(text, level),
-      icon_(std::move(icon)),
-      icons_(std::move(icons)) {}
 
 void IconItem::draw_item(View* owner, look::DrawContext& context,
                          gfx::Rect frame, const gfx::Color& text_color,
                          bool complete) {
-  if (icon_.empty()) {
+  if (!icon_.has_value()) {
     widgets::StringItem::draw_item(owner, context, frame, text_color, complete);
     return;
   }
@@ -142,37 +115,19 @@ void IconItem::draw_item(View* owner, look::DrawContext& context,
   const float left = snapped(frame.x0 + 4, context.scale);
   const float top =
       snapped(frame.y0 + ((frame.height() - small_icon) / 2), context.scale);
-  icons_->draw(context, icon_,
-               {left, top, left + small_icon, top + small_icon});
+  icon_->draw(context.canvas, {left, top}, context.scale);
   gfx::Rect text_frame = frame;
   text_frame.x0 = left + small_icon + 2;
   widgets::StringItem::draw_item(owner, context, text_frame, text_color,
                                  complete);
 }
 
-ToolButton::ToolButton(std::string_view name, std::string icon,
+ToolButton::ToolButton(std::string_view name, std::string_view icon,
                        std::unique_ptr<Message> message)
-    : widgets::Button(name, "", std::move(message)), icon_(std::move(icon)) {
+    : widgets::Button(name, "", std::move(message)) {
   set_flat(true);
-}
-
-void ToolButton::set_icons(std::shared_ptr<IconCache> icons) {
-  icons_ = std::move(icons);
-  invalidate();
-}
-
-void ToolButton::draw(look::DrawContext& context) {
-  widgets::Button::draw(context);
-  const gfx::Rect area = bounds();
-  const float left =
-      snapped(area.x0 + ((area.width() - tool_icon) / 2), context.scale);
-  const float top =
-      snapped(area.y0 + ((area.height() - tool_icon) / 2), context.scale);
-  if (icons_ == nullptr) {
-    return;
-  }
-  icons_->draw(context, icon_, {left, top, left + tool_icon, top + tool_icon},
-               is_enabled() ? 1.0F : 0.3F);
+  // without the icon's file or a renderer the button is empty
+  (void)set_icon(gfx::Icon::system(icon, {tool_icon, tool_icon}));
 }
 
 gfx::Size ToolButton::min_size() { return preferred_size(); }
@@ -191,16 +146,14 @@ InfoHeader::InfoHeader(std::string_view name)
   title_font_.set_size(std::round(text::Font::plain().size() * 1.3F));
 }
 
-void InfoHeader::set_icons(std::shared_ptr<IconCache> icons) {
-  icons_ = std::move(icons);
-  invalidate();
-}
-
 void InfoHeader::set_file(std::string_view name, std::string_view kind,
                           std::string_view icon) {
   name_ = name;
   kind_ = kind;
-  icon_ = icon;
+  icon_.reset();
+  if (!icon.empty()) {
+    icon_ = gfx::Icon::system(icon, {large_icon, large_icon});
+  }
   invalidate();
 }
 
@@ -210,9 +163,8 @@ void InfoHeader::draw(look::DrawContext& context) {
       context.palette.get(look::ColorRole::panel_background));
   const float top =
       snapped(area.y0 + ((area.height() - large_icon) / 2), context.scale);
-  if (icons_ != nullptr) {
-    icons_->draw(context, icon_,
-                 {area.x0, top, area.x0 + large_icon, top + large_icon});
+  if (icon_.has_value()) {
+    icon_->draw(context.canvas, {area.x0, top}, context.scale);
   }
 
   const float left = area.x0 + large_icon + 12;
@@ -244,27 +196,20 @@ gfx::Size InfoHeader::preferred_size() {
 }
 
 NameField::NameField(std::string_view name, std::string_view icon)
-    : widgets::StringField(name), icon_(icon) {}
+    : widgets::StringField(name),
+      icon_(gfx::Icon::system(icon, {small_icon, small_icon})) {}
 
 NameColumn::NameColumn(std::string_view title, float width, float min_width,
                        float max_width)
     : widgets::StringColumn(title, width, min_width, max_width) {}
 
-void NameColumn::set_icons(std::shared_ptr<IconCache> icons) {
-  icons_ = std::move(icons);
-}
-
 void NameColumn::draw_field(widgets::Field* field, View* owner,
                             look::DrawContext& context, gfx::Rect rect,
                             const gfx::Color& text_color) {
   if (const auto* name = dynamic_cast<const NameField*>(field)) {
-    if (icons_ != nullptr) {
-      const float top =
-          rect.y0 + std::max(0.0F, (rect.height() - small_icon) / 2.0F);
-      icons_->draw(
-          context, name->icon(),
-          {rect.x0 + 2, top, rect.x0 + 2 + small_icon, top + small_icon});
-    }
+    const float top =
+        rect.y0 + std::max(0.0F, (rect.height() - small_icon) / 2.0F);
+    name->icon().draw(context.canvas, {rect.x0 + 2, top}, context.scale);
     // the name in the same place with or without the icon
     rect.x0 += small_icon + 6;
   }

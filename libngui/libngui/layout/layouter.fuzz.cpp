@@ -13,7 +13,6 @@
 #include <libngui/layout/private/simple_layouter.hpp>
 
 #include <cfloat>
-#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -24,19 +23,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::layout;
 
-// Reads the input byte by byte; 0 once it is used up.
-class Bytes {
- public:
-  explicit Bytes(std::span<const std::uint8_t> data) : data_(data) {}
-
-  int next() { return next_ < data_.size() ? data_[next_++] : 0; }
-
-  [[nodiscard]] bool at_end() const { return next_ >= data_.size(); }
-
- private:
-  std::span<const std::uint8_t> data_;
-  std::size_t next_ = 0;
-};
+using Bytes = test::FuzzBytes;
 
 }  // namespace
 

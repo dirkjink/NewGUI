@@ -9,6 +9,7 @@
 #include <libngui/error.hpp>
 #include <libngui/private/foundation/environment.hpp>
 #include <libngui/private/foundation/read_file.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/image_compare.hpp>
 #include <libngui/test/private/report.hpp>
@@ -123,11 +124,13 @@ std::string moved_hint(const SnapshotSettings& settings, const SnapshotKey& key,
 SnapshotResult updated(const std::filesystem::path& reference, bool written) {
   if (!written) {
     return {.outcome = SnapshotOutcome::failed,
-            .message = "cannot write the reference " + reference.string(),
+            .message = "cannot write the reference " +
+                       ngui::details::utf8_from_path(reference),
             .report = {}};
   }
   return {.outcome = SnapshotOutcome::updated,
-          .message = "reference written: " + reference.string(),
+          .message =
+              "reference written: " + ngui::details::utf8_from_path(reference),
           .report = {}};
 }
 
@@ -137,7 +140,7 @@ SnapshotResult failed(const std::string& why,
   if (report.empty()) {
     message += " (no report: cannot write the report directory)";
   } else {
-    message += "; report: " + report.string();
+    message += "; report: " + ngui::details::utf8_from_path(report);
   }
   message +=
       "; to take the result as the reference, run with --update-snapshots or"
@@ -244,7 +247,8 @@ SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
       const std::filesystem::path report = details::write_image_report(
           settings.report_directory, stem(key), nullptr, actual, nullptr,
           read.error().message);
-      return failed("unreadable reference " + reference.string() + ": " +
+      return failed("unreadable reference " +
+                        ngui::details::utf8_from_path(reference) + ": " +
                         read.error().message,
                     report);
     }
@@ -272,9 +276,9 @@ SnapshotResult check_image_snapshot(const SnapshotSettings& settings,
     const std::filesystem::path report =
         details::write_image_report(settings.report_directory, stem(key),
                                     nullptr, actual, nullptr, "no reference");
-    return failed(
-        "no reference " + reference.string() + moved_hint(settings, key, "png"),
-        report);
+    return failed("no reference " + ngui::details::utf8_from_path(reference) +
+                      moved_hint(settings, key, "png"),
+                  report);
   }
 
   return updated(reference, make_directory(reference.parent_path()) &&
@@ -302,7 +306,8 @@ SnapshotResult check_text_snapshot(const SnapshotSettings& settings,
         expected.has_value() ? &*expected : nullptr, actual);
     return failed(expected.has_value()
                       ? key.file_name(extension) + ": the text differs"
-                      : "no reference " + reference.string() +
+                      : "no reference " +
+                            ngui::details::utf8_from_path(reference) +
                             moved_hint(settings, key, extension),
                   report);
   }

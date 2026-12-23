@@ -13,6 +13,7 @@
 #include "support/menu_items.hpp"
 #include "support/one_slot.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
@@ -215,55 +216,19 @@ struct MenuState {
   bool bar = false;
 };
 
-class RunningMenus {
+class RunningMenus : public test::RunningWindow {
  public:
   explicit RunningMenus(bool shortcuts = false)
-      : window_(*Looper::run(std::make_unique<MenuWindow>(shortcuts))) {}
+      : RunningWindow(std::make_unique<MenuWindow>(shortcuts)) {}
 
-  ~RunningMenus() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-  }
-  RunningMenus(const RunningMenus&) = delete;
-  RunningMenus& operator=(const RunningMenus&) = delete;
-  RunningMenus(RunningMenus&&) = delete;
-  RunningMenus& operator=(RunningMenus&&) = delete;
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void click(gfx::Point where) {
-    mouse(msg_mouse_down, where, 1);
-    mouse(msg_mouse_up, where, 0);
-  }
-
-  void key(char byte, ModifierFlags modifiers = {}) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", std::string(1, byte));
-    (void)add_modifiers(message, modifiers);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void send(std::uint32_t what) {
-    EXPECT_TRUE(window_.send_message(Message(what)).has_value());
-  }
-
-  void deactivate() {
-    Message message(msg_window_activated);
-    (void)message.add_bool("active", false);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
+  void deactivate() { activate(false); }
 
   MenuState ask() {
     // Twice: messages the window sent itself while handling the events
     // (a chosen item's) are in its queue before the second question.
     Message reply;
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
     MenuState state;
     state.popups = reply.get_int32("popups", -1);
     state.tracking = reply.get_bool("tracking", false);
@@ -282,9 +247,6 @@ class RunningMenus {
     state.bar = reply.get_bool("bar", false);
     return state;
   }
-
- private:
-  Messenger window_;
 };
 
 TEST(MenuBarTest, PressDragAndReleaseChooses) {

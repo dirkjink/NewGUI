@@ -51,8 +51,8 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /// The spacing between rows, constants resolved.
   /// \return The spacing between rows, in logical pixels.
   [[nodiscard]] float vertical_spacing() const;
-  /// Sets the spacing between columns: pixels or a spacing constant; NaN counts
-  /// as 0.
+  /// Sets the spacing between columns: pixels or a spacing constant. NaN is
+  /// ignored; pixels stop at size_unlimited in both directions.
   /// \param spacing The new spacing, in logical pixels or a spacing constant
   /// such as use_default_spacing.
   void set_horizontal_spacing(float spacing);
@@ -195,13 +195,6 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /// \param from_index The index it had in the item list, from 0; ignored.
   void item_removed(LayoutItem* item, std::int32_t from_index) override;
 
-  /// Whether an item spans columns.
-  /// \return true if at least one item covers more than one column.
-  bool has_multi_column_items() override;
-  /// Whether an item spans rows.
-  /// \return true if at least one item covers more than one row.
-  bool has_multi_row_items() override;
-
   /// count_columns().
   /// \return The number of columns.
   std::int32_t internal_count_columns() override;
@@ -249,8 +242,6 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   std::vector<Info> row_infos_;
   std::vector<Info> column_infos_;
   std::vector<std::pair<LayoutItem*, Dimensions>> dimensions_;
-  std::int32_t multi_column_items_ = 0;
-  std::int32_t multi_row_items_ = 0;
 };
 
 }  // namespace ngui::layout

@@ -11,6 +11,7 @@
 
 #include <libngui/export.hpp>
 #include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
 #include <libngui/text/text_system.hpp>
@@ -19,6 +20,7 @@
 #include <cstdint>
 #include <ctime>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -456,17 +458,26 @@ class LIBNGUI_EXPORT BitmapField : public Field {
   /// \param bitmap The bitmap to show, shared with the caller; nullptr for
   /// none.
   explicit BitmapField(std::shared_ptr<const gfx::Bitmap> bitmap);
+  /// NewGUI: a field with \a icon, drawn for the scale of the window.
+  /// \param icon The icon to show; the field keeps a copy.
+  explicit BitmapField(gfx::Icon icon);
 
   /// Sets the bitmap.
   /// \param bitmap The new bitmap, shared with the caller; nullptr for none.
   void set_bitmap(std::shared_ptr<const gfx::Bitmap> bitmap);
-  /// The bitmap, or nullptr.
+  /// The bitmap, or nullptr, as for a field with an icon.
   /// \return The bitmap, shared by the field and valid while the field holds
   /// it; nullptr for none.
   [[nodiscard]] const gfx::Bitmap* bitmap() const;
+  /// NewGUI: the bitmap for the scale \a scale: the icon's, or else bitmap().
+  /// \param scale The scale of the drawing (look::DrawContext::scale).
+  /// \return The bitmap, valid while the field holds it or its icon; nullptr
+  /// for none. Its size on the screen is Bitmap::logical_size().
+  [[nodiscard]] const gfx::Bitmap* bitmap_for(float scale) const;
 
  private:
   std::shared_ptr<const gfx::Bitmap> bitmap_;
+  std::optional<gfx::Icon> icon_;
 };
 
 /// A column of BBitmapFields (Haiku's BBitmapColumn): each bitmap aligned

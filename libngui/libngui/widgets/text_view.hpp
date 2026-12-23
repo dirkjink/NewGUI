@@ -370,7 +370,8 @@ class LIBNGUI_EXPORT TextView : public View {
   /// Whether its typing is kept out of recordings.
   /// \return true while typing is hidden, else as View::is_input_private().
   [[nodiscard]] bool is_input_private() const override;
-  /// Selects the text between the offsets; equal offsets place the caret.
+  /// Selects the text between the offsets; equal offsets place the caret. A
+  /// caret outside the selection goes to its end.
   /// \param start_offset The byte offset of the selection's start; clamped to
   /// the text.
   /// \param end_offset The byte offset of its end; clamped to the text. Nothing

@@ -52,3 +52,10 @@ alternatives.
   (overview 25.2).
 - A fuzz target `FontLoad` feeds arbitrary bytes as font files.
 - Recorded in PR #214, PR #215 and the overview sections 10.2 and 25.2.
+
+## Addendum: the face by the weight (2026-12-23)
+
+`details::face_of_weight()` gives a font its face from its weight and slant, for loaded fonts and for the three
+systems' sources alike: light up to 300, bold from 700, heavy from 900, on the scale of the source. A loaded font
+used to be bold from 600 and heavy from 800, so the same semibold or extra-bold file was another face loaded than
+installed.

@@ -226,6 +226,7 @@ target_sources(libngui
         libngui/layout/group_layout.cpp
         libngui/handler.cpp
         libngui/look/hsl.cpp
+        libngui/gfx/icon.cpp
         libngui/gfx/icon_utils.cpp
         libngui/invoker.cpp
         libngui/layout/layout.cpp
@@ -438,6 +439,7 @@ target_sources(libngui
         libngui/layout/group_view.hpp
         libngui/look/haiku_look.hpp
         libngui/handler.hpp
+        libngui/gfx/icon.hpp
         libngui/gfx/icon_utils.hpp
         libngui/interface_defs.hpp
         libngui/invoker.hpp
@@ -555,6 +557,8 @@ target_sources(libngui
         libngui/private/current_event.hpp
         libngui/private/cursor_state.hpp
         libngui/platform/private/drag_data.hpp
+        libngui/platform/private/mime_type_names.hpp
+        libngui/platform/private/notification_parts.hpp
         libngui/text/private/embedded_fonts.hpp
         libngui/gfx/private/embedded_icons.hpp
         libngui/private/foundation/decimal_text.hpp
@@ -581,6 +585,7 @@ target_sources(libngui
         libngui/private/remote_services.hpp
         libngui/widgets/private/screen_frame.hpp
         libngui/private/scripting_support.hpp
+        libngui/layout/private/spacing.hpp
         libngui/layout/private/split_layout.hpp
         libngui/widgets/private/text_input.hpp
         libngui/widgets/private/click_speed.hpp
@@ -591,6 +596,7 @@ target_sources(libngui
         libngui/widgets/private/text_undo_buffer.hpp
         libngui/widgets/private/text_view_internal.hpp
         libngui/widgets/private/tool_tip_popup.hpp
+        libngui/text/private/font_weight.hpp
         libngui/text/private/named_instances.hpp
         libngui/text/private/role_fonts.hpp
         libngui/text/private/truncate_string.hpp
@@ -599,6 +605,7 @@ target_sources(libngui
         libngui/private/foundation/wide_text.hpp
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
+        libngui/widgets/private/field_label.hpp
         libngui/widgets/private/view_text.hpp
         libngui/private/widget_window_access.hpp
         libngui/window/private/look_frame.hpp

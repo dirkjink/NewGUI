@@ -32,17 +32,20 @@ ImageRegistry& ImageRegistry::get_default() {
 }
 
 std::expected<ImageHandle, Error> ImageRegistry::add(
-    const extension::PixelData& pixels) {
+    const extension::PixelData& pixels, std::optional<Size> logical_size) {
   if (!pixels.is_valid()) {
     return failure(ErrorCode::invalid_argument, "invalid pixel data");
   }
 
   // Packed copy: rows of width * 4 bytes.
-  Image image = {.width = pixels.width,
-                 .height = pixels.height,
-                 .rgba = {},
-                 .references = 1,
-                 .resources = {}};
+  Image image = {
+      .width = pixels.width,
+      .height = pixels.height,
+      .logical_size = logical_size.value_or(Size{
+          static_cast<float>(pixels.width), static_cast<float>(pixels.height)}),
+      .rgba = {},
+      .references = 1,
+      .resources = {}};
   const std::size_t row = static_cast<std::size_t>(pixels.width) * 4;
   image.rgba.reserve(row * static_cast<std::size_t>(pixels.height));
   for (std::int32_t y = 0; y < pixels.height; y++) {
@@ -106,6 +109,15 @@ std::optional<Size> ImageRegistry::pixel_size(ImageHandle image) const {
   }
   return Size{static_cast<float>(found->second.width),
               static_cast<float>(found->second.height)};
+}
+
+std::optional<Size> ImageRegistry::logical_size(ImageHandle image) const {
+  const std::scoped_lock lock(lock_);
+  const auto found = images_.find(image);
+  if (found == images_.end()) {
+    return std::nullopt;
+  }
+  return found->second.logical_size;
 }
 
 std::optional<std::vector<std::uint8_t>> ImageRegistry::pixels(

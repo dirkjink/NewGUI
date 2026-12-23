@@ -24,6 +24,7 @@
 
 namespace ngui::gfx {
 class Bitmap;
+class Icon;
 }  // namespace ngui::gfx
 
 namespace ngui::widgets::details {
@@ -79,6 +80,9 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   void window_activated(bool active) override;
   /// Makes the window the target if none is set.
   void attached_to_window() override;
+  /// NewGUI: a press ends here without a click; no release reaches a view that
+  /// left its window. An override calls it.
+  void detached_from_window() override;
 
   /// Draws the focus anew.
   /// \param focus true to take the keyboard focus, false to give it up.
@@ -152,6 +156,15 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// ErrorCode::out_of_memory if no bitmap for the icon can be made.
   [[nodiscard]] virtual std::expected<void, Error> set_icon(
       const gfx::Bitmap* bitmap, IconFlags flags = {});
+  /// NewGUI: \a icon as the icon, drawn for the scale of the window and so
+  /// sharp at any; prepared by \a flags as a bitmap is, but not trimmed.
+  /// \param icon The icon; the control keeps a copy.
+  /// \param flags How the icon is prepared: with derived active and disabled
+  /// bitmaps.
+  /// \return Nothing on success; the error of gfx::Icon::bitmap(), and then
+  /// the icon stays as it was.
+  [[nodiscard]] virtual std::expected<void, Error> set_icon(
+      const gfx::Icon& icon, IconFlags flags = {});
   /// One of the icon's bitmaps: a copy of \a bitmap, converted to rgba32
   /// (nullptr: none).
   /// \param bitmap The bitmap to copy, which stays the caller's; nullptr
@@ -163,7 +176,9 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// bitmap or state, ErrorCode::out_of_memory if the copy cannot be made.
   [[nodiscard]] std::expected<void, Error> set_icon_bitmap(
       const gfx::Bitmap* bitmap, IconState which, bool disabled = false);
-  /// One of the icon's bitmaps, nullptr if there is none.
+  /// One of the icon's bitmaps, nullptr if there is none. That of a gfx::Icon
+  /// has the pixels of the scale it was last drawn for; its size on the screen
+  /// is Bitmap::logical_size().
   /// \param which The state the bitmap is drawn in; a value that is no
   /// enumerator is a programming error, asserted, and gives nullptr.
   /// \param disabled true for the bitmap drawn while the control is disabled.
@@ -206,11 +221,18 @@ class LIBNGUI_EXPORT Control : public View, public Invoker {
   /// Sets whether it follows the mouse.
   /// \param state true while it follows the mouse.
   void set_tracking(bool state);
+  /// NewGUI: makes icon_bitmap() for the scale \a scale, if the icon is a
+  /// gfx::Icon; a control that draws its icon calls it first.
+  /// \param scale The scale of the drawing (look::DrawContext::scale).
+  void prepare_icon(float scale);
   /// Sets the value without drawing.
   /// \param value The new value, e.g. control_off or control_on.
   void set_value_no_update(std::int32_t value);
 
  private:
+  // The control left its window while it followed the mouse; it no longer
+  // does. Overrides take back what the press shows and send nothing.
+  virtual void cancel_press();
   void init_data();
   [[nodiscard]] std::optional<std::expected<void, Error>> script_property(
       const Message& message, std::string_view property, bool get,

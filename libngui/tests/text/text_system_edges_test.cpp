@@ -487,10 +487,12 @@ TEST(TextSystemEdgesTest, AFontsWeightAndSlantGiveItsFace) {
   // What is tested: add_font() of the bundled Noto Sans Regular with its
   //   OS/2 weight set to 900 and its style renamed "Heavy01"; with weight
   //   300, its italic bit set, renamed "Light02"; with weight 400, no
-  //   italic bit but an italic angle of -12 degrees, renamed "Slant03".
+  //   italic bit but an italic angle of -12 degrees, renamed "Slant03"; with
+  //   weight 600, renamed "Semi04", and with 800, renamed "Extra05".
   // Success criteria: The first is heavy, the second light and italic, the
   //   third italic only (its slant alone makes it italic, it is not
-  //   regular); each is added under its new style.
+  //   regular); each is added under its new style. Semibold is regular and
+  //   extra bold is bold, as from the system's fonts.
   // Why it matters: Fonts a program loads are told apart by how they look
   //   (Haiku's B_HEAVY_FACE, B_LIGHT_FACE, B_ITALIC_FACE), so that a face
   //   asked for finds them.
@@ -510,17 +512,25 @@ TEST(TextSystemEdgesTest, AFontsWeightAndSlantGiveItsFace) {
   const auto heavy = text->add_font(heavy_bytes);
   const auto light = text->add_font(light_bytes);
   const auto slant = text->add_font(slant_bytes);
+  const auto semi =
+      text->add_font(restyled(files[0].data, 600, false, 0, "Semi04"));
+  const auto extra =
+      text->add_font(restyled(files[0].data, 800, false, 0, "Extra05"));
 
   // Then
   ASSERT_TRUE(heavy.has_value()) << heavy.error().message;
   ASSERT_TRUE(light.has_value()) << light.error().message;
   ASSERT_TRUE(slant.has_value()) << slant.error().message;
+  ASSERT_TRUE(semi.has_value()) << semi.error().message;
+  ASSERT_TRUE(extra.has_value()) << extra.error().message;
   // NOLINTBEGIN(bugprone-unchecked-optional-access): asserted above
   EXPECT_EQ(heavy->style, "Heavy01");
   EXPECT_EQ(heavy->face, FontFaceFlags(FontFace::heavy));
   EXPECT_EQ(light->style, "Light02");
   EXPECT_EQ(light->face, FontFaceFlags(FontFace::light) | FontFace::italic);
   EXPECT_EQ(slant->face, FontFaceFlags(FontFace::italic));
+  EXPECT_EQ(semi->face, FontFaceFlags(FontFace::regular));
+  EXPECT_EQ(extra->face, FontFaceFlags(FontFace::bold));
   // NOLINTEND(bugprone-unchecked-optional-access)
 }
 

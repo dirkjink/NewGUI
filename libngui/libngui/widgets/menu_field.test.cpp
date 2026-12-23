@@ -11,6 +11,7 @@
 
 #include "look/stub_look.hpp"
 #include "support/menu_items.hpp"
+#include "support/running_window.hpp"
 #include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
@@ -26,7 +27,6 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/text/text_system.hpp>
@@ -39,7 +39,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -274,52 +273,21 @@ struct FieldState {
   std::vector<std::string> done;
 };
 
-class RunningField {
+class RunningField : public test::RunningWindow {
  public:
-  RunningField() : window_(*Looper::run(std::make_unique<FieldWindow>())) {}
-
-  ~RunningField() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-  }
-  RunningField(const RunningField&) = delete;
-  RunningField& operator=(const RunningField&) = delete;
-  RunningField(RunningField&&) = delete;
-  RunningField& operator=(RunningField&&) = delete;
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void click(gfx::Point where) {
-    mouse(msg_mouse_down, where, 1);
-    mouse(msg_mouse_up, where, 0);
-  }
-
-  void key(char byte) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", std::string(1, byte));
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void send(std::uint32_t what) {
-    EXPECT_TRUE(window_.send_message(Message(what)).has_value());
-  }
+  RunningField() : RunningWindow(std::make_unique<FieldWindow>()) {}
 
   void go_menu(gfx::Point where) {
     Message message(go_field_menu);
     (void)message.add_point("where", where);
-    EXPECT_TRUE(window_.send_message(message).has_value());
+    send(message);
   }
 
   FieldState ask() {
     // Twice, as RunningMenus::ask().
     Message reply;
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
     FieldState state;
     state.label = reply.get_string("label", "?");
     state.tracking = reply.get_bool("tracking", false);
@@ -342,9 +310,6 @@ class RunningField {
     }
     return state;
   }
-
- private:
-  Messenger window_;
 };
 
 gfx::Point center(const gfx::Rect& rect) {

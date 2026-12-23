@@ -17,6 +17,7 @@
 
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/layout_utils.hpp>
+#include <libngui/layout/private/spacing.hpp>
 #include <libngui/view.hpp>
 
 #include <algorithm>
@@ -29,8 +30,8 @@ namespace ngui::layout {
 
 GroupLayout::GroupLayout(layout::Orientation orientation, float spacing)
     : orientation_(orientation) {
-  h_spacing_ = spacing;
-  v_spacing_ = spacing;
+  h_spacing_ = details::normalized_spacing(spacing, 0.0F);
+  v_spacing_ = h_spacing_;
 }
 
 float GroupLayout::spacing() const {
@@ -38,6 +39,7 @@ float GroupLayout::spacing() const {
 }
 
 void GroupLayout::set_spacing(float spacing) {
+  spacing = details::normalized_spacing(spacing, h_spacing_);
   if (spacing != h_spacing_) {
     h_spacing_ = spacing;
     v_spacing_ = spacing;

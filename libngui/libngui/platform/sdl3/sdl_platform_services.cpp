@@ -16,6 +16,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/application_link.hpp>
+#include <libngui/platform/private/mime_type_names.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>  // IWYU pragma: keep, the members of details::PlatformState
 #include <libngui/platform/sdl3/private/sdl_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
@@ -204,9 +205,8 @@ namespace {
 
 // SDL's names of plain text, besides Haiku's "text/plain".
 bool is_text_mime_type(std::string_view mime) {
-  // with parameters or without; "text/plain-x" is another type
-  return mime == "text/plain" || mime.starts_with("text/plain;") ||
-         mime == "UTF8_STRING" || mime == "TEXT" || mime == "STRING";
+  return details::mime_of(mime) == "text/plain" || mime == "TEXT" ||
+         mime == "STRING";
 }
 
 // What SDL_SetClipboardData() serves: the data, and the MIME types in the

@@ -13,6 +13,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/drag_data.hpp>
+#include <libngui/platform/private/mime_type_names.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_drag_drop.hpp>
@@ -529,12 +530,11 @@ std::vector<extension::DragItem> items_of(void* data_object) {
       }
       continue;
     }
-    std::string name = name_of(format.cfFormat);
-    if (name == "PNG") {
-      name = "image/png";
-    } else if (name == "text/plain;charset=utf-8") {
-      name = "text/plain";
-    } else if (name.find('/') == std::string::npos) {
+    // "PNG" is what Windows programs register for PNG files
+    const std::string format_name = name_of(format.cfFormat);
+    std::string name =
+        format_name == "PNG" ? "image/png" : mime_of(format_name);
+    if (name.empty()) {
       continue;
     }
     if (auto bytes = read_format(data, format.cfFormat)) {
@@ -562,8 +562,7 @@ void accept_system_drops(WindowState& state, std::uint32_t /*event_type*/) {
   state.guarded.system_drops = register_drop_target(
       // the platform layer keeps the HWND as an integer
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      reinterpret_cast<void*>(state.guarded.native.window),
-      state.guarded.target,
+      reinterpret_cast<void*>(state.guarded.native.window), state.fixed.target,
       [window] { return SDL_GetWindowPixelDensity(window); });
 }
 
@@ -588,17 +587,15 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   (void)SDL_GetGlobalMouseState(&x, &y);
   Message up(msg_mouse_up);
   (void)up.add_int64("when", Clock::get_default().now().count());
-  Messenger target;
   {
     const std::scoped_lock lock(state->lock);
     const float scale = state->guarded.scale > 0 ? state->guarded.scale : 1;
     (void)up.add_point("where", {x / scale - state->guarded.frame.x0,
                                  y / scale - state->guarded.frame.y0});
-    target = state->guarded.target;
   }
   (void)up.add_int32("buttons", 0);
   ngui::details::PlatformEventMark::set(up);
-  (void)target.send_message(up);
+  (void)state->fixed.target.send_message(up);
 }
 
 void show_system_drag_cursor() {}

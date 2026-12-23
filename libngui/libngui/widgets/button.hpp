@@ -177,6 +177,12 @@ class LIBNGUI_EXPORT Button : public Control {
   /// \return Nothing on success; the error of Control::set_icon().
   [[nodiscard]] std::expected<void, Error> set_icon(
       const gfx::Bitmap* bitmap, IconFlags flags = {}) override;
+  /// As the other set_icon(), for an icon drawn for the window's scale.
+  /// \param icon The icon; the control keeps a copy.
+  /// \param flags How the icon is prepared, with the same additions.
+  /// \return Nothing on success; the error of Control::set_icon().
+  [[nodiscard]] std::expected<void, Error> set_icon(
+      const gfx::Icon& icon, IconFlags flags = {}) override;
 
   /// Role button, is_default if it is the default button; a toggle button
   /// toggle_button, checked while on.
@@ -190,6 +196,7 @@ class LIBNGUI_EXPORT Button : public Control {
   void layout_invalidated(bool descendants) override;
 
  private:
+  void cancel_press() override;
   bool grow_frame(float grown);
   void show_press(bool holds);
   gfx::Size validate_preferred_size();

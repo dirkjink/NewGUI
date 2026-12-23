@@ -12,22 +12,31 @@
 #include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/gfx/picture.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
+#include <libngui/widgets/channel_slider.hpp>
 #include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/color_control.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/picture_button.hpp>
 #include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/slider.hpp>
 #include <libngui/widgets/switch.hpp>
+#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -240,6 +249,99 @@ TEST(TwoStateControlsTest, APressEndsWhenTheControlIsDisabledMeanwhile) {
   EXPECT_EQ(released, all_off);
   EXPECT_EQ(hovered, all_off);
   EXPECT_EQ(clicked, (std::vector<std::int32_t>{1, 1, 1, 0, 1}));
+}
+
+TEST(PressedControlsTest, APressEndsWhenTheControlLeavesItsWindow) {
+  // What is tested: Nine controls in a window, one after the other: pressed,
+  //   taken out of the window and added again, the mouse then moved over the
+  //   control and away without a button, and released.
+  // Success criteria: Each control has the value from before the press (the
+  //   sliders and the color control the one the press gave), the later moves
+  //   change nothing and no message is sent.
+  // Why it matters: No release reaches a view that left its window; a slider
+  //   added again followed the mouse with no button pressed.
+  //
+  // Given
+  const FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> default_text(&text);
+  const Inbox inbox;
+  Window window({0, 0, 400, 300}, "Window");
+  const gfx::Rect frame(0, 0, 200, 60);
+  const auto message = [] { return std::make_unique<Message>(msg_toggled); };
+  std::vector<std::unique_ptr<widgets::Control>> controls;
+  controls.push_back(
+      std::make_unique<widgets::CheckBox>(frame, "box", "Box", message()));
+  controls.push_back(
+      std::make_unique<widgets::RadioButton>(frame, "radio", "R", message()));
+  controls.push_back(
+      std::make_unique<widgets::Switch>(frame, "switch", "S", message()));
+  controls.push_back(
+      std::make_unique<widgets::Button>(frame, "button", "B", message()));
+  auto toggle =
+      std::make_unique<widgets::Button>(frame, "toggle", "T", message());
+  toggle->set_behavior(widgets::Button::Behavior::toggle);
+  controls.push_back(std::move(toggle));
+  controls.push_back(std::make_unique<widgets::PictureButton>(
+      frame, "picture", gfx::Picture(), gfx::Picture(), message()));
+  const std::size_t two_state = controls.size();
+  controls.push_back(std::make_unique<widgets::Slider>(frame, "slider", "",
+                                                       message(), 0, 100));
+  controls.push_back(std::make_unique<widgets::ChannelSlider>(frame, "channels",
+                                                              "", message()));
+  controls.push_back(std::make_unique<widgets::ColorControl>(
+      gfx::Point{0, 0}, widgets::ColorControlLayout::cells32x8, 8.0F, "color",
+      message()));
+
+  for (std::size_t i = 0; i < controls.size(); i++) {
+    widgets::Control* const control = controls[i].get();
+    control->set_target(inbox.messenger());
+    window.add_child(std::move(controls[i]));
+
+    // When
+    control->mouse_down({20, 12});
+    const std::int32_t pressed = control->value();
+    std::unique_ptr<View> taken = control->remove_self();
+    const std::int32_t left = control->value();
+    window.add_child(std::move(taken));
+    control->mouse_moved({90, 12}, MouseTransit::inside, nullptr);
+    control->mouse_moved({500, 12}, MouseTransit::exited, nullptr);
+    control->mouse_up({90, 12});
+
+    // Then
+    EXPECT_EQ(left, i < two_state ? widgets::control_off : pressed)
+        << control->name();
+    EXPECT_EQ(control->value(), left) << control->name();
+    (void)control->remove_self();
+  }
+  EXPECT_TRUE(inbox.messages().empty());
+}
+
+TEST(PressedControlsTest, ASliderDisabledDuringTheDragStays) {
+  // What is tested: A slider and a color control, each pressed, disabled and
+  //   the mouse moved.
+  // Success criteria: The value stays the one of the press.
+  // Why it matters: A disabled control takes no input; ChannelSlider had the
+  //   rule, these two had not.
+  //
+  // Given
+  const FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> default_text(&text);
+  widgets::Slider slider({0, 0, 200, 60}, "slider", "", nullptr, 0, 100);
+  widgets::ColorControl color({0, 0}, widgets::ColorControlLayout::cells32x8,
+                              8.0F, "color");
+
+  for (widgets::Control* control :
+       std::vector<widgets::Control*>{&slider, &color}) {
+    control->mouse_down({20, 12});
+    const std::int32_t pressed = control->value();
+
+    // When
+    control->set_enabled(false);
+    control->mouse_moved({90, 12}, MouseTransit::inside, nullptr);
+
+    // Then
+    EXPECT_EQ(control->value(), pressed) << control->name();
+  }
 }
 
 }  // namespace

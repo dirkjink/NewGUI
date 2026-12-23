@@ -42,6 +42,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/private/abstract_spinner_parts.hpp>
+#include <libngui/widgets/private/field_label.hpp>
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/view_text.hpp>
@@ -71,10 +72,6 @@ constexpr float frame_margin = 2.0F;
 // Haiku's kFrameMargin by default).
 look::Insets margin_of(const look::ControlLook& look) {
   return look.text_control_insets(text::TextSystem::get_default());
-}
-
-bool is_valid_frame(const gfx::Rect& frame) {
-  return frame.x1 >= frame.x0 && frame.y1 >= frame.y0;
 }
 
 // Ported from Haiku's sProperties ("Message" left out, see the header).
@@ -283,13 +280,9 @@ void AbstractSpinner::make_focus(bool focus) { text_view_->make_focus(focus); }
 void AbstractSpinner::resize_to_preferred() {
   Control::resize_to_preferred();
 
-  if (!label().empty()) {
-    const text::TextSystem& text = text::TextSystem::get_default();
-    divider_ = std::ceil(details::ViewText::width(own_font(), text, label())) +
-               look().default_label_spacing(text);
-  } else {
-    divider_ = 0.0F;
-  }
+  const text::TextSystem& text = text::TextSystem::get_default();
+  divider_ = details::FieldLabel::minimal_divider(
+      details::FieldLabel::size(own_font(), text, label()).w, look(), text);
 
   layout_text_view();
 }
@@ -533,13 +526,15 @@ void AbstractSpinner::do_layout() {
   float divider = 0;
   if (layout_data_.label_layout_item != nullptr &&
       layout_data_.text_view_layout_item != nullptr &&
-      is_valid_frame(layout_data_.label_layout_item->frame()) &&
-      is_valid_frame(layout_data_.text_view_layout_item->frame())) {
+      details::FieldLabel::is_valid_frame(
+          layout_data_.label_layout_item->frame()) &&
+      details::FieldLabel::is_valid_frame(
+          layout_data_.text_view_layout_item->frame())) {
     divider = layout_data_.text_view_layout_item->frame().x0 -
               layout_data_.label_layout_item->frame().x0;
-  } else if (layout_data_.label_width > 0) {
-    divider = layout_data_.label_width +
-              look().default_label_spacing(text::TextSystem::get_default());
+  } else {
+    divider = details::FieldLabel::minimal_divider(
+        layout_data_.label_width, look(), text::TextSystem::get_default());
   }
   divider_ = divider;
 
@@ -568,7 +563,7 @@ void AbstractSpinner::draw_label(look::DrawContext& context) {
       break;
 
     case layout::HorizontalAlignment::center:
-      x = divider_ - std::round(layout_data_.label_width / 2.0F);
+      x = std::round((divider_ - layout_data_.label_width) / 2.0F);
       break;
 
     default:
@@ -624,13 +619,9 @@ void AbstractSpinner::init_object() {
   alignment_ = layout::HorizontalAlignment::left;
   button_style_ = SpinnerButtonStyle::plus_minus;
 
-  if (!label().empty()) {
-    const text::TextSystem& text = text::TextSystem::get_default();
-    divider_ = details::ViewText::width(own_font(), text, label()) +
-               look().default_label_spacing(text);
-  } else {
-    divider_ = 0.0F;
-  }
+  const text::TextSystem& text = text::TextSystem::get_default();
+  divider_ = details::FieldLabel::minimal_divider(
+      details::FieldLabel::size(own_font(), text, label()).w, look(), text);
 
   Control::set_enabled(true);
   Control::set_value(0);
@@ -722,7 +713,8 @@ void AbstractSpinner::update_frame() {
   const gfx::Rect label_frame = layout_data_.label_layout_item->frame();
   const gfx::Rect text_view_frame = layout_data_.text_view_layout_item->frame();
 
-  if (!is_valid_frame(label_frame) || !is_valid_frame(text_view_frame)) {
+  if (!details::FieldLabel::is_valid_frame(label_frame) ||
+      !details::FieldLabel::is_valid_frame(text_view_frame)) {
     return;
   }
 
@@ -759,26 +751,13 @@ void AbstractSpinner::validate_layout_data() {
   }
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  if (!label().empty()) {
-    const text::FontHeight font_height =
-        details::ViewText::height(own_font(), text);
-    layout_data_.label_width =
-        details::ViewText::width(own_font(), text, label());
-    // NewGUI: a pixel count
-    layout_data_.label_height =
-        std::ceil(font_height.ascent + font_height.descent +
-                  font_height.leading) +
-        1;
-  } else {
-    layout_data_.label_width = 0;
-    layout_data_.label_height = 0;
-  }
+  const gfx::Size label_size =
+      details::FieldLabel::size(own_font(), text, label());
+  layout_data_.label_width = label_size.w;
+  layout_data_.label_height = label_size.h;
 
-  float divider = 0;
-  if (layout_data_.label_width > 0) {
-    divider = std::ceil(layout_data_.label_width +
-                        look().default_label_spacing(text));
-  }
+  float divider = details::FieldLabel::minimal_divider(layout_data_.label_width,
+                                                       look(), text);
 
   if (!flags().has(ViewFlag::supports_layout)) {
     divider = std::max(divider, divider_);

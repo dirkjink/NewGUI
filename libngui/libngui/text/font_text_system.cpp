@@ -15,6 +15,7 @@
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/private/embedded_fonts.hpp>
 #include <libngui/text/private/font_text_system_font.hpp>
+#include <libngui/text/private/font_weight.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
 #include <libngui/text/private/role_fonts.hpp>
 #include <libngui/text/text_system.hpp>
@@ -107,21 +108,9 @@ std::string face_name(hb_face_t* face, hb_ot_name_id_t id) {
 FontFaceFlags face_of(hb_font_t* font) {
   const float weight = hb_style_get_value(font, HB_STYLE_TAG_WEIGHT);
   const float italic = hb_style_get_value(font, HB_STYLE_TAG_ITALIC);
-  FontFaceFlags face;
-  if (weight >= 800) {
-    face |= FontFace::heavy;
-  } else if (weight >= 600) {
-    face |= FontFace::bold;
-  } else if (weight <= 300) {
-    face |= FontFace::light;
-  }
-  if (italic > 0 || hb_style_get_value(font, HB_STYLE_TAG_SLANT_ANGLE) != 0) {
-    face |= FontFace::italic;
-  }
-  if (face.is_empty()) {
-    face = FontFace::regular;
-  }
-  return face;
+  const bool slanted =
+      italic > 0 || hb_style_get_value(font, HB_STYLE_TAG_SLANT_ANGLE) != 0;
+  return details::face_of_weight(weight, details::os2_weights, slanted);
 }
 
 // Whether a face is monospaced: isFixedPitch of its post table.

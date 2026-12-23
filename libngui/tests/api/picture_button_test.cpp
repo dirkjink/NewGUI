@@ -6,6 +6,7 @@
 
 #include "support/control_window.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/running_window.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/gfx/bitmap.hpp>
@@ -19,7 +20,6 @@
 #include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/picture.hpp>
 #include <libngui/look/palette.hpp>
-#include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -30,7 +30,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -44,7 +43,6 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using namespace std::chrono_literals;
 
 constexpr std::uint32_t msg_pressed = four_char_code("PRSD");
 constexpr std::uint32_t msg_ask = four_char_code("ASK ");
@@ -254,44 +252,15 @@ class PictureWindow : public Window {
 };
 
 // A running PictureWindow and the events the tests send it.
-class RunningPictures {
+class RunningPictures : public test::RunningWindow {
  public:
-  explicit RunningPictures(widgets::PictureButtonBehavior behavior) {
-    auto owned = std::make_unique<PictureWindow>(behavior);
-    pictures_ = owned.get();
-    window_ = *Looper::run(std::move(owned));
-  }
-
-  ~RunningPictures() {
-    (void)window_.send_message(msg_quit_requested);
-    EXPECT_TRUE(window_.wait_for_looper_quit(5s).has_value());
-  }
-  RunningPictures(const RunningPictures&) = delete;
-  RunningPictures& operator=(const RunningPictures&) = delete;
-  RunningPictures(RunningPictures&&) = delete;
-  RunningPictures& operator=(RunningPictures&&) = delete;
-
-  void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons) {
-    Message message(what);
-    (void)message.add_point("where", where);
-    (void)message.add_int32("buttons", buttons);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void key(std::string_view bytes) {
-    Message message(msg_key_down);
-    (void)message.add_string("bytes", bytes);
-    EXPECT_TRUE(window_.send_message(message).has_value());
-  }
-
-  void send(std::uint32_t what) {
-    EXPECT_TRUE(window_.send_message(Message(what)).has_value());
-  }
+  explicit RunningPictures(widgets::PictureButtonBehavior behavior)
+      : RunningPictures(std::make_unique<PictureWindow>(behavior)) {}
 
   // The button's value once everything before was handled.
   std::int32_t value() {
     Message reply;
-    EXPECT_TRUE(window_.send_message(Message(msg_ask), &reply).has_value());
+    EXPECT_TRUE(messenger().send_message(Message(msg_ask), &reply).has_value());
     return reply.get_int32("value", -1);
   }
 
@@ -301,8 +270,15 @@ class RunningPictures {
   }
 
  private:
+  explicit RunningPictures(std::unique_ptr<PictureWindow> owned)
+      : RunningPictures(owned.get(), std::move(owned)) {}
+
+  // \a pictures is \a owned, which only moves here
+  RunningPictures(PictureWindow* pictures,
+                  std::unique_ptr<PictureWindow>&& owned)
+      : RunningWindow(std::move(owned)), pictures_(pictures) {}
+
   PictureWindow* pictures_ = nullptr;
-  Messenger window_;
 };
 
 // Inside and outside the button of a PictureWindow.

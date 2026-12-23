@@ -71,17 +71,15 @@ void show_menus_of(details::PlatformState& platform,
     return;
   }
   std::vector<extension::SystemMenuItem> menus;
-  Messenger target;
   {
     const std::scoped_lock lock(state->lock);
     if (state->guarded.window == nullptr || !state->fixed.cocoa) {
       return;
     }
     menus = state->guarded.system_menus;
-    target = state->guarded.target;
   }
   platform.menu_owner = state;
-  details::install_menu_bar(menus, target);
+  details::install_menu_bar(menus, state->fixed.target);
 }
 #endif
 
@@ -517,12 +515,10 @@ void SdlWindow::resize_to(gfx::Size size) {
          height == static_cast<int>(std::lround(size.h)))) {
       return;
     }
-    Messenger target;
     float scale = 1;
     {
       const std::scoped_lock lock(state->lock);
       update_geometry(*state);
-      target = state->guarded.target;
       scale = state->guarded.scale > 0 ? state->guarded.scale : 1;
       state->guarded.told_scale = scale;
     }
@@ -531,7 +527,7 @@ void SdlWindow::resize_to(gfx::Size size) {
     (void)resized.add_float("height", static_cast<float>(height));
     (void)resized.add_float("be:scale", scale);
     ngui::details::PlatformEventMark::set(resized);
-    (void)target.send_message(resized);
+    (void)state->fixed.target.send_message(resized);
   });
 }
 

@@ -398,14 +398,12 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   // an NSDraggingSession from the window's content view; it runs on its own,
   // and gives the window the release when it ends
   SDL_Window* window = nullptr;
-  Messenger target;
   {
     const std::scoped_lock lock(state->lock);
     window = state->guarded.window;
-    target = state->guarded.target;
   }
   if (window != nullptr) {
-    (void)start_cocoa_drag(window, items, target);
+    (void)start_cocoa_drag(window, items, state->fixed.target);
   }
 }
 

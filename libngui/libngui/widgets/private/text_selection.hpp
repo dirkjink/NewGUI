@@ -18,8 +18,9 @@ namespace ngui::widgets::details {
 
 // The selected bytes from start() to end(), none if both are the same, and
 // the caret. The caret is where the keys move from. It is at start() of an
-// empty selection and at one end of another, but for one moment: the keys and
-// the mouse move it first, and TextView::select() lets the selection follow.
+// empty selection and at one end of another, but for one moment: the keys, the
+// mouse and assistive technology move it first, and TextView::select() lets the
+// selection follow.
 class TextSelection {
  public:
   [[nodiscard]] std::int32_t start() const { return start_; }
@@ -30,10 +31,14 @@ class TextSelection {
 
   // Nothing selected, the caret at \a offset.
   void collapse_to(std::int32_t offset) { start_ = end_ = caret_ = offset; }
-  // Selects from \a start to \a end, not before \a start; the caret stays.
+  // Selects from \a start to \a end, not before \a start. A caret at one of
+  // the two stays, any other goes to \a end.
   void set_range(std::int32_t start, std::int32_t end) {
     start_ = start;
     end_ = end;
+    if (caret_ != start) {
+      caret_ = end;
+    }
   }
   // The caret alone; the selection stays.
   void move_caret(std::int32_t offset) { caret_ = offset; }

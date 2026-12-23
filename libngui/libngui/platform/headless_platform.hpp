@@ -278,7 +278,7 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   const float scale_;
   gfx::Size min_size_ = {0, 0};
   gfx::Size max_size_ = {0, 0};
-  Messenger target_;
+  const Messenger target_;
   extension::PlatformWindow* const parent_;
   const bool popup_;
   bool shown_ = false;

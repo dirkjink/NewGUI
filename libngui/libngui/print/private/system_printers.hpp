@@ -6,8 +6,10 @@
 #pragma once
 
 // The print systems of the platforms behind SkiaPrintService: CUPS (Linux,
-// BSD, macOS) takes the PDF; GDI (Windows) takes pages rastered by Skia.
+// BSD, macOS) takes the PDF; GDI (Windows) takes pages rastered by Skia. A
+// build has the one of its platform (cups_printers.cpp or gdi_printers.cpp).
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/print/print_job.hpp>
 
@@ -38,6 +40,7 @@ struct RasterPage {
 using PageRasterizer = std::function<std::expected<RasterPage, Error>(
     const print::PrintPage& page, float dpi)>;
 
+#if !LIBNGUI_IS(OS_WINDOWS)
 /// The destinations of CUPS loaded from \a library (the system's if empty);
 /// none without it.
 std::vector<print::PrinterInfo> cups_printers(const std::string& library);
@@ -50,13 +53,12 @@ std::vector<print::PrinterInfo> cups_printers(const std::string& library);
     const std::string& library, std::string_view printer,
     std::string_view title, std::span<const std::byte> pdf,
     std::int32_t copies);
-
-/// The printers of Windows; none elsewhere.
+#else
+/// The printers of Windows.
 std::vector<print::PrinterInfo> gdi_printers();
 
 /// Prints \a pages on the Windows printer \a printer through GDI, each rastered
-/// by \a raster at the printer's resolution (at most 300 dpi); not_supported
-/// elsewhere.
+/// by \a raster at the printer's resolution (at most 300 dpi).
 [[nodiscard]] std::expected<void, Error> gdi_print(
     std::string_view printer, std::string_view title,
     std::span<const print::PrintPage> pages,
@@ -64,5 +66,6 @@ std::vector<print::PrinterInfo> gdi_printers();
 
 /// The dots per inch of the Windows printer \a printer; 300 if unknown.
 std::int32_t gdi_resolution(std::string_view printer);
+#endif
 
 }  // namespace ngui::print::details

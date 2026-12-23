@@ -681,7 +681,6 @@ accesskit_tree_update* AccessKitBridge::activated(void* userdata) noexcept {
       return nullptr;
     }
     bridge->active_ = true;
-    const std::scoped_lock lock(bridge->lock_);
     target = bridge->target_;
   }
   // sent without live_bridges_lock, which a bridge going elsewhere waits for
@@ -705,7 +704,6 @@ void AccessKitBridge::action(accesskit_action_request* request,
     if (bridge == nullptr) {
       return;
     }
-    const std::scoped_lock lock(bridge->lock_);
     target = bridge->target_;
   }
   (void)target.send_message(*message);

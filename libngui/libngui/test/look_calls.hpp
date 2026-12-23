@@ -297,7 +297,7 @@ struct LookCall {
 /// of list, each style of color well, a latch open and closed), on a rectangle
 /// of about 100 x 40. \a look must outlive the calls. Together with
 /// every_look_call() every drawing method of ControlLook up to its interface
-/// version 24.
+/// version 26.
 /// \param look The look whose methods the calls draw with; kept by reference.
 /// \return One LookCall per added method and per variant that draws a
 /// different shape, named after the method and its variant.

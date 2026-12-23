@@ -864,6 +864,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   void deliver_drop(Message dropped, gfx::Point where, gfx::Point screen,
                     gfx::Point offset, const Messenger& reply_to);
   void publish_place(bool to_front);
+  void fit_platform_window();
   void view_cursor_changed(const View* view);
   void update_popup(details::PopupSurface& popup,
                     const gfx::extension::Caps& caps,

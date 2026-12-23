@@ -371,10 +371,10 @@ class LIBNGUI_EXPORT TabView : public View {
   std::vector<std::unique_ptr<Tab>> tab_list_;
   View* container_view_ = nullptr;
   ButtonWidth tab_width_setting_{};
-  float tab_height_ = 0;
+  // set_tab_height(); none for the height of the look
+  std::optional<float> tab_height_;
   // set_tab_height() was called: the look's height
   // (control_height()) does not count
-  bool tab_height_set_ = false;
   std::int32_t selection_ = -1;
   std::int32_t focus_ = -1;
   BorderStyle border_style_ = BorderStyle::fancy;

@@ -136,6 +136,8 @@ void PictureButton::mouse_moved(gfx::Point where, MouseTransit transit,
                                                : value_before_);
 }
 
+void PictureButton::cancel_press() { set_value(value_before_); }
+
 void PictureButton::get_preferred_size(float* width, float* height) {
   float preferred_width = 0;
   float preferred_height = 0;

@@ -13,6 +13,7 @@
 #include <libngui/error.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
+#include <libngui/text/private/font_weight.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
@@ -83,6 +84,8 @@ constexpr int weight_regular = 80;
 constexpr int weight_bold = 200;
 constexpr int weight_heavy = 210;
 constexpr int slant_italic = 100;
+constexpr details::WeightLimits fontconfig_weights{
+    .light = weight_light, .bold = weight_bold, .heavy = weight_heavy};
 constexpr int spacing_mono = 100;
 
 // A fontconfig object, released by the library's destroy function for it.
@@ -274,20 +277,8 @@ class FontconfigSource final : public FontSource {
       (void)fc_->pattern_get_integer(font, weight_object, 0, &weight);
       (void)fc_->pattern_get_integer(font, slant_object, 0, &slant);
       (void)fc_->pattern_get_integer(font, spacing_object, 0, &spacing);
-      FontFaceFlags face;
-      if (weight >= weight_heavy) {
-        face |= FontFace::heavy;
-      } else if (weight >= weight_bold) {
-        face |= FontFace::bold;
-      } else if (weight <= weight_light) {
-        face |= FontFace::light;
-      }
-      if (slant >= slant_italic) {
-        face |= FontFace::italic;
-      }
-      if (face.is_empty()) {
-        face = FontFace::regular;
-      }
+      const FontFaceFlags face = details::face_of_weight(
+          weight, fontconfig_weights, slant >= slant_italic);
       list.push_back(
           {std::move(*found), family, style, face, spacing >= spacing_mono});
     }

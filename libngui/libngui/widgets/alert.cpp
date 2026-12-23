@@ -6,7 +6,7 @@
  *
  * Ported from Haiku: src/kits/interface/Alert.cpp (commit b1d497bb69),
  * without archiving, scripting and the sound. The type icons
- * are NewGUI's own SVG icons (IconUtils::get_system_icon()), drawn anew at
+ * are NewGUI's own SVG icons (gfx::Icon), drawn anew at
  * the window's scale. NewGUI: go() is static and asynchronous; the key filter
  * reads the first byte of "bytes" (Haiku: "byte"); B_MODAL_WINDOW is a bordered
  * window with WindowFeel::modal_app.
@@ -24,7 +24,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
-#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -134,21 +134,21 @@ class AlertIconView : public View {
     set_view_color(look::ColorRole::panel_background);
   }
 
-  // Haiku's SetBitmap(); \a type_icon: the name of the system icon \a icon
-  // is, which is drawn anew for a window scale other than 1; empty for an
-  // icon of the program's.
+  // Haiku's SetBitmap(); \a type_icon: the system icon \a icon is, which is
+  // drawn anew for a window scale other than 1; none for an icon of the
+  // program's.
   // The icon it replaces if that was not the type's; the type's is
   // destroyed.
-  std::unique_ptr<gfx::Bitmap> set_bitmap(std::unique_ptr<gfx::Bitmap> icon,
-                                          std::string_view type_icon = {}) {
+  std::unique_ptr<gfx::Bitmap> set_bitmap(
+      std::unique_ptr<gfx::Bitmap> icon,
+      std::optional<gfx::Icon> type_icon = std::nullopt) {
     const bool resized = (icon_ == nullptr) != (icon == nullptr) ||
                          (icon != nullptr && icon_->bounds() != icon->bounds());
     std::unique_ptr<gfx::Bitmap> old = std::exchange(icon_, std::move(icon));
-    if (!type_icon_.empty()) {
+    if (type_icon_.has_value()) {
       old.reset();
     }
-    type_icon_ = type_icon;
-    scaled_icon_.reset();
+    type_icon_ = std::move(type_icon);
     invalidate();
     if (resized) {
       invalidate_layout();
@@ -207,23 +207,11 @@ class AlertIconView : public View {
     const gfx::Rect target{spacing * 3, spacing,
                            (spacing * 3) + icon_bounds.width(),
                            spacing + icon_bounds.height()};
-    const gfx::Bitmap* icon = icon_.get();
     // NewGUI: a type icon is drawn for the device pixels
-    if (!type_icon_.empty() && context.scale != 1) {
-      if (scaled_icon_ == nullptr || scale_ != context.scale) {
-        auto scaled = std::make_unique<gfx::Bitmap>(
-            gfx::Rect{0, 0, std::ceil(icon_bounds.width() * context.scale),
-                      std::ceil(icon_bounds.height() * context.scale)},
-            gfx::ColorSpace::rgba32);
-        if (gfx::IconUtils::get_system_icon(type_icon_, *scaled).has_value()) {
-          scaled_icon_ = std::move(scaled);
-          scale_ = context.scale;
-        }
-      }
-      if (scaled_icon_ != nullptr) {
-        icon = scaled_icon_.get();
-      }
-    }
+    const gfx::Bitmap* icon =
+        type_icon_.has_value()
+            ? type_icon_->bitmap(context.scale).value_or(icon_.get())
+            : icon_.get();
     const gfx::Rect pixels = icon->bounds();
     context.canvas.draw_image(icon->image(),
                               {0, 0, pixels.width(), pixels.height()}, target);
@@ -231,9 +219,7 @@ class AlertIconView : public View {
 
  private:
   std::unique_ptr<gfx::Bitmap> icon_;
-  std::string_view type_icon_;
-  std::unique_ptr<gfx::Bitmap> scaled_icon_;
-  float scale_ = 1;
+  std::optional<gfx::Icon> type_icon_;
 };
 
 }  // namespace
@@ -315,13 +301,13 @@ void Alert::create_type_icon() {
     return;
   }
   const float size = large_icon_size();
-  auto icon = std::make_unique<gfx::Bitmap>(gfx::Rect{0, 0, size, size},
-                                            gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_system_icon(name, *icon).has_value()) {
+  const auto icon = gfx::Icon::system(name, {size, size});
+  const auto bitmap = icon.bitmap(1);
+  if (!bitmap.has_value()) {
     return;
   }
   (void)dynamic_cast<AlertIconView*>(icon_view_)
-      ->set_bitmap(std::move(icon), name);
+      ->set_bitmap(std::make_unique<gfx::Bitmap>(**bitmap), icon);
 }
 
 // The text is the alert's state, though the text view holds it: a const
