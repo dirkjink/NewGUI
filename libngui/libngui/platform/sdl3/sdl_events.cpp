@@ -7,7 +7,9 @@
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/details/platform_config.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
@@ -82,10 +84,14 @@ std::string_view control_bytes(SDL_Scancode scancode) {
   }
 }
 
-Message stamped(std::uint32_t what, const TranslationContext& context) {
+Message stamped(std::uint32_t what, Clock::Time when) {
   Message message(what);
-  (void)message.add_int64("when", context.when.count());
+  (void)message.add_int64("when", when.count());
   return message;
+}
+
+Message stamped(std::uint32_t what, const TranslationContext& context) {
+  return stamped(what, context.when);
 }
 
 Message mouse_message(std::uint32_t what, float x, float y,
@@ -181,6 +187,21 @@ MouseButtons buttons_of(SDL_MouseButtonFlags buttons) {
   return down;
 }
 
+Message drop_message(std::uint32_t what, gfx::Point where, Clock::Time when) {
+  Message message = stamped(what, when);
+  (void)message.add_point("where", where);
+  return message;
+}
+
+Message drop_data_message(std::span<const extension::DragItem> items,
+                          gfx::Point where, Clock::Time when) {
+  Message message = drop_message(extension::drop_data, where, when);
+  for (const extension::DragItem& item : items) {
+    (void)message.add_data(item.type, TypeCode::mime, item.data);
+  }
+  return message;
+}
+
 namespace {
 
 // Appends the messages of a drop with all its data: drop_data, then
@@ -189,15 +210,12 @@ void append_drop_payload(const SDL_Event& event,
                          const TranslationContext& context,
                          std::vector<TranslatedEvent>& translated) {
   if (const auto* payload = static_cast<const DropPayload*>(event.user.data1)) {
-    Message data = stamped(extension::drop_data, context);
-    (void)data.add_point("where", payload->where);
-    for (const extension::DragItem& item : payload->items) {
-      (void)data.add_data(item.type, TypeCode::mime, item.data);
-    }
-    translated.push_back({event.user.windowID, std::move(data)});
-    Message complete = stamped(msg_drop_complete, context);
-    (void)complete.add_point("where", payload->where);
-    translated.push_back({event.user.windowID, std::move(complete)});
+    translated.push_back(
+        {event.user.windowID,
+         drop_data_message(payload->items, payload->where, context.when)});
+    translated.push_back(
+        {event.user.windowID,
+         drop_message(msg_drop_complete, payload->where, context.when)});
   }
 }
 
@@ -361,9 +379,9 @@ std::optional<Message> rescaled_message(std::span<const SDL_Event> events,
   return message;
 }
 
-// The message of a drop position, file, text or completion.
-Message drop_message(const SDL_Event& event,
-                     const TranslationContext& context) {
+// The message of SDL's drop position, file, text or completion.
+Message sdl_drop_message(const SDL_Event& event,
+                         const TranslationContext& context) {
   // Files and text come one by one before the drop completes;
   // the window collects them.
   const SDL_DropEvent& drop = event.drop;
@@ -375,8 +393,7 @@ Message drop_message(const SDL_Event& event,
   } else if (event.type == SDL_EVENT_DROP_TEXT) {
     what = msg_drop_text;
   }
-  Message message = stamped(what, context);
-  (void)message.add_point("where", {drop.x, drop.y});
+  Message message = drop_message(what, {drop.x, drop.y}, context.when);
   if (drop.data != nullptr) {
     if (what == msg_drop_file) {
       (void)message.add_string("path", drop.data);
@@ -491,7 +508,7 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
       case SDL_EVENT_DROP_TEXT:
       case SDL_EVENT_DROP_COMPLETE:
         translated.push_back(
-            {event.drop.windowID, drop_message(event, context)});
+            {event.drop.windowID, sdl_drop_message(event, context)});
         break;
       case SDL_EVENT_QUIT:
         // SIGINT, SIGTERM or the session ending: the application is

@@ -8,8 +8,8 @@
 // A drop with all its data, as an event of SDL's queue, so that
 // it comes after the positions SDL queued during the drag. NewGUI's drop
 // targets push it, Cocoa's (cocoa_drag_drop.mm) and X11's
-// (x11_drag_drop.cpp), as data1 of an event of the type the platform
-// registered for it.
+// (x11_drop_target.cpp), as data1 of an event of the type the platform
+// registered for it. OLE's (ole_drag_drop.cpp) sends the messages itself.
 //
 // Who owns the payload: the drop target makes it and owns it until
 // SDL_PushEvent() has taken the event; it frees the payload itself if SDL

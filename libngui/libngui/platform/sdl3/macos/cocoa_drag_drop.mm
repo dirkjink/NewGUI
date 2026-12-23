@@ -7,6 +7,7 @@
 #include <libngui/platform/sdl3/macos/private/cocoa_drag_drop.hpp>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -219,6 +220,7 @@ NGUIDragSource* __strong& running_source() {
   (void)point;
   (void)operation;
   Message up(ngui::msg_mouse_up);
+  (void)up.add_int64("when", ngui::Clock::get_default().now().count());
   (void)up.add_int32("buttons", 0);
   ngui::details::PlatformEventMark::set(up);
   (void)_target.send_message(up);

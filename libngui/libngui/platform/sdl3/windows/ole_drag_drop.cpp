@@ -7,10 +7,13 @@
 #include <libngui/platform/sdl3/windows/private/ole_drag_drop.hpp>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/drag_data.hpp>
+#include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_drag_drop.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
@@ -331,7 +334,10 @@ std::string name_of(CLIPFORMAT format) {
 
 // The IDropTarget of a window: msg_drop_begin, msg_drop_position, then at the
 // drop drop_data with every item, and msg_drop_complete (also when the drag
-// leaves).
+// leaves). It sends them to the window itself, not through SDL's queue as the
+// other systems' drop targets do (DropPayload): DoDragDrop() keeps the main
+// thread until a drag of our own ends, and SDL's queue waits that long, so a
+// window under the drag would see it only afterwards (ADR-078).
 class DropTarget final : public IDropTarget {
  public:
   DropTarget(Messenger target, ScreenToContent to_content)
@@ -363,41 +369,42 @@ class DropTarget final : public IDropTarget {
 
   HRESULT STDMETHODCALLTYPE DragEnter(IDataObject*, DWORD, POINTL point,
                                       DWORD* effect) noexcept override {
-    send(Message(msg_drop_begin), point);
-    send(Message(msg_drop_position), point);
+    send(msg_drop_begin, point);
+    send(msg_drop_position, point);
     choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL point,
                                      DWORD* effect) noexcept override {
-    send(Message(msg_drop_position), point);
+    send(msg_drop_position, point);
     choose_effect(effect);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE DragLeave() noexcept override {
-    send(Message(msg_drop_complete), last_);
+    send(msg_drop_complete, last_);
     return S_OK;
   }
 
   HRESULT STDMETHODCALLTYPE Drop(IDataObject* data, DWORD, POINTL point,
                                  DWORD* effect) noexcept override {
-    send(Message(msg_drop_position), point);
-    Message dropped(extension::drop_data);
-    for (const extension::DragItem& item : items_of(data)) {
-      (void)dropped.add_data(item.type, TypeCode::mime, item.data);
-    }
-    send(std::move(dropped), point);
-    send(Message(msg_drop_complete), point);
+    send(msg_drop_position, point);
+    send(drop_data_message(items_of(data), to_content_(point.x, point.y),
+                           Clock::get_default().now()));
+    send(msg_drop_complete, point);
     choose_effect(effect);
     return S_OK;
   }
 
  private:
-  void send(Message message, POINTL point) {
+  void send(std::uint32_t what, POINTL point) {
     last_ = point;
-    (void)message.add_point("where", to_content_(point.x, point.y));
+    send(drop_message(what, to_content_(point.x, point.y),
+                      Clock::get_default().now()));
+  }
+
+  void send(Message message) {
     ngui::details::PlatformEventMark::set(message);
     (void)target_.send_message(message);
   }
@@ -578,6 +585,7 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   float y = 0;
   (void)SDL_GetGlobalMouseState(&x, &y);
   Message up(msg_mouse_up);
+  (void)up.add_int64("when", Clock::get_default().now().count());
   Messenger target;
   {
     const std::scoped_lock lock(state->lock);

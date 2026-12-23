@@ -44,8 +44,12 @@ it stays inside. A drop from outside arrives as `kMimeData` with one field per M
 | X11 | own XDND through `SDL_SetX11EventHook`, Xlib loaded at run time; INCR both ways, chunks over 256 KiB; drag cursors from the cursor theme via libXcursor (PRs #136, #137, #175) | all offered types | yes |
 | Wayland | SDL's own handling (PR #166) | files and text | no |
 
-Drop data travels as a `DropPayload` event through SDL's queue, so it stays in order with SDL's begin and position
-events. Under XWayland (SDL's x11 driver) XDND applies.
+On macOS and X11 drop data travels as a `DropPayload` event through SDL's queue, so it stays in order with SDL's begin
+and position events. On Windows NewGUI's drop target sends the messages of the whole drag to the window itself:
+`DoDragDrop()` runs OLE's modal loop on the main thread until a drag of the application's own ends, and SDL's queue is
+not handled meanwhile, so a window under the drag would learn of it only after the drop. The begin and position events
+come from the same target there, so the order holds, and the same functions make the messages on every system
+(`sdl_events.hpp`). Under XWayland (SDL's x11 driver) XDND applies.
 
 ## Consequences
 
