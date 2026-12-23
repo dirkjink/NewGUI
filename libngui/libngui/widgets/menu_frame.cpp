@@ -31,6 +31,7 @@
 #include <libngui/look/material.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -266,7 +267,15 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
       }
     }
   }
-  popup_ = window->open_popup(std::move(popup));
+  // NewGUI: known before the hooks of the menu being attached, which may end
+  // the menus, or destroy this one with its bar (ADR-150): hide_menu() then
+  // closes the popup, and there is nothing left to do here
+  popup_ = menu_frame;
+  const ngui::details::ViewWatch watch(this);
+  (void)window->open_popup(std::move(popup));
+  if (watch.destroyed() || popup_ == nullptr) {
+    return true;
+  }
 
   if (select_first_item) {
     select_item(item_at(0), false);

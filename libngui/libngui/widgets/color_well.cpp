@@ -222,8 +222,10 @@ void ColorWell::close_picker() {
     return;
   }
   Window* window = this->window();
-  PickerView* picker = picker_;
+  PickerView* picker = std::exchange(picker_, nullptr);
   if (window != nullptr) {
+    // the popup's view tells the well as it goes (picker_gone()), whose
+    // invoke() may destroy the well (ADR-150): the last use of it here
     (void)window->close_popup(picker);
   } else {
     // Open without a window only if a subclass's detached_from_window()
@@ -232,9 +234,6 @@ void ColorWell::close_picker() {
     // (open question Q6 of the defect analysis of 2026-12-06).
     picker->forget();
   }
-  // with a window, the popup's view is gone now and has told the well
-  // (picker_gone())
-  picker_ = nullptr;
 }
 
 bool ColorWell::is_picker_open() const { return picker_ != nullptr; }
@@ -260,20 +259,18 @@ void ColorWell::draw(look::DrawContext& context) {
 void ColorWell::key_down(std::string_view bytes) {
   if (bytes.size() == 1 &&
       (bytes[0] == keys::enter || bytes[0] == keys::space)) {
+    // last: closing invokes, and the focus that opening takes calls a hook;
+    // both may destroy the well (ADR-150)
     if (picker_ != nullptr) {
       close_picker();
     } else {
       invalidate();
-      // last: the focus it takes may destroy the well (ADR-150)
       open_picker();
-      return;
     }
-    invalidate();
     return;
   }
   if (bytes.size() == 1 && bytes[0] == keys::escape && picker_ != nullptr) {
     close_picker();
-    invalidate();
     return;
   }
   // skip the Control implementation, as CheckBox does
@@ -290,7 +287,12 @@ void ColorWell::mouse_down(gfx::Point where) {
     if (picker.contains(screen)) {
       return;
     }
+    // closing invokes, which may destroy the well (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     close_picker();
+    if (watch.destroyed()) {
+      return;
+    }
     if (on_well) {
       // the press that closes it does not open it again
       pressed_ = true;
@@ -344,14 +346,24 @@ void ColorWell::cancel_press() { pressed_ = false; }
 
 void ColorWell::set_enabled(bool enabled) {
   if (!enabled) {
+    // closing invokes, which may destroy the well (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     close_picker();
+    if (watch.destroyed()) {
+      return;
+    }
   }
   Control::set_enabled(enabled);
 }
 
 void ColorWell::window_activated(bool active) {
   if (!active) {
+    // closing invokes, which may destroy the well (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     close_picker();
+    if (watch.destroyed()) {
+      return;
+    }
   }
   Control::window_activated(active);
 }
@@ -363,7 +375,12 @@ void ColorWell::attached_to_window() {
 }
 
 void ColorWell::detached_from_window() {
+  // closing invokes, which may destroy the well (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   close_picker();
+  if (watch.destroyed()) {
+    return;
+  }
   Control::detached_from_window();
 }
 
@@ -483,10 +500,11 @@ void ColorWell::picker_gone() {
   set_event_mask({});
   invalidate();
   // only a color the user chose; set_value() meanwhile invokes nothing
-  if (chosen_in_picker_ && value() != value_at_open_) {
+  const bool chosen = std::exchange(chosen_in_picker_, false);
+  // last: an override may destroy the well (ADR-150)
+  if (chosen && value() != value_at_open_) {
     (void)invoke();
   }
-  chosen_in_picker_ = false;
 }
 
 void ColorWell::set_modification_message(std::unique_ptr<Message> message) {

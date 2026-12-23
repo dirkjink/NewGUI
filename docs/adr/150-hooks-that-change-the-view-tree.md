@@ -3,7 +3,7 @@
 **Status:** Accepted  
 **Date:** 2026-12-21  
 **Deciders:** Maintainer  
-**Amended:** 2026-12-22 (hooks of the widgets, views added again), 2026-12-23 (the primitives as built)  
+**Amended:** 2026-12-22 (hooks of the widgets, views added again), 2026-12-23 (the primitives as built, `invoke()`)  
 **Related:** ADR-138 (the failure contract, which covers bad arguments, not hooks), ADR-149 (the file-size limit
 whose refactoring this decision comes from), ADR-093 (the benchmarks)
 
@@ -70,6 +70,11 @@ We adopt option 3.
   without a `ViewWatch` (the menu tracker: its own sign of life). Two limits: `ScrollBar::value_changed()` does not
   destroy the bar's target, whose own scrolling may have called it; and menus that `menus_ended()` opens again while
   items leave the bar are closed once more. (Amended 2026-12-22.)
+- **`invoke()` of a widget**, where a program overrides it, may remove and destroy views, the widget that invokes
+  included, as a field that closes its editor on Enter; so may the `invoke_channel()` of a `ChannelSlider` and the
+  `invoke()` of a menu item. The widget calls it last or asks a `ViewWatch` after it. Two limits: the modification
+  message of a `TextField`, sent as its text is inserted or deleted, and the selection message of a list are sent
+  in the middle of a change that goes on afterwards, and may not destroy the widget. (Amended 2026-12-23.)
 - **Drawing hooks of the lists** (`draw_item()`, `draw_field()`, `draw_row_background()`, `draw_latch()` and
   `ListItem::update()`) run while the list walks its rows and may not change them: not add, remove or move, and not
   expand or collapse. They post a message instead. (Amended 2026-12-22.)

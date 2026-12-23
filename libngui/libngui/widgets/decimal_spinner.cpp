@@ -22,6 +22,7 @@
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
@@ -349,7 +350,12 @@ void DecimalSpinner::update_value(double value, bool by_user) {
   value_ = value;
   invalidate();
   if (by_user) {
+    // an override may destroy the spinner (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     (void)invoke();
+    if (watch.destroyed()) {
+      return;
+    }
   }
 
   // The hook last, and nothing of the spinner after it: it may remove the

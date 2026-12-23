@@ -36,6 +36,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -454,7 +455,12 @@ void ColorControl::message_received(Message* message) {
     if (!colors.empty()) {
       if (const auto color = message->find_color(colors.front().name)) {
         set_color(*color);
+        // an override may destroy the control (ADR-150)
+        const ngui::details::ViewWatch watch(this);
         (void)invoke(message);
+        if (watch.destroyed()) {
+          return;
+        }
       }
     }
   }
@@ -805,10 +811,12 @@ void ColorControl::mouse_up(gfx::Point /* where*/) {
   clicked_ramp_ = -1;
   // NewGUI: the message once, at the end of the drag, if it changed the
   // value (ADR-140; Haiku invoked on every press and move)
-  if (is_tracking() && value() != value_at_press_) {
+  const bool changed = is_tracking() && value() != value_at_press_;
+  set_tracking(false);
+  // last: an override may destroy the control (ADR-150)
+  if (changed) {
     (void)invoke();
   }
-  set_tracking(false);
 }
 
 void ColorControl::set_modification_message(std::unique_ptr<Message> message) {
@@ -858,7 +866,12 @@ void ColorControl::mouse_down(gfx::Point where) {
     set_value(to_value(color));
   }
 
+  // it invokes, and an override may destroy the control (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   notify_modification(value_at_press_);
+  if (watch.destroyed()) {
+    return;
+  }
 
   set_tracking(true);
   set_mouse_event_mask(EventMask::pointer);

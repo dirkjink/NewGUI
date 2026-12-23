@@ -94,7 +94,8 @@ class LIBNGUI_EXPORT Invoker {
   [[nodiscard]] const Messenger& handler_for_reply() const;
 
   /// Sends \a message, or a copy of the own one if it is nullptr;
-  /// invalid_argument if there is neither.
+  /// invalid_argument if there is neither. A widget's override may destroy the
+  /// widget (ADR-150, with the exceptions).
   /// \param message The message to send, which stays the caller's; nullptr
   /// sends the invoker's own message.
   /// \return Nothing on success; ErrorCode::invalid_argument if there is no

@@ -162,12 +162,16 @@ void MenuTracker::start(std::int32_t menu_index, bool sticky,
     // NewGUI: an item in the overflow menu opens that, with its
     // stand-in selected
     if (bar_->has_overflow() && menu_index >= bar_->first_hidden_) {
-      bar_->select_item(bar_->overflow_item_.get(), true, false);
+      if (!select_item(bar_, bar_->overflow_item_.get())) {
+        return;
+      }
       widgets::Menu* overflow = bar_->overflow_item_->submenu();
-      overflow->select_item(overflow->item_at(menu_index - bar_->first_hidden_),
-                            true, false);
-    } else {
-      bar_->select_item(bar_->item_at(menu_index), true, false);
+      if (!select_item(overflow,
+                       overflow->item_at(menu_index - bar_->first_hidden_))) {
+        return;
+      }
+    } else if (!select_item(bar_, bar_->item_at(menu_index))) {
+      return;
     }
   }
 
@@ -193,8 +197,13 @@ bool MenuTracker::start_pop_up(Window* window, bool sticky,
   }
 
   // Show the menu's window
+  const std::weak_ptr<bool> alive = alive_;
   if (!root_->show_menu(false, window)) {
     return false;
+  }
+  // a hook of the menu being attached may have destroyed it (ADR-150)
+  if (alive.expired()) {
+    return true;
   }
 
   auto_invoke_ = auto_invoke;
@@ -202,7 +211,6 @@ bool MenuTracker::start_pop_up(Window* window, bool sticky,
   // Determine when mouse-down-up will be taken as a 'press',
   // rather than a 'click'
   click_end_ = Clock::get_default().now() + click_speed;
-  const std::weak_ptr<bool> alive = alive_;
   begin(window, sticky, click_to_open, screen, buttons);
 
   if (mouse_known_) {
@@ -357,6 +365,11 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
     ngui::details::WidgetWindowAccess::set_menu_tracking(*window, nullptr);
   }
 
+  // An override of the item's invoke(), and the focus that goes back through
+  // make_focus(), may destroy the bar and with it this tracker (ADR-150); the
+  // menus have ended all the same.
+  const bool ended = window != nullptr && bar_ != nullptr;
+  const std::weak_ptr<bool> alive = alive_;
   levels_.clear();
   extra_rect_.reset();
   key_navigation_ = false;
@@ -374,11 +387,9 @@ void MenuTracker::stop(widgets::MenuItem* chosen, bool ended_later) {
     (void)chosen->invoke();
   }
 
-  const bool ended = window != nullptr && bar_ != nullptr;
-  // The focus goes back through make_focus(), a hook that may destroy the bar
-  // and with it this tracker (ADR-150); the menus have ended all the same.
-  const std::weak_ptr<bool> alive = alive_;
-  restore_focus();
+  if (!alive.expired()) {
+    restore_focus();
+  }
   if (!alive.expired()) {
     sticky_ = false;
     invalidate_field();
@@ -504,6 +515,7 @@ bool MenuTracker::on_screen(const widgets::Menu* menu, gfx::Point screen) {
 }
 
 void MenuTracker::evaluate(bool buttons_changed) {
+  const std::weak_ptr<bool> alive = alive_;
   // Haiku's CheckForScrolling() at the top of BMenu::_Track(): over an
   // enabled scroller of the menu under the mouse, the menu scrolls, and
   // again after a while as long as the mouse stays there.
@@ -540,7 +552,7 @@ void MenuTracker::evaluate(bool buttons_changed) {
     item = hover_bar(deepest);
   }
 
-  if (!tracking_ || !buttons_changed) {
+  if (alive.expired() || !tracking_ || !buttons_changed) {
     return;
   }
 
@@ -610,7 +622,9 @@ widgets::MenuItem* MenuTracker::hover_bar(widgets::Menu* deepest) {
       deepest->selected_ != nullptr &&
       (deepest->selected_->submenu() == nullptr ||
        !deepest->selected_->submenu()->is_shown())) {
-    deepest->select_item(nullptr);
+    if (!select_item(deepest, nullptr)) {
+      return nullptr;
+    }
   }
 
   if (item != nullptr) {
@@ -645,7 +659,9 @@ void MenuTracker::update_state_close(widgets::Menu* level,
       set_sticky(true);
     } else {
       if (item != level->selected_) {
-        level->select_item(item, false);
+        if (!select_item(level, item, false)) {
+          return;
+        }
       }
       stop(item);
       return;
@@ -830,8 +846,9 @@ void MenuTracker::on_left_arrow(widgets::Menu* menu, char key,
       // close the submenu, but reselect the item itself for
       // user.
       widgets::MenuItem* temp = super->selected_;
-      super->select_item(nullptr);
-      super->select_item(temp, false);
+      if (select_item(super, nullptr)) {
+        super->select_item(temp, false);
+      }
     }
   }
 }
@@ -880,7 +897,9 @@ bool MenuTracker::select_next_item(widgets::Menu* menu, widgets::MenuItem* item,
     return false;
   }
 
-  menu->select_item(next_item, menu == bar_);
+  if (!select_item(menu, next_item, menu == bar_)) {
+    return true;
+  }
 
   // NewGUI: the item comes into view in a menu that scrolls (Haiku left
   // it where it was)
@@ -959,74 +978,87 @@ bool MenuTracker::open_or_choose(widgets::Menu* menu, widgets::MenuItem* item) {
   }
 
   if (item != menu->selected_) {
-    menu->select_item(item, false);
+    if (!select_item(menu, item, false)) {
+      return true;
+    }
   }
   stop(item);
   return true;
 }
 
+bool MenuTracker::select_item(widgets::Menu* menu, widgets::MenuItem* item,
+                              bool show_submenu, bool select_first_item) {
+  const std::weak_ptr<bool> alive = alive_;
+  const ngui::details::ViewWatch watch(menu);
+  menu->select_item(item, show_submenu, select_first_item);
+  return !alive.expired() && tracking_ && !watch.destroyed();
+}
+
 void MenuTracker::update_state_open_select(widgets::Menu* menu,
                                            widgets::MenuItem* item,
                                            gfx::Point screen) {
-  Level& level = levels_[menu];
-  const Clock::Time now = Clock::get_default().now();
-
-  if (item != menu->selected_) {
-    if (!level.navigation_area_time.has_value()) {
-      level.navigation_area_time = now;
-    }
-
-    const bool in_nav_area_rect_above =
-        level.nav_area_rect_above.contains(screen);
-    const bool in_nav_area_rect_below =
-        level.nav_area_rect_below.contains(screen);
-
-    if (menu->selected_ == nullptr ||
-        (!in_nav_area_rect_above && !in_nav_area_rect_below)) {
-      menu->select_item(item, false);
-      level.nav_area_rect_above = {};
-      level.nav_area_rect_below = {};
-      level.selected_time = now;
-      level.navigation_area_time.reset();
-    } else {
-      const bool in_nav_area =
-          in_navigation_area(menu, level, screen, in_nav_area_rect_above);
-
-      if (!in_nav_area ||
-          now - *level.navigation_area_time > navigation_area_timeout) {
-        // Don't delay opening of submenu if the user had
-        // to wait for the navigation area timeout anyway
-        menu->select_item(item, in_nav_area);
-
-        if (in_nav_area) {
-          update_navigation_area(menu, screen, level);
-        } else {
-          level.nav_area_rect_above = {};
-          level.nav_area_rect_below = {};
-        }
-
-        level.selected_time = now;
-        level.navigation_area_time.reset();
-      } else {
-        // NewGUI: look again when the timeout is over, also if the
-        // mouse rests
-        schedule_tick(*level.navigation_area_time + navigation_area_timeout +
-                      1ms);
-        return;
-      }
-    }
+  if (item != menu->selected_ && !select_hovered(menu, item, screen)) {
+    return;
   }
 
   // kOpenSubmenuDelay is 0: the submenu of the selected item opens at once
   // (Haiku: in the loop's next round).
   if (menu->selected_ != nullptr && menu->selected_->submenu() != nullptr &&
       !menu->selected_->submenu()->is_shown()) {
-    menu->select_item(menu->selected_, true);
+    if (!select_item(menu, menu->selected_)) {
+      return;
+    }
+    Level& level = levels_[menu];
     if (level.nav_area_rect_above.is_empty() &&
         level.nav_area_rect_below.is_empty()) {
       update_navigation_area(menu, screen, level);
     }
   }
+}
+
+// update_state_open_select(): the mouse is over \a item, which is not the
+// selected one. False if there is nothing more to do: the mouse may be on its
+// way to the open submenu, or a hook ended the tracking.
+bool MenuTracker::select_hovered(widgets::Menu* menu, widgets::MenuItem* item,
+                                 gfx::Point screen) {
+  const Clock::Time now = Clock::get_default().now();
+  bool in_nav_area = false;
+  if (Level& level = levels_[menu]; menu->selected_ != nullptr) {
+    if (!level.navigation_area_time.has_value()) {
+      level.navigation_area_time = now;
+    }
+    const bool in_nav_area_rect_above =
+        level.nav_area_rect_above.contains(screen);
+    if (in_nav_area_rect_above || level.nav_area_rect_below.contains(screen)) {
+      in_nav_area =
+          in_navigation_area(menu, level, screen, in_nav_area_rect_above);
+      if (in_nav_area &&
+          now - *level.navigation_area_time <= navigation_area_timeout) {
+        // NewGUI: look again when the timeout is over, also if the
+        // mouse rests
+        schedule_tick(*level.navigation_area_time + navigation_area_timeout +
+                      1ms);
+        return false;
+      }
+    }
+  }
+
+  // Don't delay opening of submenu if the user had
+  // to wait for the navigation area timeout anyway
+  if (!select_item(menu, item, in_nav_area)) {
+    return false;
+  }
+  // looked up again: the hooks may have changed the levels
+  Level& level = levels_[menu];
+  if (in_nav_area) {
+    update_navigation_area(menu, screen, level);
+  } else {
+    level.nav_area_rect_above = {};
+    level.nav_area_rect_below = {};
+  }
+  level.selected_time = now;
+  level.navigation_area_time.reset();
+  return true;
 }
 
 // Whether \a position is in the triangle of the navigation area that it is
