@@ -147,6 +147,9 @@ Balloon balloon_of(const extension::NotificationSpec& spec) {
 }
 
 struct WinNotifications::Impl {
+  // How many notifications may wait to be shown, as with D-Bus.
+  static constexpr std::size_t max_queued = 100;
+
   std::thread thread;
   HWND window = nullptr;
   UINT taskbar_created = 0;
@@ -354,11 +357,7 @@ WinNotifications::~WinNotifications() {
 }
 
 void WinNotifications::show(const extension::NotificationSpec& spec) {
-  {
-    const std::scoped_lock guard(impl_->lock);
-    impl_->queue.push_back(spec);
-  }
-  (void)PostMessageW(impl_->window, show_message, 0, 0);
+  (void)notify(spec, {});
 }
 
 bool WinNotifications::is_connected() const { return !impl_->ended; }
@@ -369,7 +368,15 @@ std::size_t WinNotifications::count_shown() const { return impl_->shown; }
 
 std::expected<void, Error> WinNotifications::notify(
     const extension::NotificationSpec& spec, std::string_view /*app_id*/) {
-  show(spec);
+  {
+    const std::scoped_lock guard(impl_->lock);
+    if (impl_->queue.size() >= Impl::max_queued) {
+      return failure(ErrorCode::timed_out,
+                     "the shell takes no notifications in time");
+    }
+    impl_->queue.push_back(spec);
+  }
+  (void)PostMessageW(impl_->window, show_message, 0, 0);
   return {};
 }
 
