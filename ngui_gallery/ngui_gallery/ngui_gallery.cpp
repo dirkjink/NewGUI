@@ -34,7 +34,7 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
-#include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -93,6 +93,36 @@ struct Options {
   std::vector<std::string> looks;
 };
 
+// \a text as a decimal number ("2", "1.5"); std::nullopt unless it is one.
+// Workaround (libc++ before LLVM 20, Xcode's): parsed by hand; it has no
+// from_chars() for floats, and strtof() would follow the locale.
+std::optional<float> decimal(std::string_view text) {
+  float value = 0;
+  // 0 before the point, after it the place of the next digit
+  float place = 0;
+  bool digits = false;
+  for (const char c : text) {
+    if (c >= '0' && c <= '9') {
+      const auto digit = static_cast<float>(c - '0');
+      if (place == 0) {
+        value = (value * 10) + digit;
+      } else {
+        place /= 10;
+        value += digit * place;
+      }
+      digits = true;
+    } else if (c == '.' && place == 0) {
+      place = 1;
+    } else {
+      return std::nullopt;
+    }
+  }
+  if (!digits || !std::isfinite(value)) {
+    return std::nullopt;
+  }
+  return value;
+}
+
 // The options of \a arguments (without the program's name); the message for
 // the user if they are wrong, empty for --help.
 std::expected<Options, std::string> parse_options(
@@ -117,15 +147,12 @@ std::expected<Options, std::string> parse_options(
     } else if (argument == "--look") {
       options.looks.emplace_back(value);
     } else {
-      float scale = 0;
-      const auto [end, error] =
-          std::from_chars(value.data(), value.data() + value.size(), scale);
-      if (error != std::errc() || end != value.data() + value.size() ||
-          scale < 1 || scale > 4) {
+      const std::optional<float> scale = decimal(value);
+      if (!scale || *scale < 1 || *scale > 4) {
         return std::unexpected(
             std::format("--scale needs a factor from 1 to 4, not {}", value));
       }
-      options.scale = scale;
+      options.scale = *scale;
     }
   }
   if (!options.snapshot.has_value() &&
