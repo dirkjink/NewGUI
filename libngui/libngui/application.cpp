@@ -1,7 +1,16 @@
 /*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Copyright 2001-2015, Haiku, Inc. All rights reserved.
+ * Copyright 2026, The NewGUI Authors.
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
+ *
+ * Ported from Haiku: src/kits/app/Application.cpp (commit
+ * b1d497bb69), in parts, which the comments below name.
+ *
+ * Authors (Haiku):
+ *      Axel Dörfler, axeld@pinc-software.de
+ *      Jerome Duval
+ *      Erik Jaesler, erik@cgsoftware.com
  */
 
 #include <libngui/application.hpp>

@@ -189,18 +189,18 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   /// the view.
   /// \param channel The channel's index, from 0.
   /// \return The thumb's frame, in the view's coordinates.
-  virtual gfx::Rect thumb_frame_for(std::int32_t channel);
+  [[nodiscard]] virtual gfx::Rect thumb_frame_for(std::int32_t channel) const;
   /// How far \a channel's thumb is from there (a vertical one's maximum is at
   /// the top).
   /// \param channel The channel's index, from 0.
   /// \return The distance along the groove, in logical pixels; 0 for a channel
   /// that does not exist.
-  virtual float thumb_delta_for(std::int32_t channel);
+  [[nodiscard]] virtual float thumb_delta_for(std::int32_t channel) const;
   /// How far a thumb can move.
   /// \param channel The channel's index, from 0; unused by default, all share
   /// the range.
   /// \return The length of the groove, in logical pixels; at least 0.
-  virtual float thumb_range_for(std::int32_t channel);
+  [[nodiscard]] virtual float thumb_range_for(std::int32_t channel) const;
   /// Sets the tooltip to \a current_value.
   /// \param current_value The value of the channel being dragged.
   virtual void update_tool_tip(std::int32_t current_value);
@@ -232,9 +232,12 @@ class LIBNGUI_EXPORT ChannelSlider : public ChannelControl {
   void init_data();
   void finish_change(bool update = false);
   void update_font_dimens();
+  // The height of a line of the label, in logical pixels.
+  [[nodiscard]] float label_line_height() const;
   [[nodiscard]] gfx::Rect channel_area() const;
   [[nodiscard]] gfx::Size thumb_size() const;
-  std::int32_t value_at(std::int32_t channel, gfx::Point where);
+  [[nodiscard]] std::int32_t value_at(std::int32_t channel,
+                                      gfx::Point where) const;
   void mouse_moved_common(gfx::Point where);
 
   float base_line_ = 0;

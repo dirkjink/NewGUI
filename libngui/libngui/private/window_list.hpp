@@ -48,18 +48,21 @@ namespace ngui::details {
 
 // What Record & Replay needs of a window, on its thread.
 struct WindowAccess {
-  LIBNGUI_EXPORT static std::uint64_t serial(const Window& window);
+  LIBNGUI_EXPORT
+  static std::uint64_t serial(const Window& window);
   // The scale of the window's surface (the "be:scale" of msg_window_resized).
-  LIBNGUI_EXPORT static float scale(const Window& window);
+  LIBNGUI_EXPORT
+  static float scale(const Window& window);
   // The index of \a handler among the window's open popups, -1 if it is
   // none of them.
-  LIBNGUI_EXPORT static std::int32_t popup_index(const Window& window,
-                                                 const Handler* handler);
+  LIBNGUI_EXPORT
+  static std::int32_t popup_index(const Window& window, const Handler* handler);
   // Whether what is typed goes into a view kept out of recordings: the
   // focus, a view that hears the keys besides it (EventMask::keyboard), or
   // a view one of them is in, is View::is_input_private() (specification 20.8,
   // T5).
-  LIBNGUI_EXPORT static bool masks_input(const Window& window);
+  LIBNGUI_EXPORT
+  static bool masks_input(const Window& window);
 };
 
 }  // namespace ngui::details

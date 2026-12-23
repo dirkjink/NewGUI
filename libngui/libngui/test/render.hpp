@@ -32,9 +32,8 @@ namespace ngui::test {
 /// an invalid scale, ErrorCode::not_supported if the backend has no CPU
 /// surface, ErrorCode::out_of_range if the surface is too large for an
 /// Image.
-LIBNGUI_TESTKIT_EXPORT
-[[nodiscard]] std::expected<Image, Error> render_to_image(
-    gfx::extension::Backend& backend, const gfx::DisplayList& list,
-    float scale = 1, const gfx::Color& clear = {1, 1, 1, 1});
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT std::expected<Image, Error>
+render_to_image(gfx::extension::Backend& backend, const gfx::DisplayList& list,
+                float scale = 1, const gfx::Color& clear = {1, 1, 1, 1});
 
 }  // namespace ngui::test

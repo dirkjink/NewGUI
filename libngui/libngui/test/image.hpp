@@ -115,16 +115,14 @@ class LIBNGUI_TESTKIT_EXPORT Image {
 /// \param data The PNG file's bytes.
 /// \return The image; ErrorCode::bad_data if \a data is no PNG,
 /// ErrorCode::out_of_range if the image is too large.
-LIBNGUI_TESTKIT_EXPORT
-[[nodiscard]] std::expected<Image, Error> decode_png(
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT std::expected<Image, Error> decode_png(
     std::span<const std::byte> data);
 
 /// Reads and decodes the PNG file at \a path; io_error if it cannot be read.
 /// \param path The PNG file.
 /// \return The image; ErrorCode::io_error if the file cannot be read, else the
 /// errors of decode_png().
-LIBNGUI_TESTKIT_EXPORT
-[[nodiscard]] std::expected<Image, Error> read_png(
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT std::expected<Image, Error> read_png(
     const std::filesystem::path& path);
 
 /// Encodes \a image as an 8-bit RGBA PNG. The same image gives the same bytes
@@ -132,17 +130,16 @@ LIBNGUI_TESTKIT_EXPORT
 /// \param image The image to encode; must not be empty.
 /// \return The PNG file's bytes; ErrorCode::invalid_argument for an empty
 /// image or if libpng cannot encode it.
-LIBNGUI_TESTKIT_EXPORT
-[[nodiscard]] std::expected<std::vector<std::byte>, Error> encode_png(
-    const Image& image);
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT
+    std::expected<std::vector<std::byte>, Error>
+    encode_png(const Image& image);
 
 /// Encodes \a image and writes it to \a path, replacing the file.
 /// \param image The image to write; must not be empty.
 /// \param path The file to write; replaced if it exists.
 /// \return Nothing on success; the errors of encode_png(), or
 /// ErrorCode::io_error if the file cannot be written.
-LIBNGUI_TESTKIT_EXPORT
-[[nodiscard]] std::expected<void, Error> write_png(
+[[nodiscard]] LIBNGUI_TESTKIT_EXPORT std::expected<void, Error> write_png(
     const Image& image, const std::filesystem::path& path);
 
 }  // namespace ngui::test

@@ -251,7 +251,10 @@ struct LIBNGUI_EXPORT ShapedText {
 /// Implemented by the text subsystem, FontTextSystem (whose block names the
 /// libraries it uses), and, for deterministic tests, by a test implementation
 /// with fixed metrics.
-/// Thread-safe: several window threads use it at once.
+/// Thread-safe: several window threads use it at once. That is what `const`
+/// means here: get_default() hands out a `const TextSystem&`, and every member
+/// may be called through it from any thread. add_font() and remove_font() are
+/// `const` for that reason, although they change what styles() returns.
 ///
 /// An application may implement it too. Its answers are then the program's
 /// own code, not data from outside, and are used as they are documented here.

@@ -203,10 +203,9 @@ class LIBNGUI_SKIA_EXPORT PdfExportBackend final {
 /// \param pdf The metadata and the resolution of the document.
 /// \return The bytes of the PDF file; the errors of PdfExportBackend::write()
 /// otherwise.
-LIBNGUI_SKIA_EXPORT
-[[nodiscard]] std::expected<std::vector<std::byte>, Error> export_pdf(
-    const DisplayList& list, const Rect& bounds,
-    const ExportOptions& options = {}, const text::TextSystem* text = nullptr,
-    const PdfOptions& pdf = {});
+[[nodiscard]] LIBNGUI_SKIA_EXPORT std::expected<std::vector<std::byte>, Error>
+export_pdf(const DisplayList& list, const Rect& bounds,
+           const ExportOptions& options = {},
+           const text::TextSystem* text = nullptr, const PdfOptions& pdf = {});
 
 }  // namespace ngui::gfx

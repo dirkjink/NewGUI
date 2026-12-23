@@ -1,7 +1,14 @@
 /*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
+ * Copyright 2005-2017, Haiku, Inc. All rights reserved.
+ * Copyright 2026, The NewGUI Authors.
  * Distributed under the terms of the MIT License.
  * SPDX-License-Identifier: MIT
+ *
+ * Ported from Haiku: src/kits/app/Message.cpp (commit
+ * b1d497bb69), in parts, which the comments below name.
+ *
+ * Authors (Haiku):
+ *      Michael Lotz, mmlr@mlotz.ch
  */
 
 #include <libngui/message.hpp>
