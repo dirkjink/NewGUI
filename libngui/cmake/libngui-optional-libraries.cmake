@@ -99,6 +99,8 @@ if(LIBNGUI_WITH_TEXT)
             VERBATIM)
         list(APPEND libngui_embedded_fonts "${output}")
     endforeach()
+    # clang-tidy skips generated sources (the template's rule QA-12).
+    set_source_files_properties(${libngui_embedded_fonts} PROPERTIES SKIP_LINTING ON)
     libngui_add_library(text text EXPORT_HEADER export_text.hpp
         SOURCES
             libngui/text/core_text_source.cpp

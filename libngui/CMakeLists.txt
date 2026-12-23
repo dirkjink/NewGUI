@@ -153,6 +153,8 @@ foreach(icon IN ITEMS
         VERBATIM)
     list(APPEND libngui_embedded_icons "${output}")
 endforeach()
+# clang-tidy skips generated sources (the template's rule QA-12).
+set_source_files_properties(${libngui_embedded_icons} PROPERTIES SKIP_LINTING ON)
 
 add_library(libngui)
 add_library(ngui::ngui ALIAS libngui)
