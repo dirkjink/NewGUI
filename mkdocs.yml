@@ -50,10 +50,11 @@ nav:
       - Threading model: threading-model.md
       - "Feature toggles: build options and environment variables": feature-toggles.md
       - Canvas layer specification: canvas-core-profile-specification.md
-      - "Concept: browser platform (pixel streaming)": browser-platform-concept.md
-      - "Concept: help system": help-system-concept.md
-      - "Concept: remote control outside the core": remote-control-and-core-boundaries.md
-      - "Concept: typed message fields as templates": typed-message-fields-concept.md
+      - Concepts:
+          - Browser platform (pixel streaming): concepts/browser-platform-concept.md
+          - Help system: concepts/help-system-concept.md
+          - Remote control outside the core: concepts/remote-control-and-core-boundaries.md
+          - Typed message fields as templates: concepts/typed-message-fields-concept.md
       - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
       - "Haiku's constants in NewGUI": naming/haiku-names.md

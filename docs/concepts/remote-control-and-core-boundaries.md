@@ -5,13 +5,13 @@
 **Scope:** where remote control and Record & Replay live, and two questions tied to it: the compatibility layer and the
 direction of the dependencies inside the core  
 **Related:** findings 2, 3 and 7 of the
-[architecture review of 2026-12-19](assessment/ARCHITECTURE_REVIEW-2026-12-19T15-25-23.md);
-[ADR-011](adr/011-compatibility-layer.md) (compatibility layer), [ADR-016](adr/016-no-global-objects.md) (replaceable
-defaults), [ADR-152](adr/152-order-of-the-areas.md) (order of the areas),
-[ADR-153](adr/153-end-of-the-compatibility-layer.md) (end of the compatibility layer),
-[ADR-082](adr/082-scripting.md) (scripting), [ADR-083](adr/083-remote-control.md) (remote control),
-[ADR-084](adr/084-record-and-replay.md) (Record & Replay), [ADR-094](adr/094-core-without-dependencies.md) (core
-without dependencies), [ADR-135](adr/135-compatibility-layer-under-the-same-rules.md) (rules for the layer)
+[architecture review of 2026-12-19](../assessment/ARCHITECTURE_REVIEW-2026-12-19T15-25-23.md);
+[ADR-011](../adr/011-compatibility-layer.md) (compatibility layer), [ADR-016](../adr/016-no-global-objects.md) (replaceable
+defaults), [ADR-152](../adr/152-order-of-the-areas.md) (order of the areas),
+[ADR-153](../adr/153-end-of-the-compatibility-layer.md) (end of the compatibility layer),
+[ADR-082](../adr/082-scripting.md) (scripting), [ADR-083](../adr/083-remote-control.md) (remote control),
+[ADR-084](../adr/084-record-and-replay.md) (Record & Replay), [ADR-094](../adr/094-core-without-dependencies.md) (core
+without dependencies), [ADR-135](../adr/135-compatibility-layer-under-the-same-rules.md) (rules for the layer)
 
 The lowest layer of NewGUI, the message loop, calls the recorder directly, and the recorder knows windows. As a result,
 a program that only creates a `Message` links the whole toolkit: 3,070 KiB instead of 330 KiB. This document explains
@@ -105,8 +105,8 @@ of a security policy, cannot leave the code out today. It can only leave it swit
 
 - **Run time.** Without a recording, the recorder's part of a dispatch is one check of an atomic flag.
 - **Security.** Both features need consent, the socket is local, and a client needs the token
-  ([ADR-083](adr/083-remote-control.md)). No defect is known that a separation would fix.
-- **Third-party code.** `remote/` uses none, so [ADR-094](adr/094-core-without-dependencies.md) does not require a
+  ([ADR-083](../adr/083-remote-control.md)). No defect is known that a separation would fix.
+- **Third-party code.** `remote/` uses none, so [ADR-094](../adr/094-core-without-dependencies.md) does not require a
   separation.
 
 ## 3. What a separation must preserve
@@ -169,7 +169,7 @@ include anything from `remote/`. `Application` keeps its functions and still sta
 
 Builds on option B. `remote/` becomes an optional library next to `text`, `svg` and `skia`, with the three Windows
 libraries. A program that wants the features links it and installs it once, as it does with the text system
-([ADR-016](adr/016-no-global-objects.md)).
+([ADR-016](../adr/016-no-global-objects.md)).
 
 - **Gains:** programs without it contain neither the socket nor the recorder, and on Windows link three libraries
   fewer.
@@ -200,7 +200,7 @@ tested. It also needs option B, or the core is full of `#if`.
 **Option B is done** (2026-12-22): `PlatformEventObserver` in `private/platform_event.hpp`. A program that runs one
 `Looper` has 332 KiB, `ngui-replay` 544 KiB, `ngui-hey` 620 KiB.
 
-**Option C is done** as well (2026-12-22, [ADR-154](adr/154-remote-control-as-a-library.md)): `ngui::remote`, which a
+**Option C is done** as well (2026-12-22, [ADR-154](../adr/154-remote-control-as-a-library.md)): `ngui::remote`, which a
 program links and installs with `remote::install()`. The functions of `Application` stay and are `not_supported` without
 it. A program with one empty window has 2,595 KiB instead of 2,854 KiB (GCC 13, headless platform).
 
@@ -211,7 +211,7 @@ matter. No such program is known today.
 ## 5. Direction of the dependencies
 
 **Decided:** the areas get a fixed order, and a script checks it. Where the code runs against the order, the direction
-is turned round or the exception is justified. [ADR-152](adr/152-order-of-the-areas.md) holds the order and the rule;
+is turned round or the exception is justified. [ADR-152](../adr/152-order-of-the-areas.md) holds the order and the rule;
 this section applies them to the code of today.
 
 An earlier version of this document proposed messaging as the lowest layer. That does not fit: a `Message` can carry a
@@ -249,7 +249,7 @@ Then the small groups were turned round:
 The includes from the toolkit to the widgets have two causes, and both are justified:
 
 - **Haiku's API** (16). The default button, the key menu bar, the scroll bars and the tooltips are part of the window's
-  and the view's public functions ([ADR-074](adr/074-windows-without-app-server.md)).
+  and the view's public functions ([ADR-074](../adr/074-windows-without-app-server.md)).
 - **The layout builder** offers menus and text fields (4). It is a header of templates for programs and for the areas
   above the widgets (`alert.cpp`, the print panels). Nothing in the toolkit includes it, so no circle arises. Moving it
   would only change the include path of every program that uses it.
@@ -257,7 +257,7 @@ The includes from the toolkit to the widgets have two causes, and both are justi
 ## 6. The compatibility layer
 
 **Decided:** the layer is dissolved completely, in the looks as well
-([ADR-153](adr/153-end-of-the-compatibility-layer.md)). An earlier version of this document recommended keeping it for
+([ADR-153](../adr/153-end-of-the-compatibility-layer.md)). An earlier version of this document recommended keeping it for
 the looks.
 
 Haiku draws with other rules than NewGUI. Its rectangles include their last pixel, its colors have 8 bits per
@@ -307,7 +307,7 @@ Each step is one or more pull requests, is useful by itself, and can be reverted
 ## 8. Decisions
 
 1. **Remote control and recording** become a library of their own, option C
-   ([ADR-154](adr/154-remote-control-as-a-library.md)).
+   ([ADR-154](../adr/154-remote-control-as-a-library.md)).
 2. **`NGUI_RECORD` in every program** is no promise of the library: it works where the developer linked and installed
    `ngui::remote`.
 

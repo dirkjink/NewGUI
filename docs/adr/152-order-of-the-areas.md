@@ -12,7 +12,7 @@ The library consists of areas such as `gfx`, `look` and `widgets`. They were dir
 which may use which (architecture review of 2026-12-19, finding 7). So nobody could say whether a new include is right,
 and no check could reject a wrong one. The worst result: the message loop calls the recorder, the recorder knows
 `Window`, and a program that only creates a `Message` links the whole toolkit
-([concept](../remote-control-and-core-boundaries.md)).
+([concept](../concepts/remote-control-and-core-boundaries.md)).
 
 ## Decision
 

@@ -36,7 +36,7 @@ NewGUI/
 ├── ngui_replay/               # program package, README.md
 ├── ngui_demo/                 # program package: the demo, with po/, locale/ and README.md
 ├── ngui_bench/                # program package: the benchmarks of the CPU path, README.md
-├── docs/                      # project documents, ADRs, sources of the docs site
+├── docs/                      # project documents, concepts, ADRs, sources of the docs site
 └── build/<preset>/            # everything a build produces; ignored
 ```
 
