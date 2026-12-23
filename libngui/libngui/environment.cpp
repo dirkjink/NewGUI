@@ -6,6 +6,8 @@
 
 #include <libngui/private/environment.hpp>
 
+#include <libngui/details/platform_config.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -23,7 +25,7 @@
 namespace ngui::details {
 
 std::optional<std::string> environment_variable(const char* name) {
-#ifdef _MSC_VER
+#if LIBNGUI_IS(STDLIB_MSVC)
   char* value = nullptr;
   std::size_t length = 0;
   if (_dupenv_s(&value, &length, name) != 0 || value == nullptr) {

@@ -7,6 +7,7 @@
 #include <libngui/test/snapshot.hpp>
 
 #include "support/scoped_environment.hpp"
+#include <libngui/details/platform_config.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/private/report.hpp>
 
@@ -23,7 +24,7 @@
 #include <system_error>
 #include <vector>
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 #  include <unistd.h>
 #endif
 
@@ -425,7 +426,7 @@ TEST(SnapshotTest, SettingsComeFromEnvironmentAndFlag) {
   EXPECT_EQ(argv[3], nullptr);
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST(SnapshotTest, AnUnreadableReferenceDirectoryIsNoException) {
   // What is tested: check_image_snapshot() with a reference directory that
   // may not be entered (mode 0). Skipped for root, who may enter it.

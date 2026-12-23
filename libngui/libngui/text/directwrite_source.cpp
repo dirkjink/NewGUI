@@ -9,13 +9,14 @@
 // collection for the list; the font files through the local font file
 // loader, as paths for HarfBuzz and the backends.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/text/font_source.hpp>
 
 #include <expected>
 #include <memory>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
@@ -45,7 +46,7 @@
 
 namespace ngui::text {
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 
 namespace {
 

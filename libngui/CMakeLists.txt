@@ -402,6 +402,7 @@ target_sources(libngui
         libngui/app_defs.hpp
         libngui/application.hpp
         libngui/autolock.hpp
+        libngui/details/platform_config.hpp
         libngui/look/be_look.hpp
         libngui/gfx/bitmap.hpp
         libngui/widgets/group_box.hpp

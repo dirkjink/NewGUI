@@ -9,6 +9,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
@@ -34,7 +35,7 @@ constexpr SDL_WindowID window_id = 7;
 // What SDL's Alt and GUI modifiers become: on PC keyboards (Alt, Windows or
 // Super key) Command and Option, on Mac keyboards (Option, Cmd) Option and
 // Command.
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 constexpr Modifier alt_modifier = Modifier::option;
 constexpr Modifier gui_modifier = Modifier::command;
 #else
@@ -259,7 +260,7 @@ TEST(SdlEventsTest, ShortcutKeysCarryTheirCharacter) {
   EXPECT_EQ(messages[3].message.get_string("bytes", "?"), "");
 }
 
-#ifndef __APPLE__
+#if !LIBNGUI_IS(OS_MACOS)
 TEST(SdlEventsTest, TextTypedWithAltGrIsNoShortcut) {
   // What is tested: The key Q with the right Alt and the text "@" after it,
   // as SDL reports AltGr under Windows; E with Ctrl and Alt and the text of
@@ -671,7 +672,7 @@ TEST(SdlEventsTest, CtrlCanBeTheCommandKey) {
   Application::set_command_key(CommandKey::alt);
 
   // Then
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   const Modifier from_ctrl = Modifier::control;
   const Modifier from_alt = alt_modifier;
 #else

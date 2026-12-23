@@ -9,9 +9,11 @@
 // a new thread fails as it does when memory runs out (Linux only). The
 // limit stays until the process ends: for the child of a death test.
 
+#include <libngui/details/platform_config.hpp>
+
 #include <cstddef>
 
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
 #  include <fstream>
 
 #  include <sys/resource.h>
@@ -23,7 +25,7 @@ namespace ngui::test {
 // Whether the address space could be limited to what the process maps now
 // plus \a extra bytes; false where that is not supported.
 inline bool limit_address_space(std::size_t extra) {
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
   std::ifstream statm("/proc/self/statm");
   std::size_t pages = 0;
   if (!(statm >> pages)) {
@@ -49,7 +51,7 @@ inline bool limit_address_space(std::size_t extra) {
 // Whether limit_address_space() works here: Linux, without a sanitizer
 // (they map their shadow memory and die instead of failing an allocation).
 constexpr bool can_limit_address_space() {
-#if defined(__linux__) && !defined(__SANITIZE_ADDRESS__) && \
+#if LIBNGUI_IS(OS_LINUX) && !defined(__SANITIZE_ADDRESS__) && \
     !defined(__SANITIZE_THREAD__)
 #  if defined(__has_feature)
 #    if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || \

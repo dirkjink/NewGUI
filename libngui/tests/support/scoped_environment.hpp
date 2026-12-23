@@ -5,6 +5,8 @@
  */
 #pragma once
 
+#include <libngui/details/platform_config.hpp>
+
 #include <cstdlib>
 #include <string>
 
@@ -14,7 +16,7 @@ namespace ngui::test {
 class ScopedEnvironment {
  public:
   ScopedEnvironment(const char* name, const char* value) : name_(name) {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
     (void)_putenv_s(name, value);
 #else
     (void)setenv(name, value, 1);
@@ -22,7 +24,7 @@ class ScopedEnvironment {
   }
 
   ~ScopedEnvironment() {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
     (void)_putenv_s(name_.c_str(), "");
 #else
     (void)unsetenv(name_.c_str());

@@ -13,6 +13,7 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -54,14 +55,14 @@
 #ifdef LIBNGUI_WITH_ACCESSKIT
 #  include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #endif
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 #  include <libngui/platform/sdl3/private/cocoa_materials.hpp>
 #  include <libngui/platform/sdl3/private/cocoa_menu_bar.hpp>
 #endif
 
 namespace ngui::platform::details {
 
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 // Puts the menus of \a state's window into the application's menu bar: when
 // it got the focus, or when it changed them and is the window in front (or
 // none was yet); main thread.
@@ -107,7 +108,7 @@ SdlWindow::~SdlWindow() {
     state->accessibility.reset();
 #endif
     details::forget_system_drops(*state);
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
     // its menus leave the menu bar with it
     if (platform->menu_owner.lock() == state) {
       platform->menu_owner.reset();
@@ -147,7 +148,7 @@ std::expected<void, Error> SdlWindow::start_system_drag(
 }
 
 bool SdlWindow::has_system_menu_bar() const {
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   const std::scoped_lock lock(state_->lock);
   return state_->cocoa;
 #else
@@ -157,7 +158,7 @@ bool SdlWindow::has_system_menu_bar() const {
 
 void SdlWindow::set_materials(
     const std::vector<extension::MaterialArea>& areas) {
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   // NewGUI (18.20): NSVisualEffectViews behind SDL's view
   run_on_main([state = state_, areas] {
     SDL_Window* window = nullptr;
@@ -214,7 +215,7 @@ void SdlWindow::set_frame_layout(const extension::WindowFrameLayout& layout) {
 
 void SdlWindow::set_system_menu_bar(
     std::vector<extension::SystemMenuItem> menus) {
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   {
     const std::scoped_lock lock(state_->lock);
     state_->system_menus = std::move(menus);

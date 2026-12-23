@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
@@ -24,7 +25,7 @@
 #include <string>
 #include <vector>
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 #  include <langinfo.h>
 #  include <locale.h>  // NOLINT(modernize-deprecated-headers): newlocale()
 #  include <stdlib.h>  // NOLINT(modernize-deprecated-headers): setenv()
@@ -134,7 +135,7 @@ TEST(FormatsTest, TheLongDateLeavesTheTimeOutCompletely) {
             "Wed Nov 25 2026");
 }
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 TEST(FormatsTest, ALocaleInAnotherEncodingStillGivesUtf8) {
   // What is tested: The user's locale (LC_ALL of the environment) set to a
   // German or French locale in ISO 8859-1 or ISO 8859-15, whichever the
@@ -275,7 +276,7 @@ TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
     EXPECT_EQ(german_numbers.decimal_separator(), ",");
     EXPECT_EQ(dates.format(time, locale::DateFormatStyle::short_form, true),
               "25.11.2026");
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
     EXPECT_EQ(dates.format(time, locale::DateFormatStyle::long_form, true),
               "Mittwoch, 25. November 2026");
 #else
@@ -294,10 +295,10 @@ TEST(FormatsTest, TheSystemsLocalesWriteTheirWay) {
     EXPECT_EQ(english_numbers.format(std::int64_t{-1000}), "-1,000");
     EXPECT_EQ(dates.format(time, locale::DateFormatStyle::short_form, true),
               "11/25/2026");
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
     EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
               "9:05 PM");
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
     // macOS's C library writes en_US times with 24 hours (T_FMT %H:%M:%S)
     EXPECT_EQ(times.format(time, locale::TimeFormatStyle::short_form, true),
               "21:05");
@@ -421,7 +422,7 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
         time, locale::DateFormatStyle::long_form, true);
     EXPECT_NE(date.find("2026"), std::string::npos) << date;
     EXPECT_NE(date.find("25"), std::string::npos) << date;
-#ifdef __GLIBC__
+#if LIBNGUI_IS(LIBC_GLIBC)
     EXPECT_NE(date.find("25."), std::string::npos) << date;
 #endif
     EXPECT_EQ(date.find(':'), std::string::npos) << date;
@@ -433,7 +434,7 @@ TEST(FormatsTest, PatternsWithFlagsAndSecondsLoseTheTime) {
     EXPECT_NE(date.find("2026"), std::string::npos) << date;
     EXPECT_EQ(date.find("21"), std::string::npos) << date;
     EXPECT_FALSE(date.ends_with('.')) << date;
-#ifdef __GLIBC__
+#if LIBNGUI_IS(LIBC_GLIBC)
     EXPECT_EQ(locale::TimeFormat("fi_FI").format(
                   time, locale::TimeFormatStyle::short_form, true),
               "21.05");

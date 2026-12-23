@@ -9,6 +9,7 @@
 // after fontconfig's stable ABI (libfontconfig.so.1, fontconfig.h), so
 // that building needs no fontconfig headers.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/private/byte_view.hpp>
 #include <libngui/text/font_source.hpp>
@@ -30,7 +31,7 @@
 #include <vector>
 
 // fontconfig is loaded with dlopen() where it is the system's font list
-#if defined(__unix__) && !defined(__APPLE__)
+#if LIBNGUI_IS(OS_LINUX) || LIBNGUI_IS(OS_FREEBSD)
 #  include <libngui/private/library_symbols.hpp>
 
 #  include <dlfcn.h>
@@ -38,7 +39,7 @@
 
 namespace ngui::text {
 
-#if defined(__unix__) && !defined(__APPLE__)
+#if LIBNGUI_IS(OS_LINUX) || LIBNGUI_IS(OS_FREEBSD)
 
 namespace {
 

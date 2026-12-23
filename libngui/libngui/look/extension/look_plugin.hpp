@@ -11,6 +11,7 @@
 // Looks as plugins (specification 18.6, module M17c): what a plugin defines
 // and what the toolkit checks before it uses one.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/version.hpp>
 
@@ -19,7 +20,7 @@
 #include <string>
 
 /// Marks a function a look plugin exports with C linkage.
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
 #  define LIBNGUI_LOOK_PLUGIN_EXPORT extern "C" __declspec(dllexport)
 #else
 #  define LIBNGUI_LOOK_PLUGIN_EXPORT \
@@ -41,23 +42,16 @@ namespace ngui::look::extension {
 [[nodiscard]] inline std::string look_plugin_build_key() {
   std::string key = "ngui " + std::to_string(version_major) + "." +
                     std::to_string(version_minor);
-#if defined(__clang__)
-  key += "; clang " + std::to_string(__clang_major__);
-#elif defined(__GNUC__)
-  key += "; gcc " + std::to_string(__GNUC__);
-#elif defined(_MSC_VER)
-  key += "; msvc " + std::to_string(_MSC_VER / 100);
-#else
-  key += "; unknown compiler";
-#endif
-#if defined(_LIBCPP_VERSION)
+  key += ngui::details::compiler_clang ? "; clang "
+         : ngui::details::compiler_gcc ? "; gcc "
+                                       : "; msvc ";
+  key += std::to_string(ngui::details::compiler_major_version);
+#if LIBNGUI_IS(STDLIB_LIBCXX)
   key += "; libc++";
-#elif defined(__GLIBCXX__)
+#elif LIBNGUI_IS(STDLIB_LIBSTDCXX)
   key += "; libstdc++";
-#elif defined(_MSVC_STL_VERSION)
+#elif LIBNGUI_IS(STDLIB_MSVC)
   key += "; msvc stl";
-#endif
-#if defined(_MSC_VER)
 #  if defined(_DLL)
   key += "; dynamic runtime";
 #  else

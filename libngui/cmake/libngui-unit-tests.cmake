@@ -98,6 +98,7 @@ function(libngui_add_unit_test source)
             RESOURCE_LOCK "${arg_RESOURCE_LOCK}")
 endfunction()
 
+include(cmake/libngui-platform-config-tests.cmake)
 libngui_add_unit_test(libngui/widgets/file_panel.test.cpp)
 libngui_add_unit_test(libngui/looper.test.cpp)
 libngui_add_unit_test(libngui/cursor.test.cpp)

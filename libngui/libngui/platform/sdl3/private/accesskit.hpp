@@ -8,7 +8,9 @@
 // AccessKit's C header (cbindgen), with what it leaves to C: anonymous
 // structs in unions, which C++ has as an extension only.
 
-#ifdef _WIN32
+#include <libngui/details/platform_config.hpp>
+
+#if LIBNGUI_IS(OS_WINDOWS)
 // HWND for the Windows adapter
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
@@ -21,18 +23,18 @@
 #  undef CreateWindow
 #endif
 
-#if defined(_MSC_VER) && !defined(__clang__)
+#if LIBNGUI_IS(COMPILER_MSVC)
 #  pragma warning(push)
 #  pragma warning(disable : 4201)
-#elif defined(__GNUC__)
+#else
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wpedantic"
 #endif
 
 #include <accesskit.h>
 
-#if defined(_MSC_VER) && !defined(__clang__)
+#if LIBNGUI_IS(COMPILER_MSVC)
 #  pragma warning(pop)
-#elif defined(__GNUC__)
+#else
 #  pragma GCC diagnostic pop
 #endif

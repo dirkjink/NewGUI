@@ -12,6 +12,7 @@
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
@@ -42,7 +43,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 #  include <process.h>
 #else
 #  include <stdio.h>   // NOLINT(modernize-deprecated-headers): popen()
@@ -600,7 +601,7 @@ struct HeyRun {
 HeyRun run_hey(const std::string& arguments) {
   const std::string command =
       std::string("\"") + LIBNGUI_TEST_HEY + "\" " + arguments;
-#  ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   FILE* pipe = _popen(command.c_str(), "r");
 #  else
   FILE* pipe = popen(command.c_str(), "r");
@@ -614,7 +615,7 @@ HeyRun run_hey(const std::string& arguments) {
          nullptr) {
     run.output += buffer.data();
   }
-#  ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   run.status = _pclose(pipe);
 #  else
   const int status = pclose(pipe);
@@ -647,7 +648,7 @@ TEST_F(HeyTest, TheToolScriptsARunningApplication) {
   const TestEnvironment environment;
   FixedTextSystem text;
   const ScopedDefault<text::TextSystem> scoped_text(&text);
-#  ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   const std::int64_t process = _getpid();
 #  else
   const std::int64_t process = getpid();
@@ -657,7 +658,7 @@ TEST_F(HeyTest, TheToolScriptsARunningApplication) {
   std::error_code ignored;
   std::filesystem::remove_all(runtime, ignored);
   std::filesystem::create_directories(runtime);
-#  ifdef _WIN32
+#  if LIBNGUI_IS(OS_WINDOWS)
   const ScopedEnvironment place("LOCALAPPDATA", runtime.string().c_str());
 #  else
   std::filesystem::permissions(runtime, std::filesystem::perms::owner_all);

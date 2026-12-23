@@ -12,6 +12,7 @@
 #include <libngui/remote/recording.hpp>
 
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/read_file.hpp>
@@ -32,7 +33,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 #  include <cerrno>
 
 #  ifndef NOMINMAX
@@ -87,7 +88,7 @@ std::expected<std::optional<Message>, Error> decode_at(
 
 }  // namespace
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 std::expected<void*, Error> user_only_descriptor() {
   HANDLE process = nullptr;
   if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &process)) {
@@ -121,7 +122,7 @@ std::expected<void*, Error> user_only_descriptor() {
 #endif
 
 File open_private(const std::filesystem::path& path) {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   std::error_code error;
   if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
     errno = EEXIST;

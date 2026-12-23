@@ -8,7 +8,9 @@
 // UTF-8 to UTF-16 and back for the Win32 API, which takes and gives text as
 // UTF-16 (wchar_t). Windows only.
 
-#ifdef _WIN32
+#include <libngui/details/platform_config.hpp>
+
+#if LIBNGUI_IS(OS_WINDOWS)
 
 #  include <algorithm>
 #  include <cstddef>

@@ -8,6 +8,7 @@
 
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -40,7 +41,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 #  include <libngui/remote/private/recorder.hpp>
 
 #  ifndef NOMINMAX
@@ -89,7 +90,7 @@ constexpr auto accept_pause = 200ms;
 // The token's random bytes; it is twice as many hexadecimal digits.
 constexpr std::size_t token_bytes = 32;
 
-#ifndef _WIN32
+#if !LIBNGUI_IS(OS_WINDOWS)
 // \a directory, made with mode 0700 if missing; invalid_argument unless it
 // is a directory of the user's that no one else may enter.
 std::expected<std::filesystem::path, Error> private_directory(
@@ -113,7 +114,7 @@ bool is_running(std::int64_t process) {
   if (process <= 0) {
     return false;
   }
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   HANDLE handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
                               static_cast<DWORD>(process));
   if (handle == nullptr) {
@@ -145,7 +146,7 @@ bool same_token(std::string_view a, std::string_view b) {
 }  // namespace
 
 std::expected<std::filesystem::path, Error> default_directory() {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   // wide: the narrow environment is in the code page, which may lack
   // characters of the user's profile path
   wchar_t* local = nullptr;
@@ -337,7 +338,7 @@ bool is_remote_command(std::uint32_t what) {
 
 std::expected<std::string, Error> new_token() {
   std::array<unsigned char, token_bytes> bytes{};
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   if (!BCRYPT_SUCCESS(BCryptGenRandom(nullptr, bytes.data(),
                                       static_cast<ULONG>(bytes.size()),
                                       BCRYPT_USE_SYSTEM_PREFERRED_RNG))) {
@@ -364,7 +365,7 @@ std::expected<void, Error> write_token(const std::filesystem::path& path,
   // one is made, not opened, so no link can lead the token elsewhere
   std::error_code ignored;
   std::filesystem::remove(path, ignored);
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   auto descriptor = user_only_descriptor();
   if (!descriptor.has_value()) {
     return std::unexpected(descriptor.error());

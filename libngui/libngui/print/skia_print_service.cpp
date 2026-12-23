@@ -6,6 +6,7 @@
 
 #include <libngui/print/skia_print_service.hpp>
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/glyph_run.hpp>
@@ -54,7 +55,7 @@ std::vector<PrinterInfo> system_printers(const SkiaPrintOptions& options) {
   if (!options.system_printers) {
     return {};
   }
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   return details::gdi_printers();
 #else
   return details::cups_printers(options.cups_library);
@@ -216,7 +217,7 @@ std::expected<void, Error> SkiaPrintService::print(
   const std::scoped_lock lock(data_->lock);
   data_->add_fonts();
 
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   if (!printer->writes_file) {
     // GDI: each page rastered by Skia
     const auto raster =
@@ -280,7 +281,7 @@ std::expected<void, Error> SkiaPrintService::print(
 }
 
 std::int32_t SkiaPrintService::resolution(std::string_view printer) const {
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   if (printer != pdf_file_printer) {
     return details::gdi_resolution(printer);
   }

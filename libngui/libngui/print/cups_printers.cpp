@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/print/print_job.hpp>
 #include <libngui/print/private/system_printers.hpp>
@@ -93,7 +94,7 @@ struct Cups {
 // CUPS loaded from \a library (the system's if empty), or nullptr; each
 // library is loaded once and stays.
 const Cups* load_cups(const std::string& library) {
-#if defined(__APPLE__)
+#if LIBNGUI_IS(OS_MACOS)
   const std::string path = library.empty() ? "libcups.2.dylib" : library;
 #else
   const std::string path = library.empty() ? "libcups.so.2" : library;

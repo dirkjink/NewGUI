@@ -15,6 +15,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
@@ -45,7 +46,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 #  ifndef NOMINMAX
 #    define NOMINMAX
 #  endif
@@ -123,7 +124,7 @@ TEST_F(RemoteProtocolTest, ConnectionsNeedTheToken) {
       client.has_value()
           ? client->send(count)
           : std::expected<Message, Error>(std::unexpected(client.error()));
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   PACL list = nullptr;
   PSECURITY_DESCRIPTOR descriptor = nullptr;
   const DWORD read = GetNamedSecurityInfoW(
@@ -184,7 +185,7 @@ TEST_F(RemoteProtocolTest, ConnectionsNeedTheToken) {
   EXPECT_TRUE(no_token);
   ASSERT_TRUE(answer.has_value()) << answer.error().message;
   EXPECT_EQ(answer->get_int32("result", -1), 0);
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   EXPECT_TRUE(protected_list);
   EXPECT_EQ(entries, 1u);
   EXPECT_TRUE(for_the_user);
@@ -401,7 +402,7 @@ TEST_F(RemoteProtocolTest, ClientsKeepTheirTimeout) {
   EXPECT_TRUE(full_in_time) << "a full queue of connections blocked the client";
   EXPECT_LT(queued.size(), 64U);
   ASSERT_FALSE(full.has_value());
-#ifdef __linux__
+#if LIBNGUI_IS(OS_LINUX)
   EXPECT_EQ(code_of(full), ErrorCode::timed_out) << full.error().message;
 #endif
 }

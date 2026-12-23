@@ -46,6 +46,7 @@ set(fixtures
   valid-submodules
   valid-package-root
   valid-build-tree-root
+  valid-platform-config
   lay-1-not-a-package
   lay-1-non-ascii
   lay-1-symlink
@@ -89,7 +90,13 @@ set(fixtures
   dep-13-gitlink-outside
   test-8-fuzz-option-missing
   code-38-format-missing
-  code-38-other-prefix)
+  code-38-other-prefix
+  plat-4-raw-macro
+  plat-4-apple-macro
+  plat-4-continued-line
+  plat-4-two-headers
+  plat-5-flag-ifdef
+  plat-5-flag-defined)
 
 get_filename_component(source "${CMAKE_CURRENT_LIST_DIR}/../layout-fixtures" ABSOLUTE)
 set(work "${CMAKE_CURRENT_SOURCE_DIR}/build/layout-fixtures")

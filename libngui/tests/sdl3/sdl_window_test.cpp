@@ -14,6 +14,7 @@
 #include "support/recording_looper.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
@@ -359,7 +360,7 @@ TEST(SdlWindowTest, ATransparentWindowTakesTheMouseOnlyInItsInput) {
   // take every click.
   //
   // Given
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   GTEST_SKIP() << "macOS takes the input area natively, not as SDL's shape";
 #endif
   RunningApp app;
@@ -614,7 +615,7 @@ TEST(SdlWindowTest, TheRegistryMakesTheSdlPlatformOrTellsWhyNot) {
   EXPECT_EQ(name, "sdl3");
 }
 
-#ifdef __linux__
+#if LIBNGUI_IS(OS_LINUX)
 TEST(SdlWindowTest, NotificationsWithoutASessionBusFail) {
   // What is tested: SdlPlatform::show_notification() with
   // DBUS_SESSION_BUS_ADDRESS naming a bus that does not exist (Linux).

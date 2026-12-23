@@ -13,6 +13,7 @@
 #include "support/scoped_look.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/dump.hpp>
@@ -518,7 +519,7 @@ TEST(MenuTest, ShortcutSymbolsFollowTheCommandKey) {
       widgets::details::menu_symbol_image(widgets::details::MenuSymbol::menu));
   EXPECT_EQ(control_symbol_with_alt, widgets::details::MenuSymbol::control);
   EXPECT_EQ(control_with_alt - command_with_alt, 5);
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
   EXPECT_EQ(command_symbol_with_alt, widgets::details::MenuSymbol::command);
   EXPECT_EQ(command_symbol_with_ctrl, widgets::details::MenuSymbol::command);
   EXPECT_EQ(control_symbol_with_ctrl, widgets::details::MenuSymbol::control);

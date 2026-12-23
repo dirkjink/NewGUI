@@ -8,6 +8,8 @@
 // Files in drags between applications: paths as the file://
 // URIs of a text/uri-list and back.
 
+#include <libngui/details/platform_config.hpp>
+
 #include <string>
 #include <string_view>
 #include <vector>
@@ -17,7 +19,7 @@ namespace ngui::details {
 // Whether the paths of this system begin with a drive letter and separate
 // their parts with "\\" as well as "/" (Windows). Elsewhere "a:" and "\\" are
 // bytes of a file's name like any other.
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 inline constexpr bool paths_have_drives = true;
 #else
 inline constexpr bool paths_have_drives = false;

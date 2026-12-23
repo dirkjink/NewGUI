@@ -19,6 +19,7 @@
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/sdl3/private/accesskit_tree.hpp>
@@ -43,7 +44,7 @@
 #include <utility>
 #include <vector>
 
-#if defined(__APPLE__)
+#if LIBNGUI_IS(OS_MACOS)
 #  include <objc/runtime.h>
 #endif
 
@@ -540,7 +541,7 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
       new AccessKitBridge(std::move(target), std::move(title)));
   // NOLINTNEXTLINE(performance-no-int-to-ptr): a number, never dereferenced
   void* handlers = std::bit_cast<void*>(bridge->number_);
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   auto* hwnd = static_cast<HWND>(
       SDL_GetPointerProperty(SDL_GetWindowProperties(window),
                              SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
@@ -549,11 +550,11 @@ std::unique_ptr<AccessKitBridge> AccessKitBridge::create(SDL_Window* window,
   }
   bridge->adapter_ = accesskit_windows_subclassing_adapter_new(
       hwnd, &activated, handlers, &action, handlers);
-#elif defined(__linux__)
+#elif LIBNGUI_IS(OS_LINUX)
   (void)window;
   bridge->adapter_ = accesskit_unix_adapter_new(
       &activated, handlers, &action, handlers, &deactivated, handlers);
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
   // SDL's Cocoa window; none with the offscreen driver
   void* ns_window =
       SDL_GetPointerProperty(SDL_GetWindowProperties(window),
@@ -584,15 +585,15 @@ AccessKitBridge::~AccessKitBridge() {
     const std::scoped_lock bridges(live_bridges_lock());
     live_bridges().erase(number_);
   }
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   if (adapter_ != nullptr) {
     accesskit_windows_subclassing_adapter_free(adapter_);
   }
-#elif defined(__linux__)
+#elif LIBNGUI_IS(OS_LINUX)
   if (adapter_ != nullptr) {
     accesskit_unix_adapter_free(adapter_);
   }
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
   if (adapter_ != nullptr) {
     accesskit_macos_subclassing_adapter_free(adapter_);
   }
@@ -615,7 +616,7 @@ void AccessKitBridge::set_tree(const accessibility::AccessibleTree& tree,
 
 void AccessKitBridge::push() {
   // without the lock: the adapter asks update() for the tree
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   if (adapter_ == nullptr) {
     return;
   }
@@ -624,11 +625,11 @@ void AccessKitBridge::push() {
               adapter_, &update, this)) {
     accesskit_windows_queued_events_raise(events);
   }
-#elif defined(__linux__)
+#elif LIBNGUI_IS(OS_LINUX)
   if (adapter_ != nullptr) {
     accesskit_unix_adapter_update_if_active(adapter_, &update, this);
   }
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
   if (adapter_ == nullptr) {
     return;
   }
@@ -641,7 +642,7 @@ void AccessKitBridge::push() {
 }
 
 void AccessKitBridge::set_focused(bool focused) {
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
   if (adapter_ != nullptr) {
     accesskit_unix_adapter_update_window_focus_state(adapter_, focused);
   }
@@ -652,7 +653,7 @@ void AccessKitBridge::set_focused(bool focused) {
 }
 
 void AccessKitBridge::set_bounds(double x0, double y0, double x1, double y1) {
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
   if (adapter_ != nullptr) {
     const accesskit_rect bounds{x0, y0, x1, y1};
     accesskit_unix_adapter_set_root_window_bounds(adapter_, bounds, bounds);

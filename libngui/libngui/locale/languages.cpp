@@ -6,6 +6,7 @@
 
 #include <libngui/locale/private/languages.hpp>
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/private/environment.hpp>
 #include <libngui/private/process_info.hpp>
 
@@ -17,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
@@ -114,7 +115,7 @@ std::vector<std::string> details::system_languages() {
   std::vector<std::string> languages = details::languages_from_environment(
       environment("NGUI_LANGUAGE"), environment("LANGUAGE"),
       environment("LC_ALL"), environment("LC_MESSAGES"), environment("LANG"));
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   if (languages.empty()) {
     ULONG count = 0;
     ULONG size = 0;

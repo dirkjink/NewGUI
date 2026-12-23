@@ -6,6 +6,7 @@
 
 #include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_source.hpp>
@@ -22,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 #  include <CoreFoundation/CoreFoundation.h>
 #  include <CoreText/CoreText.h>
 #endif
@@ -118,7 +119,7 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   EXPECT_FALSE(none.has_value()) << none->path;
 }
 
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 
 TEST(CoreTextSourceTest, TheInstancesOfAVariableFontAreFontsOfTheirOwn) {
   // What is tested: list() with the variable test font of nine named instances

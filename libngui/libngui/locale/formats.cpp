@@ -21,6 +21,7 @@
 // that a formatted number or date is well-formed whatever the locale: the
 // text goes on to text layout, D-Bus and assistive technology.
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/locale/date_format.hpp>
 #include <libngui/locale/number_format.hpp>
@@ -45,7 +46,7 @@
 #include <system_error>
 #include <utility>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
@@ -63,7 +64,7 @@
 #  include <nl_types.h>
 #  include <stdlib.h>  // NOLINT(modernize-deprecated-headers): strtod_l()
 #  include <time.h>    // NOLINT(modernize-deprecated-headers): strftime_l()
-#  ifdef __APPLE__
+#  if LIBNGUI_IS(OS_MACOS)
 #    include <xlocale.h>  // nl_langinfo_l(), strftime_l()
 #  endif
 
@@ -79,7 +80,7 @@ bool is_c(std::string_view name) { return name == "C" || name == "POSIX"; }
 // The broken-down \a time, local or UTC; std::nullopt if it has none.
 std::optional<std::tm> broken_down(std::time_t time, bool utc) {
   std::tm out{};
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   const bool done =
       (utc ? gmtime_s(&out, &time) : localtime_s(&out, &time)) == 0;
 #else
@@ -117,7 +118,7 @@ std::string c_time(const std::tm& time, TimeFormatStyle style) {
                      time.tm_sec);
 }
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 
 // A locale's name for the Windows API: BCP 47 ("de-DE"); empty for the
 // user's.
@@ -352,7 +353,7 @@ NumberFormat::NumberFormat() : NumberFormat(std::string_view()) {}
 NumberFormat::NumberFormat(std::string_view name) {
   auto data = std::make_shared<Data>();
   const SystemLocale locale(name);
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   if (locale.valid) {
     data->system = true;
     data->conventions.decimal = locale.info(LOCALE_SDECIMAL);
@@ -377,7 +378,7 @@ NumberFormat::NumberFormat(std::string_view name) {
     data->system = true;
     data->conventions.decimal = locale.text(RADIXCHAR);
     data->conventions.group = locale.text(THOUSEP);
-#  ifdef __GLIBC__
+#  if LIBNGUI_IS(LIBC_GLIBC)
     data->conventions.grouping = locale.info(__GROUPING);
 #  else
     data->conventions.grouping = "\3";
@@ -567,7 +568,7 @@ std::string DateFormat::format(std::time_t time, DateFormatStyle style,
   // the locale is opened for each call: the C library's locale objects
   // are not to be shared between threads by every implementation
   const SystemLocale locale(data_->name);
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   if (!locale.valid) {
     return c_date(broken, style);
   }
@@ -609,7 +610,7 @@ std::string TimeFormat::format(std::time_t time, TimeFormatStyle style,
   }
   const std::tm& broken = *broken_at;
   const SystemLocale locale(data_->name);
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   if (!locale.valid) {
     return c_time(broken, style);
   }

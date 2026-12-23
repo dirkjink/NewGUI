@@ -11,6 +11,7 @@
 #include "support/recording_looper.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -23,7 +24,7 @@
 #include <string>
 #include <utility>
 
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
@@ -48,7 +49,7 @@ using SayLateFarewell = void (*)(std::atomic<int>*);
 // module stays loaded until the process ends. nullptr if it cannot be loaded.
 SayLateFarewell load_say_late_farewell() {
   constexpr const char* name = "ngui_test_say_late_farewell";
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   const HMODULE module = ::LoadLibraryA(LIBNGUI_TEST_THREAD_MODULE);
   if (module == nullptr) {
     return nullptr;

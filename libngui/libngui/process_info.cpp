@@ -6,11 +6,13 @@
 
 #include <libngui/private/process_info.hpp>
 
+#include <libngui/details/platform_config.hpp>
+
 #include <cstdint>
 #include <filesystem>
 #include <system_error>
 
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
 #  ifndef WIN32_LEAN_AND_MEAN
 #    define WIN32_LEAN_AND_MEAN
 #  endif
@@ -22,7 +24,7 @@
 #else
 #  include <unistd.h>
 #endif
-#ifdef __APPLE__
+#if LIBNGUI_IS(OS_MACOS)
 #  include <string>
 
 #  include <mach-o/dyld.h>
@@ -31,7 +33,7 @@
 namespace ngui::details {
 
 std::filesystem::path executable_path() {
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   std::wstring buffer(MAX_PATH, L'\0');
   while (true) {
     const DWORD length = GetModuleFileNameW(nullptr, buffer.data(),
@@ -45,7 +47,7 @@ std::filesystem::path executable_path() {
     }
     buffer.resize(buffer.size() * 2);
   }
-#elif defined(__linux__)
+#elif LIBNGUI_IS(OS_LINUX)
   std::error_code error;
   std::filesystem::path path =
       std::filesystem::read_symlink("/proc/self/exe", error);
@@ -53,7 +55,7 @@ std::filesystem::path executable_path() {
     return {};
   }
   return path;
-#elif defined(__APPLE__)
+#elif LIBNGUI_IS(OS_MACOS)
   std::uint32_t size = 0;
   (void)_NSGetExecutablePath(nullptr, &size);
   std::string buffer(size, '\0');
@@ -73,7 +75,7 @@ std::filesystem::path executable_path() {
 }
 
 std::int64_t process_id() {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
   return static_cast<std::int64_t>(_getpid());
 #else
   return static_cast<std::int64_t>(getpid());

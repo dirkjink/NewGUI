@@ -14,6 +14,7 @@
 
 #include <libngui/gfx/icon_utils.hpp>
 
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/point.hpp>
@@ -267,7 +268,7 @@ std::expected<void, Error> IconUtils::get_file_icon(
   }
   const MimeType type = MimeType::guess_mime_type(name);
   if (type == file_mime_type && std::filesystem::is_regular_file(status)) {
-#ifdef _WIN32
+#if LIBNGUI_IS(OS_WINDOWS)
     std::u8string extension = file.extension().u8string();
     for (char8_t& c : extension) {
       if (c >= u8'A' && c <= u8'Z') {

@@ -14,6 +14,7 @@
 #include "running_app.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/app_defs.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/bitmap.hpp>
@@ -123,7 +124,7 @@ TEST(SdlGpuTest, GpuWindowsShowTheirLists) {
 }
 
 // X11 with GLX is Linux only.
-#if defined(__linux__)
+#if LIBNGUI_IS(OS_LINUX)
 TEST(SdlX11GpuTest, GpuWindowsDrawWithGlx) {
   // What is tested: SDL's X11 driver with OpenGL through GLX (EGL not
   // forced), GPU rendering on and Skia registered: a window of 240 × 136

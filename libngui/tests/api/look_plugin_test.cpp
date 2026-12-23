@@ -7,6 +7,7 @@
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/application.hpp>
+#include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -187,7 +188,7 @@ TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {
   // Given
   look::LookRegistry& registry = look::LookRegistry::get_default();
   std::string current;
-#if defined(_WIN32)
+#if LIBNGUI_IS(OS_WINDOWS)
   const std::string path =
       std::string("C:\\nonexistent-ngui-looks;") + LIBNGUI_TEST_LOOK_PLUGIN_DIR;
 #else
