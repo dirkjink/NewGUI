@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <optional>
 #include <string_view>
 
 namespace ngui::widgets {
@@ -64,6 +65,11 @@ class LIBNGUI_EXPORT RadioButton : public Control {
   /// this call only.
   void draw(look::DrawContext& context) override;
 
+  /// NewGUI: when the look changes, a radio button made with a frame takes the
+  /// height its constructor gives it with the new look's font (specification
+  /// 18.7).
+  /// \param message The message to handle; owned by the looper, not nullptr.
+  void message_received(Message* message) override;
   /// Outlines the knob and follows the mouse.
   /// \param where The mouse position, in its coordinates.
   void mouse_down(gfx::Point where) override;
@@ -130,6 +136,8 @@ class LIBNGUI_EXPORT RadioButton : public Control {
   void cancel_press() override;
   [[nodiscard]] gfx::Rect knob_frame(const text::FontHeight& font_height) const;
 
+  // the height the frame constructor was given
+  std::optional<float> frame_height_;
   bool outlined_ = false;
 };
 

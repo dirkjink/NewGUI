@@ -344,4 +344,32 @@ TEST(PressedControlsTest, ASliderDisabledDuringTheDragStays) {
   }
 }
 
+TEST(RadioButtonTest, ANewLookRestoresTheHeightOfItsFrame) {
+  // What is tested: A radio button made at a frame 100 × 20, resized to
+  //   100 × 50, told the look changed; one made for a layout, told the same.
+  // Success criteria: The new look gives the first the height its constructor
+  //   would give it now (its frame's 20); the other keeps its size, which is
+  //   its layout's.
+  // Why it matters: Switching the look must be like starting in it (18.7); a
+  //   check box did this, a radio button beside it kept the old height
+  //   (defect analysis 2026-12-23T20-33-14, finding 8).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  widgets::RadioButton button({0, 0, 100, 20}, "radio", "Radio", nullptr);
+  button.resize_to(100, 50);
+  widgets::RadioButton in_layout("Radio", nullptr);
+  in_layout.resize_to(100, 50);
+  Message changed(msg_look_changed);
+
+  // When
+  button.message_received(&changed);
+  in_layout.message_received(&changed);
+
+  // Then
+  EXPECT_EQ(button.bounds(), (gfx::Rect{0, 0, 100, 20}));
+  EXPECT_EQ(in_layout.bounds(), (gfx::Rect{0, 0, 100, 50}));
+}
+
 }  // namespace

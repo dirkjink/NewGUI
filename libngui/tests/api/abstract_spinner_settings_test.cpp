@@ -44,6 +44,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <initializer_list>
 #include <limits>
@@ -539,6 +540,51 @@ TEST(SpinnerTest, RangeAndEnablingKeepTheButtonsInStep) {
   EXPECT_FALSE(down_off);
   EXPECT_FALSE(up_at_max);
   EXPECT_TRUE(down_at_max);
+}
+
+TEST(AbstractSpinnerSettingsTest, ANewLookPlacesTheFieldAndTheButtonsAnew) {
+  // What is tested: A spinner made with a frame, in a window with the look
+  //   "spinner recording", whose control look is then set to one with a
+  //   stepper; a second spinner made in a window that has that look from the
+  //   beginning.
+  // Success criteria: The change moves the buttons; afterwards the children of
+  //   the first spinner have the frames of the second one's.
+  // Why it matters: Switching the look must be like starting in it (18.7).
+  //   The buttons stayed side by side where the look draws a stepper (defect
+  //   analysis 2026-12-23T20-33-14, finding 8).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  register_looks();
+  const auto frames = [](const View& view) {
+    std::vector<gfx::Rect> result;
+    result.reserve(static_cast<std::size_t>(view.count_children()));
+    for (std::int32_t i = 0; i < view.count_children(); i++) {
+      result.push_back(view.child_at(i)->frame());
+    }
+    return result;
+  };
+  const auto make = [] {
+    return std::make_unique<widgets::Spinner>(gfx::Rect{10, 10, 210, 40},
+                                              "spinner", "Count:", nullptr);
+  };
+  Window changing({0, 0, 300, 100}, "changing");
+  ASSERT_TRUE(changing.set_control_look("spinner recording").has_value());
+  const View* changed = changing.add_child(make());
+  const std::vector<gfx::Rect> before = frames(*changed);
+  Window fresh({0, 0, 300, 100}, "fresh");
+  ASSERT_TRUE(fresh.set_control_look("spinner stepper").has_value());
+  const View* started = fresh.add_child(make());
+
+  // When
+  ASSERT_TRUE(changing.set_control_look("spinner stepper").has_value());
+  Message look_changed(msg_look_changed);
+  changing.find_view("spinner")->message_received(&look_changed);
+
+  // Then
+  EXPECT_NE(frames(*changed), before);
+  EXPECT_EQ(frames(*changed), frames(*started));
 }
 
 }  // namespace

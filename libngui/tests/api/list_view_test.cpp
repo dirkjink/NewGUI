@@ -8,6 +8,7 @@
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -16,6 +17,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
@@ -635,6 +637,66 @@ TEST(ListViewTest, AListThatFitsAgainFillsItsScrollBar) {
   EXPECT_EQ(scroll_bar->value(), 0);
   EXPECT_EQ(scroll_bar->range().max, 0);
   EXPECT_EQ(scroll_bar->proportion(), 1);
+}
+
+// An item whose height the test sets, as a look's font would.
+class SizedItem : public PlainItem {
+ public:
+  explicit SizedItem(const float* height) : height_(height) {}
+
+  void update(View* /*owner*/, const text::TextSystem& /*text*/,
+              const text::Font* /*font*/) override {
+    set_height(*height_);
+  }
+
+ private:
+  const float* height_;
+};
+
+TEST(ListViewTest, ANewLookMeasuresTheItemsAnew) {
+  // What is tested: A list of 100 × 50 in a window with a vertical scroll bar
+  //   and ten items of 10; the items' font makes them 20 high and the list is
+  //   told the look changed; then 30 and set_sidebar().
+  // Success criteria: The items lie 20, then 30 apart, and the bar's range
+  //   follows: 150, then 250.
+  // Why it matters: Switching the look must be like starting in it (18.7).
+  //   The rows kept the old font's height, so their texts overlapped, and
+  //   set_sidebar() left the bar at the old length (defect analysis
+  //   2026-12-23T20-33-14, finding 8).
+  //
+  // Given
+  test::FixedTextSystem fixed;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
+  float height = 10;
+  Window window({0, 0, 200, 100}, "lists");
+  auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 50}, "list")));
+  const auto* bar = dynamic_cast<widgets::ScrollBar*>(
+      window.add_child(std::make_unique<widgets::ScrollBar>(
+          gfx::Rect{100, 0, 115, 50}, "bar", list, 0.0F, 0.0F,
+          layout::Orientation::vertical)));
+  for (int i = 0; i < 10; i++) {
+    list->add_item(std::make_unique<SizedItem>(&height));
+  }
+  const float before = bar->range().max;
+  Message changed(msg_look_changed);
+
+  // When
+  height = 20;
+  list->message_received(&changed);
+  const gfx::Rect second = list->item_frame(1);
+  const float after_look = bar->range().max;
+  height = 30;
+  list->set_sidebar(true);
+  const gfx::Rect second_in_sidebar = list->item_frame(1);
+  const float after_sidebar = bar->range().max;
+
+  // Then
+  EXPECT_EQ(before, 50);
+  EXPECT_EQ(second.y0, 20);
+  EXPECT_EQ(after_look, 150);
+  EXPECT_EQ(second_in_sidebar.y0, 30);
+  EXPECT_EQ(after_sidebar, 250);
 }
 
 }  // namespace

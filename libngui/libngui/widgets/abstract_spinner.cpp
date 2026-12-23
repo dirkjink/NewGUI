@@ -199,6 +199,12 @@ void AbstractSpinner::message_received(Message* message) {
   if (message->what == msg_colors_updated) {
     update_text_view_colors(is_enabled());
   }
+  // NewGUI: the new look may have a stepper or another margin (18.14); in a
+  // layout, the window lays the spinner out anew
+  if (message->what == msg_look_changed &&
+      !flags().has(ViewFlag::supports_layout)) {
+    layout_text_view();
+  }
 
   if ((message->what == msg_get_property ||
        message->what == msg_set_property) &&
