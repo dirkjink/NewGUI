@@ -19,6 +19,7 @@
 #ifdef __APPLE__
 #include <libngui/private/byte_view.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
+#include <libngui/text/private/named_instances.hpp>
 
 #include <hb-ot.h>
 #include <hb.h>
@@ -169,6 +170,8 @@ struct FileFaces {
   std::map<std::string, std::uint32_t, std::less<>> by_name;
   // whether each face has glyphs FreeType draws (is_drawable())
   std::vector<bool> drawable;
+  // the named instances of each face, none for one that is not variable
+  std::vector<details::NamedInstances> instances;
 };
 
 // Whether \a face has glyphs that FreeType, and so the backends, can draw:
@@ -198,6 +201,9 @@ FileFaces read_faces(const std::string& path) {
   for (unsigned int index = 0; index < count; index++) {
     const details::HbFace face(hb_face_create(blob.get(), index));
     faces.drawable.push_back(is_drawable(face.get()));
+    faces.instances.push_back(hb_ot_var_has_data(face.get()) != 0
+                                  ? details::read_named_instances(path, index)
+                                  : details::NamedInstances{});
     if (count > 1) {
       const std::string name = postscript_name(face.get());
       if (!name.empty()) {
@@ -221,6 +227,37 @@ std::optional<T> trait(CFDictionaryRef traits, CFStringRef key,
     return std::nullopt;
   }
   return value;
+}
+
+// The values of the axes of \a descriptor's font; CoreText leaves out those
+// with their default.
+std::vector<details::AxisValue> axis_values(CTFontDescriptorRef descriptor) {
+  std::vector<details::AxisValue> values;
+  const Cf<CTFontRef> font(
+      CTFontCreateWithFontDescriptor(descriptor, base_size, nullptr));
+  const Cf<CFDictionaryRef> variation(font ? CTFontCopyVariation(font.get())
+                                           : nullptr);
+  if (!variation) {
+    return values;
+  }
+  CFDictionaryApplyFunction(
+      variation.get(),
+      [](const void* key, const void* value, void* context) {
+        std::int64_t tag = 0;
+        double number = 0;
+        if (CFGetTypeID(key) == CFNumberGetTypeID() &&
+            CFGetTypeID(value) == CFNumberGetTypeID() &&
+            CFNumberGetValue(static_cast<CFNumberRef>(key), kCFNumberSInt64Type,
+                             &tag) &&
+            CFNumberGetValue(static_cast<CFNumberRef>(value),
+                             kCFNumberDoubleType, &number)) {
+          static_cast<std::vector<details::AxisValue>*>(context)->push_back(
+              {.tag = static_cast<std::uint32_t>(tag),
+               .value = static_cast<float>(number)});
+        }
+      },
+      &values);
+  return values;
 }
 
 class CoreTextSource final : public FontSource {
@@ -525,7 +562,8 @@ class CoreTextSource final : public FontSource {
     return std::nullopt;
   }
 
-  // The file and face of \a descriptor's font, if it is a local file; with
+  // The file, face and named instance of \a descriptor's font, if it is a
+  // local file; with
   // \a drawable whether the backends can draw that face.
   std::optional<FontLocation> location_of(CTFontDescriptorRef descriptor,
                                           bool* drawable = nullptr) const {
@@ -545,7 +583,15 @@ class CoreTextSource final : public FontSource {
     if (drawable != nullptr) {
       *drawable = index < faces.drawable.size() && faces.drawable[index];
     }
-    return FontLocation{std::move(path), index};
+    std::uint32_t instance = 0;
+    if (index < faces.instances.size() &&
+        !faces.instances[index].axes.empty()) {
+      // without such an instance the default one
+      instance = details::find_named_instance(faces.instances[index],
+                                              axis_values(descriptor))
+                     .value_or(0);
+    }
+    return FontLocation{std::move(path), index | (instance << 16U)};
   }
 
   Cf<CFStringRef> language_;

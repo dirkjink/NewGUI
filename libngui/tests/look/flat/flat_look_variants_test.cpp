@@ -465,13 +465,65 @@ TEST(FlatLookVariantsTest, OpenSidesAreNotDrawn) {
   }
 }
 
+TEST(FlatLookVariantsTest, ASplitterHasTheColorOfThePanel) {
+  // What is tested: draw_splitter() of the light and the dark panel color,
+  // without borders: as it is, and clicked.
+  // Success criteria: As it is, only the panel color is drawn; clicked, the
+  // darker color around the panel color. White is in neither.
+  // Why it matters: Haiku draws the dots in the color of the view, so that they
+  // do not show. They were white here: a bright line, most of all in dark
+  // colors.
+  //
+  // Given
+  const auto look = look::create_flat_look();
+  for (const look::Palette* palette :
+       {&look::Palette::light(), &look::Palette::dark()}) {
+    const gfx::Color base = palette->get(look::ColorRole::panel_background);
+    const auto splitter = [&](look::ControlStateFlags state) {
+      return record([&](look::DrawContext& c) {
+        gfx::Rect r{0, 0, 10, 40};
+        look->draw_splitter(c, r, base, layout::Orientation::horizontal, state);
+      });
+    };
+    const auto name = [](const gfx::Color& color) {
+      return record([&color](look::DrawContext& c) {
+        c.canvas.fill_rect({0, 0, 1, 1}, gfx::Paint{.color = color});
+      });
+    };
+    const auto color_of = [](const std::string& dump) {
+      const std::size_t at = dump.find("color=(");
+      return at == std::string::npos
+                 ? std::string()
+                 : dump.substr(at + 6, dump.find(')', at) - at - 5);
+    };
+    const std::string panel_color = color_of(name(base));
+    const std::string dark_color =
+        color_of(name(look::tint_color(base, look::darken1_tint)));
+    const std::string white =
+        color_of(name(gfx::Color::from_rgba8(255, 255, 255)));
+
+    // When
+    const std::string idle = splitter({});
+    const std::string clicked = splitter(look::ControlState::clicked);
+
+    // Then
+    ASSERT_FALSE(panel_color.empty());
+    EXPECT_TRUE(idle.contains(panel_color)) << idle;
+    EXPECT_FALSE(idle.contains(dark_color)) << idle;
+    EXPECT_FALSE(idle.contains(white)) << idle;
+    EXPECT_TRUE(clicked.contains(panel_color)) << clicked;
+    EXPECT_TRUE(clicked.contains(dark_color)) << clicked;
+    EXPECT_FALSE(clicked.contains(white)) << clicked;
+  }
+}
+
 TEST(FlatLookVariantsTest, BothOrientationsDraw) {
   // What is tested: draw_splitter() horizontal and vertical, clicked and
   // not, with and without borders; draw_scroll_bar_border() focused in
   // both orientations; draw_scroll_bar_thumb() disabled in both;
   // draw_slider_thumb() focused and vertical; draw_slider_bar() with two
   // fill colors vertically; draw_scroll_view_frame() without a border.
-  // Success criteria: The splitter fills its sides around a dotted line of
+  // Success criteria: The splitter fills its sides around a line of
   // the other orientation, darker when clicked; each other call records
   // operations within its rectangle; a scroll view without a border fills
   // only its scroll corner.

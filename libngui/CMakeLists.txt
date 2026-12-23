@@ -589,6 +589,7 @@ target_sources(libngui
         libngui/widgets/private/text_undo_buffer.hpp
         libngui/widgets/private/text_view_internal.hpp
         libngui/widgets/private/tool_tip_popup.hpp
+        libngui/text/private/named_instances.hpp
         libngui/text/private/role_fonts.hpp
         libngui/text/private/truncate_string.hpp
         libngui/private/utf8_path.hpp

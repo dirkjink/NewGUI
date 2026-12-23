@@ -82,11 +82,14 @@ void FlatControlLook::draw_splitter(DrawContext& context, gfx::Rect& rect,
                                     layout::Orientation orientation,
                                     ControlStateFlags flags,
                                     BorderFlags borders) const {
-  // Haiku draws the dots in the low color, which is white here: a line.
-  const gfx::Color white = gfx::Color::from_rgba8(255, 255, 255);
-  draw_dotted_splitter(*this, context, rect, splitter_background(base, flags),
-                       {.background = white, .shadow = white, .light = white},
-                       orientation, flags, borders);
+  // Haiku calculates colors for the dots but draws them in the low color, which
+  // a BSplitView takes from its parent: the panel's. So they do not show, and
+  // the middle of a splitter being dragged stays as light as the panel.
+  const gfx::Color middle = to_8_bits(base);
+  draw_dotted_splitter(
+      *this, context, rect, splitter_background(base, flags),
+      {.background = middle, .shadow = middle, .light = middle}, orientation,
+      flags, borders);
 }
 
 }  // namespace ngui::look::details

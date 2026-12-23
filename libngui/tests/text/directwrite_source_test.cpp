@@ -108,6 +108,66 @@ TEST(DirectWriteSourceTest, ItListsAndFindsTheSystemsFonts) {
   // NOLINTEND(bugprone-unchecked-optional-access)
 }
 
+TEST(DirectWriteSourceTest, TheInstancesOfAVariableFontAreFontsOfTheirOwn) {
+  // What is tested: Bahnschrift, the variable font Windows 10 brings: Regular,
+  // Bold and a condensed style in list(), and the width of a text in Regular
+  // and the condensed style in a FontTextSystem. Skipped on other systems and
+  // without that font.
+  // Success criteria: All three are in the same file, with different instances.
+  // The text is narrower in the condensed style. (Bold is as wide as Regular in
+  // this font.)
+  // Why it matters: Every style of a variable font was drawn as its regular
+  // one.
+  //
+  // Given
+  auto source = create_directwrite_source();
+  if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
+    GTEST_SKIP() << source.error().message;
+  }
+  ASSERT_TRUE(source.has_value()) << source.error().message;
+  const std::vector<SourceFont> fonts = (*source)->list();
+  const SourceFont* regular = find(fonts, "Bahnschrift", "Regular");
+  const SourceFont* bold = find(fonts, "Bahnschrift", "Bold");
+  if (regular == nullptr || bold == nullptr) {
+    GTEST_SKIP() << "no Bahnschrift on this system";
+  }
+
+  const auto condensed =
+      std::ranges::find_if(fonts, [](const SourceFont& font) {
+        return font.family == "Bahnschrift" &&
+               font.style.ends_with("Condensed");
+      });
+  std::string styles;
+  for (const SourceFont& font : fonts) {
+    if (font.family.starts_with("Bahnschrift")) {
+      styles += font.family + "/" + font.style + "\n";
+    }
+  }
+  ASSERT_NE(condensed, fonts.end()) << styles;
+
+  // When
+  const auto text = std::move(*FontTextSystem::create(std::move(*source)));
+  const auto regular_style = text->style("Bahnschrift", "Regular");
+  const auto condensed_style = text->style("Bahnschrift", condensed->style);
+  ASSERT_TRUE(regular_style.has_value());
+  ASSERT_TRUE(condensed_style.has_value());
+  // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them
+  // above
+  const float regular_width = text->string_width(
+      "Hamburg", FontSpec{.font = regular_style->font, .size = 100});
+  const float condensed_width = text->string_width(
+      "Hamburg", FontSpec{.font = condensed_style->font, .size = 100});
+  // NOLINTEND(bugprone-unchecked-optional-access)
+
+  // Then
+  EXPECT_EQ(bold->location.path, regular->location.path);
+  EXPECT_EQ(condensed->location.path, regular->location.path);
+  EXPECT_NE(bold->location.face_index, regular->location.face_index);
+  EXPECT_NE(condensed->location.face_index, regular->location.face_index);
+  EXPECT_NE(condensed->location.face_index, bold->location.face_index);
+  EXPECT_LT(condensed_width, regular_width - 1) << condensed->style;
+}
+
 TEST(DirectWriteSourceTest, ATextSystemUsesTheSystemsFonts) {
   // What is tested: A FontTextSystem over the DirectWrite source: "a日" in
   // the plain role; a BFont set to Arial Bold, with the text system as
