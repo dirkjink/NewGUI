@@ -319,6 +319,9 @@ void Window::update_popup(details::PopupSurface& popup,
   // which no other handler of the process gets. A draw() that resizes the
   // popup's view drops the surface; the update it asks for draws the popup.
   const std::int64_t token = details::handler_token(popup);
+  // taken before the views draw: what a draw() invalidates or adds stays
+  // noted for the next frame (ADR-150)
+  const std::vector<gfx::Rect> areas = std::exchange(popup.dirty, {});
   const gfx::DisplayListRef recorded = popup.root->record_tree(environment);
   const bool still_open = std::ranges::any_of(
       popups_->list(),
@@ -351,15 +354,14 @@ void Window::update_popup(details::PopupSurface& popup,
       popup.corner_radius > 0 || popup.has_shadow() || popup.material
           ? gfx::Color{0, 0, 0, 0}
           : palette_.get(look::ColorRole::menu_background),
-      popup.dirty);
+      areas);
   backend_->render(*popup.last_frame, {0, 0});
   backend_->end_frame(*popup.surface);
 
   if (popup.platform_window != nullptr) {
-    details::present(*popup.platform_window, *popup.surface, popup.dirty,
+    details::present(*popup.platform_window, *popup.surface, areas,
                      popup.scale);
   }
-  popup.dirty.clear();
 }
 
 // details::PopupSurfaces
