@@ -36,6 +36,7 @@ NewGUI/
 ├── ngui_hey/                  # program package: ngui_hey/ngui_hey/ngui_hey.cpp, README.md
 ├── ngui_replay/               # program package, README.md
 ├── ngui_demo/                 # program package: the demo, with po/, locale/ and README.md
+├── ngui_gallery/              # program package: the gallery, one window and its screenshots, README.md
 ├── ngui_bench/                # program package: the benchmarks of the CPU path, README.md
 ├── docs/                      # project documents, concepts, ADRs, sources of the docs site
 └── build/<preset>/            # everything a build produces; ignored

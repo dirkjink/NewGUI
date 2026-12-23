@@ -510,27 +510,34 @@ jobs:
           cmake --build build/libngui
           cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
 
-      # Neither program is installed (they read their files from beside
-      # them); each runs from its build tree: the demo on the headless
-      # platform until timeout ends it (exit status 124), the benchmarks
-      # list what they registered.
-      - name: Build the demo and the benchmarks against the installation
+      # No program is installed (they read their files from beside them);
+      # each runs from its build tree: the demo on the headless platform
+      # until timeout ends it (exit status 124), the gallery takes its
+      # screenshots of one look and quits, the benchmarks list what they
+      # registered.
+      - name: Build the demo, the gallery and the benchmarks against the installation
         run: |
           # Haiku's icons from the installation (its component libngui_icons,
           # the directory the package names in LIBNGUI_ICON_DIR)
           test -f "$RUNNER_TEMP/prefix/share/libngui/icons/haiku/App_Generic_2.svg"
-          # (only the demo takes them: the benchmarks would warn about a
-          # variable they do not use)
+          # (only the demo and the gallery take them: the benchmarks would
+          # warn about a variable they do not use)
           cmake -S ngui_demo -B build/ngui_demo -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
             -DNGUI_DEMO_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
+          cmake -S ngui_gallery -B build/ngui_gallery -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix" \
+            -DNGUI_GALLERY_ICON_DIR="$RUNNER_TEMP/prefix/share/libngui/icons/haiku"
           cmake -S ngui_bench -B build/ngui_bench -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
-          for program in ngui_demo ngui_bench; do
+          for program in ngui_demo ngui_gallery ngui_bench; do
             cmake --build build/$program
           done
           test -n "$(ls -A build/ngui_demo/icons/haiku)"
+          test -n "$(ls -A build/ngui_gallery/icons/haiku)"
           status=0
           NGUI_PLATFORM=headless timeout 5 build/ngui_demo/ngui-demo || status=$?
           test "$status" -eq 124
+          build/ngui_gallery/ngui-gallery --snapshot build/gallery --look haiku
+          test -s build/gallery/gallery-haiku-light.png
+          test -s build/gallery/gallery-haiku-dark.png
           # the list first: grep -q stops at the first match, and the program
           # would fail the pipe on its closed output
           tests=$(build/ngui_bench/ngui-bench --benchmark_list_tests)

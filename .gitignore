@@ -29,6 +29,8 @@ compile_commands.json
 /docs/tests/
 /docs/project/
 /docs/benchmarks/
+# The screenshots of ngui-gallery, drawn in the Docs workflow.
+/docs/gallery/
 
 # Reports of failed snapshot comparisons (--snapshot-report-dir), in the
 # directory the tests run in: the top or libngui/tests.

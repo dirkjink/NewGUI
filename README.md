@@ -16,6 +16,17 @@
 
 A cross-platform UI toolkit in C++23. Its architecture is modeled on the Interface Kit of [Haiku](https://www.haiku-os.org/): one looper per window, messages, a persistent view tree, constraint layout and interchangeable looks. Drawing goes through an interchangeable canvas layer; the target renderer is Skia.
 
+<!-- The pictures are drawn by ngui-gallery (ngui_gallery/) in the Docs
+     workflow from the commit it deploys, and published on the docs site;
+     nothing here is a screenshot taken by hand. -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://dirkjink.github.io/NewGUI/gallery/gallery-haiku-dark.png">
+    <img alt="A file browser made of NewGUI's controls in the look Haiku: a menu bar, a toolbar, a sidebar of places, a table of files and an inspector with tabs, check boxes, radio buttons, a switch, a slider, a spinner and a color well" src="https://dirkjink.github.io/NewGUI/gallery/gallery-haiku-light.png" width="900">
+  </picture>
+</p>
+<p align="center"><sub>Every control is NewGUI's own, drawn by the look Haiku; the same window in the looks <a href="https://dirkjink.github.io/NewGUI/gallery/gallery-be-light.png">BeOS</a> and <a href="https://dirkjink.github.io/NewGUI/gallery/gallery-flat-light.png">Flat</a>, light and dark, is on the <a href="https://dirkjink.github.io/NewGUI/#the-looks">docs site</a>. The window is <a href="ngui_gallery/README.md"><code>ngui-gallery</code></a>.</sub></p>
+
 **Status:** version 0.x. There is no stable API yet: a minor version may break it ([ADR-142](docs/adr/142-versions-in-0x.md)).
 
 ## Documents
@@ -45,7 +56,7 @@ The dependencies are listed in `vcpkg.json`, the registry baseline in `vcpkg-con
 
 ### Repository layout
 
-The repository is a workspace of packages in the canonical layout [P1204R0](https://wg21.link/P1204R0) (`CONVENTION.md`, section N5.1): `libngui/` is the library package (headers and sources in `libngui/libngui/`, included as `<libngui/…>`, unit tests `*.test.cpp` and fuzz targets `*.fuzz.cpp` next to them, functional tests in `libngui/tests/`), `ngui_hey/` and `ngui_replay/` are the program packages of the tools, `ngui_demo/` that of the demo (`build/skia/ngui_demo/ngui-demo`, with the presets `skia` and `skia-msvc`), `ngui_bench/` that of the benchmarks (preset `bench`). Each package also builds on its own, against an installation of the library. Each program package has a README on building and using it: [`ngui_demo`](ngui_demo/README.md), [`ngui_hey`](ngui_hey/README.md), [`ngui_replay`](ngui_replay/README.md), [`ngui_bench`](ngui_bench/README.md).
+The repository is a workspace of packages in the canonical layout [P1204R0](https://wg21.link/P1204R0) (`CONVENTION.md`, section N5.1): `libngui/` is the library package (headers and sources in `libngui/libngui/`, included as `<libngui/…>`, unit tests `*.test.cpp` and fuzz targets `*.fuzz.cpp` next to them, functional tests in `libngui/tests/`), `ngui_hey/` and `ngui_replay/` are the program packages of the tools, `ngui_demo/` that of the demo (`build/skia/ngui_demo/ngui-demo`, with the presets `skia` and `skia-msvc`), `ngui_gallery/` that of the gallery, one window that shows how NewGUI looks, and its screenshots (`build/skia/ngui_gallery/ngui-gallery`, the same presets and `docs`), `ngui_bench/` that of the benchmarks (preset `bench`). Each package also builds on its own, against an installation of the library. Each program package has a README on building and using it: [`ngui_demo`](ngui_demo/README.md), [`ngui_gallery`](ngui_gallery/README.md), [`ngui_hey`](ngui_hey/README.md), [`ngui_replay`](ngui_replay/README.md), [`ngui_bench`](ngui_bench/README.md).
 
 ### Build and test
 
@@ -72,9 +83,9 @@ cmake --workflow --preset ci
 | `multi` | Debug and Release | Ninja Multi-Config in one build directory |
 | `tidy` | Debug | clang-tidy on every compiled file, with all backends of Linux, the demo and the benchmarks (CMake 3.30+) |
 | `asan` | Debug | AddressSanitizer and UndefinedBehaviorSanitizer |
-| `docs` | Debug | coverage with all backends, SDL3 and AccessKit, JUnit output of the tests, API reference (needs GCC or Clang, Doxygen 1.9.8+, on Linux the headers for X11 and Wayland) |
+| `docs` | Debug | coverage with all backends, SDL3 and AccessKit, JUnit output of the tests, API reference, the gallery for the site's screenshots (needs GCC or Clang, Doxygen 1.9.8+, on Linux the headers for X11 and Wayland) |
 | `fuzz`, `fuzz-skia` | RelWithDebInfo | libFuzzer programs with ASan and UBSan (needs Clang: `CC=clang CXX=clang++`), `fuzz-skia` for the targets that draw with Skia |
-| `skia`, `skia-msvc` | RelWithDebInfo | with Skia, Blend2D, SDL3 and AccessKit from the vcpkg ports: Skia backend (`ngui::skia`), SDL3 platform (`ngui::sdl3`) and the demo `ngui-demo` (package `ngui_demo/`); the first build of Skia takes a long time, after that it comes from vcpkg's binary cache. On Linux SDL3 needs the development headers of the window system: `sudo apt install libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev` |
+| `skia`, `skia-msvc` | RelWithDebInfo | with Skia, Blend2D, SDL3 and AccessKit from the vcpkg ports: Skia backend (`ngui::skia`), SDL3 platform (`ngui::sdl3`), the demo `ngui-demo` (package `ngui_demo/`) and the gallery `ngui-gallery` (package `ngui_gallery/`); the first build of Skia takes a long time, after that it comes from vcpkg's binary cache. On Linux SDL3 needs the development headers of the window system: `sudo apt install libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev` |
 | `bench` | Release | benchmarks of the CPU path |
 
 All presets build the text subsystem (`ngui::text`, feature `text`: HarfBuzz, libunibreak and the bundled fonts) and the vector icons (`ngui::svg`, feature `svg`: lunasvg).

@@ -57,8 +57,9 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_API_DOCS` | OFF | the target `libngui_api_docs` (Doxygen) | `libngui/CMakeLists.txt` |
 | `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `libngui/CMakeLists.txt` |
-| `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo`; needs text, SVG, Skia and SDL3, and names a missing one (`ngui_demo/CMakeLists.txt:26-28`) | `CMakeLists.txt:28` |
-| `NEWGUI_BUILD_BENCHMARKS` | OFF | `ngui-bench`; turns on the test kit without its main | `CMakeLists.txt:31` |
+| `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo` and `ngui-gallery`; the demo needs text, SVG, Skia and SDL3, the gallery text, SVG and Skia or Blend2D, and each names a missing one (`ngui_demo/CMakeLists.txt:21-26`, `ngui_gallery/CMakeLists.txt:24-33`) | `CMakeLists.txt:34` |
+| `NEWGUI_BUILD_GALLERY` | OFF | `ngui-gallery` alone, for its screenshots without a screen (preset `docs`) | `CMakeLists.txt:37` |
+| `NEWGUI_BUILD_BENCHMARKS` | OFF | `ngui-bench`; turns on the test kit without its main | `CMakeLists.txt:40` |
 
 ### Presets
 
@@ -69,7 +70,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | `base` (and `dev`, `ci`, `shared`, `multi`, `asan`, `ci-msvc`, `shared-msvc`) | `tests;text;svg` | `TEXT`, `SVG` |
 | `skia`, `skia-msvc` | `tests;text;svg;skia;sdl3;blend2d;accessibility` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `SDL3`, `ACCESSKIT`, `NEWGUI_BUILD_DEMO` |
 | `tidy` | as `skia`, plus `bench` | as `skia`, plus `NEWGUI_BUILD_BENCHMARKS` |
-| `docs` | as `skia` | as `skia` without the demo, plus `LIBNGUI_BUILD_API_DOCS` |
+| `docs` | as `skia` | as `skia` without the demo, plus `LIBNGUI_BUILD_API_DOCS` and `NEWGUI_BUILD_GALLERY` |
 | `fuzz` | as `base` | `LIBNGUI_FUZZING` |
 | `fuzz-skia` | `tests;text;svg;skia` | `LIBNGUI_FUZZING`, `SKIA` |
 | `bench` | `text;svg;skia;blend2d;bench` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `NEWGUI_BUILD_BENCHMARKS` |
@@ -98,6 +99,7 @@ Programs outside the library:
 | Macro | Set when | Defined at |
 |---|---|---|
 | `NGUI_DEMO_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_demo/CMakeLists.txt:43-46` |
+| `NGUI_GALLERY_WITH_SKIA`, `NGUI_GALLERY_WITH_BLEND2D`, `NGUI_GALLERY_WITH_SDL3` | the target `ngui::skia`, `ngui::blend2d` or `ngui::sdl3` exists | `ngui_gallery/CMakeLists.txt:47-53` |
 | `NGUI_BENCH_WITH_BLEND2D` | the target `ngui::blend2d` exists | `ngui_bench/CMakeLists.txt:52` |
 | `LIBNGUI_TEST_HEY`, `LIBNGUI_TEST_REPLAY`, `LIBNGUI_HAIKU_ICONS_DIR` | tests only: paths of tools and data | `libngui/cmake/libngui-unit-tests.cmake` |
 

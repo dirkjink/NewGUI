@@ -152,6 +152,14 @@ jobs:
             --print-summary \
             build/docs
 
+      # The gallery's window in every look, light and dark, for the start
+      # page and the README, which shows them from the site: drawn by the
+      # commit being deployed, without a screen (headless platform), at twice
+      # the pixels for sharp screens. After the coverage report, which this
+      # run of an instrumented program must not change.
+      - name: Draw the screenshots of the gallery
+        run: build/docs/ngui_gallery/ngui-gallery --snapshot docs/gallery --scale 2
+
       - name: Generate the test-evidence page
         run: python3 .github/scripts/generate-test-catalog.py
 
@@ -175,6 +183,10 @@ jobs:
           pages=$(python3 .github/scripts/nav-pages.py)
           for page in $pages; do
             test -f "site/$page" || { echo "::error::missing page: $page"; exit 1; }
+          done
+          # the README shows these from the site
+          for picture in gallery-haiku-light gallery-haiku-dark; do
+            test -s "site/gallery/$picture.png" || { echo "::error::missing picture: $picture"; exit 1; }
           done
 
       # The same pages through MkDocs Material until its end of life

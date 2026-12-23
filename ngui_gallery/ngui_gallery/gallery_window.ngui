@@ -1,0 +1,361 @@
+//! Copyright 2026, The NewGUI Authors. All rights reserved.
+//! Distributed under the terms of the MIT License.
+//! SPDX-License-Identifier: MIT
+
+// The content of the gallery's window in the user interface description
+// language of ADR-146 (proposed). ngui_uic does not exist yet, so nothing
+// compiles this file: GalleryWindow builds the same tree by hand, with the
+// same names. The package's docs/ui-description.md compares the two; what
+// stays in C++ is named in comments here.
+using ngui 1;
+// The gallery's own types: ToolButton, InfoHeader and NameColumn. Each takes
+// the window's IconCache through set_icons(), which GalleryWindow calls on
+// the named members after setup() (Schema: views that need application
+// state).
+using gallery 1;
+
+namespace ngui_gallery_app::ui;
+translation_context "Gallery";
+
+/// The content of the gallery's window: menu bar, toolbar, the three panes
+/// and the status line. GalleryWindow puts it into itself; a screenshot puts
+/// it into a DesktopFrame, which is why the component is a group and not a
+/// window.
+component GalleryContent : VGroup {
+  spacing: 0px;
+
+  MenuBar menu_bar {
+    Menu file_menu {
+      label: _("File");
+      MenuItem { label: _("New window"); message: 'GSHW'; shortcut: "N"; }
+      MenuItem { label: _("Open"); message: 'GSHW'; shortcut: "O"; }
+      SeparatorItem {}
+      MenuItem { label: _("Close window"); message: msg_quit_requested; shortcut: "W"; }
+    }
+    Menu edit_menu {
+      label: _("Edit");
+      MenuItem { label: _("Cut"); message: msg_cut; shortcut: "X"; }
+      MenuItem { label: _("Copy"); message: msg_copy; shortcut: "C"; }
+      MenuItem { label: _("Paste"); message: msg_paste; shortcut: "V"; }
+      SeparatorItem {}
+      MenuItem { label: _("Select all"); message: msg_select_all; shortcut: "A"; }
+    }
+    Menu view_menu {
+      label: _("View");
+      MenuItem { label: _("As list"); message: 'GSHW'; marked: true; }
+      MenuItem { label: _("As icons"); message: 'GSHW'; }
+      SeparatorItem {}
+      MenuItem { label: _("Show hidden files"); message: 'GSHW'; }
+    }
+    Menu go_menu {
+      label: _("Go");
+      MenuItem { label: _("Back"); message: 'GSHW'; }
+      MenuItem { label: _("Forward"); message: 'GSHW'; enabled: false; }
+      MenuItem { label: _("Up"); message: 'GSHW'; }
+    }
+    Menu help_menu {
+      label: _("Help");
+      MenuItem { label: _("About NewGUI Gallery"); message: 'GABT'; }
+    }
+  }
+
+  HGroup toolbar {
+    insets: half_item;
+
+    // Buttons with an icon and no label: the accessible name is what a
+    // screen reader says, the tool tip what the mouse shows.
+    ToolButton back_button {
+      icon: "Action_GoBack_3";
+      accessible_name: _("Back");
+      tool_tip: _("Back");
+      message: 'GSHW';
+    }
+    ToolButton forward_button {
+      icon: "Action_GoForward_3";
+      accessible_name: _("Forward");
+      message: 'GSHW';
+      enabled: false;
+    }
+    ToolButton up_button {
+      icon: "Action_GoUp_3_Large";
+      accessible_name: _("Up");
+      tool_tip: _("Up");
+      message: 'GSHW';
+    }
+    ToolButton home_button {
+      icon: "Action_GoHome_3";
+      accessible_name: _("Home");
+      tool_tip: _("Home");
+      message: 'GSHW';
+    }
+    Strut { length: 6px; }
+    Label path_label { text: _("Home \u{203A} Projects \u{203A} NewGUI"); }
+    Glue {}
+    TextField search_field {
+      label: _("Search:");
+      message: 'GSHW';
+      explicit_preferred_size: size(230px, unset);
+    }
+    Separator { orientation: vertical; }
+    // The looks are options only at run time (LookRegistry::available()):
+    // C++ adds them after setup() and shows the current one.
+    OptionPopUp look_popup {
+      label: _("Look:");
+      message: 'GLOK';
+      explicit_max_size: size(200px, unset);
+    }
+    // On or off after the application's colors: C++ sets it at run time.
+    Switch dark_switch { label: _("Dark"); message: 'GDRK'; }
+  }
+
+  Separator { orientation: horizontal; }
+
+  VGroup {
+    insets: half_item;
+
+    SplitView {
+      orientation: horizontal;
+      layout { weight: 1.0; }
+
+      VGroup sidebar {
+        explicit_min_size: size(190px, unset);
+        explicit_preferred_size: size(200px, unset);
+        explicit_max_size: size(260px, unlimited);
+        layout { weight: 0.0; }
+
+        ScrollView {
+          vertical_scroll_bar: true;
+          layout { weight: 1.0; }
+
+          // The places are list items, data that stays in C++: it adds them
+          // (IconItem) after setup() and selects "NewGUI".
+          OutlineListView places_list {
+            sidebar: true;
+            accessible_name: _("Places");
+            selection_message: 'GSHW';
+          }
+        }
+        StatusBar disk_bar {
+          label: "Haiku";
+          trailing_label: _("38.2 GiB free");
+          value: 62;
+        }
+      }
+
+      // The rows are the made-up folder, data that stays in C++: it adds
+      // them after setup(), chooses README.md and gives the list the focus.
+      ColumnListView files_list {
+        flags: navigable;
+        border: plain;
+        horizontal_scroll_bar: false;
+        accessible_name: _("Files");
+        latch_width: 0px;
+        sorting_enabled: false;
+        selection_message: 'GFIL';
+        layout { weight: 1.0; }
+
+        NameColumn name_column {
+          title: _("Name");
+          width: 210px;
+          min_width: 100px;
+          max_width: 480px;
+          layout { field: 0; }
+        }
+        SizeColumn {
+          title: _("Size");
+          width: 80px;
+          min_width: 50px;
+          max_width: 160px;
+          alignment: right;
+          layout { field: 1; }
+        }
+        StringColumn {
+          title: _("Modified");
+          width: 130px;
+          min_width: 60px;
+          max_width: 260px;
+          layout { field: 2; }
+        }
+        StringColumn {
+          title: _("Kind");
+          width: 140px;
+          min_width: 60px;
+          max_width: 260px;
+          layout { field: 3; }
+        }
+        GraphColumn {
+          title: _("Synced");
+          width: 90px;
+          min_width: 60px;
+          max_width: 200px;
+          layout { field: 4; }
+        }
+      }
+
+      VGroup inspector {
+        explicit_min_size: size(340px, unset);
+        explicit_preferred_size: size(340px, unset);
+        explicit_max_size: size(400px, unlimited);
+        insets: [half_item, 0px, 0px, 0px];
+        layout { weight: 0.0; }
+
+        // The chosen file's icon, name and kind: C++ sets them at run time.
+        InfoHeader info_header {}
+
+        TabView inspector_tabs {
+          selected_page: appearance_page;
+          layout { weight: 1.0; }
+
+          Grid general_page {
+            insets: window;
+            layout { tab_label: _("General"); }
+
+            TextField name_field {
+              label: _("Name:");
+              text: "README.md";
+              message: 'GSHW';
+              layout { row: 0; label_column: 0; column: 1; }
+            }
+            TextField location_field {
+              label: _("Location:");
+              text: "~/Projects/NewGUI";
+              message: 'GSHW';
+              enabled: false;
+              layout { row: 1; label_column: 0; column: 1; }
+            }
+            Label comment_label {
+              text: _("Comment:");
+              layout { row: 2; column: 0; }
+            }
+            ScrollView {
+              vertical_scroll_bar: true;
+              layout { row: 2; column: 1; }
+
+              TextView comment_view {
+                labeled_by: comment_label;
+                text: _("The first thing people read about NewGUI: what it is, how to build it and where the documents are.");
+              }
+            }
+            Glue { layout { row: 3; column: 0; column_span: 2; } }
+          }
+
+          VGroup appearance_page {
+            insets: window;
+            layout { tab_label: _("Appearance"); }
+
+            Grid {
+              MenuField sort_field {
+                label: _("Sort by:");
+                layout { row: 0; label_column: 0; column: 1; }
+
+                PopUpMenu sort_menu {
+                  MenuItem { label: _("Name"); message: 'GSHW'; marked: true; }
+                  MenuItem { label: _("Size"); message: 'GSHW'; }
+                  MenuItem { label: _("Modified"); message: 'GSHW'; }
+                  MenuItem { label: _("Kind"); message: 'GSHW'; }
+                }
+              }
+
+              Label view_as_label { text: _("View as:"); layout { row: 1; column: 0; } }
+              HGroup {
+                layout { row: 1; column: 1; }
+                RadioButton as_list_button { label: _("List"); message: 'GSHW'; value: control_on; }
+                RadioButton as_icons_button { label: _("Icons"); message: 'GSHW'; }
+                Glue {}
+              }
+
+              Label icon_size_label { text: _("Icon size:"); layout { row: 2; column: 0; } }
+              Slider icon_size_slider {
+                labeled_by: icon_size_label;
+                message: 'GSHW';
+                range: [16, 64];
+                value: 32;
+                hash_marks: bottom_or_right;
+                hash_mark_count: 7;
+                limit_labels: [_("Small"), _("Large")];
+                layout { row: 2; column: 1; }
+              }
+
+              Label label_color_label { text: _("Label color:"); layout { row: 3; column: 0; } }
+              HGroup {
+                layout { row: 3; column: 1; }
+                // The color is the gallery's sample, not a look's: there are
+                // no color literals (S8), so C++ sets it after setup().
+                ColorWell label_color_well {
+                  labeled_by: label_color_label;
+                  message: 'GSHW';
+                  style: expanded;
+                }
+                Glue {}
+              }
+
+              Label preview_lines_label { text: _("Preview lines:"); layout { row: 4; column: 0; } }
+              HGroup {
+                layout { row: 4; column: 1; }
+                Spinner preview_lines_spinner {
+                  labeled_by: preview_lines_label;
+                  message: 'GSHW';
+                  range: [0, 20];
+                  value: 3;
+                }
+                Glue {}
+              }
+            }
+
+            GroupBox columns_box {
+              label: _("Columns");
+
+              Grid {
+                insets: item;
+                spacing: [default, 0px];
+
+                CheckBox size_check { label: _("Size"); message: 'GSHW'; value: control_on; layout { row: 0; column: 0; } }
+                CheckBox modified_check { label: _("Modified"); message: 'GSHW'; value: control_on; layout { row: 0; column: 1; } }
+                CheckBox kind_check { label: _("Kind"); message: 'GSHW'; value: control_on; layout { row: 1; column: 0; } }
+                CheckBox synced_check { label: _("Synced"); message: 'GSHW'; value: control_on; layout { row: 1; column: 1; } }
+              }
+            }
+
+            // Stretched by explicit_max_size: a workaround for the labels of
+            // these check boxes in the looks haiku and flat (see
+            // make_appearance_page()).
+            CheckBox hidden_check {
+              label: _("Show hidden files");
+              message: 'GSHW';
+              explicit_max_size: size(unlimited, unset);
+            }
+            CheckBox extensions_check {
+              label: _("Show extensions of some files");
+              message: 'GSHW';
+              value: control_partially_on;
+              explicit_max_size: size(unlimited, unset);
+            }
+            Switch sync_switch { label: _("Sync automatically"); message: 'GSHW'; value: control_on; }
+
+            Glue {}
+
+            HGroup {
+              Glue {}
+              Button revert_button { label: _("Revert"); message: 'GSHW'; enabled: false; }
+              Button apply_button { label: _("Apply"); message: 'GSHW'; default: true; }
+            }
+          }
+
+          VGroup sharing_page {
+            insets: window;
+            layout { tab_label: _("Sharing"); }
+
+            CheckBox share_check { label: _("Share in the local network"); message: 'GSHW'; value: control_on; }
+            RadioButton read_only_button { label: _("Read only"); message: 'GSHW'; value: control_on; }
+            RadioButton read_write_button { label: _("Read and write"); message: 'GSHW'; }
+            TextField shared_as_field { label: _("Shared as:"); text: "NewGUI"; message: 'GSHW'; }
+            Glue {}
+          }
+        }
+      }
+    }
+
+    // Its text, the chosen file, C++ sets at run time.
+    Label status_label { explicit_max_size: size(unlimited, unset); }
+  }
+}
