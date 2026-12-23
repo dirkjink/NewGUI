@@ -114,9 +114,9 @@ class ListFixture {
 
   widgets::ColumnListView& list() { return *list_; }
 
-  widgets::Column* name() const { return name_; }
+  [[nodiscard]] widgets::Column* name() const { return name_; }
 
-  widgets::Column* size() const { return size_; }
+  [[nodiscard]] widgets::Column* size() const { return size_; }
 
  private:
   test::FixedTextSystem text_;
