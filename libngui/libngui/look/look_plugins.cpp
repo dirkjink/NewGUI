@@ -15,6 +15,7 @@
 #include <libngui/look/extension/look_plugin.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/private/foundation/function_symbol.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 
 #include <algorithm>
 #include <array>
@@ -79,16 +80,16 @@ class PluginLibrary {
         LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle == nullptr) {
       return failure(ErrorCode::io_error,
-                     "cannot load " + file.string() + " (error " +
-                         std::to_string(::GetLastError()) + ")");
+                     "cannot load " + ngui::details::utf8_from_path(file) +
+                         " (error " + std::to_string(::GetLastError()) + ")");
     }
 #else
     void* handle = ::dlopen(file.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (handle == nullptr) {
       const char* reason = ::dlerror();
       return failure(ErrorCode::io_error,
-                     "cannot load " + file.string() + ": " +
-                         (reason != nullptr ? reason : "unknown error"));
+                     "cannot load " + ngui::details::utf8_from_path(file) +
+                         ": " + (reason != nullptr ? reason : "unknown error"));
     }
 #endif
     return std::shared_ptr<PluginLibrary>(new PluginLibrary(handle));
@@ -145,16 +146,16 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   const auto build_key =
       (*library)->symbol<BuildKeyFunction>("ngui_look_plugin_build_key");
   if (create == nullptr || destroy == nullptr || build_key == nullptr) {
-    return failure(
-        ErrorCode::invalid_argument,
-        file.string() + " is no look plugin (LIBNGUI_LOOK_PLUGIN())");
+    return failure(ErrorCode::invalid_argument,
+                   ngui::details::utf8_from_path(file) +
+                       " is no look plugin (LIBNGUI_LOOK_PLUGIN())");
   }
 
   const char* theirs = build_key();
   const std::string ours = extension::look_plugin_build_key();
   if (theirs == nullptr || ours != theirs) {
     return failure(ErrorCode::not_supported,
-                   file.string() + " was built for \"" +
+                   ngui::details::utf8_from_path(file) + " was built for \"" +
                        (theirs != nullptr ? theirs : "") +
                        "\", this program is \"" + ours + "\"");
   }
@@ -162,7 +163,8 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   ControlLook* made = create(ControlLook::interface_version);
   if (made == nullptr) {
     return failure(ErrorCode::not_supported,
-                   file.string() + " declines the look interface version " +
+                   ngui::details::utf8_from_path(file) +
+                       " declines the look interface version " +
                        std::to_string(ControlLook::interface_version) +
                        " (L12)");
   }
@@ -179,7 +181,7 @@ std::expected<std::string, Error> LookRegistry::load_plugin(
   if (auto added = add(id, [look] { return look; }); !added.has_value()) {
     return failure(
         added.error().code,
-        file.string() + ": " +
+        ngui::details::utf8_from_path(file) + ": " +
             (id.empty() ? "an empty look id" : added.error().message));
   }
   return id;
@@ -193,15 +195,15 @@ LookPluginReport LookRegistry::load_plugins(
   for (std::filesystem::directory_iterator entry(directory, error), end;
        !error && entry != end; entry.increment(error)) {
     if (entry->is_regular_file(error) &&
-        std::ranges::find(library_extensions,
-                          entry->path().extension().string()) !=
+        std::ranges::find(library_extensions, entry->path().extension()) !=
             library_extensions.end()) {
       files.push_back(entry->path());
     }
   }
   if (error) {
     report.warnings.push_back("cannot read the look plugins in " +
-                              directory.string() + ": " + error.message());
+                              ngui::details::utf8_from_path(directory) + ": " +
+                              error.message());
   }
 
   std::ranges::sort(files);

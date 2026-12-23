@@ -12,6 +12,7 @@
 #include <libngui/gfx/private/color_conversion.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/private/foundation/read_file.hpp>
+#include <libngui/private/foundation/utf8_path.hpp>
 
 #include <png.h>
 
@@ -230,7 +231,8 @@ std::expected<Image, Error> read_png(const std::filesystem::path& path) {
   // out for a path that opens and cannot be read, a directory say
   const std::optional<std::vector<char>> chars = ngui::details::read_file(path);
   if (!chars.has_value()) {
-    return failure(ErrorCode::io_error, "cannot read " + path.string());
+    return failure(ErrorCode::io_error,
+                   "cannot read " + ngui::details::utf8_from_path(path));
   }
   return decode_png(std::as_bytes(std::span(*chars)));
 }
@@ -269,7 +271,8 @@ std::expected<void, Error> write_png(const Image& image,
   file.write(ngui::details::byte_pointer<char>(bytes->data()),
              static_cast<std::streamsize>(bytes->size()));
   if (!file) {
-    return failure(ErrorCode::io_error, "cannot write " + path.string());
+    return failure(ErrorCode::io_error,
+                   "cannot write " + ngui::details::utf8_from_path(path));
   }
   return {};
 }
