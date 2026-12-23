@@ -293,8 +293,8 @@ bool wait_serving_work(std::condition_variable& condition, Lock& lock,
   return true;
 }
 
-// Runs \a work on the thread of \a looper, with the looper, locked, and
-// waits for it. \a timeout bounds only the time until the work starts:
+// Runs \a work on the thread of \a looper, with the looper, and waits for
+// it. \a timeout bounds only the time until the work starts:
 // work that has started is waited for until it ends, without a limit.
 // not_found if the looper is gone (or goes first), timed_out if it is busy
 // for longer. timed_out does not say that the work did not run: work that

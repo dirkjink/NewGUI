@@ -24,8 +24,7 @@ namespace ngui::gfx {
 namespace details {
 
 /// The rectangle format a Region stores internally: whole pixels, right and
-/// bottom exclusive, exactly like inside Haiku's BRegion. Not part of the API;
-/// it keeps the ported banding code (region_support.cpp) unchanged.
+/// bottom exclusive, exactly like inside Haiku's BRegion. Not part of the API.
 struct ClippingRect {
   std::int32_t left;    ///< Left edge, inclusive.
   std::int32_t top;     ///< Top edge, inclusive.
@@ -64,7 +63,7 @@ class LIBNGUI_EXPORT Region {
   /// \param rect The rectangle, in whole pixels, right and bottom exclusive.
   explicit Region(const IntRect& rect);
   /// Takes over the rectangles of \a other, which becomes empty. NewGUI:
-  /// noexcept; a move throws nothing, it calls malloc() at most.
+  /// noexcept, as moving its std::vector.
   /// \param other The region to take the rectangles from.
   Region(Region&& other) noexcept;
   ~Region();

@@ -82,7 +82,8 @@ class LIBNGUI_EXPORT LookRegistry {
   /// The name of the setting that names the look at start.
   static constexpr std::string_view setting_name = "ngui.controlLook";
 
-  /// Empty, for a backend with the core profile, without a current look.
+  /// Empty, without a current look; which looks fit is asked of the preferred
+  /// backend.
   LookRegistry() = default;
 
   /// Not copyable.

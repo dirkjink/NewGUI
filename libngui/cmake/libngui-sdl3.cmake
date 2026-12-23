@@ -32,7 +32,7 @@ target_link_libraries(libngui_sdl3_exposed
 # Drag & drop with other programs on Windows (OLE) and the
 # system's notifications there (Shell_NotifyIcon), its accent
 # color (the registry) and the windows' Z order
-# (BWindow::SendBehind(); SetWindowPos); where transparent windows take
+# (Window::send_behind(); SetWindowPos); where transparent windows take
 # the mouse is SDL's shape there.
 if(WIN32)
     target_sources(libngui_sdl3_exposed PRIVATE

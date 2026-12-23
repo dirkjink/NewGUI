@@ -20,7 +20,7 @@ class Window;
 namespace ngui::details {
 
 // Posts a message with \a what to every window of the process (in
-// window.cpp, which keeps the list).
+// window/window_registry.cpp).
 void post_to_windows(std::uint32_t what);
 
 // A window of the process and its title, kept with the list, so that other

@@ -24,8 +24,9 @@
 namespace ngui {
 
 /// A recursive lock that knows its owner thread, as Haiku's BLocker: the
-/// thread that holds it may lock it again and must unlock it as often.
-/// Loopers and windows build on it.
+/// thread that holds it may lock it again and must unlock it as often. It
+/// guards data that an application shares between threads; loopers and windows
+/// have no lock, their thread alone touches them.
 ///
 /// Differences to Haiku:
 /// - lock_with_timeout() takes a std::chrono duration and returns
