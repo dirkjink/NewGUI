@@ -273,6 +273,20 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
 
 void show_system_drag_cursor() { show_x11_drag_cursor(); }
 
+bool is_composited(const Xlib& x, Display* display) {
+  // Xwayland tells what it is by this extension (since 23.1)
+  int opcode = 0;
+  int event = 0;
+  int error = 0;
+  if (x.query_extension(display, "XWAYLAND", &opcode, &event, &error) != 0) {
+    return true;
+  }
+  const std::string name =
+      "_NET_WM_CM_S" + std::to_string(x.screen_of(display));
+  return x.get_selection_owner(
+             display, x.intern_atom(display, name.c_str(), False)) != None;
+}
+
 bool x11_has_compositor() {
   const Xlib* x = load_xlib();
   if (x == nullptr) {
@@ -284,11 +298,7 @@ bool x11_has_compositor() {
   if (display == nullptr) {
     return false;
   }
-  const std::string name =
-      "_NET_WM_CM_S" + std::to_string(x->screen_of(display));
-  const bool composited =
-      x->get_selection_owner(
-          display, x->intern_atom(display, name.c_str(), False)) != None;
+  const bool composited = is_composited(*x, display);
   (void)x->close_display(display);
   return composited;
 }

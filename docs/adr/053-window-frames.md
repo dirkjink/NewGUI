@@ -73,3 +73,12 @@ while the application is inactive (`IsHidden()` unchanged), `FloatingAll` is alw
   not invisible.
 - Recorded in PR #143, PR #144, PR #145, PR #157, PR #201, PR #207, PR #208, PR #209, specification section 24
   point 9 and the overview section 11.5.
+
+## Addendum: Xwayland counts as composited (2026-12-23)
+
+Under Xwayland the Wayland compositor blends every window, but GNOME's does not own `_NET_WM_CM_S<n>` there, so
+`has_transparent_windows()` was false and the system frame stayed. SDL takes its X11 driver on such desktops where the
+compositor lacks newer Wayland protocols, so this was the usual case on GNOME 46. An X server with the extension
+`XWAYLAND` (Xwayland 23.1 and later) now counts as composited; on older ones the selection decides as before. An
+Xwayland that runs as a window of its own (rootful) counts too, although nothing may blend its windows; it is rare and
+`NGUI_WINDOW_FRAMES=system` helps there.

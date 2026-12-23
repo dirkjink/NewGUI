@@ -45,6 +45,7 @@
 
 // after NewGUI's other headers, as it includes Xlib's
 #include "sdl3/x11_peer.hpp"
+#include <libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp>
 
 namespace {
 
@@ -152,6 +153,36 @@ SDL_Window* window_titled(const char* title) {
   return found;
 }
 
+TEST(SdlX11FramesTest, XwaylandCountsAsComposited) {
+  // What is tested: is_composited() with functions in place of Xlib's: a
+  //   server with the extension XWAYLAND and no owner of _NET_WM_CM_S0, one
+  //   with neither, and one without the extension but with an owner.
+  // Success criteria: true, false, true.
+  // Why it matters: GNOME's compositor does not take the selection on
+  //   Xwayland, so that NGUI_WINDOW_FRAMES=look had no effect there
+  //   (2026-12-23).
+  //
+  // Given
+  platform::details::Xlib nothing;
+  nothing.query_extension = [](Display*, const char*, int*, int*,
+                               int*) -> Bool { return False; };
+  nothing.screen_of = [](Display*) { return 0; };
+  nothing.intern_atom = [](Display*, const char*, Bool) -> Atom { return 1; };
+  nothing.get_selection_owner = [](Display*, Atom) -> ::Window { return None; };
+  platform::details::Xlib xwayland = nothing;
+  xwayland.query_extension = [](Display*, const char* name, int*, int*,
+                                int*) -> Bool {
+    return std::strcmp(name, "XWAYLAND") == 0 ? True : False;
+  };
+  platform::details::Xlib managed = nothing;
+  managed.get_selection_owner = [](Display*, Atom) -> ::Window { return 7; };
+
+  // When / Then
+  EXPECT_TRUE(platform::details::is_composited(xwayland, nullptr));
+  EXPECT_FALSE(platform::details::is_composited(nothing, nullptr));
+  EXPECT_TRUE(platform::details::is_composited(managed, nullptr));
+}
+
 TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   // What is tested: SDL's X11 driver on an X server without a compositing
   // manager, then while the test owns _NET_WM_CM_S<screen> as one does; an
@@ -161,7 +192,7 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   // the window keeps the system's frame (not borderless, not
   // transparent); with one it is true and the window is borderless and
   // transparent, its content inside the look's frame. Skipped without an X
-  // server.
+  // server and on one that has a compositor already.
   // Why it matters: Without a compositor a transparent window shows black
   // beside the tab; there the window system's frame is the better one
   // (as decided for this block).
@@ -170,6 +201,10 @@ TEST(SdlX11FramesTest, OnlyACompositorMakesTheFrameTheLooks) {
   Display* display = open_display();
   if (display == nullptr) {
     GTEST_SKIP() << "no X server";
+  }
+  if (platform::details::x11_has_compositor()) {
+    XCloseDisplay(display);
+    GTEST_SKIP() << "a compositor runs";
   }
   const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
   Application::set_window_frames(WindowFrames::look);
