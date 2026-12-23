@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/wrap_item.hpp"
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/abstract_layout.hpp>
-#include <libngui/layout/abstract_layout_item.hpp>
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/card_view.hpp>
 #include <libngui/layout/grid_layout.hpp>
@@ -78,36 +78,12 @@ class MinimalLayout : public layout::Layout {
   int layouts = 0;
 };
 
-// An item whose height depends on its width, at most 40 wide: it needs
-// 2000 / width pixels; it may report a view of its own.
-class WrapItem : public layout::AbstractLayoutItem {
+// A WrapItem at most 40 wide that may report a view of its own.
+class NarrowWrapItem : public test::WrapItem {
  public:
-  gfx::Size base_min_size() override { return {20, 0}; }
   gfx::Size base_max_size() override { return {40, layout::size_unlimited}; }
-
-  bool has_height_for_width() override { return true; }
-
-  void get_height_for_width(float width, float* min, float* max,
-                            float* preferred) override {
-    const float height = std::ceil(2000 / width);
-    if (min != nullptr) {
-      *min = height;
-    }
-    if (max != nullptr) {
-      *max = height;
-    }
-    if (preferred != nullptr) {
-      *preferred = height;
-    }
-  }
-
-  bool is_visible() override { return true; }
-  void set_visible(bool /*visible*/) override {}
-  gfx::Rect frame() override { return area; }
-  void set_frame(gfx::Rect new_frame) override { area = new_frame; }
   View* view() override { return target; }
 
-  gfx::Rect area = {0, 0, 0, 0};
   View* target = nullptr;
 };
 
@@ -407,7 +383,7 @@ TEST(LayoutItemTest, ItemsHandOverViewsAndAlignWrappedText) {
   // is given.
   //
   // Given
-  WrapItem wrap;
+  NarrowWrapItem wrap;
   auto own = std::make_unique<View>("own");
   View* own_raw = own.get();
   wrap.target = own_raw;

@@ -5,13 +5,13 @@
  */
 
 #include "support/fixed_text_system.hpp"
+#include "support/look_drawing.hpp"
 #include "support/look_variants.hpp"
-#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
-#include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/line.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -32,31 +32,7 @@ namespace {
 
 using namespace ngui;
 using ngui::test::FixedTextSystem;
-
-// A Canvas of 100 × 40 and a DrawContext over it with the default palette
-// and the fixed metrics (size 12, ascent 9, descent 3, 7 px per byte).
-class Drawing {
- public:
-  explicit Drawing(const look::Palette& palette = look::Palette::light())
-      : canvas_({0, 0, 100, 40}),
-        context_{.canvas = canvas_,
-                 .caps = caps_,
-                 .palette = palette,
-                 .text = text_,
-                 .scale = 1} {}
-
-  look::DrawContext& context() { return context_; }
-
-  gfx::DisplayListRef finish() { return canvas_.finish(); }
-
-  std::string dump() { return gfx::dump_text(*canvas_.finish()); }
-
- private:
-  gfx::Canvas canvas_;
-  const gfx::extension::Caps caps_;
-  const FixedTextSystem text_;
-  look::DrawContext context_;
-};
+using ngui::test::LookDrawing;
 
 const gfx::Color panel =
     look::Palette::light().get(look::ColorRole::panel_background);
@@ -146,7 +122,7 @@ TEST(BeLookTest, ButtonFrameIsHaikusBevel) {
   for (const std::string_view scheme : test::color_schemes) {
     const look::Palette& palette = palette_of(scheme);
     const gfx::Color base = palette.get(look::ColorRole::panel_background);
-    Drawing drawing(palette);
+    LookDrawing drawing({100, 40}, palette);
     gfx::Rect rect{0, 0, 100, 24};
 
     // When
@@ -172,8 +148,8 @@ TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
   //
   // Given
   const auto look = look::create_be_look();
-  Drawing released;
-  Drawing pressed;
+  LookDrawing released({100, 40});
+  LookDrawing pressed({100, 40});
   gfx::Rect released_rect{5, 4, 95, 20};
   gfx::Rect pressed_rect = released_rect;
 
@@ -185,8 +161,8 @@ TEST(BeLookTest, PressedButtonIsDarkenedInsteadOfInverted) {
   // Then
   const std::string fill =
       "FillRect rect=[5 4 95 20] color=(0.906 0.906 0.906 1)";
-  EXPECT_NE(released.dump().find(fill), std::string::npos);
-  const std::string dump = pressed.dump();
+  EXPECT_NE(gfx::dump_text(*released.finish()).find(fill), std::string::npos);
+  const std::string dump = gfx::dump_text(*pressed.finish());
   EXPECT_NE(dump.find(fill), std::string::npos) << dump;
   EXPECT_NE(
       dump.find("FillRect rect=[2 1 98 23] color=(0.596 0.596 0.596 0.502)"),
@@ -208,9 +184,9 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
   //
   // Given
   const auto look = look::create_be_look();
-  Drawing enabled;
-  Drawing disabled;
-  Drawing focused;
+  LookDrawing enabled({100, 40});
+  LookDrawing disabled({100, 40});
+  LookDrawing focused({100, 40});
   const gfx::Rect rect{5, 4, 95, 20};
 
   // When
@@ -221,12 +197,12 @@ TEST(BeLookTest, LabelsSitOnHaikusBaseline) {
                    look::ControlState::focused);
 
   // Then
-  const std::string enabled_dump = enabled.dump();
+  const std::string enabled_dump = gfx::dump_text(*enabled.finish());
   EXPECT_NE(enabled_dump.find(
                 "DrawGlyphRun font=1 size=12 origin=(5 15) color=(0 0 0 1)"),
             std::string::npos)
       << enabled_dump;
-  const std::string disabled_dump = disabled.dump();
+  const std::string disabled_dump = gfx::dump_text(*disabled.finish());
   EXPECT_NE(disabled_dump.find("origin=(5 15) color=(0.612 0.612 0.612 1)"),
             std::string::npos)
       << disabled_dump;
@@ -264,7 +240,7 @@ TEST(BeLookTest, EveryMethodDraws) {
   for (const test::LookCall& call : calls) {
     for (const look::ControlStateFlags state : states) {
       // When
-      Drawing drawing;
+      LookDrawing drawing({100, 40});
       gfx::Rect rect{0, 0, 100, 40};
       call.draw(drawing.context(), rect, state);
       const gfx::DisplayListRef list = drawing.finish();

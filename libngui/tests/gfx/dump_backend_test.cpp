@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MIT
  */
 
+#include "support/foreign_surface.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/backend_registry.hpp>
@@ -234,19 +235,6 @@ TEST(BackendRegistryTest, WithoutANameTheNextBackendIsTriedWhenOneFails) {
   EXPECT_NE(none.error().message.find("gpu"), std::string::npos);
 }
 
-// A surface of no backend, as another backend's surface looks to this one.
-class ForeignSurface : public extension::Surface {
- public:
-  [[nodiscard]] Size device_size() const override { return {10, 10}; }
-  [[nodiscard]] float scale() const override { return 1; }
-  [[nodiscard]] extension::SurfaceKind kind() const override {
-    return extension::SurfaceKind::cpu_raster;
-  }
-  [[nodiscard]] std::optional<extension::CpuPixels> pixels() const override {
-    return std::nullopt;
-  }
-};
-
 TEST(DumpBackendTest, WindowSurfacesAndForeignSurfaces) {
   // What is tested: create_window_surface() for a CPU and a GPU surface,
   // offscreen surfaces of an infinite size or scale, resize_surface()
@@ -267,7 +255,7 @@ TEST(DumpBackendTest, WindowSurfacesAndForeignSurfaces) {
   DumpBackend backend;
   const extension::NativeWindow window{.size = {100, 50}, .scale = 2};
   const float inf = std::numeric_limits<float>::infinity();
-  ForeignSurface foreign;
+  ngui::test::ForeignSurface foreign;
   Canvas canvas({0, 0, 10, 10});
   canvas.fill_rect({0, 0, 10, 10}, Paint{});
   const DisplayListRef list = canvas.finish();

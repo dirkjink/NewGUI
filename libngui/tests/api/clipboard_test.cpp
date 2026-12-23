@@ -6,6 +6,7 @@
 
 #include "support/bytes.hpp"
 #include "support/fake_platform.hpp"
+#include "support/refusing_clipboard.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clipboard.hpp>
@@ -244,19 +245,6 @@ TEST(ClipboardTest, CommitAndRevertNeedTheLock) {
   EXPECT_FALSE(clipboard.is_locked());
 }
 
-// A platform whose window system refuses the clipboard.
-class RefusingPlatform : public test::FakePlatform {
- public:
-  std::expected<void, Error> set_clipboard(
-      const platform::extension::ClipboardData& /*data*/) override {
-    return failure(ErrorCode::io_error, "the window system refused");
-  }
-  [[nodiscard]] std::expected<platform::extension::ClipboardData, Error>
-  clipboard() const override {
-    return platform::extension::ClipboardData{};
-  }
-};
-
 TEST(ClipboardTest, ARefusedCommitChangesNothingInTheProcess) {
   // What is tested: On a platform whose window system refuses the
   //   clipboard, a commit() of the system clipboard; then, on a clipboard
@@ -274,7 +262,7 @@ TEST(ClipboardTest, ARefusedCommitChangesNothingInTheProcess) {
   // Given
   Application app("application/x-vnd.ngui-clipboard-test");
   app.set_pulse_rate(Clock::Time::zero());
-  ASSERT_TRUE(app.use_platform(std::make_unique<RefusingPlatform>()));
+  ASSERT_TRUE(app.use_platform(std::make_unique<test::RefusingClipboard>()));
   std::thread runner([&app] { (void)app.run(); });
   const auto deadline = std::chrono::steady_clock::now() + 5s;
   while (platform::extension::current() == nullptr &&
