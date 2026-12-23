@@ -65,8 +65,8 @@ TEST(AbstractSpinnerSettingsTest, SizeDividerLabelAndStateFollowTheirSetters) {
   //   size and alignment; resize_to_preferred(); set_divider() 60.4, 60
   //   again; set_label("Longer label:"); resize_to(250, 24); disabled and
   //   enabled again; its field's color changed and msg_colors_updated;
-  //   the alignment right and center, recorded. A spinner without a label
-  //   resized to its preferred size.
+  //   the divider at 120 and the alignment right and center, recorded. A
+  //   spinner without a label resized to its preferred size.
   // Success criteria: The maximum is unlimited wide and the minimum high,
   //   aligned left in the middle. resize_to_preferred() puts the divider
   //   after the label (42 + 5), at 0 without one. The divider rounds to 60
@@ -75,7 +75,7 @@ TEST(AbstractSpinnerSettingsTest, SizeDividerLabelAndStateFollowTheirSetters) {
   //   follow the right edge. Disabled, the field is not navigable; enabled, it
   //   is again. The colors message gives the field the document background
   //   again. The label is drawn ending 3 before the divider (right) and
-  //   centered on it.
+  //   centered before it.
   // Why it matters: Haiku's BAbstractSpinner setters; applications place
   //   and restyle spinners at run time.
   //
@@ -121,6 +121,7 @@ TEST(AbstractSpinnerSettingsTest, SizeDividerLabelAndStateFollowTheirSetters) {
   spinner->message_received(&colors);
   const std::optional<gfx::Color> field_color =
       spinner->text_view()->view_color();
+  spinner->set_divider(120);
   std::vector<gfx::Point> labels;
   for (const layout::HorizontalAlignment align :
        {layout::HorizontalAlignment::right,
@@ -148,8 +149,8 @@ TEST(AbstractSpinnerSettingsTest, SizeDividerLabelAndStateFollowTheirSetters) {
   EXPECT_EQ(field_color,
             look::Palette::current().get(look::ColorRole::document_background));
   ASSERT_EQ(labels.size(), 2U);
-  EXPECT_EQ(labels[0].x, 60 - (7 * 13) - 3);
-  EXPECT_EQ(labels[1].x, 60 - std::round(7 * 13 / 2.0F));
+  EXPECT_EQ(labels[0].x, 120 - (7 * 13) - 3);
+  EXPECT_EQ(labels[1].x, std::round((120 - (7 * 13)) / 2.0F));
   EXPECT_EQ(last, layout::HorizontalAlignment::center);
 }
 

@@ -44,6 +44,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
 #include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/private/field_label.hpp>
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines MenuBarLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/menu_field_bar.hpp>
@@ -66,10 +67,6 @@ namespace {
 
 constexpr float min_menu_bar_width = 20.0F;
 constexpr float v_margin = details::menu_field_margin;
-
-bool is_valid_frame(const gfx::Rect& frame) {
-  return frame.x1 >= frame.x0 && frame.y1 >= frame.y0;
-}
 
 }  // namespace
 
@@ -470,14 +467,16 @@ void MenuField::do_layout() {
   float divider = 0;
   if (layout_data_.label_layout_item != nullptr &&
       layout_data_.menu_bar_layout_item != nullptr &&
-      is_valid_frame(layout_data_.label_layout_item->frame()) &&
-      is_valid_frame(layout_data_.menu_bar_layout_item->frame())) {
+      details::FieldLabel::is_valid_frame(
+          layout_data_.label_layout_item->frame()) &&
+      details::FieldLabel::is_valid_frame(
+          layout_data_.menu_bar_layout_item->frame())) {
     // We have valid layout items, they define the divider location.
     divider = std::abs(layout_data_.menu_bar_layout_item->frame().x0 -
                        layout_data_.label_layout_item->frame().x0);
-  } else if (layout_data_.label_width > 0) {
-    divider = layout_data_.label_width +
-              look().default_label_spacing(text::TextSystem::get_default());
+  } else {
+    divider = details::FieldLabel::minimal_divider(
+        layout_data_.label_width, look(), text::TextSystem::get_default());
   }
 
   // menu bar
@@ -655,23 +654,13 @@ void MenuField::validate_layout_data() {
   }
 
   const text::TextSystem& text = text::TextSystem::get_default();
-  if (!label_.empty()) {
-    const text::FontHeight fh = details::ViewText::height(own_font(), text);
-    layout_data_.label_width =
-        std::ceil(details::ViewText::width(own_font(), text, label_));
-    // NewGUI: a pixel count, one more than Haiku's height
-    layout_data_.label_height =
-        std::ceil(fh.ascent) + std::ceil(fh.descent) + 1;
-  } else {
-    layout_data_.label_width = 0;
-    layout_data_.label_height = 0;
-  }
+  const gfx::Size label_size =
+      details::FieldLabel::size(own_font(), text, label_);
+  layout_data_.label_width = label_size.w;
+  layout_data_.label_height = label_size.h;
 
-  // compute the minimal divider
-  float divider = 0;
-  if (layout_data_.label_width > 0) {
-    divider = layout_data_.label_width + look().default_label_spacing(text);
-  }
+  float divider = details::FieldLabel::minimal_divider(layout_data_.label_width,
+                                                       look(), text);
 
   // If we shan't do real layout, we let the current divider take influence.
   if (!flags().has(ViewFlag::supports_layout)) {
@@ -707,7 +696,8 @@ void MenuField::update_frame() {
   const gfx::Rect label_frame = layout_data_.label_layout_item->frame();
   const gfx::Rect menu_frame = layout_data_.menu_bar_layout_item->frame();
 
-  if (!is_valid_frame(label_frame) || !is_valid_frame(menu_frame)) {
+  if (!details::FieldLabel::is_valid_frame(label_frame) ||
+      !details::FieldLabel::is_valid_frame(menu_frame)) {
     return;
   }
 

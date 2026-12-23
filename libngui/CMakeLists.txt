@@ -601,6 +601,7 @@ target_sources(libngui
         libngui/private/foundation/wide_text.hpp
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
+        libngui/widgets/private/field_label.hpp
         libngui/widgets/private/view_text.hpp
         libngui/private/widget_window_access.hpp
         libngui/window/private/look_frame.hpp
