@@ -389,7 +389,7 @@ std::unique_ptr<View> make_appearance_page() {
 
   // which columns the table shows
   auto columns =
-      std::make_unique<layout::GridView>(layout::use_default_spacing, 0);
+      std::make_unique<layout::GridView>(layout::use_default_spacing, 0.0F);
   layout::builder::Grid<> column_grid(columns.get());
   column_grid.set_insets(layout::use_item_insets);
   std::int32_t place = 0;
@@ -509,7 +509,7 @@ GalleryWindow::GalleryWindow(gfx::Rect frame, Presentation presentation)
                  : WindowFlags(WindowFlag::not_resizable)),
       icons_(std::make_shared<IconCache>()) {
   auto content =
-      std::make_unique<layout::GroupView>(layout::Orientation::vertical, 0);
+      std::make_unique<layout::GroupView>(layout::Orientation::vertical, 0.0F);
   auto panes =
       std::make_unique<layout::SplitView>(layout::Orientation::horizontal);
   layout::builder::Split<>(panes.get())
