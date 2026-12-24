@@ -1,9 +1,7 @@
-/*
- * Copyright 2003-2017, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2003-2017 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Haiku's BNumberFormat, BDateFormat and BTimeFormat (headers/os/locale,
 // commit b1d497bb69) over the system's locale data instead of ICU: the C

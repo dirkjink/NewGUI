@@ -1,17 +1,12 @@
-/*
- * Copyright 2009, Stephan Aßmus <superstippi@gmx.de>
- * Copyright 2012-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), see haiku_shapes.hpp.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2009 Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileCopyrightText: 2012-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
+// b1d497bb69), see haiku_shapes.hpp.
 
 #include <libngui/look/haiku/private/haiku_shapes.hpp>
 

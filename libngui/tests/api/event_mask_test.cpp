@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Events beyond the view they are for (Haiku's SetEventMask(),
 // set_mouse_event_mask() with B_KEYBOARD_EVENTS), the mouse's state

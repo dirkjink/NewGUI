@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // The frame of the look "be" drawn by Skia (WindowFrames::look): Haiku's
 // BeDecorator around a window's content, the yellow tab of BeOS R5 with its

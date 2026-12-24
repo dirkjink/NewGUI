@@ -1,17 +1,13 @@
-/*
- * Copyright 2003-2006, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/OptionPopUp.cpp (commit
- * b1d497bb69), without archiving. NewGUI: the menu field is owned as a child;
- * strings measured with the view's font (the plain role until
- * View::set_font()); sizes are pixel counts (Haiku's plus 1).
- *
- * Authors (Haiku):
- *      Stefano Ceccherini (burton666@libero.it)
- */
+// SPDX-FileCopyrightText: 2003-2006 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/OptionPopUp.cpp (commit
+// b1d497bb69), without archiving. NewGUI: the menu field is owned as a child;
+// strings measured with the view's font (the plain role until
+// View::set_font()); sizes are pixel counts (Haiku's plus 1).
 
 #include <libngui/widgets/option_pop_up.hpp>
 

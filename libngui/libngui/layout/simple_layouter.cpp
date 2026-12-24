@@ -1,18 +1,16 @@
-/*
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/layouter/SimpleLayouter.cpp (commit
- * b1d497bb69). Haiku counts the pixels internally and converts at the
- * interface ("+ 1" in add_constraints() and layout(), "- 1" in the sizes it
- * returns); NewGUI's sizes are pixel counts already, so these are gone.
- * BList became std::vector. The sum of the minimums stays at size_unlimited
- * as that of the maximums does, and spacings, locations and the space to
- * share are counted in 64 bits: sizes and spacings of size_unlimited left
- * the 32 bits Haiku counts in.
- */
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/layouter/SimpleLayouter.cpp (commit
+// b1d497bb69). Haiku counts the pixels internally and converts at the
+// interface ("+ 1" in add_constraints() and layout(), "- 1" in the sizes it
+// returns); NewGUI's sizes are pixel counts already, so these are gone.
+// BList became std::vector. The sum of the minimums stays at size_unlimited
+// as that of the maximums does, and spacings, locations and the space to
+// share are counted in 64 bits: sizes and spacings of size_unlimited left
+// the 32 bits Haiku counts in.
 
 #include <libngui/layout/private/simple_layouter.hpp>
 

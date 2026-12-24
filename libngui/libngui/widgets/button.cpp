@@ -1,26 +1,22 @@
-/*
- * Copyright 2001-2015 Haiku Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Button.cpp (commit b1d497bb69).
- * NewGUI: the mouse is followed asynchronously; no pause before invoking;
- * no archiving. The icon is Control's (set_icon()), drawn beside the label
- * and counted in the preferred size; scripting is Control's. Sizes are pixel
- * counts: the preferred size and the minimum height of the frame
- * constructor are Haiku's plus 1. Measured with TextSystem::get_default() in
- * the view's font (View::set_font(); the plain role without one); the
- * frame constructor's minimum height in the plain font, as Haiku's.
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      Mike Wilber
- *      Stefano Ceccherini (burton666@libero.it)
- *      Ivan Tonizza
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Ingo Weinhold, ingo_weinhold@gmx.de
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Mike Wilber
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+// SPDX-FileContributor: Ivan Tonizza
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Button.cpp (commit b1d497bb69).
+// NewGUI: the mouse is followed asynchronously; no pause before invoking;
+// no archiving. The icon is Control's (set_icon()), drawn beside the label
+// and counted in the preferred size; scripting is Control's. Sizes are pixel
+// counts: the preferred size and the minimum height of the frame
+// constructor are Haiku's plus 1. Measured with TextSystem::get_default() in
+// the view's font (View::set_font(); the plain role without one); the
+// frame constructor's minimum height in the plain font, as Haiku's.
 
 #include <libngui/widgets/button.hpp>
 

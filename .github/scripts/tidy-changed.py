@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Run clang-tidy on what a pull request changes, not on the whole build.
 
 The preset "tidy" runs clang-tidy on every compiled file, which takes long.

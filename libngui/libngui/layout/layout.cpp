@@ -1,18 +1,16 @@
-/*
- * Copyright 2010, Haiku Inc.
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Layout.cpp (commit b1d497bb69),
- * without archiving. NewGUI: the layout owns its items (unique_ptr); an item
- * removed as the last one of its view takes the view along (see
- * LayoutItem); add_view() with a pointer takes views that are children of
- * the target already, add_view() with a unique_ptr adds new ones; a layout
- * with an owner is not added as an item (Haiku shared it between its view
- * and the other layout and needed BView::_LayoutLeft() for that).
- */
+// SPDX-FileCopyrightText: 2010 Haiku Inc.
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Layout.cpp (commit b1d497bb69),
+// without archiving. NewGUI: the layout owns its items (unique_ptr); an item
+// removed as the last one of its view takes the view along (see
+// LayoutItem); add_view() with a pointer takes views that are children of
+// the target already, add_view() with a unique_ptr adds new ones; a layout
+// with an owner is not added as an item (Haiku shared it between its view
+// and the other layout and needed BView::_LayoutLeft() for that).
 
 #include <libngui/layout/layout.hpp>
 

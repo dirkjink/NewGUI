@@ -1,5 +1,5 @@
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
 
 # Unit tests (*.test.cpp, *.test.mm next to the code) exercise internals:

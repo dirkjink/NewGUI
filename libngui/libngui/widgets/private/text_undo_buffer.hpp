@@ -1,25 +1,23 @@
-/*
- * Copyright 2001-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/textview_support/UndoBuffer.cpp (commit
- * b1d497bb69): TextView::UndoBuffer and the undo steps of cut, paste, drop,
- * clear and typing. Nested classes of TextView, which text_view.cpp needs
- * complete to destroy a TextView and the other files of TextView to record a
- * step; included by these files only.
- *
- * Authors (Haiku):
- *      Hiroshi Lockheimer (BTextView is based on his STEngine)
- *      John Scipione, jscipione@gmail.com
- *      Ingo Weinhold, ingo_weinhold@gmx.de
- *      Stephan Aßmus, superstippi@gmx.de
- *      Axel Dörfler, axeld@pinc-software.de
- *      Oliver Tappe, zooey@hirschkaefer.de
- *      Stefano Ceccherini, stefano.ceccherini@gmail.com
- *      Marc Flerackers, mflerackers@androme.be
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Hiroshi Lockheimer
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Oliver Tappe <zooey@hirschkaefer.de>
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/textview_support/UndoBuffer.cpp (commit
+// b1d497bb69): TextView::UndoBuffer and the undo steps of cut, paste, drop,
+// clear and typing. Nested classes of TextView, which text_view.cpp needs
+// complete to destroy a TextView and the other files of TextView to record a
+// step; included by these files only.
+//
+// Hiroshi Lockheimer: BTextView is based on his STEngine.
 
 #pragma once
 

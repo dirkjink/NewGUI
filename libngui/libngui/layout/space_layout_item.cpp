@@ -1,15 +1,13 @@
-/*
- * Copyright 2010, Haiku, Inc.
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/SpaceLayoutItem.cpp (commit
- * b1d497bb69), without archiving. Sizes are pixel counts: Haiku's -1 (no
- * pixel) is 0. The spacing constants are resolved when the sizes are asked
- * for, not in the constructor, so that they follow the look and the font.
- */
+// SPDX-FileCopyrightText: 2010 Haiku, Inc.
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/SpaceLayoutItem.cpp (commit
+// b1d497bb69), without archiving. Sizes are pixel counts: Haiku's -1 (no
+// pixel) is 0. The spacing constants are resolved when the sizes are asked
+// for, not in the constructor, so that they follow the look and the font.
 
 #include <libngui/layout/space_layout_item.hpp>
 

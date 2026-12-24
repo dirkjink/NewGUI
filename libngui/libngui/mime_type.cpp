@@ -1,9 +1,7 @@
-/*
- * Copyright 2002-2006, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2002-2006 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Haiku's BMimeType (src/kits/storage/MimeType.cpp, commit b1d497bb69): the
 // validity of a type, its supertype and equality as there; the database is

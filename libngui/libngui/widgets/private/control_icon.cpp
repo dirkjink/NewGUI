@@ -1,18 +1,15 @@
-/*
- * Copyright 2006-2008, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Icon.cpp (commit b1d497bb69). NewGUI:
- * every bitmap is converted to rgba32 first (Haiku also kept RGB32 and the
- * big-endian spaces), so the opaque and transparent variants are the rgba32
- * ones; an opaque source keeps alpha 255.
- *
- * Authors (Haiku):
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Ingo Weinhold <ingo_weinhold@gmx.de>
- */
+// SPDX-FileCopyrightText: 2006-2008 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Icon.cpp (commit b1d497bb69). NewGUI:
+// every bitmap is converted to rgba32 first (Haiku also kept RGB32 and the
+// big-endian spaces), so the opaque and transparent variants are the rgba32
+// ones; an opaque source keeps alpha 255.
+
 #include <libngui/widgets/private/control_icon.hpp>
 
 #include <libngui/error.hpp>

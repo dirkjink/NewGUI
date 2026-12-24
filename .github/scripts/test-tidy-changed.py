@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Regression tests for the incremental clang-tidy file selection."""
 
 import importlib.util

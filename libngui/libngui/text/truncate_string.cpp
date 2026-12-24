@@ -1,22 +1,18 @@
-/*
- * Copyright 2001-2015, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/InterfaceDefs.cpp (commit
- * b1d497bb69), truncate_string(). The algorithm is Haiku's, line by line;
- * BString's character functions became operations on the code points of a
- * std::string.
- *
- * Authors (Haiku):
- *      DarkWyrm <bpmagic@columbus.rr.com>
- *      Caz <turok2@currantbun.com>
- *      Axel Dörfler, axeld@pinc-software.de
- *      Michael Lotz <mmlr@mlotz.ch>
- *      Wim van der Meer <WPJvanderMeer@gmail.com>
- *      Joseph Groover <looncraz@looncraz.net>
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: Caz <turok2@currantbun.com>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Michael Lotz <mmlr@mlotz.ch>
+// SPDX-FileContributor: Wim van der Meer <WPJvanderMeer@gmail.com>
+// SPDX-FileContributor: Joseph Groover <looncraz@looncraz.net>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/InterfaceDefs.cpp (commit
+// b1d497bb69), truncate_string(). The algorithm is Haiku's, line by line;
+// BString's character functions became operations on the code points of a
+// std::string.
 
 #include <libngui/text/private/truncate_string.hpp>
 

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # MkDocs Material with every dependency, pinned by hash, for the MkDocs
 # check of the docs site (.github/workflows/docs.yml) until its end of life
 # (2027-05-05). Dependabot (.github/dependabot.yml, pip) proposes updates.

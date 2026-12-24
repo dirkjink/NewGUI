@@ -1,6 +1,7 @@
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Flatten WonderBrush documents to PNG from the layers' cached bitmaps.
 
 WonderBrush stores per layer a rendered "current bitmap" (B_RGBA32 = BGRA,

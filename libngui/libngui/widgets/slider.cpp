@@ -1,28 +1,24 @@
-/*
- * Copyright 2001-2016 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Slider.cpp (commit b1d497bb69),
- * without archiving, icons and the off-screen view (Haiku has it switched
- * off, USE_OFF_SCREEN_VIEW 0); scripting is Control's. NewGUI:
- * - The geometry is Haiku's in half-open rectangles: bar_frame(),
- *   thumb_frame() and the positions name the same pixels.
- * - Sizes are pixel counts: the public sizes are Haiku's plus 1; the
- *   minimum size is cached in Haiku's convention.
- * - Asynchronous tracking only; the modification message is sent with
- *   invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
- * - draw() does not fill the background; the view does (its view color).
- * - Text is measured with TextSystem::get_default() and drawn with the
- *   DrawContext's text system, in the view's font (the plain role until
- *   View::set_font()).
- *
- * Authors (Haiku):
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Axel Dörfler, axeld@pinc-software.de
- *      Marc Flerackers (mflerackers@androme.be)
- */
+// SPDX-FileCopyrightText: 2001-2016 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Slider.cpp (commit b1d497bb69),
+// without archiving, icons and the off-screen view (Haiku has it switched
+// off, USE_OFF_SCREEN_VIEW 0); scripting is Control's. NewGUI:
+// - The geometry is Haiku's in half-open rectangles: bar_frame(),
+//   thumb_frame() and the positions name the same pixels.
+// - Sizes are pixel counts: the public sizes are Haiku's plus 1; the
+//   minimum size is cached in Haiku's convention.
+// - Asynchronous tracking only; the modification message is sent with
+//   invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
+// - draw() does not fill the background; the view does (its view color).
+// - Text is measured with TextSystem::get_default() and drawn with the
+//   DrawContext's text system, in the view's font (the plain role until
+//   View::set_font()).
 
 #include <libngui/widgets/slider.hpp>
 

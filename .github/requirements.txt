@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Python tools of the build workflow, pinned by hash: a compromised release
 # on PyPI cannot reach CI unnoticed. Dependabot (.github/dependabot.yml)
 # proposes updates. Install with:

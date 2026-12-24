@@ -1,25 +1,19 @@
-/*
- * Copyright 2004 DarkWyrm <darkwyrm@earthlink.net>
- * Copyright 2013 FeemanLou
- * Copyright 2014-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/AbstractSpinner.cpp (commit
- * b1d497bb69), the part of AbstractSpinner that handles its buttons and its
- * text field: the members of AbstractSpinner::Button and AbstractSpinner::Field
- * (Haiku's SpinnerButton and SpinnerTextView), declared in
- * private/abstract_spinner_parts.hpp.
- *
- * The rest of the class is in abstract_spinner.cpp, whose header lists the
- * changes to the original; each is marked with "NewGUI:" in the code.
- *
- * Authors (Haiku):
- *      DarkWyrm, darkwyrm@earthlink.net
- *      FeemanLou
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2004 DarkWyrm <darkwyrm@earthlink.net>
+// SPDX-FileCopyrightText: 2013 FeemanLou
+// SPDX-FileCopyrightText: 2014-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/AbstractSpinner.cpp (commit
+// b1d497bb69), the part of AbstractSpinner that handles its buttons and its
+// text field: the members of AbstractSpinner::Button and AbstractSpinner::Field
+// (Haiku's SpinnerButton and SpinnerTextView), declared in
+// private/abstract_spinner_parts.hpp.
+//
+// The rest of the class is in abstract_spinner.cpp, whose header lists the
+// changes to the original; each is marked with "NewGUI:" in the code.
 
 #include <libngui/widgets/private/abstract_spinner_parts.hpp>
 

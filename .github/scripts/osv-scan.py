@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Scan the SBOM against the OSV database and fail on a known advisory.
 
 OSV records C and C++ advisories in its GIT ecosystem, keyed by repository

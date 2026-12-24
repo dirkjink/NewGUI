@@ -1,18 +1,14 @@
-/*
- * Copyright 2001-2015, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
- * Without archiving and the notices to watchers. The label
- * is a std::string, empty for none (Haiku: NULL); the message is owned by
- * the Invoker as std::unique_ptr.
- *
- * Authors (Haiku):
- *      Marc Flerackers, mflerackers@androme.be
- *      Ingo Weinhold, ingo_weinhold@gmx.de
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Control.cpp (commit b1d497bb69).
+// Without archiving and the notices to watchers. The label
+// is a std::string, empty for none (Haiku: NULL); the message is owned by
+// the Invoker as std::unique_ptr.
 
 #include <libngui/widgets/control.hpp>
 

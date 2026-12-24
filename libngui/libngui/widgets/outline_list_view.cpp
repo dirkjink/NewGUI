@@ -1,29 +1,25 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/OutlineListView.cpp (commit
- * b1d497bb69), without archiving and scripting. NewGUI:
- * - The ListView owns every item, the hidden ones, too; expanding and
- *   collapsing changes only which of them its list shows.
- * - The first and last selected index are taken from the items
- *   (ListView::update_selection_range()) after expanding, collapsing,
- *   swapping and sorting.
- * - Expanding a hidden item only marks it expanded (Haiku inserted its
- *   subitems at the top of the visible list).
- * - Sorting reorders the full list block by block (Haiku: a temporary
- *   tree of BLists) and the visible items by their place in it.
- * - The latch is Haiku's size: the plain font's size plus one pixel; the
- *   item is drawn from its inclusive right edge on, as in Haiku.
- *
- * Authors (Haiku):
- *      Axel Dörfler, axeld@pinc-software.de
- *      Rene Gollent (rene@gollent.com)
- *      Philippe Saint-Pierre, stpere@gmail.com
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Rene Gollent <rene@gollent.com>
+// SPDX-FileContributor: Philippe Saint-Pierre <stpere@gmail.com>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/OutlineListView.cpp (commit
+// b1d497bb69), without archiving and scripting. NewGUI:
+// - The ListView owns every item, the hidden ones, too; expanding and
+//   collapsing changes only which of them its list shows.
+// - The first and last selected index are taken from the items
+//   (ListView::update_selection_range()) after expanding, collapsing,
+//   swapping and sorting.
+// - Expanding a hidden item only marks it expanded (Haiku inserted its
+//   subitems at the top of the visible list).
+// - Sorting reorders the full list block by block (Haiku: a temporary
+//   tree of BLists) and the visible items by their place in it.
+// - The latch is Haiku's size: the plain font's size plus one pixel; the
+//   item is drawn from its inclusive right edge on, as in Haiku.
 
 #include <libngui/widgets/outline_list_view.hpp>
 

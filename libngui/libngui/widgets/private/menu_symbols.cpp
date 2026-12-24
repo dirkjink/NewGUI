@@ -1,18 +1,14 @@
-/*
- * Copyright 2001-2009, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * The modifier key symbols of the menu items, from Haiku:
- * src/kits/interface/MenuPrivate.cpp (commit b1d497bb69), CreateBitmaps().
- * They are B_CMAP8 bitmaps; the indices used are the gray ramp of Haiku's
- * system palette (headers/private/interface/Palette.h): index i is the gray
- * 8 · i.
- *
- * Authors (Haiku):
- *      Stefano Ceccherini (stefano.ceccherini@gmail.com)
- */
+// SPDX-FileCopyrightText: 2001-2009 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// The modifier key symbols of the menu items, from Haiku:
+// src/kits/interface/MenuPrivate.cpp (commit b1d497bb69), CreateBitmaps().
+// They are B_CMAP8 bitmaps; the indices used are the gray ramp of Haiku's
+// system palette (headers/private/interface/Palette.h): index i is the gray
+// 8 · i.
 
 #include <libngui/widgets/private/menu_symbols.hpp>
 

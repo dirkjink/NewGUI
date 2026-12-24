@@ -1,23 +1,17 @@
-/*
- * Copyright 2004 DarkWyrm <darkwyrm@earthlink.net>
- * Copyright 2013 FeemanLou
- * Copyright 2014-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/AbstractSpinner.cpp (commit
- * b1d497bb69), without archiving. NewGUI: half-open rectangles and pixel
- * counts (Haiku's sizes plus 1); the buttons and the text field are owned
- * children; drawing through the look of the view; strings measured with
- * the plain font of the text system; the scripting properties Haiku lists
- * are answered (Haiku answered only BControl's), "Message" left out.
- *
- * Authors (Haiku):
- *      DarkWyrm, darkwyrm@earthlink.net
- *      FeemanLou
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2004 DarkWyrm <darkwyrm@earthlink.net>
+// SPDX-FileCopyrightText: 2013 FeemanLou
+// SPDX-FileCopyrightText: 2014-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/AbstractSpinner.cpp (commit
+// b1d497bb69), without archiving. NewGUI: half-open rectangles and pixel
+// counts (Haiku's sizes plus 1); the buttons and the text field are owned
+// children; drawing through the look of the view; strings measured with
+// the plain font of the text system; the scripting properties Haiku lists
+// are answered (Haiku answered only BControl's), "Message" left out.
 
 #include <libngui/widgets/abstract_spinner.hpp>
 

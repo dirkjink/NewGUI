@@ -1,16 +1,12 @@
-/*
- * Copyright 2001-2006, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/textview_support/StyleBuffer.cpp
- * (commit b1d497bb69); the differences are at details::TextStyleBuffer.
- *
- * Authors (Haiku):
- *      Marc Flerackers, mflerackers@androme.be
- *      Stefano Ceccherini, burton666@libero.it
- */
+// SPDX-FileCopyrightText: 2001-2006 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/textview_support/StyleBuffer.cpp
+// (commit b1d497bb69); the differences are at details::TextStyleBuffer.
 
 #include <libngui/widgets/private/text_style_buffer.hpp>
 

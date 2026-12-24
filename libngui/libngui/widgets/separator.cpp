@@ -1,21 +1,17 @@
-/*
- * Copyright 2001-2009, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/SeparatorView.cpp (commit
- * b1d497bb69), without archiving. NewGUI: half-open rectangles and pixel
- * counts (Haiku's sizes plus 1); the label measured and drawn with the
- * view's font, bold by default, upright also on a vertical line (Haiku
- * turns it by 90 degrees; the Canvas's quarter-turn glyph runs could, not
- * used yet); with no view color the parent shows through
- * (Haiku: transparent, then filled with the parent's color).
- *
- * Authors (Haiku):
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Ingo Weinhold <ingo_weinhold@gmx.de>
- */
+// SPDX-FileCopyrightText: 2001-2009 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/SeparatorView.cpp (commit
+// b1d497bb69), without archiving. NewGUI: half-open rectangles and pixel
+// counts (Haiku's sizes plus 1); the label measured and drawn with the
+// view's font, bold by default, upright also on a vertical line (Haiku
+// turns it by 90 degrees; the Canvas's quarter-turn glyph runs could, not
+// used yet); with no view color the parent shows through
+// (Haiku: transparent, then filled with the parent's color).
 
 #include <libngui/widgets/separator.hpp>
 

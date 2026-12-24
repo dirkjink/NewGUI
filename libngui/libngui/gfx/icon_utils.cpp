@@ -1,9 +1,7 @@
-/*
- * Copyright 2006-2008, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2006-2008 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // The parts of Haiku's BIconUtils (src/libs/icon/IconUtils.cpp, commit
 // b1d497bb69) that NewGUI has: get_vector_icon() and get_system_icon(), for SVG

@@ -1,41 +1,37 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
- * without archiving. NewGUI:
- * - The list owns its items (std::unique_ptr).
- * - Items get the text color as a parameter (Haiku: SetHighColor()) and
- *   the text system (Haiku: the view's font).
- * - Selection and invocation messages go through invoke() (Haiku:
- *   InvokeNotify()); the view is redrawn whole.
- * - The click time is the Clock's, 500 ms (Haiku: get_click_speed()).
- * - Sizes are pixel counts; an item's frame is half-open, its bottom() is
- *   Haiku's inclusive one. The vertical scroll range is all items' height
- *   less the view's (Haiku: one less), and fixup_scroll_bar() does not
- *   scroll by itself (the scroll bar's range keeps its value in it).
- * - The first and last selected index are taken from the items after
- *   selecting a range and after moving, swapping and replacing items
- *   (update_selection_range()); Haiku's bookkeeping lost track there (a
- *   disabled end of the range, selected items shifted by a move). The
- *   anchor follows a move like any index. remove_items() deselects all.
- * - remove_item(), remove_items(), make_empty() and sort_items() notify the
- *   selection when they are done (ADR-140); Haiku notifies first.
- * - The selection that follows the pressed mouse is notified with each
- *   change, as every change of the selection (ADR-140); Haiku moved it
- *   silently and notified once, at the release.
- *
- * Authors (Haiku):
- *      Ulrich Wimboeck
- *      Marc Flerackers (mflerackers@androme.be)
- *      Stephan Assmus <superstippi@gmx.de>
- *      Axel Dörfler, axeld@pinc-software.de
- *      Rene Gollent (rene@gollent.com)
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Ulrich Wimboeck
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stephan Assmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Rene Gollent <rene@gollent.com>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
+// without archiving. NewGUI:
+// - The list owns its items (std::unique_ptr).
+// - Items get the text color as a parameter (Haiku: SetHighColor()) and
+//   the text system (Haiku: the view's font).
+// - Selection and invocation messages go through invoke() (Haiku:
+//   InvokeNotify()); the view is redrawn whole.
+// - The click time is the Clock's, 500 ms (Haiku: get_click_speed()).
+// - Sizes are pixel counts; an item's frame is half-open, its bottom() is
+//   Haiku's inclusive one. The vertical scroll range is all items' height
+//   less the view's (Haiku: one less), and fixup_scroll_bar() does not
+//   scroll by itself (the scroll bar's range keeps its value in it).
+// - The first and last selected index are taken from the items after
+//   selecting a range and after moving, swapping and replacing items
+//   (update_selection_range()); Haiku's bookkeeping lost track there (a
+//   disabled end of the range, selected items shifted by a move). The
+//   anchor follows a move like any index. remove_items() deselects all.
+// - remove_item(), remove_items(), make_empty() and sort_items() notify the
+//   selection when they are done (ADR-140); Haiku notifies first.
+// - The selection that follows the pressed mouse is notified with each
+//   change, as every change of the selection (ADR-140); Haiku moved it
+//   silently and notified once, at the release.
 
 #include <libngui/widgets/list_view.hpp>
 

@@ -1,29 +1,25 @@
-/*
- * Copyright 2001-2020 Haiku Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/TextControl.cpp (commit
- * b1d497bb69), without archiving and icons. NewGUI:
- * - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
- *   ones with the same edges. The label item's width is one more than
- *   Haiku's.
- * - set_text() has no InvokeKind() guard (NewGUI has no InvokeNotify()).
- * - The text view's colors are set whether or not the control is in a
- *   window (Haiku: in AttachedToWindow() and SetEnabled() with a window).
- * - frame_resized() is Control's: views are redrawn whole.
- * - The margin between border and text view (Haiku's kFrameMargin, 2) and
- *   the height may be the look's (ControlLook::text_control_insets(),
- *   control_height(), specification 18.13).
- *
- * Authors (Haiku):
- *      Frans van Nispen (xlr8@tref.nl)
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Ingo Weinhold <bonefish@cs.tu-berlin.de>
- *      John Scipione <jscipione@gmail.com>
- *      Joseph Groover <looncraz@looncraz.net>
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Frans van Nispen <xlr8@tref.nl>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Joseph Groover <looncraz@looncraz.net>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/TextControl.cpp (commit
+// b1d497bb69), without archiving and icons. NewGUI:
+// - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
+//   ones with the same edges. The label item's width is one more than
+//   Haiku's.
+// - set_text() has no InvokeKind() guard (NewGUI has no InvokeNotify()).
+// - The text view's colors are set whether or not the control is in a
+//   window (Haiku: in AttachedToWindow() and SetEnabled() with a window).
+// - frame_resized() is Control's: views are redrawn whole.
+// - The margin between border and text view (Haiku's kFrameMargin, 2) and
+//   the height may be the look's (ControlLook::text_control_insets(),
+//   control_height(), specification 18.13).
 
 #include <libngui/widgets/text_field.hpp>
 

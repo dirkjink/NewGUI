@@ -1,30 +1,26 @@
-/*
- * Copyright 2021-2025 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku:
- * src/add-ons/control_look/FlatControlLook/FlatControlLook.cpp (commit
- * b1d497bb69), Haiku's flat control look.
- *
- * Changes to the original:
- * - It draws on the canvas: rectangles are half-open, lines name their first
- *   and last pixel.
- * - It is built into the toolkit, not an add-on: no instantiate_control_look().
- * - No parent view: a flat button takes its base color instead of the
- *   parent's low color, as in HaikuControlLook.
- * - ui_color() without a view reads the Palette of the DrawContext.
- * - DrawSliderBar() fills each side of the thumb with its own color, as
- *   HaikuControlLook does; Haiku's flat look swaps them.
- * - Overloads that only pass on to others are those of HaikuControlLook.
- * - What the look Haiku draws alike is in haiku_shapes.hpp and haiku_parts.hpp.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- *      Nahuel Tello, ntello@unarix.com.ar
- */
+// SPDX-FileCopyrightText: 2021-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Nahuel Tello <ntello@unarix.com.ar>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku:
+// src/add-ons/control_look/FlatControlLook/FlatControlLook.cpp (commit
+// b1d497bb69), Haiku's flat control look.
+//
+// Changes to the original:
+// - It draws on the canvas: rectangles are half-open, lines name their first
+//   and last pixel.
+// - It is built into the toolkit, not an add-on: no instantiate_control_look().
+// - No parent view: a flat button takes its base color instead of the
+//   parent's low color, as in HaikuControlLook.
+// - ui_color() without a view reads the Palette of the DrawContext.
+// - DrawSliderBar() fills each side of the thumb with its own color, as
+//   HaikuControlLook does; Haiku's flat look swaps them.
+// - Overloads that only pass on to others are those of HaikuControlLook.
+// - What the look Haiku draws alike is in haiku_shapes.hpp and haiku_parts.hpp.
 
 #include <libngui/look/flat/private/flat_control_look.hpp>
 

@@ -1,29 +1,27 @@
-/*
- * Copyright 2006-2009, Ingo Weinhold <ingo_weinhold@gmx.de>.
- * Copyright 2015, Rene Gollent, rene@gollent.com.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/SplitLayout.cpp (commit
- * b1d497bb69), without archiving. NewGUI:
- * - Sizes are pixel counts: the "+ 1" and "- 1" of Haiku's distances are
- *   gone; frames are half-open (an empty frame for a collapsed item).
- * - The item infos are kept by the layout (Haiku: the items' layout data);
- *   splitter items and layouters are owned by unique_ptr.
- * - Spacing and insets are kept as given and resolved by
- *   LayoutUtils::compose_spacing() when they are used.
- * - do_layout() places the items in layout_area() including its origin;
- *   Haiku started at the insets, which misplaced a split layout nested in
- *   another layout.
- * - set_splitter_value() adds the maxima of both items in 64 bits; two
- *   unlimited maxima overflowed int32 in Haiku (undefined behavior).
- * - do_layout() lays out anew when a frame hook of an item added or
- *   removed items; the drag of a splitter ends when an item is added or
- *   removed, also by a frame hook of an item that the drag moves.
- * - Spacing and splitter size are limited to the layouters' range when they
- *   are set, NaN is ignored; the splitter drag counts in 64 bits.
- */
+// SPDX-FileCopyrightText: 2006-2009 Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileCopyrightText: 2015 Rene Gollent <rene@gollent.com>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/SplitLayout.cpp (commit
+// b1d497bb69), without archiving. NewGUI:
+// - Sizes are pixel counts: the "+ 1" and "- 1" of Haiku's distances are
+//   gone; frames are half-open (an empty frame for a collapsed item).
+// - The item infos are kept by the layout (Haiku: the items' layout data);
+//   splitter items and layouters are owned by unique_ptr.
+// - Spacing and insets are kept as given and resolved by
+//   LayoutUtils::compose_spacing() when they are used.
+// - do_layout() places the items in layout_area() including its origin;
+//   Haiku started at the insets, which misplaced a split layout nested in
+//   another layout.
+// - set_splitter_value() adds the maxima of both items in 64 bits; two
+//   unlimited maxima overflowed int32 in Haiku (undefined behavior).
+// - do_layout() lays out anew when a frame hook of an item added or
+//   removed items; the drag of a splitter ends when an item is added or
+//   removed, also by a frame hook of an item that the drag moves.
+// - Spacing and splitter size are limited to the layouters' range when they
+//   are set, NaN is ignored; the splitter drag counts in 64 bits.
 
 #include <libngui/layout/private/split_layout.hpp>
 

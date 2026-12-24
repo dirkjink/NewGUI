@@ -1,12 +1,11 @@
-/*
- * Copyright 2007, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/layouter/LayoutOptimizer.h (commit
- * b1d497bb69); the subproblems are solved in another way, see the source file.
- */
+// SPDX-FileCopyrightText: 2007 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/layouter/LayoutOptimizer.h (commit
+// b1d497bb69); the subproblems are solved in another way, see the source file.
+
 #pragma once
 
 #include <cmath>

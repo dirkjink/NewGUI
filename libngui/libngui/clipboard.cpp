@@ -1,17 +1,13 @@
-/*
- * Copyright 2001-2005, Haiku Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * After Haiku's src/kits/app/Clipboard.cpp (commit b1d497bb69): its
- * interface, with the content kept in the process per name (Haiku: by the
- * registrar) and, for the system clipboard, in the platform's clipboard
- * (see the class Clipboard).
- *
- * Authors (Haiku):
- *      Gabe Yoder (gyoder@stny.rr.com)
- */
+// SPDX-FileCopyrightText: 2001-2005 Haiku Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Gabe Yoder <gyoder@stny.rr.com>
+//
+// SPDX-License-Identifier: MIT
+
+// After Haiku's src/kits/app/Clipboard.cpp (commit b1d497bb69): its
+// interface, with the content kept in the process per name (Haiku: by the
+// registrar) and, for the system clipboard, in the platform's clipboard
+// (see the class Clipboard).
 
 #include <libngui/clipboard.hpp>
 

@@ -1,11 +1,10 @@
-/*
- * Copyright 2003-2014 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: headers/os/interface/Region.h (commit b1d497bb69)
- */
+// SPDX-FileCopyrightText: 2003-2014 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: headers/os/interface/Region.h (commit b1d497bb69)
+
 #pragma once
 
 /// \file

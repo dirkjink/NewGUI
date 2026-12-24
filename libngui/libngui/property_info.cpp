@@ -1,15 +1,11 @@
-/*
- * Copyright 2001-2005, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/app/PropertyInfo.cpp (commit
- * b1d497bb69), in parts, which the comments below name.
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- */
+// SPDX-FileCopyrightText: 2001-2005 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/app/PropertyInfo.cpp (commit
+// b1d497bb69), in parts, which the comments below name.
 
 // Ported from Haiku: src/kits/app/PropertyInfo.cpp (commit b1d497bb69):
 // FindMatch(), FindCommand() and FindSpecifier(); the flattened form is a

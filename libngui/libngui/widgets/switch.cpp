@@ -1,11 +1,9 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Switch has no Haiku original; it follows CheckBox (check_box.cpp) in its
- * handling of the mouse and the keyboard.
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Switch has no Haiku original; it follows CheckBox (check_box.cpp) in its
+// handling of the mouse and the keyboard.
 
 #include <libngui/widgets/switch.hpp>
 

@@ -1,18 +1,14 @@
-/*
- * Copyright 2001-2009 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/StringItem.cpp (commit b1d497bb69),
- * without archiving. NewGUI: the text is shaped by the DrawContext's text
- * system in the plain role and drawn in the color the list gives.
- *
- * Authors (Haiku):
- *      Ulrich Wimboeck
- *      Marc Flerackers (mflerackers@androme.be)
- *      Rene Gollent
- */
+// SPDX-FileCopyrightText: 2001-2009 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Ulrich Wimboeck
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Rene Gollent
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/StringItem.cpp (commit b1d497bb69),
+// without archiving. NewGUI: the text is shaped by the DrawContext's text
+// system in the plain role and drawn in the color the list gives.
 
 #include <libngui/widgets/string_item.hpp>
 

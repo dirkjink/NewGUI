@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
 #
+# SPDX-License-Identifier: MIT
+
 # Applies the repository settings this project relies on, through the
 # GitHub API (gh, logged in with admin rights on the repository). Safe to
 # run again: every step sets the state, none adds to it.

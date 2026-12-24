@@ -1,20 +1,15 @@
-/*
- * Copyright 2006-2013, Ingo Weinhold, ingo_weinhold@gmx.de.
- * Copyright 2014 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/LayoutUtils.cpp and Alignment.cpp
- * (commit b1d497bb69). NewGUI counts sizes in pixels (see layout_utils.hpp), so
- * the "+ 1" and "- 1" of add_distances() and subtract_distances() are gone;
- * the rectangle functions use the half-open gfx::Rect, whose width is the
- * pixel count, with Haiku's formulas.
- *
- * Authors (Haiku):
- *      John Scipione, jscipione@gmail.com
- *      Ingo Weinhold, ingo_weinhold@gmx.de
- */
+// SPDX-FileCopyrightText: 2006-2013 Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileCopyrightText: 2014 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/LayoutUtils.cpp and Alignment.cpp
+// (commit b1d497bb69). NewGUI counts sizes in pixels (see layout_utils.hpp), so
+// the "+ 1" and "- 1" of add_distances() and subtract_distances() are gone;
+// the rectangle functions use the half-open gfx::Rect, whose width is the
+// pixel count, with Haiku's formulas.
 
 #include <libngui/layout/layout_utils.hpp>
 

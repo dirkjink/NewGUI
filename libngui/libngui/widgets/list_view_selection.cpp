@@ -1,26 +1,22 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69), the
- * part of ListView that handles the selection and invocation, looking up,
- * scrolling to, sorting, swapping and moving items, and the internals of
- * selection and item order.
- *
- * The rest of the class is in list_view.cpp, whose header lists the changes to
- * the original; each is marked with "NewGUI:" in the code.
- *
- * Authors (Haiku):
- *      Ulrich Wimboeck
- *      Marc Flerackers (mflerackers@androme.be)
- *      Stephan Assmus <superstippi@gmx.de>
- *      Axel Dörfler, axeld@pinc-software.de
- *      Rene Gollent (rene@gollent.com)
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Ulrich Wimboeck
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stephan Assmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Rene Gollent <rene@gollent.com>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69), the
+// part of ListView that handles the selection and invocation, looking up,
+// scrolling to, sorting, swapping and moving items, and the internals of
+// selection and item order.
+//
+// The rest of the class is in list_view.cpp, whose header lists the changes to
+// the original; each is marked with "NewGUI:" in the code.
 
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>

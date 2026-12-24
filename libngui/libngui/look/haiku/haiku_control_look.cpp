@@ -1,33 +1,28 @@
-/*
- * Copyright 2009, Stephan Aßmus <superstippi@gmx.de>
- * Copyright 2012-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), Haiku's default BControlLook.
- *
- * Changes to the original:
- * - It draws on the canvas: rectangles are half-open, lines name their first
- *   and last pixel.
- * - The halo of labels on Haiku's desktop (glow, outline) is drawn for
- *   ControlState::label_halo, which the caller sets, without Haiku's mutable
- *   cache of the workspace's background settings (specification 18.3, L4).
- * - Flags(BControl*) comes with the controls (L8).
- * - No parent view: a flat button takes its base color instead of the
- *   parent's low color.
- * - be_plain_font is the plain font of the TextSystem, and ui_color() without
- *   a view reads the Palette, both of the DrawContext.
- * - What the look Flat draws alike is in haiku_shapes.hpp and haiku_parts.hpp,
- *   what the look Be does, too, in shared_parts.hpp.
- * - The number of hash marks and of the lines in a menu field is limited to the
- *   pixels they are drawn on.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2009 Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileCopyrightText: 2012-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
+// b1d497bb69), Haiku's default BControlLook.
+//
+// Changes to the original:
+// - It draws on the canvas: rectangles are half-open, lines name their first
+//   and last pixel.
+// - The halo of labels on Haiku's desktop (glow, outline) is drawn for
+//   ControlState::label_halo, which the caller sets, without Haiku's mutable
+//   cache of the workspace's background settings (specification 18.3, L4).
+// - Flags(BControl*) comes with the controls (L8).
+// - No parent view: a flat button takes its base color instead of the
+//   parent's low color.
+// - be_plain_font is the plain font of the TextSystem, and ui_color() without
+//   a view reads the Palette, both of the DrawContext.
+// - What the look Flat draws alike is in haiku_shapes.hpp and haiku_parts.hpp,
+//   what the look Be does, too, in shared_parts.hpp.
+// - The number of hash marks and of the lines in a menu field is limited to the
+//   pixels they are drawn on.
 
 #include <libngui/look/haiku/private/haiku_control_look.hpp>
 

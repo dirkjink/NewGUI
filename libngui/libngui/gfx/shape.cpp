@@ -1,15 +1,11 @@
-/*
- * Copyright 2003-2010, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Marc Flerackers, mflerackers@androme.be
- *      Michael Lotz, mmlr@mlotz.ch
- *      Marcus Overhagen, marcus@overhagen.de
- */
+// SPDX-FileCopyrightText: 2003-2010 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Michael Lotz <mmlr@mlotz.ch>
+// SPDX-FileContributor: Marcus Overhagen <marcus@overhagen.de>
+//
+// SPDX-License-Identifier: MIT
 
 // Ported from Haiku: src/kits/interface/Shape.cpp and the op encoding of
 // headers/private/interface/ShapePrivate.h (commit b1d497bb69). The steps

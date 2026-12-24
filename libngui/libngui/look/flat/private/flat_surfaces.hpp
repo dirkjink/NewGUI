@@ -1,14 +1,13 @@
-/*
- * Copyright 2021-2025 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku:
- * src/add-ons/control_look/FlatControlLook/FlatControlLook.cpp (commit
- * b1d497bb69), the frames and surfaces that the controls of the look Flat have
- * in common.
- */
+// SPDX-FileCopyrightText: 2021-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku:
+// src/add-ons/control_look/FlatControlLook/FlatControlLook.cpp (commit
+// b1d497bb69), the frames and surfaces that the controls of the look Flat have
+// in common.
+
 #pragma once
 
 #include <libngui/gfx/canvas.hpp>

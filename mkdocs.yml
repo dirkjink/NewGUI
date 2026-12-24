@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Built by Zensical (.github/workflows/docs.yml), which reads this file as is.
 # MkDocs Material builds it as well, as a check until its end of life
 # (2027-05-05): use only settings both understand. Zensical ignores MkDocs

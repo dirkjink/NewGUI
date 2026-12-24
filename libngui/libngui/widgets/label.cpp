@@ -1,21 +1,17 @@
-/*
- * Copyright 2001-2015, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/StringView.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI: sizes are pixel counts (Haiku's
- * plus 1); draw() places the lines on the same pixels as Haiku, whose
- * inclusive bounds() end one pixel before the half-open ones; measured and
- * drawn in the view's font (View::set_font(); the plain one without).
- *
- * Authors (Haiku):
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Axel Dörfler, axeld@pinc-software.de
- *      Frans van Nispen (xlr8@tref.nl)
- *      Ingo Weinhold <ingo_weinhold@gmx.de>
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Frans van Nispen <xlr8@tref.nl>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/StringView.cpp (commit b1d497bb69),
+// without archiving and scripting. NewGUI: sizes are pixel counts (Haiku's
+// plus 1); draw() places the lines on the same pixels as Haiku, whose
+// inclusive bounds() end one pixel before the half-open ones; measured and
+// drawn in the view's font (View::set_font(); the plain one without).
 
 #include <libngui/widgets/label.hpp>
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Mark each cursor's hot spot in its SVG, for NewGUI's BCursor::FromSvg().
 
 Reads hotspots.json (written by build_cursors.py) and puts into every SVG of

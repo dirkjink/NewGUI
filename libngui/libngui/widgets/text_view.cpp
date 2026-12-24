@@ -1,40 +1,38 @@
-/*
- * Copyright 2001-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/TextView.cpp (commit b1d497bb69);
- * the undo steps of textview_support/UndoBuffer.cpp are in
- * private/text_undo_buffer.hpp. What an application sees of the differences
- * is in the class documentation of TextView; here what a reader of this file
- * needs beyond it.
- * NewGUI, across the file:
- * - TextLayout breaks the lines and answers point_at() and offset_at();
- *   refresh() lays out all of the text again.
- * - Views are redrawn whole: highlight(), the caret and the selection
- *   invalidate, and draw() draws them while the view is active (Haiku:
- *   B_OP_INVERT on the screen).
- * - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
- *   ones with the same edges.
- * The other differences are stated where they are made: the caret by
- * graphemes and the visual arrows (next_grapheme_start(),
- * handle_arrow_key()), the caret's timer (start_blinking()), the drag
- * (get_drag_parameters(), initiate_drag(), message_dropped()), the context
- * menu (show_context_menu()), auto scrolling (perform_auto_scrolling(),
- * on_track_ping()), typing undo by graphemes (TypingUndoBuffer) and input
- * methods (key_down(), on_input_method_event(), update_text_input_area()).
- *
- * Authors (Haiku):
- *      Hiroshi Lockheimer (BTextView is based on his STEngine)
- *      John Scipione, jscipione@gmail.com
- *      Ingo Weinhold, ingo_weinhold@gmx.de
- *      Stephan Aßmus, superstippi@gmx.de
- *      Axel Dörfler, axeld@pinc-software.de
- *      Oliver Tappe, zooey@hirschkaefer.de
- *      Stefano Ceccherini, stefano.ceccherini@gmail.com
- *      Marc Flerackers, mflerackers@androme.be
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Hiroshi Lockheimer
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Oliver Tappe <zooey@hirschkaefer.de>
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/TextView.cpp (commit b1d497bb69);
+// the undo steps of textview_support/UndoBuffer.cpp are in
+// private/text_undo_buffer.hpp. What an application sees of the differences
+// is in the class documentation of TextView; here what a reader of this file
+// needs beyond it.
+// NewGUI, across the file:
+// - TextLayout breaks the lines and answers point_at() and offset_at();
+//   refresh() lays out all of the text again.
+// - Views are redrawn whole: highlight(), the caret and the selection
+//   invalidate, and draw() draws them while the view is active (Haiku:
+//   B_OP_INVERT on the screen).
+// - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
+//   ones with the same edges.
+// The other differences are stated where they are made: the caret by
+// graphemes and the visual arrows (next_grapheme_start(),
+// handle_arrow_key()), the caret's timer (start_blinking()), the drag
+// (get_drag_parameters(), initiate_drag(), message_dropped()), the context
+// menu (show_context_menu()), auto scrolling (perform_auto_scrolling(),
+// on_track_ping()), typing undo by graphemes (TypingUndoBuffer) and input
+// methods (key_down(), on_input_method_event(), update_text_input_area()).
+//
+// Hiroshi Lockheimer: BTextView is based on his STEngine.
 
 #include <libngui/widgets/text_view.hpp>
 

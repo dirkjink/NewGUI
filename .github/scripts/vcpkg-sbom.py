@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Write the SBOM of the workspace: its packages and their vcpkg dependencies.
 
 The root package is the workspace (newgui), versioned by the
@@ -50,7 +51,7 @@ from layout import discover
 
 NAME = "newgui"
 REPO_URL = "https://github.com/dirkjink/NewGUI"
-COPYRIGHT = "Copyright 2026, The NewGUI Authors. All rights reserved."
+COPYRIGHT = "Copyright 2026 The NewGUI Authors"
 BUILD_TOOL_PREFIX = "vcpkg-"
 # Host-only dependencies of ports, used while building, not linked.
 BUILD_TOOL_PORTS = {"pkgconf"}

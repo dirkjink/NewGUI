@@ -1,12 +1,11 @@
-/*
- * Copyright 2009-2015, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: headers/os/interface/LayoutBuilder.h (commit
- * b1d497bb69), the Group, Grid, Split, Cards, Menu and MenuItem builders.
- */
+// SPDX-FileCopyrightText: 2009-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: headers/os/interface/LayoutBuilder.h (commit
+// b1d497bb69), the Group, Grid, Split, Cards, Menu and MenuItem builders.
+
 #pragma once
 
 /// \file

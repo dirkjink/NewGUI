@@ -1,7 +1,8 @@
-# German translation of the NewGUI demo (ngui_demo/ngui_demo.cpp).
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
+# German translation of the NewGUI demo (ngui_demo/ngui_demo.cpp).
 #
 # Built into ../locale/de/LC_MESSAGES/ngui-demo.mo with
 #   msgfmt -c -o ../locale/de/LC_MESSAGES/ngui-demo.mo de.po

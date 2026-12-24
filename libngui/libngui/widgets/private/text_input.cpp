@@ -1,19 +1,15 @@
-/*
- * Copyright 2001-2020 Haiku Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/TextInput.cpp (commit
- * b1d497bb69), _BTextInput_, without archiving. NewGUI: make_resizable(true)
- * is set_word_wrap(false) (the text view does not resize itself, as in Haiku
- * without a container view); the modification message is sent with
- * invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
- *
- * Authors (Haiku):
- *      Frans van Nispen (xlr8@tref.nl)
- *      Marc Flerackers (mflerackers@androme.be)
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Frans van Nispen <xlr8@tref.nl>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/TextInput.cpp (commit
+// b1d497bb69), _BTextInput_, without archiving. NewGUI: make_resizable(true)
+// is set_word_wrap(false) (the text view does not resize itself, as in Haiku
+// without a container view); the modification message is sent with
+// invoke() (Haiku: InvokeNotify(..., B_CONTROL_MODIFIED)).
 
 #include <libngui/widgets/private/text_input.hpp>
 

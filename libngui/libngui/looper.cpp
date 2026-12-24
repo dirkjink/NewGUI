@@ -1,18 +1,14 @@
-/*
- * Copyright 2001-2015, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/app/Looper.cpp (commit
- * b1d497bb69), in parts, which the comments below name.
- *
- * Authors (Haiku):
- *      DarkWyrm, bpmagic@columbus.rr.com
- *      Axel Dörfler, axeld@pinc-software.de
- *      Erik Jaesler, erik@cgsoftware.com
- *      Ingo Weinhold, bonefish@users.sf.net
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Erik Jaesler <erik@cgsoftware.com>
+// SPDX-FileContributor: Ingo Weinhold <bonefish@users.sf.net>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/app/Looper.cpp (commit
+// b1d497bb69), in parts, which the comments below name.
 
 #include <libngui/looper.hpp>
 

@@ -1,21 +1,17 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Alert.cpp (commit b1d497bb69),
- * without archiving, scripting and the sound. The type icons
- * are NewGUI's own SVG icons (gfx::Icon), drawn anew at
- * the window's scale. NewGUI: go() is static and asynchronous; the key filter
- * reads the first byte of "bytes" (Haiku: "byte"); B_MODAL_WINDOW is a bordered
- * window with WindowFeel::modal_app.
- *
- * Authors (Haiku):
- *      Axel Dörfler, axeld@pinc-software.de
- *      Erik Jaesler, erik@cgsoftware.com
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Erik Jaesler <erik@cgsoftware.com>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Alert.cpp (commit b1d497bb69),
+// without archiving, scripting and the sound. The type icons
+// are NewGUI's own SVG icons (gfx::Icon), drawn anew at
+// the window's scale. NewGUI: go() is static and asynchronous; the key filter
+// reads the first byte of "bytes" (Haiku: "byte"); B_MODAL_WINDOW is a bordered
+// window with WindowFeel::modal_app.
 
 #include <libngui/widgets/alert.hpp>
 

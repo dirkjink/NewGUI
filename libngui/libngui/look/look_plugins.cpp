@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Looks as plugins (specification 18.6, module M17c): a shared library made
 // with LIBNGUI_LOOK_PLUGIN(), loaded with dlopen() or LoadLibrary(), checked

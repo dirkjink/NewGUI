@@ -1,28 +1,26 @@
-/*
- * Copyright 2001-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/TextView.cpp (commit b1d497bb69), the
- * part of TextView that handles the geometry queries (line_at() to
- * scroll_to_offset()), the text rect and insets, tabs, whether the view can be
- * selected and edited, word wrap, the size, max_bytes(), the disallowed
- * characters, the alignment and the preferred size.
- *
- * The rest of the class is in text_view.cpp, whose header lists the changes to
- * the original; each is marked with "NewGUI:" in the code.
- *
- * Authors (Haiku):
- *      Hiroshi Lockheimer (BTextView is based on his STEngine)
- *      John Scipione, jscipione@gmail.com
- *      Ingo Weinhold, ingo_weinhold@gmx.de
- *      Stephan Aßmus, superstippi@gmx.de
- *      Axel Dörfler, axeld@pinc-software.de
- *      Oliver Tappe, zooey@hirschkaefer.de
- *      Stefano Ceccherini, stefano.ceccherini@gmail.com
- *      Marc Flerackers, mflerackers@androme.be
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Hiroshi Lockheimer
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Oliver Tappe <zooey@hirschkaefer.de>
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/TextView.cpp (commit b1d497bb69), the
+// part of TextView that handles the geometry queries (line_at() to
+// scroll_to_offset()), the text rect and insets, tabs, whether the view can be
+// selected and edited, word wrap, the size, max_bytes(), the disallowed
+// characters, the alignment and the preferred size.
+//
+// The rest of the class is in text_view.cpp, whose header lists the changes to
+// the original; each is marked with "NewGUI:" in the code.
+//
+// Hiroshi Lockheimer: BTextView is based on his STEngine.
 
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>

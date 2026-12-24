@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # clangd reads compile_commands.json from the dev preset's build directory,
 # so no symlink into the source tree is needed.
 CompileFlags:

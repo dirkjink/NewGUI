@@ -1,23 +1,19 @@
-/*
- * Copyright 2001-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/add-ons/decorators/FlatDecorator/FlatDecorator.cpp
- * (commit b1d497bb69)
- *
- * Authors (of Haiku's FlatDecorator):
- *      Stephan Aßmus, superstippi@gmx.de
- *      DarkWyrm, bpmagic@columbus.rr.com
- *      Ryan Leavengood, leavengood@gmail.com
- *      Philippe Saint-Pierre, stpere@gmail.com
- *      John Scipione, jscipione@gmail.com
- *      Ingo Weinhold, ingo_weinhold@gmx.de
- *      Clemens Zeidler, haiku@clemens-zeidler.de
- *      Joseph Groover <looncraz@looncraz.net>
- *      Nahuel Tello <nhtello@unarix.com.ar>
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: Ryan Leavengood <leavengood@gmail.com>
+// SPDX-FileContributor: Philippe Saint-Pierre <stpere@gmail.com>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileContributor: Clemens Zeidler <haiku@clemens-zeidler.de>
+// SPDX-FileContributor: Joseph Groover <looncraz@looncraz.net>
+// SPDX-FileContributor: Nahuel Tello <nhtello@unarix.com.ar>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/add-ons/decorators/FlatDecorator/FlatDecorator.cpp
+// (commit b1d497bb69)
 
 #include <libngui/look/flat/private/flat_decorator.hpp>
 

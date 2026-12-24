@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # The converter's direct dependencies. Resolved and hash-pinned into
 # requirements.txt with (from this directory):
 #   pip-compile --generate-hashes --strip-extras requirements.in

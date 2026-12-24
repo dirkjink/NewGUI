@@ -1,35 +1,31 @@
-/*
- * Copyright 2001-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ScrollBar.cpp (commit b1d497bb69),
- * without archiving, scripting and B_VALUE_CHANGED. NewGUI:
- * - The geometry (thumb frame, buttons, values for points) is Haiku's in
- *   half-open rectangles, so the same pixels are hit.
- * - The repeat of a held button is a MessageRunner that sends msg_repeat
- *   every 25 ms; the scroll bar starts repeating 300 ms after the press,
- *   as Haiku's repeater thread (snooze_until(), snooze(25000)).
- * - The modifiers and buttons come from the window's current message
- *   (Haiku: modifiers(), the "buttons" field).
- * - Sizes are pixel counts; ControlLook::scroll_bar_width() is Haiku's
- *   GetScrollBarWidth() (14 with the plain font at 12), a size of Haiku's
- *   and so one less than the pixels the bar takes (15).
- * - A look may leave out the arrow buttons
- * (ControlLook::has_scroll_bar_arrows(), specification 18.13); the thumb then
- * moves along the whole bar.
- * - Over the content (ControlLook::scroll_bars_overlay(),
- * ScrollBarInfo::style, specification 18.15) only the thumb is drawn, while
- * the bar scrolls or the mouse is on it and for a moment after, fading out.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Stefano Ceccherini, burton666@libero.it
- *      DarkWyrm, bpmagic@columbus.rr.com
- *      Marc Flerackers, mflerackers@androme.be
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ScrollBar.cpp (commit b1d497bb69),
+// without archiving, scripting and B_VALUE_CHANGED. NewGUI:
+// - The geometry (thumb frame, buttons, values for points) is Haiku's in
+//   half-open rectangles, so the same pixels are hit.
+// - The repeat of a held button is a MessageRunner that sends msg_repeat
+//   every 25 ms; the scroll bar starts repeating 300 ms after the press,
+//   as Haiku's repeater thread (snooze_until(), snooze(25000)).
+// - The modifiers and buttons come from the window's current message
+//   (Haiku: modifiers(), the "buttons" field).
+// - Sizes are pixel counts; ControlLook::scroll_bar_width() is Haiku's
+//   GetScrollBarWidth() (14 with the plain font at 12), a size of Haiku's
+//   and so one less than the pixels the bar takes (15).
+// - A look may leave out the arrow buttons
+// (ControlLook::has_scroll_bar_arrows(), specification 18.13); the thumb then
+// moves along the whole bar.
+// - Over the content (ControlLook::scroll_bars_overlay(),
+// ScrollBarInfo::style, specification 18.15) only the thumb is drawn, while
+// the bar scrolls or the mouse is on it and for a moment after, fading out.
 
 #include <libngui/widgets/scroll_bar.hpp>
 

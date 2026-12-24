@@ -1,24 +1,18 @@
-/*
- * Copyright 2004-2015, Axel Dörfler, axeld@pinc-software.de.
- * Copyright 2009 Stephan Aßmus, superstippi@gmx.de.
- * Copyright 2014-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ScrollView.cpp (commit
- * b1d497bb69), without archiving and scripting. NewGUI:
- * - The geometry is Haiku's in half-open rectangles and pixel counts; the
- *   scroll bars overlap the target's room by one pixel, as there.
- * - The whole view is recorded anew instead of invalidating the changed
- *   border areas (11.4), so the previous size is not kept.
- * - No adjustment for the resize knob of B_DOCUMENT_WINDOW_LOOK.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Axel Dörfler, axeld@pinc-software.de
- *      John Scipione, jscpione@gmail.com
- */
+// SPDX-FileCopyrightText: 2004-2015 Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileCopyrightText: 2009 Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileCopyrightText: 2014-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscpione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ScrollView.cpp (commit
+// b1d497bb69), without archiving and scripting. NewGUI:
+// - The geometry is Haiku's in half-open rectangles and pixel counts; the
+//   scroll bars overlap the target's room by one pixel, as there.
+// - The whole view is recorded anew instead of invalidating the changed
+//   border areas (11.4), so the previous size is not kept.
+// - No adjustment for the resize knob of B_DOCUMENT_WINDOW_LOOK.
 
 #include <libngui/widgets/scroll_view.hpp>
 

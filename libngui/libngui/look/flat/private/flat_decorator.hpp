@@ -1,12 +1,11 @@
-/*
- * Copyright 2001-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/add-ons/decorators/FlatDecorator/FlatDecorator.h
- * (commit b1d497bb69)
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/add-ons/decorators/FlatDecorator/FlatDecorator.h
+// (commit b1d497bb69)
+
 #pragma once
 
 // The window frame of the look "flat": Haiku's FlatDecorator (made for the

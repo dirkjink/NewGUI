@@ -1,26 +1,22 @@
-/*
- * Copyright 2001-2025 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Menu.cpp (commit b1d497bb69), the part
- * of Menu that handles the frame of a shown menu: its place on the screen,
- * showing and hiding it, selecting and hit testing items, and the popup frame
- * with its scrollers (details::MenuFrame, which takes the place of Haiku's
- * BMenuWindow, and details::MenuScroller).
- *
- * The rest of the class is in menu.cpp, whose header lists the changes to the
- * original; each is marked with "NewGUI:" in the code.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Stefano Ceccherini, stefano.ceccherini@gmail.com
- *      Adrien Destugues, pulkomandy@pulkomandy.tk
- *      Marc Flerackers, mflerackers@androme.be
- *      Rene Gollent, anevilyak@gmail.com
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+// SPDX-FileContributor: Adrien Destugues <pulkomandy@pulkomandy.tk>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Rene Gollent <anevilyak@gmail.com>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Menu.cpp (commit b1d497bb69), the part
+// of Menu that handles the frame of a shown menu: its place on the screen,
+// showing and hiding it, selecting and hit testing items, and the popup frame
+// with its scrollers (details::MenuFrame, which takes the place of Haiku's
+// BMenuWindow, and details::MenuScroller).
+//
+// The rest of the class is in menu.cpp, whose header lists the changes to the
+// original; each is marked with "NewGUI:" in the code.
 
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/paint.hpp>

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 version: 2
 updates:
   # vcpkg: the registry baseline in vcpkg-configuration.json (docs/VCPKG.md,

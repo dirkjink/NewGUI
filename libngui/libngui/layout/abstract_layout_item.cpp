@@ -1,14 +1,12 @@
-/*
- * Copyright 2010, Haiku, Inc.
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/AbstractLayoutItem.cpp (commit
- * b1d497bb69), without archiving. preferred_size() composes the explicit
- * preferred size; Haiku composed the explicit maximum there.
- */
+// SPDX-FileCopyrightText: 2010 Haiku, Inc.
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/AbstractLayoutItem.cpp (commit
+// b1d497bb69), without archiving. preferred_size() composes the explicit
+// preferred size; Haiku composed the explicit maximum there.
 
 #include <libngui/layout/abstract_layout_item.hpp>
 

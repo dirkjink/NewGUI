@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Builds tests/data/fonts/VariableTest-Subset.ttf (see README.md): two letters
 # of the variable Noto Sans, with its weight axis and the named instances of
 # the normal width, under a family name of its own.

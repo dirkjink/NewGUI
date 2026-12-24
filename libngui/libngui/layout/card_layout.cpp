@@ -1,15 +1,13 @@
-/*
- * Copyright 2006-2009, Ingo Weinhold <ingo_weinhold@gmx.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/CardLayout.cpp (commit b1d497bb69),
- * without archiving. NewGUI: get_height_for_width() takes the largest preferred
- * height of the items, as validate_min_max() does for the preferred size
- * (Haiku took the smallest); an item that is not in the layout is ignored
- * by set_visible_item() (Haiku called the debugger).
- */
+// SPDX-FileCopyrightText: 2006-2009 Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/CardLayout.cpp (commit b1d497bb69),
+// without archiving. NewGUI: get_height_for_width() takes the largest preferred
+// height of the items, as validate_min_max() does for the preferred size
+// (Haiku took the smallest); an item that is not in the layout is ignored
+// by set_visible_item() (Haiku called the debugger).
 
 #include <libngui/layout/card_layout.hpp>
 

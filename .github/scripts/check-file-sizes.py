@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Check that no C++ source has more than 1,000 lines of code (ADR-149).
 
 Counts with tokei, as docs/largest-code-files.md does: "code" is tokei's

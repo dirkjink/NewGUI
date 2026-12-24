@@ -1,12 +1,10 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * ColorWell has no Haiku original; it follows Switch in its handling of
- * the mouse and the keyboard and opens Haiku's BColorControl in a popup
- * (Window::open_popup()).
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// ColorWell has no Haiku original; it follows Switch in its handling of
+// the mouse and the keyboard and opens Haiku's BColorControl in a popup
+// (Window::open_popup()).
 
 #include <libngui/widgets/color_well.hpp>
 

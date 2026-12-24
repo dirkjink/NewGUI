@@ -1,15 +1,11 @@
-/*
- * Copyright 2003-2014 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Region.cpp (commit b1d497bb69)
- *
- *  Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Stefano Ceccherini, burton666@libero.it
- */
+// SPDX-FileCopyrightText: 2003-2014 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Region.cpp (commit b1d497bb69)
 
 #include <libngui/gfx/region.hpp>
 

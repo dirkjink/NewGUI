@@ -1,22 +1,18 @@
-/*
- * Copyright 2021-2025 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku:
- * src/add-ons/control_look/FlatControlLook/FlatControlLook.cpp (commit
- * b1d497bb69), the part of FlatControlLook that draws the menus, their
- * items, the menu bar and the menu fields.
- *
- * The rest of the class is in flat_control_look.cpp, whose header lists the
- * changes to the original.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- *      Nahuel Tello, ntello@unarix.com.ar
- */
+// SPDX-FileCopyrightText: 2021-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Nahuel Tello <ntello@unarix.com.ar>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku:
+// src/add-ons/control_look/FlatControlLook/FlatControlLook.cpp (commit
+// b1d497bb69), the part of FlatControlLook that draws the menus, their
+// items, the menu bar and the menu fields.
+//
+// The rest of the class is in flat_control_look.cpp, whose header lists the
+// changes to the original.
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>

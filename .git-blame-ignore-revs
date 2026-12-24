@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Commits that only reformat; git blame skips them (GitHub by itself,
 # locally after: git config blame.ignoreRevsFile .git-blame-ignore-revs).
 

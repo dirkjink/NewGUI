@@ -1,17 +1,13 @@
-/*
- * Copyright 2001-2013 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ListItem.cpp (commit b1d497bb69),
- * without archiving.
- *
- * Authors (Haiku):
- *      Ulrich Wimboeck
- *      Marc Flerackers (mflerackers@androme.be)
- *      Rene Gollent
- */
+// SPDX-FileCopyrightText: 2001-2013 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Ulrich Wimboeck
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Rene Gollent
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ListItem.cpp (commit b1d497bb69),
+// without archiving.
 
 #include <libngui/widgets/list_item.hpp>
 

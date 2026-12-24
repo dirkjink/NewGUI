@@ -1,18 +1,14 @@
-/*
- * Copyright 2001-2025, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Window.cpp (commit
- * b1d497bb69), in parts, which the comments below name.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Axel Dörfler, axeld@pinc-software.de
- *      Adrian Oanca, adioanca@cotty.iren.ro
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Adrian Oanca <adioanca@cotty.iren.ro>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Window.cpp (commit
+// b1d497bb69), in parts, which the comments below name.
 
 // The part of Window that handles the layout and size limits of a window,
 // showing and hiding it, its frame on the screen, view transactions, alignment,

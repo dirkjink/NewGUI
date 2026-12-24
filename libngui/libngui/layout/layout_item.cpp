@@ -1,14 +1,12 @@
-/*
- * Copyright 2010-2012, Haiku, Inc.
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/LayoutItem.cpp (commit b1d497bb69),
- * without archiving. remove_self() hands the item back (NewGUI: the layout
- * owns its items).
- */
+// SPDX-FileCopyrightText: 2010-2012 Haiku, Inc.
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/LayoutItem.cpp (commit b1d497bb69),
+// without archiving. remove_self() hands the item back (NewGUI: the layout
+// owns its items).
 
 #include <libngui/layout/layout_item.hpp>
 

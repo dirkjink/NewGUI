@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Builds tests/data/fonts/NotoSansCJK-Subset.ttc (see README.md).
 # Builds a two-face collection from Noto Sans CJK: face 0 the JP face with
 # Han characters, face 1 the KR face with Hangul.

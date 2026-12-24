@@ -1,21 +1,24 @@
-/*
- * Copyright 2026, The NewGUI Authors.
- * SPDX-License-Identifier: MIT-open-group AND HPND
- *
- * Ported from Haiku: headers/private/interface/RegionSupport.h (commit
- * b1d497bb69), which takes it from X11. The original notices follow and also
- * cover NewGUI's changes. A comparison with Haiku's file shows three kinds:
- * - names: types, functions and members follow NewGUI's conventions, and
- *   the includes are NewGUI's;
- * - structure: the helper functions region_support.cpp was split into are
- *   declared here (merge_rect(), is_rect_around(), mi_region_op_band(),
- *   mi_non_overlap_band(), mi_remaining_bands(), RegionOpCursor);
- *   XOffsetRegion is left out;
- * - types: the band functions add to a std::vector and return nothing,
- *   x_rect_in_region() returns the scoped enum RectInRegion, and the four set
- *   operations return the region (X11's int carried no meaning: no caller
- *   read it).
- */
+// SPDX-FileCopyrightText: 1987, 1998 The Open Group
+// SPDX-FileCopyrightText: 1987 Digital Equipment Corporation, Maynard,
+// Massachusetts. All Rights Reserved SPDX-FileCopyrightText: 2026 The NewGUI
+// Authors
+//
+// SPDX-License-Identifier: MIT-open-group AND HPND
+
+// Ported from Haiku: headers/private/interface/RegionSupport.h (commit
+// b1d497bb69), which takes it from X11. The original notices follow and also
+// cover NewGUI's changes. A comparison with Haiku's file shows three kinds:
+// - names: types, functions and members follow NewGUI's conventions, and
+//   the includes are NewGUI's;
+// - structure: the helper functions region_support.cpp was split into are
+//   declared here (merge_rect(), is_rect_around(), mi_region_op_band(),
+//   mi_non_overlap_band(), mi_remaining_bands(), RegionOpCursor);
+//   XOffsetRegion is left out;
+// - types: the band functions add to a std::vector and return nothing,
+//   x_rect_in_region() returns the scoped enum RectInRegion, and the four set
+//   operations return the region (X11's int carried no meaning: no caller
+//   read it).
+
 /* $Xorg: region.h,v 1.4 2001/02/09 02:03:40 xorgcvs Exp $ */
 /************************************************************************
 

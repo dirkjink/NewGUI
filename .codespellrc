@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 [codespell]
 # US English in code, comments and the documents (the template's rule
 # CODE-34). Skipped: the ADRs and the defect analyses (docs/adr/,

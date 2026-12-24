@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # C++ files that may have more than 1,000 lines of code (ADR-149), checked by
 # .github/scripts/check-file-sizes.py. A file split below the limit leaves the
 # list in the same commit; the check fails for a listed file that is at or
