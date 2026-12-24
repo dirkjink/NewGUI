@@ -457,6 +457,11 @@ jobs:
 
       - name: Build and install the tools against the installation
         run: |
+          # without vcpkg's packages: a program that links the shared
+          # libraries needs none of them, only GoogleTest for the test kit
+          if [ "$SHARED" = ON ]; then
+            VCPKG_ARGS="-DGTest_DIR=$PWD/build/libngui/vcpkg_installed/x64-linux/share/gtest"
+          fi
           for tool in ngui_hey ngui_replay; do
             cmake -S $tool -B build/$tool -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
             cmake --build build/$tool
