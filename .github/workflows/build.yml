@@ -771,8 +771,9 @@ jobs:
           path: build/skia/snapshot-report
           if-no-files-found: ignore
 
-  # Skia with MSVC (cl.exe, as the vcpkg port builds it on Windows). Outside
-  # the required check until its build time and stability are known.
+  # Skia with MSVC (cl.exe, as the vcpkg port builds it on Windows): the only
+  # job that compiles the SDL3 platform for Windows. Part of the required
+  # check "Build".
   skia-windows:
     name: Windows (skia, msvc-2022)
     needs: changes
@@ -1094,7 +1095,7 @@ jobs:
 
   # The required status check for "main": succeeds only if every job above
   # succeeded (a skipped or canceled one fails it too), except the dependency
-  # scan and Skia on Windows, which run alongside. For a pull request that
+  # scan, which runs alongside. For a pull request that
   # changes only documentation, the jobs that "changes" leaves out count as
   # passed when skipped; spelling, the layout, the file sizes and the
   # rationale check must still pass.
@@ -1114,6 +1115,7 @@ jobs:
       - skia
       - skia-macos
       - style
+      - skia-windows
       - layout
       - file-size
       - test-rationale
