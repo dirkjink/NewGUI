@@ -19,6 +19,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -307,7 +308,8 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \return The item, which owns this menu; nullptr if it has none.
   [[nodiscard]] MenuItem* superitem() const;
 
-  /// The space around each item's content.
+  /// The space around each item's content. Until it is set, the look's
+  /// (look::ControlLook::menu_item_margins()), also after a change of look.
   /// \param left The space left of the content, in logical pixels.
   /// \param top The space above the content, in logical pixels.
   /// \param right The space right of the content, in logical pixels.
@@ -492,8 +494,10 @@ class LIBNGUI_EXPORT Menu : public View {
   // the supermenu on the screen while shown
   Menu* super_ = nullptr;
   MenuItem* superitem_ = nullptr;
-  // the margins around each item's content (set_item_margins())
-  gfx::Insets pad_{};
+  // the margins around each item's content: set_item_margins()'s, else the
+  // look's
+  [[nodiscard]] gfx::Insets item_margins() const;
+  std::optional<gfx::Insets> item_margins_;
   float ascent_ = -1.0F;
   float descent_ = -1.0F;
   float font_height_ = -1.0F;

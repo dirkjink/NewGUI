@@ -449,6 +449,57 @@ TEST(MenuItemLookTest, TheLooksMarginsAndMarkShapeTheItems) {
   EXPECT_FALSE(marks()[0].flags.has(look::ControlState::disabled));
 }
 
+TEST(MenuItemLookTest, AMenuFollowsAChangeOfLook) {
+  // What is tested: Two menus of one item, laid out in the default look, one
+  // with margins of its own {1, 2, 3, 4}; then the current look becomes one
+  // with margins {30, 3, 20, 1}, and both are laid out anew.
+  // Success criteria: The first menu has the default look's margins, then
+  // the new look's, and its item's label moves with them; the second keeps
+  // its own.
+  // Why it matters: After a change of look a menu must look like one of a
+  // new window; what a program set must stay (ADR-122).
+  //
+  // Given
+  register_margin_look();
+  widgets::Menu menu("menu");
+  auto owned = std::make_unique<PlacedItem>("One", nullptr);
+  const PlacedItem* item = owned.get();
+  ASSERT_TRUE(menu.add_item(std::move(owned)));
+  widgets::Menu own("own");
+  auto owned_too = std::make_unique<PlacedItem>("One", nullptr);
+  const PlacedItem* own_item = owned_too.get();
+  ASSERT_TRUE(own.add_item(std::move(owned_too)));
+  own.set_item_margins(1, 2, 3, 4);
+  const auto lay_out = [](widgets::Menu& laid_out) {
+    laid_out.invalidate_layout();
+    laid_out.resize_to_preferred();
+    look::Insets margins{};
+    laid_out.get_item_margins(&margins.left, &margins.top, &margins.right,
+                              &margins.bottom);
+    return margins;
+  };
+
+  // When
+  const look::Insets before = lay_out(menu);
+  const look::Insets expected_before =
+      menu.look().menu_item_margins(text::TextSystem::get_default());
+  const float left_before = item->content_location().x - item->frame().x0;
+  const float width_before = menu.frame().width();
+  const test::ScopedLook look("menu-margins");
+  const look::Insets after = lay_out(menu);
+  const look::Insets own_after = lay_out(own);
+
+  // Then
+  EXPECT_EQ(before, expected_before);
+  EXPECT_EQ(left_before, before.left);
+  EXPECT_EQ(after, (look::Insets{30, 3, 20, 1}));
+  EXPECT_EQ(item->content_location().x, item->frame().x0 + 30);
+  EXPECT_EQ(menu.frame().width() - width_before,
+            50 - before.left - before.right);
+  EXPECT_EQ(own_after, (look::Insets{1, 2, 3, 4}));
+  EXPECT_EQ(own_item->content_location().x, own_item->frame().x0 + 1);
+}
+
 TEST(MenuTest, AMenuIsNotRedrawnAfterSticky) {
   // What is tested: is_redraw_after_sticky() of a new menu.
   // Success criteria: False.

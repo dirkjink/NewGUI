@@ -37,6 +37,7 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/insets.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/handler.hpp>
@@ -578,22 +579,30 @@ Menu* Menu::supermenu() const { return super_; }
 MenuItem* Menu::superitem() const { return superitem_; }
 
 void Menu::set_item_margins(float left, float top, float right, float bottom) {
-  pad_ = {.left = left, .top = top, .right = right, .bottom = bottom};
+  item_margins_ = {.left = left, .top = top, .right = right, .bottom = bottom};
+}
+
+// NewGUI: the look's margins (18.16; Haiku's by default)
+gfx::Insets Menu::item_margins() const {
+  return item_margins_.has_value()
+             ? *item_margins_
+             : look().menu_item_margins(text::TextSystem::get_default());
 }
 
 void Menu::get_item_margins(float* left, float* top, float* right,
                             float* bottom) const {
+  const gfx::Insets margins = item_margins();
   if (left != nullptr) {
-    *left = pad_.left;
+    *left = margins.left;
   }
   if (top != nullptr) {
-    *top = pad_.top;
+    *top = margins.top;
   }
   if (right != nullptr) {
-    *right = pad_.right;
+    *right = margins.right;
   }
   if (bottom != nullptr) {
-    *bottom = pad_.bottom;
+    *bottom = margins.bottom;
   }
 }
 
@@ -687,9 +696,6 @@ void Menu::layout_invalidated(bool /* descendants*/) {
 }
 
 void Menu::init_data() {
-  // NewGUI: the look's margins (18.16; Haiku's by default)
-  pad_ = look().menu_item_margins(text::TextSystem::get_default());
-
   last_resizing_mode_ = resizing_mode();
 
   // Haiku: the low color is the menu background, the view color

@@ -233,8 +233,9 @@ gfx::Size MenuBar::min_size() {
     item_at(0)->get_content_size(&width, nullptr);
     const float overflow = string_width("»");
     size.w = std::min(
-        size.w,
-        std::ceil(width + overflow + (2 * (pad_.left + pad_.right))) + 2);
+        size.w, std::ceil(width + overflow +
+                          (2 * (item_margins().left + item_margins().right))) +
+                    2);
   }
   return layout::LayoutUtils::compose_size(explicit_min_size(), size);
 }
@@ -293,7 +294,9 @@ void MenuBar::update_overflow() {
     return;
   }
 
-  const float width = std::ceil(string_width("»") + pad_.left + pad_.right);
+  const gfx::Insets margins = item_margins();
+  const float width =
+      std::ceil(string_width("»") + margins.left + margins.right);
   std::int32_t first = 0;
   while (first < count && item_at(first)->bounds_.x1 + width + 1 <= last) {
     first++;

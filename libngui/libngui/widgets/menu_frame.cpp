@@ -152,8 +152,8 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   // than Haiku's (18.16).
   if (in_menu_field) {
     const text::TextSystem& text = text::TextSystem::get_default();
-    const float wider =
-        pad_.left - look().look::ControlLook::menu_item_margins(text).left;
+    const float wider = item_margins().left -
+                        look().look::ControlLook::menu_item_margins(text).left;
     frame.offset_by(-8.0F - wider, 0.0F);
   }
 
@@ -217,8 +217,9 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
     // room for "<empty>"
     const float width = details::ViewText::width(
         own_font(), text::TextSystem::get_default(), "<empty>");
-    resize_to(std::ceil(width + pad_.left + pad_.right) + 1,
-              font_height_ + pad_.top + pad_.bottom + 1);
+    const gfx::Insets margins = item_margins();
+    resize_to(std::ceil(width + margins.left + margins.right) + 1,
+              font_height_ + margins.top + margins.bottom + 1);
   }
 
   bool scroll = false;

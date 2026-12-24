@@ -31,7 +31,8 @@ class ControlLook {                                                       // int
 };
 ```
 
-- **Margins:** `BMenu` takes them when it is made, as Haiku took the label spacing. Menu bars and a menu field's bar
+- **Margins:** `BMenu` takes them when it is made, as Haiku took the label spacing (since 2026-12-24 at each layout,
+  see the addendum). Menu bars and a menu field's bar
   keep setting their own (Haiku).
 - **Mark:** the look gets the item's left margin over the item's height (exclusive, as `Frame()`), the color Haiku
   tinted from the label's, and Disabled and Activated; the default reproduces Haiku's drawing exactly.
@@ -55,3 +56,10 @@ Recorded in specification 18.16.
 
 - A menu takes its margins from the look current when it is made, like Haiku's label spacing; a window with a look of
   its own does not change the margins of menus made before.
+
+## Addendum: a menu follows the look (2026-12-24)
+
+A menu asks its look for the margins each time it lays out or draws its items, unless `set_item_margins()` set them.
+Before, it kept those of the look it was made in, so that after a change of look it differed from the menus of a new
+window. `StatusBar` and `TabView` lost the same behavior on 2026-12-23 (addendum to ADR-110). Menu bars and a menu
+field's bar set their own margins, as before.
