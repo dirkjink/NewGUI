@@ -383,7 +383,7 @@ jobs:
               # once: the job "linux" runs them in Release.
               ctest --preset multi-debug ;;
             tidy)
-              cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+              cmake --preset tidy -DCMAKE_C_CLANG_TIDY=clang-tidy-20 -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
                 --base "$BASE" --head "$HEAD" --clang-tidy clang-tidy-20 ;;
             *)

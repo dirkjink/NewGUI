@@ -94,6 +94,9 @@ translates their numbers, as ADRs and older documents still cite them.
   as errors ([PRE-4](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-4),
   [PRE-6](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-6),
   [N5.2](#n52-build)).
+- The presets set the flags of C as they do those of C++, and the workspace
+  enables both languages; a package enables only those it uses
+  ([PRE-10](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-10)).
 - Personal settings go into `CMakeUserPresets.json`; `VCPKG_ROOT` comes
   from the environment
   ([PRE-7](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-7),
@@ -101,11 +104,12 @@ translates their numbers, as ADRs and older documents still cite them.
 
 ## Code
 
-- C17, and **C++23** in NewGUI ([N1](#n1-deviations-from-the-template)),
-  without compiler extensions
+- **C++23** in NewGUI ([N1](#n1-deviations-from-the-template)); C23 for
+  packages in C, of which there is none; without compiler extensions
   ([CODE-1](https://dirkjink.github.io/cmake-canonical/spec/code/#code-1),
   [CODE-2](https://dirkjink.github.io/cmake-canonical/spec/code/#code-2)).
-- Files: `.cpp`, `.hpp`, `.test.cpp`, `.cppm`, `.c`, `.h`, named
+- Files: `.cpp`, `.hpp`, `.test.cpp`, `.fuzz.cpp`, `.cppm`, in C `.c`, `.h`,
+  `.test.c`, `.fuzz.c`, named
   `lower_case`; headers use `#pragma once` and compile on their own
   ([CODE-3](https://dirkjink.github.io/cmake-canonical/spec/code/#code-3) to
   [CODE-6](https://dirkjink.github.io/cmake-canonical/spec/code/#code-6)).
@@ -445,7 +449,8 @@ checked in.
   `ngui::ngui`, the rest from the presets, which set `CMAKE_CXX_EXTENSIONS`
   off, the MSVC options in `ci-msvc`, `shared-msvc` and `skia-msvc`, and the
   source map in `ci`. Warnings, sanitizers and coverage come from the
-  presets: `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` or `/W4`,
+  presets: `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -Wvla`
+  (`WARNING_FLAGS` in the hidden preset `flags`) or `/W4`,
   warnings as errors in `ci`, `ci-msvc`, `shared-msvc`, `skia`,
   `skia-msvc`, `bench`, `docs`, `fuzz` and `fuzz-skia`, and in CI on the
   command line for `multi`, `shared`, `asan` and `tsan`. The

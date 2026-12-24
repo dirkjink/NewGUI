@@ -106,7 +106,7 @@ if(LIBNGUI_WITH_ACCESSKIT AND NOT LIBNGUI_WITH_SDL3)
     message(FATAL_ERROR "LIBNGUI_WITH_ACCESSKIT needs LIBNGUI_WITH_SDL3")
 endif()
 if(LIBNGUI_FUZZING AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-    message(FATAL_ERROR "LIBNGUI_FUZZING requires Clang (libFuzzer); use the preset fuzz with CXX=clang++")
+    message(FATAL_ERROR "LIBNGUI_FUZZING requires Clang (libFuzzer); use the preset fuzz with CC=clang CXX=clang++")
 endif()
 
 include(GNUInstallDirs)

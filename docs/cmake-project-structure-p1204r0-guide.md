@@ -787,16 +787,18 @@ The `CMakePresets.json` in the workspace root is the only place for build policy
   "generator": "Ninja",
   "binaryDir": "${sourceDir}/build/${presetName}",
   "installDir": "${sourceDir}/build/${presetName}-install",
-  "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON", "CMAKE_CXX_EXTENSIONS": "OFF" }
+  "cacheVariables": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON", "CMAKE_C_EXTENSIONS": "OFF", "CMAKE_CXX_EXTENSIONS": "OFF" }
 },
 {
   "name": "flags", "hidden": true,
-  "cacheVariables": { "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time" }
+  "environment": { "WARNING_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -Wvla" },
+  "cacheVariables": { "CMAKE_C_FLAGS": "$env{WARNING_FLAGS}", "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS}" }
 },
 {
   "name": "ci", "inherits": ["base", "flags"],
   "cacheVariables": {
-    "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -ffile-prefix-map=${sourceDir}/=",
+    "CMAKE_C_FLAGS": "$env{WARNING_FLAGS} -ffile-prefix-map=${sourceDir}/=",
+    "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} -ffile-prefix-map=${sourceDir}/=",
     "CMAKE_BUILD_TYPE": "Release",
     "BUILD_SHARED_LIBS": "OFF",
     "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
@@ -804,7 +806,7 @@ The `CMakePresets.json` in the workspace root is the only place for build policy
 }
 ```
 
-`ci`, `asan`, `docs` and `fuzz` repeat the warning flags of `flags`, because a preset cannot append to `CMAKE_CXX_FLAGS`, only replace it. `ci` adds the prefix map for reproducible builds (CONVENTION.md, section 2).
+`ci`, `asan`, `docs` and `fuzz` set flags of their own, which begin with `WARNING_FLAGS`, because a preset cannot append to `CMAKE_CXX_FLAGS`, only replace it. The flags are set for C as well, and the workspace enables both languages. `ci` adds the prefix map for reproducible builds (CONVENTION.md, section 2).
 
 **Shared settings in hidden base presets.** *Reason:* generator, directories and warnings are stated once. A new preset inherits them and names only what differs.
 
