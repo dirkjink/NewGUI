@@ -337,22 +337,16 @@ void ListView::sort_items(const ListItemCompare& compare) {
 }
 
 bool ListView::swap_items(std::int32_t a, std::int32_t b) {
-  MiscData data{.a = a, .b = b, .item = nullptr};
-  return do_miscellaneous(MiscCode::swap, &data);
+  return do_swap_items(a, b);
 }
 
 bool ListView::move_item(std::int32_t from, std::int32_t to) {
-  MiscData data{.a = from, .b = to, .item = nullptr};
-  return do_miscellaneous(MiscCode::move, &data);
+  return do_move_item(from, to);
 }
 
 std::unique_ptr<ListItem> ListView::replace_item(
     std::int32_t index, std::unique_ptr<ListItem> item) {
-  MiscData data{.a = index, .b = 0, .item = std::move(item)};
-  if (!do_miscellaneous(MiscCode::replace, &data)) {
-    return nullptr;
-  }
-  return std::move(data.item);
+  return do_replace_item(index, std::move(item));
 }
 
 gfx::Rect ListView::item_frame(std::int32_t index) const {
@@ -366,31 +360,6 @@ gfx::Rect ListView::item_frame(std::int32_t index) const {
     frame.y1 = item->bottom() + 1;
   }
   return frame;
-}
-
-bool ListView::do_miscellaneous(MiscCode code, MiscData* data) {
-  switch (code) {
-    case MiscCode::no_op:
-      break;
-
-    case MiscCode::replace: {
-      std::unique_ptr<ListItem> old =
-          do_replace_item(data->a, std::move(data->item));
-      if (old == nullptr) {
-        return false;
-      }
-      data->item = std::move(old);
-      return true;
-    }
-
-    case MiscCode::move:
-      return do_move_item(data->a, data->b);
-
-    case MiscCode::swap:
-      return do_swap_items(data->a, data->b);
-  }
-
-  return false;
 }
 
 void ListView::fixup_scroll_bar() {
