@@ -203,6 +203,7 @@ target_sources(libngui
         libngui/clock.cpp
         libngui/widgets/color_control.cpp
         libngui/gfx/private/color_conversion.cpp
+        libngui/gfx/private/rgba_pixels.cpp
         libngui/gfx/private/hex_color.cpp
         libngui/widgets/color_well.cpp
         libngui/widgets/column_list_view.cpp
@@ -551,6 +552,7 @@ target_sources(libngui
         libngui/look/private/brightness.hpp
         libngui/private/foundation/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
+        libngui/gfx/private/rgba_pixels.hpp
         libngui/gfx/private/device_box.hpp
         libngui/widgets/private/column_list_view_private.hpp
         libngui/widgets/private/control_icon.hpp

@@ -9,7 +9,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/extension/backend.hpp>
-#include <libngui/gfx/private/color_conversion.hpp>
+#include <libngui/gfx/private/rgba_pixels.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
 #include <libngui/private/foundation/read_file.hpp>
 #include <libngui/private/foundation/utf8_path.hpp>
@@ -27,6 +27,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ngui::test {
@@ -131,34 +132,12 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
 }
 
 Image Image::from_bitmap(const gfx::Bitmap& bitmap) {
-  if (!bitmap.is_valid()) {
+  auto pixels = gfx::details::rgba_pixels(bitmap);
+  if (!pixels.has_value()) {
     return {};
   }
-  // the pixel counts: bounds().width() can lose a pixel away from 0, 0
-  Image image(bitmap.pixel_width(), bitmap.pixel_height());
-  if (image.is_empty()) {
-    return image;
-  }
-  // B_RGBA32 lies in memory as B, G, R, A
-  const std::size_t stride = static_cast<std::size_t>(image.width()) * 4;
-  std::vector<std::uint8_t> bgra(stride *
-                                 static_cast<std::size_t>(image.height()));
-  if (!gfx::details::convert_bits(bitmap.bits(), bgra, bitmap.bytes_per_row(),
-                                  static_cast<std::int32_t>(stride),
-                                  bitmap.color_space(), gfx::ColorSpace::rgba32,
-                                  0, 0, 0, 0, image.width(), image.height())
-           .has_value()) {
-    return {};
-  }
-  for (std::int32_t y = 0; y < image.height(); y++) {
-    for (std::int32_t x = 0; x < image.width(); x++) {
-      const std::span<const std::uint8_t> p =
-          std::span(bgra).subspan((static_cast<std::size_t>(y) * stride) +
-                                      (static_cast<std::size_t>(x) * 4),
-                                  4);
-      image.set(x, y, {.r = p[2], .g = p[1], .b = p[0], .a = p[3]});
-    }
-  }
+  Image image(pixels->width, pixels->height);
+  image.bytes_ = std::move(pixels->bytes);
   return image;
 }
 

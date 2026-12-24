@@ -21,6 +21,7 @@
 #include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
+#include <libngui/gfx/private/rgba_pixels.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 
@@ -303,23 +304,16 @@ gfx::ImageHandle Bitmap::image() const {
     return image_;
   }
 
-  // The registry takes RGBA bytes, not premultiplied (B_RGBA32 with red and
-  // blue swapped).
-  const std::int32_t stride = width_ * 4;
-  std::vector<std::uint8_t> rgba(
-      static_cast<std::size_t>(stride) * static_cast<std::size_t>(height_), 0);
-  if (!details::convert_bits(bits_, rgba, bytes_per_row_, stride, color_space_,
-                             ColorSpace::rgba32, 0, 0, 0, 0, width_, height_)
-           .has_value()) {
+  // The registry takes RGBA bytes, not premultiplied.
+  const auto rgba = details::rgba_pixels(*this);
+  if (!rgba.has_value()) {
     return 0;
   }
-  for (std::size_t i = 0; i + 3 < rgba.size(); i += 4) {
-    std::swap(rgba[i], rgba[i + 2]);
-  }
-  const extension::PixelData pixels{.width = width_,
-                                    .height = height_,
-                                    .stride = static_cast<std::size_t>(stride),
-                                    .bytes = rgba};
+  const extension::PixelData pixels{
+      .width = rgba->width,
+      .height = rgba->height,
+      .stride = static_cast<std::size_t>(rgba->width) * 4,
+      .bytes = rgba->bytes};
   if (auto image =
           gfx::ImageRegistry::get_default().add(pixels, logical_size_)) {
     image_ = *image;
@@ -336,24 +330,9 @@ void Bitmap::changed() {
 
 std::expected<std::vector<std::byte>, Error> encode_png(
     const Bitmap& bitmap, std::string_view backend_name) {
-  if (!bitmap.is_valid()) {
-    return failure(ErrorCode::invalid_argument, "an invalid bitmap");
-  }
-  // as B_RGBA32 (B, G, R, A in memory), then R and B swapped: the RGBA of
-  // PixelData
-  const std::int32_t width = bitmap.pixel_width();
-  const std::int32_t height = bitmap.pixel_height();
-  const std::size_t stride = static_cast<std::size_t>(width) * 4;
-  std::vector<std::uint8_t> rgba(stride * static_cast<std::size_t>(height));
-  if (auto converted = details::convert_bits(
-          bitmap.bits(), rgba, bitmap.bytes_per_row(),
-          static_cast<std::int32_t>(stride), bitmap.color_space(),
-          ColorSpace::rgba32, 0, 0, 0, 0, width, height);
-      !converted.has_value()) {
-    return std::unexpected(converted.error());
-  }
-  for (std::size_t i = 0; i + 3 < rgba.size(); i += 4) {
-    std::swap(rgba[i], rgba[i + 2]);
+  const auto pixels = details::rgba_pixels(bitmap);
+  if (!pixels.has_value()) {
+    return std::unexpected(pixels.error());
   }
 
   auto backend = backend_name.empty()
@@ -363,7 +342,10 @@ std::expected<std::vector<std::byte>, Error> encode_png(
     return std::unexpected(backend.error());
   }
   return (*backend)->encode_png(
-      {.width = width, .height = height, .stride = stride, .bytes = rgba});
+      {.width = pixels->width,
+       .height = pixels->height,
+       .stride = static_cast<std::size_t>(pixels->width) * 4,
+       .bytes = pixels->bytes});
 }
 
 }  // namespace ngui::gfx

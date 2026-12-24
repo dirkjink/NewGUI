@@ -14,6 +14,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/private/rgba_pixels.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/message.hpp>
 #include <libngui/platform/extension/platform.hpp>
@@ -24,12 +25,10 @@
 #include <cassert>
 #include <chrono>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -92,30 +91,13 @@ constexpr std::int64_t max_icon_pixels = std::int64_t{4096} * 4096;
 // \a icon into \a spec as RGBA bytes, not premultiplied.
 void put_icon(platform::extension::NotificationSpec& spec,
               const gfx::Bitmap& icon) {
-  // B_RGBA32 lies as B, G, R, A in memory
-  gfx::Bitmap rgba(icon.bounds(), gfx::ColorSpace::rgba32);
-  if (!rgba.is_valid() || !rgba.import_bits(icon).has_value()) {
+  auto pixels = gfx::details::rgba_pixels(icon);
+  if (!pixels.has_value()) {
     return;
   }
-  const gfx::Rect bounds = rgba.bounds();
-  spec.icon_width = static_cast<std::int32_t>(bounds.x1 - bounds.x0);
-  spec.icon_height = static_cast<std::int32_t>(bounds.y1 - bounds.y0);
-  const auto row = static_cast<std::size_t>(rgba.bytes_per_row());
-  const auto width = static_cast<std::size_t>(spec.icon_width);
-  spec.icon.resize(width * static_cast<std::size_t>(spec.icon_height) * 4);
-  const std::span<const std::uint8_t> bits = std::as_const(rgba).bits();
-  for (std::size_t y = 0; std::cmp_less(y, spec.icon_height); y++) {
-    for (std::size_t x = 0; x < width; x++) {
-      const std::span<const std::uint8_t> from =
-          bits.subspan((y * row) + (x * 4), 4);
-      const std::span<std::uint8_t> to =
-          std::span(spec.icon).subspan((y * width + x) * 4, 4);
-      to[0] = from[2];
-      to[1] = from[1];
-      to[2] = from[0];
-      to[3] = from[3];
-    }
-  }
+  spec.icon_width = pixels->width;
+  spec.icon_height = pixels->height;
+  spec.icon = std::move(pixels->bytes);
 }
 
 }  // namespace

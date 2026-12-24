@@ -24,8 +24,10 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 #include <thread>
 #include <utility>
@@ -229,6 +231,44 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   EXPECT_EQ(shown[1].timeout, -1ms);
   EXPECT_FALSE(shown[1].on_click.has_value());
   EXPECT_TRUE(shown[1].icon.empty());
+}
+
+TEST(NotificationTest, AnIconAwayFromTheOriginKeepsEveryPixel) {
+  // What is tested: A notification sent on the headless platform with an icon
+  //   whose bounds are {4048.1877, 0, 4219.6436, 2}, 172 × 2 pixels, the last
+  //   pixel of its first row opaque red.
+  // Success criteria: The platform gets 172 × 2 pixels with red at (171, 0).
+  // Why it matters: bounds().width() is 171.99976 in float; cut off, it gave
+  //   an icon one column short.
+  //
+  // Given
+  const TestEnvironment environment;
+  MailApp app;
+  auto owned = std::make_unique<HeadlessPlatform>();
+  HeadlessPlatform* platform = owned.get();
+  ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
+  const Driver driver(app);
+  gfx::Bitmap icon({4048.1877F, 0, 4219.6436F, 2}, gfx::ColorSpace::rgba32);
+  const std::span<std::uint8_t> last =
+      icon.bits().subspan(std::size_t{171} * 4, 4);
+  last[2] = 255;
+  last[3] = 255;
+  Notification notification(NotificationType::information);
+  ASSERT_TRUE(notification.set_icon(&icon).has_value());
+
+  // When
+  ASSERT_TRUE(notification.send().has_value());
+
+  // Then
+  const std::vector<extension::NotificationSpec> shown =
+      platform->notifications();
+  ASSERT_EQ(shown.size(), 1U);
+  EXPECT_EQ(shown[0].icon_width, 172);
+  EXPECT_EQ(shown[0].icon_height, 2);
+  ASSERT_EQ(shown[0].icon.size(), std::size_t{172} * 2 * 4);
+  EXPECT_EQ(std::vector<std::uint8_t>(shown[0].icon.begin() + 684,
+                                      shown[0].icon.begin() + 688),
+            (std::vector<std::uint8_t>{255, 0, 0, 255}));
 }
 
 TEST(NotificationTest, SendHandsTextOnAsWellFormedUtf8) {
