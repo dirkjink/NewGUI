@@ -211,7 +211,8 @@ translates their numbers, as ADRs and older documents still cite them.
   ([REPO-4](https://dirkjink.github.io/cmake-canonical/spec/repository/#repo-4));
   actions are pinned by commit SHA
   ([REPO-1](https://dirkjink.github.io/cmake-canonical/spec/repository/#repo-1)).
-- Linux, Windows and macOS, unlike the template, which supports Linux only
+- Linux, Windows and macOS, unlike the template, which prefers Linux and
+  supports no other platform at present
   ([TOOL-2](https://dirkjink.github.io/cmake-canonical/spec/toolset/#tool-2),
   [N1](#n1-deviations-from-the-template)).
 - A release is the workspace at a tag `vX.Y.Z`, the same version as the
