@@ -22,7 +22,7 @@ On Windows, use `bootstrap-vcpkg.bat -disableMetrics` accordingly. Keep `~/vcpkg
 
 **V3. Packages know only `find_package` and export names.** No vcpkg-specific CMake code in a package. *Why:* vcpkg stays a decision of the workspace in `CMakePresets.json` and in the manifest; the same package builds against distribution packages or an installation. Dependencies come as imported targets with system include directories; their warnings do not reach the build.
 
-**V4. An exported library that links a vcpkg dependency calls `find_dependency` in the package configuration** (`libngui/cmake/libngui-config.cmake.in`, per installed library). Whoever uses the installation needs the dependency themselves: from their own vcpkg or via `CMAKE_PREFIX_PATH`.
+**V4. An exported library that links a vcpkg dependency calls `find_dependency` in the package configuration** if whoever links the library needs the dependency: always for a static library, for a shared one only if the dependency is shared too. `libngui_needs_package()` in `libngui/cmake/libngui-install.cmake` decides it, per installed library. They get the dependency from their own vcpkg or via `CMAKE_PREFIX_PATH`.
 
 **V5. `VCPKG_ROOT` comes from the environment, never from `CMakePresets.json`.** The shell and CI export it; an IDE that does not inherit the shell's environment gets it from a user preset (recipe below). *Why:* The path is different on every machine. Without it, configuring aborts with "Could not find toolchain file: /scripts/buildsystems/vcpkg.cmake".
 
@@ -66,7 +66,7 @@ endif()
 target_link_libraries(libngui_text PRIVATE fmt::fmt)
 ```
 
-and the matching `find_dependency` in `libngui/cmake/libngui-config.cmake.in` (rule V4).
+and the matching `libngui_needs_package()` in `libngui/cmake/libngui-install.cmake` (rule V4).
 
 **Updating the baseline:**
 

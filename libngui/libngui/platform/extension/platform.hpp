@@ -291,7 +291,7 @@ class LIBNGUI_EXPORT PlatformWindow {
   /// \param decorated true for the window system's frame, false for none.
   virtual void set_decorated(bool decorated);
   /// Minimizes it, or with false brings it back. The window system answers with
-  /// msg_minimize. Nothing by default.
+  /// msg_minimize, with reported_field set to true. Nothing by default.
   /// \param minimize true to minimize it, false to bring it back.
   virtual void minimize(bool minimize);
   /// Puts it right behind \a other, a window of the same platform, or with

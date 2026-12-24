@@ -295,6 +295,7 @@ void HeadlessWindow::minimize(bool minimize) {
   }
   Message message(msg_minimize);
   (void)message.add_bool("minimize", minimize);
+  (void)message.add_bool(reported_field, true);
   (void)send(message);
 }
 

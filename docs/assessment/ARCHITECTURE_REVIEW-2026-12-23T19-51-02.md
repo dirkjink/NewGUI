@@ -262,42 +262,48 @@ None.
 
 ### ❔ Open Questions
 
-- [ ] 18. [Hiding a window with something open — W/window/window_geometry.cpp:189-203, W/window/window_registry.cpp:130-143] {Potential severity: Low to Medium} {Open question}
+- [x] 18. [Hiding a window with something open — W/window/window_geometry.cpp:189-203, W/window/window_registry.cpp:130-143] {Potential severity: Low to Medium} {Open question}
   - Affected unit/scope: `Window::hide()` closes the tooltip, but no menu, popup or drag; `minimize()` closes nothing.
   - Unresolved premise: whether the window system always reports the window as inactive then, which ends the menus. No rule was found in ADR-057, ADR-058 or the threading model, and no test.
   - Needed evidence: the intended rule, and a run with SDL3 on each system.
   - Potential impact: a menu that stays on the screen without its window.
+  - **Decision and fix (2026-12-24):** Branch `fix/architecture-review-3-questions`: `hide()` and `minimize()` end the window's menus, tooltip and drag at once, whatever the window system reports.
 
-- [ ] 19. [Cache of an icon — W/gfx/icon.cpp:29-78, ./ngui_gallery/ngui_gallery/gallery_views.cpp:198-200] {Potential severity: Low} {Open question}
+- [x] 19. [Cache of an icon — W/gfx/icon.cpp:29-78, ./ngui_gallery/ngui_gallery/gallery_views.cpp:198-200] {Potential severity: Low} {Open question}
   - Affected unit/scope: what an `Icon` has drawn belongs to the object and its copies. Two icons made from the same name draw twice. The gallery makes one per row, so its 18 files draw several icons more than once; the cache it had before PR #523 went by name.
   - Unresolved premise: whether that costs anything in a list of thousands of rows. ADR-068 decides against a registry without naming this case.
   - Needed evidence: the time to draw a list of 1,000 rows of few icons, with one `Icon` per row and with shared copies.
   - Potential impact: slow first scrolling and one image per row in the registry. If so, a sentence in `icon.hpp` and shared copies in the gallery may be enough.
+  - **Decision and fix (2026-12-24):** Branch `fix/architecture-review-3-questions`: no cache by name (ADR-068). Measured with 1,000 icons of five names: about 100 to 130 ms with an `Icon` each, about 0.5 ms with shared copies; a list draws only its visible rows. `icon.hpp` says to share copies, and the gallery does.
 
-- [ ] 20. [Margins of menus after a change of look — W/widgets/menu.cpp:692, ADR-122] {Potential severity: Low} {Open question}
+- [x] 20. [Margins of menus after a change of look — W/widgets/menu.cpp:692, ADR-122] {Potential severity: Low} {Open question}
   - Affected unit/scope: a menu takes the look's margins once, when it is made.
   - Unresolved premise: whether ADR-122, which accepts this, should still hold. Today's addendum to ADR-110 removed the same behavior from `StatusBar` and `TabView`.
   - Needed evidence: the maintainer's decision; a menu bar before and after a change between two looks with different margins.
   - Potential impact: menus that look different from those of a new window.
+  - **Decision and fix (2026-12-24):** Branch `fix/architecture-review-3-questions`: a menu takes the look's margins whenever it lays out or draws, unless `set_item_margins()` set them (addendum to ADR-122).
 
-- [ ] 21. [Mouse events of columns — W/widgets/column_list_view.hpp:80-81, W/widgets/column_list_view/column_list_view_views.cpp:567-690] {Potential severity: Low} {Open question}
+- [x] 21. [Mouse events of columns — W/widgets/column_list_view.hpp:80-81, W/widgets/column_list_view/column_list_view_views.cpp:567-690] {Potential severity: Low} {Open question}
   - Affected unit/scope: `Column::mouse_down()` and its neighbors, `set_wants_events()`, `set_mouse_tracking_enabled()` and two colors for editing. Only tests use the events; the colors are never drawn with.
   - Unresolved premise: whether ADR-066, which follows Haiku's shape, is meant to cover parts that no program uses.
   - Needed evidence: a decision before 0.2.0.
   - Potential impact: state and checks for re-entry that serve nobody.
+  - **Decision and fix (2026-12-24):** Branch `fix/architecture-review-3-questions`: the mouse events stay, being the only way to interactive cells; `edit_background` and `edit_text` are gone.
 
-- [ ] 22. [Evidence before a merge — ./.github/workflows/build.yml] {Potential severity: Medium} {Open question}
+- [x] 22. [Evidence before a merge — ./.github/workflows/build.yml] {Potential severity: Medium} {Open question}
   - Affected unit/scope: the state of `main`. Continues question 22 of the last review.
   - What is known now: the runs named there have finished. The merge commit `90cb9dca` is green on all systems, macOS included. But PR #523 (about 150 files) was merged at 17:47:47 UTC, six minutes after the `Build` run of its last commit had been created. At 18:47 UTC that run's `Preset tidy` was still running; its other jobs had succeeded, except `macOS (apple-clang)`, which was canceled. The run on `main` after the merge has since ended without a failure outside macOS, so this merge did no harm.
   - Unresolved premise: whether the exception for administrators is still wanted, now that the large refactoring is merged.
   - Needed evidence: the maintainer's decision; whether `main` should wait for `tidy`, which decides the time.
   - Potential impact: a change that fails on Windows or in `tidy` is found only on `main`.
+  - **Decision (2026-12-24):** the exception for administrators stays, since waiting for `tidy` takes too long for each merge.
 
-- [ ] 23. [Shared package and its dependencies — ./libngui/cmake/libngui-config.cmake.in:12-40] {Potential severity: Low} {Open question}
+- [x] 23. [Shared package and its dependencies — ./libngui/cmake/libngui-config.cmake.in:12-40] {Potential severity: Low} {Open question}
   - Affected unit/scope: `find_package(libngui)` asks for HarfBuzz, lunasvg, Skia and others, also when the libraries are shared. The comment gives the static libraries as the reason.
   - Unresolved premise: whether a program that links the shared libraries needs these packages. CI does not show it, because its shared job has them installed.
   - Needed evidence: a small program built against a shared installation without those packages.
   - Potential impact: users of shared libraries have to install packages for nothing.
+  - **Decision and fix (2026-12-24):** Branch `fix/architecture-review-3-questions`: tested, a program that links a shared installation needs none of the packages if they are static. The package asks for a dependency only if the library is static or the dependency is itself shared, which the linker does look for; GoogleTest (for `testkit_main`) and what the static SDL3 platform needs stay. The CI job for the shared installation builds the tools without vcpkg's packages.
 
 ## 6. Systemic Patterns
 

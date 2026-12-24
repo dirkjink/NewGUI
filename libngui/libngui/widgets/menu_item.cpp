@@ -282,7 +282,7 @@ void MenuItem::draw_content(look::DrawContext& context) {
   float label_height = 0.0F;
   get_content_size(&label_width, &label_height);
 
-  const gfx::Insets& padding = super_->pad_;
+  const gfx::Insets padding = super_->item_margins();
   const float max_content_width = super_->max_content_width();
   // NewGUI: Haiku's Frame().width() is the pixel count - 1
   const float frame_width =
@@ -353,7 +353,7 @@ void MenuItem::highlight(bool /* highlight*/) { super_->invalidate(); }
 bool MenuItem::is_selected() const { return selected_; }
 
 gfx::Point MenuItem::content_location() const {
-  const gfx::Insets& padding = super_->pad_;
+  const gfx::Insets padding = super_->item_margins();
 
   return {bounds_.x0 + padding.left, bounds_.y0 + padding.top};
 }

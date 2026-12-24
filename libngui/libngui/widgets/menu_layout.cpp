@@ -256,7 +256,7 @@ void Menu::compute_layout(bool best_fit, bool move_items, float* width,
   gfx::Size size{};
   if (resizing_mode().horizontal == HorizontalFollow::left_right) {
     if (dynamic_cast<details::MenuFieldBar*>(this) != nullptr) {
-      size.w = bounds().width() - 1 - pad_.right;
+      size.w = bounds().width() - 1 - item_margins().right;
     } else if (parent() != nullptr) {
       size.w = parent()->frame().width() - 1;
     } else if (window() != nullptr) {
@@ -290,6 +290,7 @@ void Menu::compute_layout(bool best_fit, bool move_items, float* width,
 void Menu::compute_column_layout(bool move_items,
                                  const gfx::Rect* override_frame,
                                  gfx::Rect& frame) {
+  const gfx::Insets margins = item_margins();
   ShortcutSymbols symbols;
   bool submenu = false;
 
@@ -324,13 +325,13 @@ void Menu::compute_column_layout(bool move_items,
 
     item->bounds_.x0 = 0.0F;
     item->bounds_.y0 = frame.y1 + 1.0F;
-    item->bounds_.y1 = item->bounds_.y0 + height + pad_.top + pad_.bottom;
+    item->bounds_.y1 = item->bounds_.y0 + height + margins.top + margins.bottom;
 
     if (item->submenu_ != nullptr) {
       submenu = true;
     }
 
-    frame.x1 = std::max(frame.x1, width + pad_.left + pad_.right);
+    frame.x1 = std::max(frame.x1, width + margins.left + margins.right);
     frame.y1 = item->bounds_.y1;
   }
 
@@ -362,10 +363,11 @@ void Menu::compute_column_layout(bool move_items,
 
 void Menu::compute_row_layout(bool best_fit, bool move_items,
                               gfx::Rect& frame) {
+  const gfx::Insets margins = item_margins();
   const text::FontHeight fh =
       details::ViewText::height(own_font(), text::TextSystem::get_default());
   frame = {0.0F, 0.0F, 0.0F,
-           std::ceil(fh.ascent + fh.descent + pad_.top + pad_.bottom)};
+           std::ceil(fh.ascent + fh.descent + margins.top + margins.bottom)};
 
   for (std::int32_t i = 0; i < count_items(); i++) {
     MenuItem* item = item_at(i);
@@ -376,10 +378,10 @@ void Menu::compute_row_layout(bool best_fit, bool move_items,
 
     item->bounds_.x0 = frame.x1;
     item->bounds_.y0 = 0.0F;
-    item->bounds_.x1 = item->bounds_.x0 + width + pad_.left + pad_.right;
+    item->bounds_.x1 = item->bounds_.x0 + width + margins.left + margins.right;
 
     frame.x1 = item->bounds_.x1 + 1.0F;
-    frame.y1 = std::max(frame.y1, height + pad_.top + pad_.bottom);
+    frame.y1 = std::max(frame.y1, height + margins.top + margins.bottom);
   }
 
   if (move_items) {

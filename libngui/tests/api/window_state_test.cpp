@@ -21,13 +21,17 @@
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/test/driver.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -206,6 +210,219 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   EXPECT_EQ(hooks, (std::vector<bool>{true, false}));
   EXPECT_FALSE(modal_minimized);
   EXPECT_FALSE(floating_minimized);
+}
+
+constexpr std::uint32_t msg_work = four_char_code("work");
+
+// A view that calls its work inside a message of the window, where a menu can
+// open (PopUpMenu::go()).
+class WorkView : public View {
+ public:
+  explicit WorkView(std::function<void(View&)> work)
+      : View({0, 0, 50, 50}, "work", follow_left_top, ViewFlags()),
+        work_(std::move(work)) {}
+
+  void message_received(Message* message) override {
+    if (message->what == msg_work) {
+      work_(*this);
+      return;
+    }
+    View::message_received(message);
+  }
+
+ private:
+  std::function<void(View&)> work_;
+};
+
+// Calls \a work inside a message of the shown window "Doc" at once.
+void in_message(Driver& driver, std::function<void(View&)> work) {
+  Messenger target;
+  (void)driver.window("Doc").find("content").run([&](View& view) {
+    auto owned = std::make_unique<WorkView>(std::move(work));
+    view.add_child(std::move(owned));
+    target = Messenger(view.child_at(view.count_children() - 1));
+  });
+  Message reply;
+  (void)target.send_message(Message(msg_work), &reply);
+  (void)driver.wait_for_idle();
+}
+
+// What is open in a window before and after it leaves the screen.
+struct OpenThings {
+  std::int32_t menu_before = -1;
+  std::int32_t menu_after = -1;
+  std::int32_t menus_done = 0;
+  std::int32_t drag_before = -1;
+  std::int32_t drag_after = -1;
+};
+
+// Opens a menu in the window "Doc" and calls \a leave, brings the window back
+// with \a back; then the same with a drag.
+OpenThings leave_with_things_open(Driver& driver,
+                                  const std::function<void(Window&)>& leave,
+                                  const std::function<void(Window&)>& back) {
+  OpenThings seen;
+  widgets::PopUpMenu menu("menu", false, false);
+  menu.add_item(std::make_unique<widgets::MenuItem>("One", nullptr));
+  // the window system's answers to one step come before the next
+  const auto come_back = [&](View& view) { back(*view.window()); };
+  in_message(driver, [&](View& view) {
+    Window& doc = *view.window();
+    (void)menu.go(view.convert_to_screen({10, 10}), {.keep_open = true},
+                  [&seen](widgets::MenuItem*) { seen.menus_done++; });
+    seen.menu_before = doc.count_popups();
+    leave(doc);
+    seen.menu_after = doc.count_popups();
+  });
+  in_message(driver, come_back);
+  in_message(driver, [&](View& view) {
+    Window& doc = *view.window();
+    view.drag_message(Message(1), gfx::Rect{0, 0, 20, 20});
+    seen.drag_before = doc.count_popups();
+    leave(doc);
+    seen.drag_after = doc.count_popups();
+  });
+  in_message(driver, come_back);
+  return seen;
+}
+
+TEST(WindowStateTest, AWindowThatLeavesTheScreenEndsItsMenusAndDrags) {
+  // What is tested: A window with an open pop-up menu, then with a drag
+  // started in it, hidden with hide(), and the same with minimize(true); the
+  // window system reports nothing meanwhile.
+  // Success criteria: The menu and the drag's image are open popups before
+  // and gone when the call returns; each menu's done callback is called
+  // once.
+  // Why it matters: Whether and when a window system reports such a window
+  // as inactive, which ends the menus too, differs; without that a menu
+  // stayed on the screen without its window.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-state-test");
+  Driver driver(app);
+  const Messenger window = show_window("Doc", std::make_shared<StateRecord>());
+  (void)driver.wait_for_idle();
+
+  // When
+  const OpenThings hidden = leave_with_things_open(
+      driver, [](Window& doc) { doc.hide(); }, [](Window& doc) { doc.show(); });
+  const OpenThings minimized = leave_with_things_open(
+      driver, [](Window& doc) { doc.minimize(true); },
+      [](Window& doc) { doc.minimize(false); });
+  quit(window);
+
+  // Then
+  for (const OpenThings& seen : {hidden, minimized}) {
+    EXPECT_EQ(seen.menu_before, 1);
+    EXPECT_EQ(seen.menu_after, 0);
+    EXPECT_EQ(seen.menus_done, 1);
+    EXPECT_EQ(seen.drag_before, 1);
+    EXPECT_EQ(seen.drag_after, 0);
+  }
+}
+
+TEST(WindowStateTest, MinimizingAndComingBackAtOnceSettles) {
+  // What is tested: minimize(true) and minimize(false) twice in one message,
+  // so that the window system's reports arrive after all four; then a report
+  // that the user minimized the window.
+  // Success criteria: The application becomes idle with the window and its
+  // platform window back; the hook has heard the four calls and at most the
+  // four reports. The user's minimizing is followed too.
+  // Why it matters: The window asked the window system again for each state
+  // it reported, which reported that once more: the window went on being
+  // minimized and brought back forever.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-state-test");
+  Driver driver(app);
+  auto record = std::make_shared<StateRecord>();
+  const Messenger window = show_window("Doc", record);
+  (void)driver.wait_for_idle();
+  HeadlessWindow* platform_window = driver.window("Doc").platform_window();
+  ASSERT_NE(platform_window, nullptr);
+  const auto is_minimized = [&driver] {
+    bool minimized = false;
+    on_window(driver, "Doc",
+              [&](Window& doc) { minimized = doc.is_minimized(); });
+    return minimized;
+  };
+
+  // When
+  in_message(driver, [](View& view) {
+    for (const bool minimize : {true, false, true, false}) {
+      view.window()->minimize(minimize);
+    }
+  });
+  const bool settled = driver.wait_for_idle(1s).has_value();
+  const bool minimized = is_minimized();
+  const bool platform_minimized = platform_window->is_minimized();
+  std::size_t hooks = 0;
+  {
+    const std::scoped_lock lock(record->lock);
+    hooks = record->minimized.size();
+  }
+  Message user(msg_minimize);
+  (void)user.add_bool("minimize", true);
+  (void)user.add_bool(reported_field, true);
+  ASSERT_TRUE(platform_window->send(user).has_value());
+  (void)driver.wait_for_idle();
+  const bool after_user = is_minimized();
+  quit(window);
+
+  // Then
+  EXPECT_TRUE(settled);
+  EXPECT_FALSE(minimized);
+  EXPECT_FALSE(platform_minimized);
+  EXPECT_LE(hooks, 8U);
+  EXPECT_TRUE(after_user);
+}
+
+TEST(WindowStateTest, AMenuThatEndsMayBringItsWindowBack) {
+  // What is tested: hide() and minimize(true) of a window with an open menu
+  // whose done callback calls show() and minimize(false).
+  // Success criteria: The window is neither hidden nor minimized afterwards,
+  // and neither is its platform window.
+  // Why it matters: The callback runs inside hide() and minimize(); what it
+  // decided must not be overwritten by the call it interrupted.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-state-test");
+  Driver driver(app);
+  const Messenger window = show_window("Doc", std::make_shared<StateRecord>());
+  (void)driver.wait_for_idle();
+  HeadlessWindow* platform_window = driver.window("Doc").platform_window();
+  ASSERT_NE(platform_window, nullptr);
+  widgets::PopUpMenu menu("menu", false, false);
+  menu.add_item(std::make_unique<widgets::MenuItem>("One", nullptr));
+  bool hidden = true;
+  bool minimized = true;
+
+  // When
+  in_message(driver, [&](View& view) {
+    Window& doc = *view.window();
+    const auto open = [&](const std::function<void()>& done) {
+      (void)menu.go(view.convert_to_screen({10, 10}), {.keep_open = true},
+                    [done](widgets::MenuItem*) { done(); });
+    };
+    open([&doc] { doc.show(); });
+    doc.hide();
+    hidden = doc.is_hidden();
+    open([&doc] { doc.minimize(false); });
+    doc.minimize(true);
+    minimized = doc.is_minimized();
+  });
+  const bool platform_shown = platform_window->is_shown();
+  const bool platform_minimized = platform_window->is_minimized();
+  quit(window);
+
+  // Then
+  EXPECT_FALSE(hidden);
+  EXPECT_FALSE(minimized);
+  EXPECT_TRUE(platform_shown);
+  EXPECT_FALSE(platform_minimized);
 }
 
 TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {

@@ -521,7 +521,8 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   // What is tested: A window minimized, restored, minimized again and
   // brought back maximized.
   // Success criteria: Each becomes msg_minimize for the window, with
-  // "minimize" true for minimized and false for restored and maximized.
+  // "minimize" true for minimized and false for restored and maximized, and
+  // reported_field.
   // Why it matters: Window::minimize() is the hook of the user
   // minimizing a window (Haiku's B_MINIMIZE); a window brought back
   // maximized comes without a restore.
@@ -541,6 +542,7 @@ TEST(SdlEventsTest, MinimizingAndRestoringBecomeMinimize) {
   ASSERT_EQ(messages.size(), 4U);
   for (const TranslatedEvent& translated : messages) {
     EXPECT_EQ(translated.message.what, msg_minimize);
+    EXPECT_TRUE(translated.message.get_bool(reported_field, false));
   }
   EXPECT_TRUE(messages[0].message.get_bool("minimize", false));
   EXPECT_FALSE(messages[1].message.get_bool("minimize", true));

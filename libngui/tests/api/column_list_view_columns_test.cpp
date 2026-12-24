@@ -563,10 +563,6 @@ TEST(ColumnListViewColumnsTest, SettingsAreKeptAndAskedBack) {
   const gfx::Color set_color = list.color(widgets::ColumnListViewColor::text);
   list.reset_colors();
   const gfx::Color reset_color = list.color(widgets::ColumnListViewColor::text);
-  const gfx::Color edit_background =
-      list.color(widgets::ColumnListViewColor::edit_background);
-  const gfx::Color edit_text =
-      list.color(widgets::ColumnListViewColor::edit_text);
   text::Font font = text::Font::plain();
   font.set_size(20.0F);
   list.set_font(font);
@@ -614,10 +610,6 @@ TEST(ColumnListViewColumnsTest, SettingsAreKeptAndAskedBack) {
   EXPECT_EQ(list.latch_width(), 15);
   EXPECT_EQ(set_color, red);
   EXPECT_EQ(reset_color, palette_text);
-  EXPECT_EQ(edit_background,
-            look::Palette::current().get(look::ColorRole::document_background));
-  EXPECT_EQ(edit_text,
-            look::Palette::current().get(look::ColorRole::document_text));
   EXPECT_EQ(header.size(), 20);
   EXPECT_EQ(rows.size(), 20);
   EXPECT_EQ(name_of(focus), "b");

@@ -424,10 +424,6 @@ gfx::Color ColumnListView::color_in(ColumnListViewColor which,
       return look::tint_color(
           palette.get(look::ColorRole::list_selected_background),
           look::lighten1_tint);
-    case ColumnListViewColor::edit_background:
-      return palette.get(look::ColorRole::document_background);
-    case ColumnListViewColor::edit_text:
-      return palette.get(look::ColorRole::document_text);
     case ColumnListViewColor::header_background:
       return palette.get(look::ColorRole::panel_background);
     case ColumnListViewColor::header_text:

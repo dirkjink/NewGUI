@@ -484,6 +484,7 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         Message message = stamped(msg_minimize, context);
         (void)message.add_bool("minimize",
                                event.type == SDL_EVENT_WINDOW_MINIMIZED);
+        (void)message.add_bool(reported_field, true);
         translated.push_back({event.window.windowID, std::move(message)});
         break;
       }

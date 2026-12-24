@@ -2,27 +2,24 @@
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
 
-# find_package(libngui) for an installed NewGUI. The libraries are static by
-# default, so their private dependencies are needed to link an application:
-# they are found again for the libraries that were installed.
+# find_package(libngui) for an installed NewGUI. It finds the packages again
+# that a program linking the installed libraries needs: the private
+# dependencies of the static ones, and of the shared ones those that are
+# shared themselves (libngui_needs_package() in cmake/libngui-install.cmake).
 @PACKAGE_INIT@
 
 include(CMakeFindDependencyMacro)
 set(_libngui_targets "@LIBNGUI_INSTALLED_TARGETS@")
-if("libngui_skia" IN_LIST _libngui_targets)
-    find_dependency(unofficial-skia CONFIG)
-endif()
-if("libngui_blend2d" IN_LIST _libngui_targets)
-    find_dependency(blend2d CONFIG)
-endif()
-if("libngui_text" IN_LIST _libngui_targets)
-    find_dependency(harfbuzz CONFIG)
-    find_dependency(libunibreak CONFIG)
-    find_dependency(SheenBidi CONFIG)
-endif()
-if("libngui_svg" IN_LIST _libngui_targets)
-    find_dependency(lunasvg CONFIG)
-endif()
+foreach(_libngui_package IN ITEMS @LIBNGUI_NEEDED_PACKAGES@)
+    if(_libngui_package STREQUAL "PNG")
+        # CMake's own find module
+        find_dependency(PNG)
+    else()
+        find_dependency(${_libngui_package} CONFIG)
+    endif()
+endforeach()
+unset(_libngui_package)
+# the SDL3 platform is always static
 if("libngui_sdl3_exposed" IN_LIST _libngui_targets)
     find_dependency(SDL3 CONFIG)
 endif()
@@ -30,9 +27,7 @@ if("@LIBNGUI_WITH_ACCESSKIT@" AND ("libngui_sdl3" IN_LIST _libngui_targets
         OR "libngui_sdl3_exposed" IN_LIST _libngui_targets))
     find_dependency(unofficial-accesskit-c CONFIG)
 endif()
-if("libngui_testkit" IN_LIST _libngui_targets)
-    find_dependency(PNG)
-endif()
+# a public dependency
 if("libngui_testkit_main" IN_LIST _libngui_targets)
     find_dependency(GTest CONFIG)
 endif()

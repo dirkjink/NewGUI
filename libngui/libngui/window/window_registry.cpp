@@ -31,8 +31,10 @@
 #include <expected>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <ranges>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ngui {
@@ -133,7 +135,19 @@ void Window::minimize(bool minimize) {
     return;
   }
   minimized_ = minimize;
-  if (platform_window_ != nullptr) {
+  // Not asked for again: the window system would report it once more, and a
+  // window minimized and brought back in one message, which hears of both
+  // afterwards, would follow the reports forever.
+  const bool reported =
+      std::exchange(reported_minimize_, std::nullopt) == minimize;
+  if (minimize) {
+    end_interactions();
+    // a callback of a menu that ended may have brought it back
+    if (!minimized_) {
+      return;
+    }
+  }
+  if (platform_window_ != nullptr && !reported) {
     platform_window_->minimize(minimize);
   }
   // brought back, it comes to the front

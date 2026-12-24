@@ -36,7 +36,9 @@ class Canvas;
 /// widgets::BitmapField take one beside a bitmap; widgets::StringItem and
 /// widgets::StringField show one before their text.
 ///
-/// Copies share what they have drawn. Thread-safe.
+/// Copies share what they have drawn; two icons made from the same name do
+/// not. For many rows with few icons, make each icon once and give the rows
+/// copies. Thread-safe.
 class LIBNGUI_EXPORT Icon {
  public:
   /// The system icon \a name (IconUtils::get_system_icon()) at \a size.

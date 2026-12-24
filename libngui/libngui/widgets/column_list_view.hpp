@@ -65,8 +65,9 @@ LIBNGUI_FLAG_ENUM(ColumnFlag)
 /// A set of ColumnFlag.
 using ColumnFlags = Flags<ColumnFlag>;
 
-/// The colors of a column list view (Haiku's ColumnListViewColor). Each follows
-/// a palette color until set_color() sets it.
+/// The colors of a column list view (Haiku's ColumnListViewColor, without its
+/// two for editing: NewGUI's list edits no fields). Each follows a palette
+/// color until set_color() sets it.
 enum class ColumnListViewColor : std::uint8_t {
   background,   ///< B_COLOR_BACKGROUND: behind the rows (list background).
   text,         ///< B_COLOR_TEXT: the fields (list item text).
@@ -76,9 +77,6 @@ enum class ColumnListViewColor : std::uint8_t {
   selection_text,  ///< B_COLOR_SELECTION_TEXT: the fields of selected rows.
   /// B_COLOR_NON_FOCUS_SELECTION: behind selected rows otherwise.
   non_focus_selection,
-  /// B_COLOR_EDIT_BACKGROUND: for columns that edit fields.
-  edit_background,
-  edit_text,          ///< B_COLOR_EDIT_TEXT: for columns that edit fields.
   header_background,  ///< B_COLOR_HEADER_BACKGROUND: the column titles.
   header_text,        ///< B_COLOR_HEADER_TEXT: the text of the titles.
   separator_line,     ///< B_COLOR_SEPARATOR_LINE: the dark line between titles.
@@ -93,7 +91,7 @@ enum class ColumnListViewFont : std::uint8_t {
 };
 
 /// The number of ColumnListViewColor values (B_COLOR_TOTAL).
-inline constexpr std::size_t column_list_view_color_count = 12;
+inline constexpr std::size_t column_list_view_color_count = 10;
 
 /// The data of one cell (Haiku's BField): a row holds one field for each
 /// logical field index, a column draws and compares the fields of its index.
