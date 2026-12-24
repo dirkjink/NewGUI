@@ -46,21 +46,15 @@ namespace ngui::widgets {
 
 namespace {
 
-// The indices of the entries of list_view_properties that
-// message_received() answers: they have to follow the order of the table.
-constexpr std::int32_t count_items_entry = 0;
-
-constexpr std::int32_t execute_items_entry = 1;
-
-constexpr std::int32_t count_selection_entry = 2;
-
-constexpr std::int32_t execute_selection_entry = 3;
-
-constexpr std::int32_t get_selection_entry = 4;
-
-constexpr std::int32_t set_selection_entry = 5;
-
-constexpr std::int32_t set_whole_selection_entry = 6;
+// The extra_data of the entries of list_view_properties: what
+// message_received() is asked for.
+constexpr std::uint32_t item_count = 1;
+constexpr std::uint32_t items_to_invoke = 2;
+constexpr std::uint32_t selection_count = 3;
+constexpr std::uint32_t selection_to_invoke = 4;
+constexpr std::uint32_t selected_indices = 5;
+constexpr std::uint32_t items_to_select = 6;
+constexpr std::uint32_t whole_selection = 7;
 
 // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69),
 // sProperties.
@@ -69,7 +63,7 @@ const std::vector<PropertyInfoEntry> list_view_properties = {
      .commands = {msg_count_properties},
      .specifiers = {direct_specifier},
      .usage = "Returns the number of BListItems currently in the list.",
-     .extra_data = 0,
+     .extra_data = item_count,
      .types = {TypeCode::int32}},
     {.name = "Item",
      .commands = {msg_execute_property},
@@ -78,25 +72,25 @@ const std::vector<PropertyInfoEntry> list_view_properties = {
      .usage =
          "Select and invoke the specified items, first removing any existing "
          "selection.",
-     .extra_data = 0,
+     .extra_data = items_to_invoke,
      .types = {}},
     {.name = "Selection",
      .commands = {msg_count_properties},
      .specifiers = {direct_specifier},
      .usage = "Returns int32 count of items in the selection.",
-     .extra_data = 0,
+     .extra_data = selection_count,
      .types = {TypeCode::int32}},
     {.name = "Selection",
      .commands = {msg_execute_property},
      .specifiers = {direct_specifier},
      .usage = "Invoke items in selection.",
-     .extra_data = 0,
+     .extra_data = selection_to_invoke,
      .types = {}},
     {.name = "Selection",
      .commands = {msg_get_property},
      .specifiers = {direct_specifier},
      .usage = "Returns int32 indices of all items in the selection.",
-     .extra_data = 0,
+     .extra_data = selected_indices,
      .types = {TypeCode::int32}},
     {.name = "Selection",
      .commands = {msg_set_property},
@@ -106,7 +100,7 @@ const std::vector<PropertyInfoEntry> list_view_properties = {
               "field "
               "\"data\" "
               "chooses selection or deselection.",
-     .extra_data = 0,
+     .extra_data = items_to_select,
      .types = {TypeCode::boolean}},
     {.name = "Selection",
      .commands = {msg_set_property},
@@ -115,7 +109,7 @@ const std::vector<PropertyInfoEntry> list_view_properties = {
               "\"data\" "
               "chooses "
               "selection or deselection.",
-     .extra_data = 0,
+     .extra_data = whole_selection,
      .types = {TypeCode::boolean}},
 };
 
@@ -214,26 +208,24 @@ void ListView::message_received(Message* message) {
           ? message->get_current_specifier()
           : std::expected<Specifier, Error>(std::unexpected(
                 Error{.code = ErrorCode::bad_script_syntax, .message = ""}));
-  const std::int32_t match =
-      specifier.has_value()
-          ? PropertyInfo(list_view_properties)
-                .find_match(*message, specifier->index, specifier->form,
-                            specifier->property)
-          : -1;
-  if (match < 0) {
+  const std::uint32_t asked =
+      specifier.has_value() ? ngui::details::asked_property(
+                                  list_view_properties, *message, *specifier)
+                            : 0;
+  if (asked == 0) {
     View::message_received(message);
     return;
   }
   Message reply(msg_reply);
   std::expected<void, Error> result;
-  switch (match) {
-    case count_items_entry:
+  switch (asked) {
+    case item_count:
       result = reply.add_int32("result", count_items());
       break;
-    case execute_items_entry:
+    case items_to_invoke:
       result = execute_specified_items(specifier->specifier, specifier->form);
       break;
-    case count_selection_entry: {
+    case selection_count: {
       std::int32_t count = 0;
       for (std::int32_t i = 0; i < count_items(); i++) {
         count += item_at(i)->is_selected() ? 1 : 0;
@@ -241,21 +233,21 @@ void ListView::message_received(Message* message) {
       result = reply.add_int32("result", count);
       break;
     }
-    case execute_selection_entry:
+    case selection_to_invoke:
       result = invoke();
       break;
-    case get_selection_entry:
+    case selected_indices:
       for (std::int32_t i = 0; result.has_value() && i < count_items(); i++) {
         if (item_at(i)->is_selected()) {
           result = reply.add_int32("result", i);
         }
       }
       break;
-    case set_selection_entry:
+    case items_to_select:
       result = set_specified_selection(*message, specifier->specifier,
                                        specifier->form);
       break;
-    case set_whole_selection_entry:
+    case whole_selection:
       result = set_whole_selection(*message);
       break;
     default:

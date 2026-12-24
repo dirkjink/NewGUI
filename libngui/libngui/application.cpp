@@ -959,11 +959,8 @@ namespace {
 // The extra_data of the entries: what the specifier names.
 constexpr std::uint32_t window_by_index = 1;
 constexpr std::uint32_t window_by_name = 2;
-constexpr std::uint32_t application_itself = 3;
-// The indices of the entries of application_properties that
-// message_received() answers: they have to follow the order of the table.
-constexpr std::int32_t name_entry = 2;
-constexpr std::int32_t count_windows_entry = 3;
+constexpr std::uint32_t own_name = 3;
+constexpr std::uint32_t window_count = 4;
 
 const std::vector<PropertyInfoEntry> application_properties = {
     {.name = "Window",
@@ -982,13 +979,13 @@ const std::vector<PropertyInfoEntry> application_properties = {
      .commands = {msg_get_property},
      .specifiers = {direct_specifier},
      .usage = "The application's signature.",
-     .extra_data = application_itself,
+     .extra_data = own_name,
      .types = {TypeCode::string}},
     {.name = "Window",
      .commands = {msg_count_properties},
      .specifiers = {direct_specifier},
      .usage = "How many windows it has.",
-     .extra_data = application_itself,
+     .extra_data = window_count,
      .types = {TypeCode::int32}},
 };
 
@@ -998,19 +995,17 @@ void Application::message_received(Message* message) {
   if (message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
     if (specifier.has_value()) {
-      const std::int32_t match =
-          PropertyInfo(application_properties)
-              .find_match(*message, specifier->index, specifier->form,
-                          specifier->property);
+      const std::uint32_t asked =
+          details::asked_property(application_properties, *message, *specifier);
       Message reply(msg_reply);
       // the result first: the reply is passed by value, and compilers
       // evaluate arguments in different orders
-      if (match == name_entry) {
+      if (asked == own_name) {
         const auto added = reply.add_string("result", signature_);
         details::send_scripting_reply(*message, std::move(reply), added);
         return;
       }
-      if (match == count_windows_entry) {
+      if (asked == window_count) {
         const auto added = reply.add_int32("result", count_windows());
         details::send_scripting_reply(*message, std::move(reply), added);
         return;
@@ -1034,7 +1029,7 @@ Handler* Application::resolve_specifier(Message* message, std::int32_t index,
           .find_match(*message, 0, form, property, &data) < 0) {
     return Looper::resolve_specifier(message, index, specifier, form, property);
   }
-  if (data == application_itself) {
+  if (data == own_name || data == window_count) {
     return this;
   }
 

@@ -45,13 +45,10 @@ namespace ngui {
 
 namespace {
 
-// The extra_data of the entries of looper_properties: what
-// resolve_specifier() does with a match.
-constexpr std::uint32_t process_internally = 1;
+// The extra_data of the entries of looper_properties: what the specifier
+// names.
+constexpr std::uint32_t handler_count = 1;
 constexpr std::uint32_t handler_by_index = 2;
-// The index of the entry that counts the handlers in looper_properties, which
-// message_received() answers: it has to follow the order of the table.
-constexpr std::int32_t count_handlers_entry = 1;
 
 // How many targets in a row may hand a message on with their filters before
 // it is dropped (filtered_target()): far more than a program chains on
@@ -71,7 +68,7 @@ const std::vector<PropertyInfoEntry> looper_properties = {
      .commands = {msg_count_properties},
      .specifiers = {direct_specifier},
      .usage = "How many handlers it has.",
-     .extra_data = process_internally,
+     .extra_data = handler_count,
      .types = {TypeCode::int32}},
 };
 
@@ -463,10 +460,9 @@ void Looper::message_received(Message* message) {
   // Ported from Haiku: src/kits/app/Looper.cpp (commit b1d497bb69).
   if (message->what == msg_count_properties && message->has_specifiers()) {
     const auto specifier = message->get_current_specifier();
-    const PropertyInfo properties(looper_properties);
     if (specifier.has_value() &&
-        properties.find_match(*message, specifier->index, specifier->form,
-                              specifier->property) == count_handlers_entry) {
+        details::asked_property(looper_properties, *message, *specifier) ==
+            handler_count) {
       Message reply(msg_reply);
       (void)reply.add_int32("result", count_handlers());
       (void)reply.add_int32("error", 0);
@@ -486,7 +482,7 @@ Handler* Looper::resolve_specifier(Message* message, std::int32_t index,
     return Handler::resolve_specifier(message, index, specifier, form,
                                       property);
   }
-  if (data == process_internally) {
+  if (data == handler_count) {
     return this;
   }
   // handler_by_index
