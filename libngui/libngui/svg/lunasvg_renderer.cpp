@@ -287,6 +287,12 @@ std::expected<void, Error> LunaSvgRenderer::render(
   if (text.find("@media") != std::string_view::npos) {
     const std::string resolved =
         resolve_media_queries(text, icon_width * scale);
+    // The queries are taken out wherever they stand, which may put new
+    // elements together from the pieces around them.
+    if (has_too_many_svg_elements(resolved)) {
+      return failure(ErrorCode::bad_data,
+                     "the SVG has too many <svg> elements");
+    }
     document =
         lunasvg::Document::loadFromData(resolved.data(), resolved.size());
     if (document == nullptr) {

@@ -140,6 +140,8 @@ class LIBNGUI_EXPORT Tab {
   std::unique_ptr<View> owned_view_;
   TabView* tab_view_ = nullptr;
   std::string label_;
+  // expires with the tab, which a hook of its view may destroy
+  std::shared_ptr<const bool> alive_{std::make_shared<const bool>(true)};
 };
 
 /// Views on pages with a tab each, one page shown at a time (Haiku's BTabView).

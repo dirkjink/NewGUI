@@ -979,4 +979,36 @@ TEST(IconUtilsTest, NestedSvgElementsAreCounted) {
   EXPECT_EQ(empty_size.error().code, ErrorCode::bad_data);
 }
 
+TEST(IconUtilsTest, SvgElementsAMediaQueryLeavesBehindAreCounted) {
+  // What is tested: render() of an SVG in which each of ten nested elements
+  // stands as "<", a media query, "svg>": taking the queries out makes <svg>
+  // elements of them.
+  // Success criteria: It is bad_data, as nested <svg> elements in the text
+  // itself are.
+  // Why it matters: The elements were counted before the queries were taken
+  // out only, and lunasvg's work grows exponentially with them (defect
+  // analysis 2026-12-23T20-33-14, finding 10).
+  //
+  // Given
+  const svg::LunaSvgRenderer renderer;
+  std::string text =
+      R"(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">)"
+      "<!--x--@media all{>}";
+  for (int i = 0; i < 10; i++) {
+    text += "<@media all{svg}>";
+  }
+  for (int i = 0; i < 10; i++) {
+    text += "</@media all{svg}>";
+  }
+  text += "<!-- --></svg>";
+  gfx::Bitmap bitmap({0, 0, 10, 10}, gfx::ColorSpace::rgba32);
+
+  // When
+  const auto drawn = renderer.render(bytes(text), bitmap);
+
+  // Then
+  ASSERT_FALSE(drawn.has_value());
+  EXPECT_EQ(drawn.error().code, ErrorCode::bad_data);
+}
+
 }  // namespace

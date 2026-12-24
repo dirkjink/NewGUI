@@ -309,6 +309,14 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
     typed_end_ += length;
   }
 
+  // The text from \a start to \a end came in through an input method.
+  void input_composed(std::int32_t start, std::int32_t end) {
+    if (!continues_at(start, start)) {
+      begin_at(start, start);
+    }
+    typed_end_ = end;
+  }
+
   void text_inserted(std::int32_t asked, std::int32_t inserted) override {
     typed_end_ = std::max(typed_end_ + inserted - asked, typed_start_);
   }
@@ -385,8 +393,13 @@ class TextView::TypingUndoBuffer : public TextView::UndoBuffer {
   }
 
   void reset() {
-    start_ = text_view_->selection_->start();
-    end_ = text_view_->selection_->end();
+    begin_at(text_view_->selection_->start(), text_view_->selection_->end());
+  }
+
+  // Begins a new step, which replaces the text from \a start to \a end.
+  void begin_at(std::int32_t start, std::int32_t end) {
+    start_ = start;
+    end_ = end;
     text_data_ = text_view_->get_text(start_, end_ - start_);
     typed_start_ = start_;
     typed_end_ = start_;

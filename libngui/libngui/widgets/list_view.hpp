@@ -329,7 +329,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
       const Message* message = nullptr) override;
   /// Scripting: counts "Item" and invokes items by index or range; counts,
   /// gets, sets and invokes the "Selection" (Haiku's properties); otherwise as
-  /// View's.
+  /// View's. NewGUI: when the look changes, the items are measured anew
+  /// (specification 18.7).
   /// \param message The message to handle; owned by the looper, not nullptr.
   void message_received(Message* message) override;
   /// Its scripting properties; otherwise as View's.
@@ -507,6 +508,8 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   // (nullptr for an item the list does not own); list_ is the caller's.
   ListItem* own(std::unique_ptr<ListItem> item);
   [[nodiscard]] std::unique_ptr<ListItem> release(const ListItem* item);
+  void take_from_list(std::int32_t index);
+  void measure_anew();
   void fixup_scroll_bar();
   void invalidate_from(std::int32_t index);
   void update_items();

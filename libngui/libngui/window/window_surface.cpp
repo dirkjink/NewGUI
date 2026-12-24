@@ -197,6 +197,9 @@ void Window::present_main_list(const gfx::extension::Caps& caps,
                                const text::TextSystem& text) {
   const DrawEnvironment environment{
       .caps = caps, .palette = palette_, .text = text, .scale = scale_};
+  // before the views draw: what they invalidate is the next frame's
+  dirty_.clear();
+  look_frame_->set_dirty(false);
   last_frame_ = with_tracking(root_->record_tree(environment));
   frame_count_++;
   if (look_frame_->decorator() != nullptr) {
@@ -209,8 +212,6 @@ void Window::present_main_list(const gfx::extension::Caps& caps,
     (void)platform_window_->present_list(
         last_frame_, palette_.get(look::ColorRole::panel_background));
   }
-  dirty_.clear();
-  look_frame_->set_dirty(false);
 }
 
 // Makes the surface of the whole window, with NewGUI's frame, all of it to
@@ -265,6 +266,11 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
 
   const DrawEnvironment environment{
       .caps = caps, .palette = palette_, .text = text, .scale = scale_};
+  // The areas are taken before the views draw: what a draw() invalidates or
+  // adds stays noted for the next frame (ADR-150).
+  const std::vector<gfx::Rect> areas = surface_areas();
+  dirty_.clear();
+  look_frame_->set_dirty(false);
   last_frame_ = with_tracking(root_->record_tree(environment));
   // The views' draw() may change the window in a way that drops the surface
   // (a resize, new size limits, zoom(), another look, another backend
@@ -278,7 +284,6 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   }
   add_fonts(text);
   frame_count_++;
-  const std::vector<gfx::Rect> areas = surface_areas();
   // only those rastered anew, the surface keeps the rest (24.12)
   if (look_frame_->decorator() != nullptr) {
     // NewGUI's frame around the content, on a transparent window
@@ -297,8 +302,6 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   if (platform_window_ != nullptr) {
     details::present(*platform_window_, *surface_, areas, scale_);
   }
-  dirty_.clear();
-  look_frame_->set_dirty(false);
   return true;
 }
 

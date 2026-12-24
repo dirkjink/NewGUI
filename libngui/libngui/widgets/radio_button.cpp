@@ -21,6 +21,7 @@
 #include <libngui/widgets/radio_button.hpp>
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
@@ -57,6 +58,7 @@ RadioButton::RadioButton(gfx::Rect frame, std::string_view name,
                          ResizingMode resizing_mode, ViewFlags flags)
     : Control(frame, name, label, std::move(message), resizing_mode,
               flags | ViewFlag::frame_events) {
+  frame_height_ = bounds().height();
   // Resize to minimum height if needed for BeOS compatibility
   float min_height = 0.0F;
   RadioButton::get_preferred_size(nullptr, &min_height);
@@ -105,6 +107,22 @@ void RadioButton::draw(look::DrawContext& context) {
       .vertical = layout::VerticalAlignment::middle};
   look.draw_label(context, label(), icon != nullptr ? icon->image() : 0,
                   label_rect, base, flags, alignment);
+}
+
+void RadioButton::message_received(Message* message) {
+  // NewGUI: the look's font may be another (LookInfo::fonts); a radio button
+  // made with a frame takes the height its constructor would give it now
+  // (18.7)
+  if (message->what == msg_look_changed && frame_height_.has_value()) {
+    const float frame_height = *frame_height_;
+    float min_height = 0.0F;
+    RadioButton::get_preferred_size(nullptr, &min_height);
+    const float height = std::max(frame_height, min_height);
+    if (bounds().height() != height) {
+      resize_to(bounds().width(), height);
+    }
+  }
+  Control::message_received(message);
 }
 
 void RadioButton::mouse_down(gfx::Point /* where*/) {

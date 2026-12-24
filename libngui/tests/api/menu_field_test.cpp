@@ -31,6 +31,7 @@
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/separator_item.hpp>
+#include <libngui/widgets/text_field.hpp>
 #include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
@@ -39,6 +40,7 @@
 #include <cstdint>
 #include <expected>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -416,6 +418,34 @@ TEST(MenuFieldTest, KeysFocusAndAssistiveTechnology) {
   EXPECT_EQ(click.error().code, ErrorCode::not_supported);
   EXPECT_TRUE(focus.has_value());
   EXPECT_EQ(disabled_space, 0);
+}
+
+TEST(MenuFieldTest, ADividerThatIsNoNumberKeepsTheOldOne) {
+  // What is tested: A menu field and a text field made with a frame, whose
+  //   divider is set to 40, then to NaN and to infinity.
+  // Success criteria: The dividers stay at 40.
+  // Why it matters: ADR-138: a value that is no finite number keeps the old
+  //   one. The spinner did; these two placed their field at NaN (defect
+  //   analysis 2026-12-23T20-33-14, finding 19).
+  //
+  // Given
+  test::FixedTextSystem text;
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
+  widgets::MenuField menu({0, 0, 200, 30}, "menu", "Menu:", choices({"One"}));
+  widgets::TextField field({0, 0, 200, 30}, "field", "Name:", "", nullptr);
+  menu.set_divider(40);
+  field.set_divider(40);
+
+  // When
+  for (const float position : {std::numeric_limits<float>::quiet_NaN(),
+                               std::numeric_limits<float>::infinity()}) {
+    menu.set_divider(position);
+    field.set_divider(position);
+  }
+
+  // Then
+  EXPECT_EQ(menu.divider(), 40);
+  EXPECT_EQ(field.divider(), 40);
 }
 
 }  // namespace

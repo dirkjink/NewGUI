@@ -383,7 +383,10 @@ class LIBNGUI_EXPORT Slider : public Control {
   ThumbStyle style_;
 
   gfx::Point location_ = {0, 0};
+  // where the thumb was when the mouse was pressed
   gfx::Point initial_location_ = {0, 0};
+  // a key moved the value since the last key was released
+  bool moved_by_key_ = false;
 
   layout::Orientation orientation_;
   float bar_thickness_ = 6.0F;

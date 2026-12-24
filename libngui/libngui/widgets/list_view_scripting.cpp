@@ -202,6 +202,12 @@ std::expected<void, Error> ListView::set_whole_selection(
 }
 
 void ListView::message_received(Message* message) {
+  // NewGUI: the new look may have other fonts and rows of another height:
+  // the items are measured as in a window that starts in it (18.7)
+  if (message->what == msg_look_changed) {
+    measure_anew();
+  }
+
   // Ported from Haiku: src/kits/interface/ListView.cpp (commit b1d497bb69).
   const auto specifier =
       message->has_specifiers()

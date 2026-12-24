@@ -227,7 +227,7 @@ void Slider::key_down(std::string_view bytes) {
   new_value = std::min<std::int64_t>(new_value, max_value_);
 
   if (new_value != value()) {
-    initial_location_ = location();
+    moved_by_key_ = true;
     set_value(static_cast<std::int32_t>(new_value));
     if (modification_message() != nullptr) {
       (void)invoke(modification_message());
@@ -236,15 +236,18 @@ void Slider::key_down(std::string_view bytes) {
 }
 
 void Slider::key_up(std::string_view /* bytes*/) {
-  if (initial_location_ != location()) {
+  // NewGUI: after a key that moved the value only, and once. Haiku compared
+  // the thumb with its place at the last key or press, so that a set_value()
+  // of the program, or a drag, sent the message with the next key released
+  // (ADR-140).
+  if (moved_by_key_) {
+    moved_by_key_ = false;
     // The last key_down event triggered the modification message or no
     // notification at all, we may also have sent the modification message
     // continually while the user kept pressing the key. In either case,
     // finish with the final message to make the behavior consistent with
     // changing the value by mouse.
     (void)invoke();
-    // NewGUI: once; Haiku compared again on every key up
-    initial_location_ = location();
   }
 }
 
@@ -283,9 +286,9 @@ void Slider::mouse_down(gfx::Point point) {
     return;
   }
 
-  if (bar_frame().contains(point) || thumb_frame().contains(point)) {
-    initial_location_ = location();
-  }
+  // NewGUI: for a press beside the bar and the thumb too, which moves the
+  // value as well (Haiku compared it with the press before)
+  initial_location_ = location();
 
   constrain_point(point, initial_location_);
   set_value(value_for_point(point));

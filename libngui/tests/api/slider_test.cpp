@@ -842,4 +842,49 @@ TEST(SliderTest, AssistiveTechnologyStepsAndSetsIt) {
   EXPECT_EQ(refused.error().code, ErrorCode::not_supported);
 }
 
+TEST(SliderTest, OnlyAKeyThatMovedTheValueSendsTheMessageWhenReleased) {
+  // What is tested: A slider (0 to 100): Tab released on it untouched; the
+  //   program sets 40, then Tab released; a press beside the bar that moves
+  //   the value, released, then Tab released; End held (two presses) and
+  //   released.
+  // Success criteria: Nothing is sent for the Tabs, one message for the
+  //   mouse, one for End.
+  // Why it matters: Tab that brings the focus is released on the slider. The
+  //   release compared the thumb with its place at the last key, so it sent
+  //   the message for a value the program had set (ADR-140; defect analysis
+  //   2026-12-23T20-33-14, finding 5).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  PercentSlider slider({0, 0, 200, 35}, "slider", "", nullptr, 0, 100);
+  const std::string tab(1, keys::tab);
+  const std::string end(1, keys::end);
+
+  // When
+  slider.key_up(tab);
+  const int untouched = slider.invoked();
+  slider.set_value(40);
+  slider.key_up(tab);
+  const int set_by_program = slider.invoked();
+  slider.mouse_down({150, 2});
+  slider.mouse_up({150, 2});
+  const std::int32_t pressed = slider.value();
+  const int by_mouse = slider.invoked();
+  slider.key_up(tab);
+  const int after_mouse = slider.invoked();
+  slider.key_down(end);
+  slider.key_down(end);
+  slider.key_up(end);
+  slider.key_up(tab);
+
+  // Then
+  EXPECT_EQ(untouched, 0);
+  EXPECT_EQ(set_by_program, 0);
+  EXPECT_NE(pressed, 40);
+  EXPECT_EQ(by_mouse, 1);
+  EXPECT_EQ(after_mouse, 1);
+  EXPECT_EQ(slider.invoked(), 2);
+}
+
 }  // namespace

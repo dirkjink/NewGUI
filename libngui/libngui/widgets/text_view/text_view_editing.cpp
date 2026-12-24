@@ -111,12 +111,16 @@ void TextView::on_input_method_event(Message* message) {
       }
       break;
 
-    case input_method_stopped:
+    case input_method_stopped: {
       // NewGUI: the composition's text goes, its final text
-      // comes as key events
+      // comes as key events. Laying out may destroy the view (refresh()).
+      const ngui::details::ViewWatch watch(this);
       remove_inline_input();
-      composition_.reset();
+      if (!watch.destroyed()) {
+        composition_.reset();
+      }
       break;
+    }
 
     case input_method_changed:
       if (composition_ == nullptr) {
@@ -156,6 +160,8 @@ void TextView::cut(Clipboard* clipboard) {
     return;
   }
 
+  // composed text that stays is a step of its own, before this one
+  cancel_input_method();
   if (undo_) {
     undo_ = std::make_shared<CutUndoBuffer>(this);
   }
@@ -252,6 +258,7 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   }
 
   const ngui::details::ViewWatch watch(this);
+  cancel_input_method();
   if (undo_) {
     undo_ = std::make_shared<DropUndoBuffer>(this, text, run_array, drop_offset,
                                              internal_drop);
@@ -353,6 +360,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
     return;
   }
 
+  cancel_input_method();
   if (undo_) {
     undo_ = std::make_shared<PasteUndoBuffer>(this, text, run_array);
   }
@@ -371,6 +379,7 @@ void TextView::clear() {
     return;
   }
 
+  cancel_input_method();
   if (undo_) {
     undo_ = std::make_shared<ClearUndoBuffer>(this);
   }
@@ -658,6 +667,7 @@ void TextView::handle_input_method_changed(Message* message) {
   // Delete the previously inserted text (if any)
   if (is_composing()) {
     const std::int32_t old_offset = composition_->start();
+    composition_->set_in_text(false);
     delete_text(old_offset, composition_->end());
     // NewGUI: the hook may have ended the composition, as set_text() does:
     // its state is gone, and its offsets belong to the text that is gone.
@@ -740,6 +750,7 @@ void TextView::show_composed_text(const Message& message,
     // out again, or have ended the composition (set_text())
     if (composition_ != nullptr) {
       composition_->set_length(std::max(text_length() - before, 0));
+      composition_->set_in_text(true);
     }
   }
 
@@ -765,6 +776,7 @@ void TextView::remove_inline_input() {
 
   hide_caret();
   const std::int32_t offset = composition_->start();
+  composition_->set_in_text(false);
   delete_text(offset, composition_->end());
   // the hook may have ended the composition (handle_input_method_changed())
   if (composition_ == nullptr) {
@@ -785,13 +797,25 @@ void TextView::cancel_input_method() {
     return;
   }
 
-  const bool active = is_composing();
-  composition_.reset();
+  const std::unique_ptr<details::TextComposition> ended =
+      std::move(composition_);
+  if (!ended->is_active()) {
+    return;
+  }
 
-  if (active && window() != nullptr) {
-    // the composed text stays; the input method ends (Haiku: sent it
-    // B_INPUT_METHOD_STOPPED)
-    refresh();
+  // NewGUI: the composed text stays and counts as typed: undo() takes it out
+  // again. Haiku recorded nothing, and undoing the step before took out other
+  // text, at offsets the composed text had moved.
+  if (ended->is_in_text() && ended->start() < ended->end()) {
+    if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+      undo_buffer->input_composed(ended->start(), ended->end());
+    }
+  }
+  if (window() != nullptr) {
+    // The input method ends (Haiku: sent it B_INPUT_METHOD_STOPPED). The text
+    // is laid out already; only the marks of the composition go. No
+    // refresh(): it may destroy the view, and the callers go on with it.
+    invalidate();
     ngui::details::WidgetWindowAccess::clear_composition(*window());
   }
 }

@@ -41,9 +41,13 @@ TextInput::TextInput(gfx::Rect frame, gfx::Rect text_rect,
 }
 
 void TextInput::mouse_down(gfx::Point where) {
+  // the hook of the view that had the focus may destroy this one (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   in_mouse_down_ = true;
   widgets::TextView::mouse_down(where);
-  in_mouse_down_ = false;
+  if (!watch.destroyed()) {
+    in_mouse_down_ = false;
+  }
 }
 
 void TextInput::key_down(std::string_view bytes) {

@@ -1048,56 +1048,37 @@ std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
     }
   }
 
-  // NewGUI: the items leave deselected, so that no selection_changed()
-  // runs while the subtree is half removed (the hook may change the
-  // outline); it runs once at the end.
-  // The selection range follows before the first item leaves: the hooks of
-  // fixup_scroll_bar() (below) may read the selection.
-  bool selection_changed = false;
-  const auto deselect = [&selection_changed](ListItem* leaving) {
-    if (leaving->is_selected()) {
-      leaving->deselect();
-      selection_changed = true;
-      return true;
-    }
-    return false;
-  };
-  (void)deselect(item);
-  for (ListItem* leaving : sub_items) {
-    (void)deselect(leaving);
-  }
-  if (selection_changed) {
-    update_selection_range();
-  }
-  const auto take = [this, &deselect](ListItem* leaving) {
-    // selected again by such a hook
-    if (deselect(leaving)) {
-      update_selection_range();
-    }
-    return leaving->is_item_visible() ? ListView::remove_item(leaving)
-                                      : release(leaving);
-  };
-  // NewGUI: the subtree is given back in the order of the full list, so
-  // that add_list() can add it again (ADR-138)
+  // NewGUI: the hooks (selection_changed(), and those of fixup_scroll_bar(): a
+  // scroll bar's value_changed() and an override of get_preferred_size()) run
+  // once, after the whole subtree has left: they may change the outline and
+  // destroy its items (ADR-150), but these are the caller's by then.
+  // The subtree is given back in the order of the full list, so that
+  // add_list() can add it again (ADR-138).
   std::vector<std::unique_ptr<ListItem>> subtree(sub_items.size() + 1);
+  bool selection_changed = false;
+  bool list_changed = false;
+  const auto take = [&](ListItem* leaving) {
+    selection_changed = selection_changed || leaving->is_selected();
+    if (leaving->is_item_visible()) {
+      take_from_list(index_of(leaving));
+      list_changed = true;
+    } else {
+      leaving->deselect();
+    }
+    return release(leaving);
+  };
   for (std::size_t i = sub_items.size(); i-- > 0;) {
     subtree[i + 1] = take(sub_items[i]);
   }
   subtree[0] = take(item);
-  if (subtree[0] == nullptr) {
-    // a hook destroyed the item: its subitems go with it. The hooks that
-    // run while an item leaves are those of fixup_scroll_bar(): a scroll
-    // bar's value_changed() and an override of get_preferred_size()
-    subtree.clear();
-  }
-  if (selection_changed) {
-    update_selection_range();
-  }
-  // one of those hooks may have destroyed one; the others leave visible, as
-  // they come back when added again
-  std::erase(subtree, nullptr);
+  // they come back visible when added again
   for (const std::unique_ptr<ListItem>& taken : subtree) {
     taken->set_item_visible(true);
+  }
+
+  if (list_changed) {
+    invalidate();
+    fixup_scroll_bar();
   }
   if (selection_changed) {
     notify_selection();

@@ -213,8 +213,14 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// Places the items in layout_area(). A frame hook of a view it places may
   /// add or remove items of the layout; when a hook of a view that a nested
   /// layout places did so, do_layout() is called again, after
-  /// layout_invalidated(), three times at most.
+  /// layout_invalidated(), three times at most. The hook may also destroy the
+  /// owner, and this layout with it (ADR-150): life_sign() tells.
   virtual void do_layout() = 0;
+  /// Expires when the layout is destroyed. A do_layout() that goes on after it
+  /// placed an item takes it before, and touches nothing of the layout once it
+  /// has expired.
+  /// \return The life sign; not expired while the layout exists.
+  [[nodiscard]] std::weak_ptr<const bool> life_sign() const;
   /// The owner changed from \a was to owner().
   /// \param was The previous owner; nullptr if there was none.
   virtual void owner_changed(View* was);

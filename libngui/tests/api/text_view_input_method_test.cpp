@@ -11,6 +11,7 @@
 #include "api/text_view_window.hpp"
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_default.hpp"
+#include <libngui/app_defs.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
@@ -181,6 +182,62 @@ TEST(TextViewInputMethodTest,
   EXPECT_EQ(kept, (std::pair{4, 4}));
   EXPECT_EQ(after, "ab");
   EXPECT_EQ(selected, (std::pair{0, 2}));
+}
+
+TEST(TextViewInputMethodTest, UndoTakesOutAKeptComposition) {
+  // What is tested: "abc" typed, the caret at its beginning, where an input
+  //   method composes "X"; a click behind the text ends the composition, whose
+  //   text stays; undo, then undo again (redo). In a view of its own: "abc"
+  //   typed, then "XY" composed, and undo while it is composed; and "XY"
+  //   composed before the "c" of "abc", then Clear of the "c", selected.
+  // Success criteria: The first undo gives "abc", the second "Xabc". Undo
+  //   while composing ends the composition and takes out all that was typed in
+  //   a row. Clear is a step of its own: undone, the "c" is back.
+  // Why it matters: The kept text was in no undo step, so undo took out the
+  //   three bytes where "abc" had begun, "Xab" (defect analysis
+  //   2026-12-23T20-33-14, finding 7).
+  //
+  // Given
+  RunningText running;
+  running.type("abc");
+  running.key(std::string(1, keys::home));
+  running.compose("X");
+  test::FixedTextSystem fixed;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
+  widgets::TextView view({0, 0, 200, 50}, "view", {0, 0, 200, 50});
+  for (const char* typed : {"a", "b", "c"}) {
+    view.key_down(typed);
+  }
+  Message composing = composition("XY");
+  widgets::TextView cleared({0, 0, 200, 50}, "cleared", {0, 0, 200, 50});
+  cleared.set_text("abc");
+  cleared.select(2, 2);
+
+  // When
+  running.click({150, 15});
+  const std::string kept = running.ask().text;
+  running.send(Message(msg_undo));
+  const std::string undone = running.ask().text;
+  running.send(Message(msg_undo));
+  const std::string redone = running.ask().text;
+  view.message_received(&composing);
+  const std::string composed(view.text());
+  view.undo(nullptr);
+  const std::string undone_composing(view.text());
+  cleared.message_received(&composing);
+  cleared.select(4, 5);
+  cleared.clear();
+  const std::string without_c(cleared.text());
+  cleared.undo(nullptr);
+
+  // Then
+  EXPECT_EQ(kept, "Xabc");
+  EXPECT_EQ(undone, "abc");
+  EXPECT_EQ(redone, "Xabc");
+  EXPECT_EQ(composed, "abcXY");
+  EXPECT_EQ(undone_composing, "");
+  EXPECT_EQ(without_c, "abXY");
+  EXPECT_EQ(cleared.text(), "abXYc");
 }
 
 }  // namespace

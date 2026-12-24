@@ -990,4 +990,32 @@ TEST(SvgExportTest, RoundedClipsDeepNestingAndUnknownOperations) {
   EXPECT_EQ(unscaled.error().code, ErrorCode::invalid_argument);
 }
 
+TEST(SvgExportTest, APartThatBeginsBeforeTheImageKeepsItsPlace) {
+  // What is tested: draw_image of the part from (-1, -1) to (1, 1) of an image
+  // of 2 × 2, twice as large, to (10, 20).
+  // Success criteria: The image's first pixel is at (12, 22), and only one
+  // pixel is used: the part's upper left quarter stays empty.
+  // Why it matters: The canvas draws it so. The export cut the part at the
+  // image and stretched what was left over the whole place (defect analysis
+  // 2026-12-23T20-33-14, finding 16).
+  //
+  // Given
+  const ImageHandle image = four_pixels();
+  Canvas canvas({0, 0, 40, 40});
+  canvas.draw_image(image, {-1, -1, 1, 1}, {10, 20, 14, 24});
+  const DisplayListRef list = canvas.finish();
+  const FixedTextSystem text;
+
+  // When
+  const auto svg =
+      export_svg(*list, list->bounds(), {.embed_images = false}, &text);
+  (void)ImageRegistry::get_default().release(image);
+
+  // Then
+  ASSERT_TRUE(svg.has_value()) << svg.error().message;
+  EXPECT_NE(svg->find("translate(12 22) scale(2 2)"), std::string::npos)
+      << *svg;
+  EXPECT_NE(svg->find("width=\"1\" height=\"1\""), std::string::npos) << *svg;
+}
+
 }  // namespace

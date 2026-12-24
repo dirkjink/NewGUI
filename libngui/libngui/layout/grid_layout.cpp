@@ -277,6 +277,11 @@ LayoutItem* GridLayout::add_item(std::unique_ptr<LayoutItem> item,
   if (added == nullptr) {
     return nullptr;
   }
+  // NewGUI: adding ran hooks, which may have filled these cells
+  if (!are_grid_cells_empty(column, row, column_count, row_count)) {
+    (void)remove_item(added);
+    return nullptr;
+  }
 
   // set item dimensions
   if (Dimensions* dimensions = dimensions_of(added)) {

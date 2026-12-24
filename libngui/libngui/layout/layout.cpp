@@ -416,11 +416,16 @@ void Layout::relayout(bool immediate) {
   }
 }
 
+std::weak_ptr<const bool> Layout::life_sign() const { return alive_; }
+
 void Layout::layout_within_context(bool force, LayoutContext* context) {
   if ((state_ & layout_necessary) == 0 && !force) {
     return;
   }
 
+  // NewGUI: a frame hook of a view that is placed may destroy the owner, and
+  // this layout with it (ADR-150): it is not touched any more then.
+  const std::weak_ptr<const bool> alive = alive_;
   LayoutContext* old_context = context_;
   context_ = context;
 
@@ -428,6 +433,9 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
     // in this case, let our owner decide whether or not to have us
     // do our layout, if they do, we won't end up here again.
     owner_->layout_tree(force, context);
+    if (alive.expired()) {
+      return;
+    }
   } else {
     state_ |= layout_in_progress;
     // NewGUI: a frame hook of a view that a nested layout places may add or
@@ -444,8 +452,14 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
         layout_invalidated(false);
       }
       do_layout();
+      if (alive.expired()) {
+        return;
+      }
       const std::uint32_t changes = item_changes_;
       layout_nested_layouts(force, context);
+      if (alive.expired()) {
+        return;
+      }
       items_changed = item_changes_ != changes;
       if (!items_changed) {
         break;
@@ -463,13 +477,18 @@ void Layout::layout_within_context(bool force, LayoutContext* context) {
 // we must ensure that all items are laid out, layouts with a view will
 // have their layout process triggered by their view, but nested
 // view-less layouts must have their layout triggered here (if it hasn't
-// already been triggered).
+// already been triggered). A hook may destroy this layout meanwhile: the
+// caller asks alive_.
 void Layout::layout_nested_layouts(bool force, LayoutContext* context) {
   // NewGUI: a copy, since a nested layout may change the list: a frame hook
   // of a view it places may remove nested layouts and destroy them. Each
   // pointer of the copy is looked up in the list before it is followed.
+  const std::weak_ptr<const bool> alive = alive_;
   const std::vector<Layout*> nested_layouts = nested_layouts_;
   for (Layout* layout : nested_layouts) {
+    if (alive.expired()) {
+      return;
+    }
     if (std::ranges::find(nested_layouts_, layout) != nested_layouts_.end() &&
         (layout->state_ & layout_necessary) != 0) {
       layout->layout_within_context(force, context);

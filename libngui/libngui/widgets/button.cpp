@@ -68,6 +68,9 @@ enum class Button::Flag : std::uint32_t {
 
 namespace {
 
+// How much larger the frame of the default button is, in both directions.
+constexpr float default_button_growth = 6.0F;
+
 // The least height of a button made with a frame (its constructor): the
 // plain font's size and height.
 float minimum_height() {
@@ -189,7 +192,8 @@ void Button::message_received(Message* message) {
   // made with a frame takes the height its constructor would give it now,
   // so that switching the look is like starting in it (18.7)
   if (message->what == msg_look_changed && frame_height_.has_value()) {
-    const float height = std::max(*frame_height_, minimum_height());
+    const float height = std::max(*frame_height_, minimum_height()) +
+                         (is_default() ? default_button_growth : 0.0F);
     if (bounds().height() != height) {
       resize_to(bounds().width(), height);
     }
@@ -248,7 +252,8 @@ void Button::make_default(bool flag) {
       return;
     }
 
-    if (set_flag(Flag::is_default, true) && !grow_frame(6.0F)) {
+    if (set_flag(Flag::is_default, true) &&
+        !grow_frame(default_button_growth)) {
       return;
     }
 
@@ -256,7 +261,8 @@ void Button::make_default(bool flag) {
       window->set_default_button(this);
     }
   } else {
-    if (!set_flag(Flag::is_default, false) || !grow_frame(-6.0F)) {
+    if (!set_flag(Flag::is_default, false) ||
+        !grow_frame(-default_button_growth)) {
       return;
     }
 

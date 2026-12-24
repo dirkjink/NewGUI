@@ -254,6 +254,10 @@ void TextField::get_alignment(layout::HorizontalAlignment* label,
 }
 
 void TextField::set_divider(float position) {
+  // NewGUI: a position that is no finite number keeps the divider (ADR-138)
+  if (!std::isfinite(position)) {
+    return;
+  }
   divider_ = std::floor(position + 0.5F);
 
   layout_text_view();

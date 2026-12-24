@@ -20,6 +20,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <memory>
+#include <utility>
 
 namespace ngui::layout {
 
@@ -50,14 +52,24 @@ void CardLayout::set_visible_item(LayoutItem* item) {
   // case, that is unnecessary, and so we can skip it.
   const bool min_max_valid = min_max_valid_;
 
-  if (visible_item_ != nullptr) {
-    visible_item_->set_visible(false);
+  // NewGUI: hiding and showing run layout_invalidated() of the views above, a
+  // hook, which may destroy this layout, take the new item out or show another
+  // one (ADR-150). The new item counts as the visible one before the first
+  // hook, so that item_removed() clears it when it goes.
+  const std::weak_ptr<const bool> alive = life_sign();
+  LayoutItem* const hidden = std::exchange(visible_item_, item);
+  if (hidden != nullptr) {
+    hidden->set_visible(false);
+    if (alive.expired() || visible_item_ != item) {
+      return;
+    }
   }
-
-  visible_item_ = item;
 
   if (visible_item_ != nullptr) {
     visible_item_->set_visible(true);
+    if (alive.expired()) {
+      return;
+    }
   }
 
   min_max_valid_ = min_max_valid;

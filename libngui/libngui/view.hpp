@@ -555,7 +555,9 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param context The canvas, look and environment to draw with, valid for
   /// this call only; in its own coordinates.
   virtual void draw_after_children(look::DrawContext& context);
-  /// Drops its DisplayList; the next frame records it again.
+  /// Drops its DisplayList; the next frame records it again. Called in its own
+  /// draw(), it has no effect on the list being recorded: a view that wants to
+  /// be drawn again and again asks for it later, e.g. in pulse().
   void invalidate();
   /// It has a recorded DisplayList.
   /// \return Whether a DisplayList is recorded; false after invalidate() until

@@ -12,6 +12,7 @@
 #include "support/inbox.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/point.hpp>
@@ -364,6 +365,37 @@ TEST(ButtonTest, KeysLabelsAndDefaultsAtTheEdges) {
   EXPECT_EQ(button.frame(), plain);
   EXPECT_EQ(built.window.default_button(), nullptr);
   EXPECT_FALSE(other->is_default());
+}
+
+TEST(ButtonTest, ADefaultButtonStaysLargerInANewLook) {
+  // What is tested: A button made at a frame 30 high, made the default button,
+  //   told the look changed, then made a plain button again.
+  // Success criteria: It stays 36 high in the new look and is 30 high as a
+  //   plain button.
+  // Why it matters: The new look gave it the plain height, so that taking the
+  //   default away left it 6 lower than it was made (defect analysis
+  //   2026-12-23T20-33-14, finding 15).
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  const Inbox inbox;
+  ButtonWindow built(inbox);
+  auto* button = dynamic_cast<widgets::Button*>(
+      built.window.add_child(std::make_unique<widgets::Button>(
+          gfx::Rect{150, 10, 250, 40}, "other", "Other", nullptr)));
+  const float plain = button->frame().height();
+  button->make_default(true);
+  Message changed(msg_look_changed);
+
+  // When
+  button->message_received(&changed);
+  const float as_default = button->frame().height();
+  button->make_default(false);
+
+  // Then
+  EXPECT_EQ(as_default, plain + 6);
+  EXPECT_EQ(button->frame().height(), plain);
 }
 
 }  // namespace

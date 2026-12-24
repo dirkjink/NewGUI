@@ -156,6 +156,11 @@ void ListView::frame_resized(float /* newWidth*/, float /* newHeight*/) {
 
 void ListView::set_font(const text::Font& font, text::FontModeFlags mode) {
   View::set_font(font, mode);
+  measure_anew();
+}
+
+// The items take new sizes, from another font or look.
+void ListView::measure_anew() {
   update_items();
   fixup_scroll_bar();
   invalidate();
@@ -692,13 +697,30 @@ std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
   }
 
   std::unique_ptr<ListItem> removed = release(item_at(index));
-  list_.erase(list_.begin() + index);
 
   // NewGUI: notified last (ADR-140); Haiku deselects the item in the list and
   // notifies before it leaves
   const bool was_selected = removed->is_selected();
+  take_from_list(index);
+
+  invalidate_from(index);
+  fixup_scroll_bar();
+
   if (was_selected) {
-    removed->deselect();
+    notify_selection();
+  }
+
+  return removed;
+}
+
+// remove_item() without the hooks: the item leaves the list, deselected, and
+// the selection, the anchor and the other items follow.
+void ListView::take_from_list(std::int32_t index) {
+  ListItem* const item = item_at(index);
+  list_.erase(list_.begin() + index);
+
+  if (item->is_selected()) {
+    item->deselect();
     update_selection_range();
   } else {
     if (first_selected_ != -1 && index < first_selected_) {
@@ -718,15 +740,6 @@ std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
   }
 
   recalc_item_tops(index);
-
-  invalidate_from(index);
-  fixup_scroll_bar();
-
-  if (was_selected) {
-    notify_selection();
-  }
-
-  return removed;
 }
 
 std::unique_ptr<ListItem> ListView::remove_item(ListItem* item) {
@@ -808,9 +821,10 @@ void ListView::set_sidebar(bool sidebar) {
   sidebar_ = sidebar;
   // the look may give the items another height and text inset
   if (window() != nullptr) {
-    update_items();
+    measure_anew();
+  } else {
+    invalidate();
   }
-  invalidate();
 }
 
 bool ListView::is_sidebar() const { return sidebar_; }

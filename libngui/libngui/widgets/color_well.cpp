@@ -295,6 +295,8 @@ void ColorWell::mouse_down(gfx::Point where) {
       // the press that closes it does not open it again
       pressed_ = true;
       set_tracking(true);
+      // the release arrives also outside the well
+      set_mouse_event_mask(EventMask::pointer);
     }
     invalidate();
     return;

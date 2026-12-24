@@ -11,6 +11,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/locale/catalog.hpp>
 #include <libngui/locale/locale_roster.hpp>
+#include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
@@ -404,6 +405,66 @@ TEST(LintTest, AMatrixMaySetTheTextSystemAndTheLook) {
       << report.text();
   EXPECT_EQ(after, &text);
   EXPECT_EQ(look_after, look_before);
+}
+
+// A view that takes the view "next" out of its window and destroys it when it
+// is first drawn after it was armed.
+class RemovesWhenDrawn : public View {
+ public:
+  RemovesWhenDrawn()
+      : View(gfx::Rect{0, 0, 20, 20}, "remover", follow_left_top,
+             ViewFlag::will_draw) {}
+
+  void draw(look::DrawContext& /*context*/) override {
+    if (armed) {
+      if (View* next = window()->find_view("next"); next != nullptr) {
+        next->remove_self().reset();
+      }
+    }
+  }
+
+  bool armed = false;
+};
+
+TEST(LintTest, AViewMayGoWhileTheLintDraws) {
+  // What is tested: The lint of a window whose first view destroys the second,
+  // a label that cuts its text, in its draw(); a third label cuts its text.
+  // Success criteria: The lint reports the third view only; the address
+  // sanitizer sees no access to the destroyed one.
+  // Why it matters: draw() may destroy views (ADR-150). The lint had collected
+  // the views before it drew them, and went on with the destroyed one (defect
+  // analysis 2026-12-23T20-33-14, finding 21).
+  //
+  // Given
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  Application app("application/x-vnd.ngui-lint-removal-test");
+  Driver driver(app);
+  auto owned = std::make_unique<Window>(gfx::Rect{0, 0, 300, 200}, "Removal",
+                                        WindowLook::titled);
+  owned->add_child(std::make_unique<RemovesWhenDrawn>());
+  owned->add_child(label({30, 0, 80, 20}, "next", "Truncated text"));
+  owned->add_child(label({100, 0, 150, 20}, "last", "Truncated text"));
+  owned->show();
+  const Messenger window = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  ASSERT_TRUE(driver.window("Removal")
+                  .find("remover")
+                  .run([](View& view) {
+                    dynamic_cast<RemovesWhenDrawn&>(view).armed = true;
+                  })
+                  .has_value());
+
+  // When
+  const LintReport report = lint(driver.window("Removal"));
+  (void)window.send_message(msg_quit_requested);
+  EXPECT_TRUE(window.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_EQ(findings(report, LintCheck::truncated),
+            (std::vector<std::string>{"last"}))
+      << report.text();
 }
 
 }  // namespace
