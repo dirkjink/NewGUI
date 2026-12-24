@@ -344,7 +344,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// window counts as hidden once. NewGUI: on a window that is shown it does
   /// nothing; Haiku counted on, so that the next Hide() did not hide it.
   void show();
-  /// Hides it.
+  /// Hides it. Its open menus, its tooltip and a drag started in it end
+  /// (NewGUI).
   void hide();
   /// Hidden.
   /// \return true while it is hidden; a new window is hidden until show().
@@ -446,6 +447,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   [[nodiscard]] bool is_front() const;
   /// Minimizes it, or with false brings it back, as Haiku's: nothing happens
   /// for a modal (is_modal()), a floating (is_floating()) or a hidden window.
+  /// Minimizing ends what hide() ends.
   /// Also the hook of msg_minimize: called so when the user minimizes it or
   /// brings it back.
   /// \param minimize true to minimize, false to bring it back.
@@ -857,6 +859,7 @@ class LIBNGUI_EXPORT Window : public Looper {
   View* open_popup_surface(std::unique_ptr<View> view, bool tooltip);
   [[nodiscard]] std::unique_ptr<View> close_popup_surface(View* view);
   void close_popups();
+  void end_interactions();
   void mouse_moved_for_tool_tip(gfx::Point screen);
   void mouse_idle_check();
   void check_tool_tip_owner(const View* under);

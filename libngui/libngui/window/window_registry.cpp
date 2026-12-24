@@ -133,6 +133,13 @@ void Window::minimize(bool minimize) {
     return;
   }
   minimized_ = minimize;
+  if (minimize) {
+    end_interactions();
+    // a callback of a menu that ended may have brought it back
+    if (!minimized_) {
+      return;
+    }
+  }
   if (platform_window_ != nullptr) {
     platform_window_->minimize(minimize);
   }

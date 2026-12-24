@@ -270,6 +270,20 @@ void Window::close_popups() {
   }
 }
 
+// Ends the menus, the tooltip and a drag from here, for a window that leaves
+// the screen: whether the window system reports it as inactive then, and when,
+// differs. Each once: a menu that a done callback opens meanwhile is the
+// program's own.
+void Window::end_interactions() {
+  if (menu_tracking_ != nullptr) {
+    menu_tracking_->cancel_tracking();
+  }
+  if (tool_tip_ != nullptr) {
+    tool_tip_->close();
+  }
+  drag_->end();
+}
+
 std::expected<void, Error> Window::use_backend(
     std::unique_ptr<gfx::extension::Backend> backend) {
   if (backend == nullptr) {

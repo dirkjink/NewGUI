@@ -186,8 +186,10 @@ void Window::show() {
 
 void Window::hide() {
   if (hide_level_++ == 0) {
-    if (tool_tip_ != nullptr) {
-      tool_tip_->close();
+    end_interactions();
+    // a callback of a menu that ended may have shown it again
+    if (!is_hidden()) {
+      return;
     }
     if (platform_window_ != nullptr && !hidden_by_feel_) {
       platform_window_->hide();
