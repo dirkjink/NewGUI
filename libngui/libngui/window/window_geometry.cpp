@@ -29,8 +29,7 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/window_decorator.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/private/application_private.hpp>
+#include <libngui/private/screen_at.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/tool_tip_popup.hpp>
@@ -50,7 +49,6 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <vector>
 
 namespace ngui {
 
@@ -411,25 +409,11 @@ std::expected<void, Error> Window::set_window_alignment(
 WindowAlignmentInfo Window::get_window_alignment() const { return alignment_; }
 
 std::optional<gfx::Rect> Window::screen_area() const {
-  // the screen with the window's middle, else the first; without the
-  // system's panels
-  const details::PlatformUse use;
-  platform::extension::Platform* platform = use.get();
-  if (platform == nullptr) {
+  // the screen with the window's middle, without the system's panels
+  const auto screen = details::screen_at(
+      gfx::Point{(frame_.x0 + frame_.x1) / 2, (frame_.y0 + frame_.y1) / 2});
+  if (!screen.has_value()) {
     return std::nullopt;
-  }
-  const std::vector<platform::extension::DisplayInfo> displays =
-      platform->displays();
-  if (displays.empty()) {
-    return std::nullopt;
-  }
-  const gfx::Point center = {(frame_.x0 + frame_.x1) / 2,
-                             (frame_.y0 + frame_.y1) / 2};
-  const platform::extension::DisplayInfo* screen = &displays.front();
-  for (const platform::extension::DisplayInfo& display : displays) {
-    if (display.frame.contains(center)) {
-      screen = &display;
-    }
   }
   return screen->usable.width() > 0 && screen->usable.height() > 0
              ? screen->usable

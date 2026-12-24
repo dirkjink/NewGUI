@@ -11,6 +11,7 @@
 
 #include "support/fixed_text_system.hpp"
 #include "support/pixel_backend.hpp"
+#include "support/running_screens.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
@@ -239,6 +240,31 @@ TEST(WindowPlacementTest, WindowsMoveCenterAndConvert) {
   EXPECT_EQ(rect_to_screen, (gfx::Rect{836, 512, 838, 514}));
   EXPECT_EQ(rect_from_screen, (gfx::Rect{1, 2, 3, 4}));
   EXPECT_EQ(platform_frame, on_screen);
+}
+
+TEST(WindowPlacementTest, AWindowOffEveryScreenCountsAsOnThePrimaryOne) {
+  // What is tested: center_on_screen() of a window 100 × 100 off every screen,
+  //   with the screens (0, 0, 800, 600) and (1000, 0, 1800, 600), the second
+  //   the primary one; the same of a window on the first screen.
+  // Success criteria: The first window is centered on the primary screen, at
+  //   (1350, 250), the second on its own, at (350, 250).
+  // Why it matters: Alerts already chose the primary screen, windows and
+  //   menus the first one the system named, which may be any.
+  //
+  // Given
+  const RunningScreens screens(
+      {{.frame = {0, 0, 800, 600}, .scale = 1, .primary = false},
+       {.frame = {1000, 0, 1800, 600}, .scale = 1, .primary = true}});
+  Window off({5000, 5000, 5100, 5100}, "off");
+  Window on({10, 10, 110, 110}, "on");
+
+  // When
+  off.center_on_screen();
+  on.center_on_screen();
+
+  // Then
+  EXPECT_EQ(off.frame().left_top(), (gfx::Point{1350, 250}));
+  EXPECT_EQ(on.frame().left_top(), (gfx::Point{350, 250}));
 }
 
 TEST(WindowPlacementTest, TheFeelTellsModalAndFloating) {

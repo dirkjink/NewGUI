@@ -586,6 +586,7 @@ target_sources(libngui
         libngui/private/foundation/read_file.hpp
         libngui/private/remote_services.hpp
         libngui/widgets/private/screen_frame.hpp
+        libngui/private/screen_at.hpp
         libngui/private/scripting_support.hpp
         libngui/layout/private/spacing.hpp
         libngui/layout/private/split_layout.hpp
@@ -677,14 +678,14 @@ target_sources(libngui
         libngui/platform/sdl3/linux/private/linux_input_shape.hpp
         libngui/platform/sdl3/linux/private/x11_drag_drop.hpp
         libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp
+        libngui/platform/sdl3/linux/private/x11_windows.hpp
+        libngui/platform/sdl3/linux/private/xlib.hpp
         libngui/platform/sdl3/linux/private/xdnd_data.hpp
         libngui/platform/sdl3/macos/private/cocoa_drag_drop.hpp
         libngui/platform/sdl3/macos/private/cocoa_input_shape.hpp
         libngui/platform/sdl3/macos/private/cocoa_materials.hpp
         libngui/platform/sdl3/macos/private/cocoa_menu_bar.hpp
         libngui/platform/sdl3/macos/private/cocoa_notifications.hpp
-        libngui/platform/sdl3/linux/private/x11_windows.hpp
-        libngui/platform/sdl3/linux/private/xlib.hpp
         libngui/platform/sdl3/windows/private/ole_drag_drop.hpp
         libngui/platform/sdl3/windows/private/win_accent.hpp
         libngui/platform/sdl3/windows/private/win_notifications.hpp

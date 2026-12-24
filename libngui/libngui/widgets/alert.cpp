@@ -39,8 +39,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/private/application_private.hpp>
+#include <libngui/private/screen_at.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -82,30 +81,11 @@ float large_icon_size() {
       12.0F);
 }
 
-// The screen the point is on (the primary one, without a platform 640 ×
-// 480, as Haiku's fallback).
+// The frame of the screen the point is on (the primary one, without a platform
+// 640 × 480, as Haiku's fallback).
 gfx::Rect screen_frame_at(std::optional<gfx::Point> where = std::nullopt) {
-  const ngui::details::PlatformUse use;
-  if (platform::extension::Platform* platform = use.get()) {
-    const std::vector<platform::extension::DisplayInfo> displays =
-        platform->displays();
-    if (where.has_value()) {
-      for (const platform::extension::DisplayInfo& display : displays) {
-        if (display.frame.contains(*where)) {
-          return display.frame;
-        }
-      }
-    }
-    for (const platform::extension::DisplayInfo& display : displays) {
-      if (display.primary) {
-        return display.frame;
-      }
-    }
-    if (!displays.empty()) {
-      return displays.front().frame;
-    }
-  }
-  return {0, 0, 640, 480};
+  const auto screen = ngui::details::screen_at(where);
+  return screen.has_value() ? screen->frame : gfx::Rect{0, 0, 640, 480};
 }
 
 // The system icon of an alert type (Haiku's _CreateTypeIcon()), empty for
