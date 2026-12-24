@@ -383,6 +383,8 @@ its own below the header names the source and the starting commit:
 ```
 
 `reuse annotate` is not used on such files: it drops text it does not know.
+A holder or license new to the libraries also goes into
+`libngui/LICENSE-THIRD-PARTY.txt`, which an installation carries.
 
 **File ported in parts.** A file that contains any code ported from Haiku
 carries this header too, however much of it is new, with `in parts` after the

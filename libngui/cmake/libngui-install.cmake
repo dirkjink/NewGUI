@@ -102,5 +102,12 @@ install(FILES
         "${PROJECT_BINARY_DIR}/libngui-config.cmake"
         "${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
-install(FILES LICENSE
+# The licenses: NewGUI's, the notices for the code and icons of others in the
+# libraries, and those of the fonts embedded in ngui::text. Their licenses
+# want them in every copy (ADR-158).
+install(FILES LICENSE LICENSE-THIRD-PARTY.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libngui)
+if(LIBNGUI_WITH_TEXT)
+    install(FILES data/fonts/OFL.txt data/fonts/LICENSE-Liberation.txt
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libngui)
+endif()

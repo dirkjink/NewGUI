@@ -30,6 +30,9 @@ The MIT license wants these notices kept.
   hash.
 - **Every package holds a copy of `LICENSE`** and installs it to `share/licenses/<package>`, also the programs that
   are not installed themselves.
+- **`libngui` also installs the notices of others** beside it, which goes beyond the template: the licenses of the code
+  and data in its libraries want them in every copy. `LICENSE-THIRD-PARTY.txt` holds those of Haiku, The Open Group
+  and Digital Equipment Corporation; `OFL.txt` and `LICENSE-Liberation.txt` are those of the embedded fonts.
 
 ## Consequences
 
@@ -37,12 +40,15 @@ The MIT license wants these notices kept.
 
 - The job "Format and spelling" runs `reuse lint`: a file without a statement, or a license without its text in
   `LICENSES/`, fails the pull request.
-- An installation carries NewGUI's license.
+- An installation of `libngui` carries NewGUI's license and the notices its contents ask for.
 
 **Negative:**
 
 - The conversion touched about 1,100 files. `.git-blame-ignore-revs` names the commit.
 - `reuse lint` does not notice a foreign notice that is lost when code is taken over; that stays with the review.
+- `LICENSE-THIRD-PARTY.txt` is kept by hand: no check notices a holder that is missing there.
+- The licenses of the linked libraries (Skia, SDL, HarfBuzz and others) are not installed. Whoever passes on a finished
+  program collects them; vcpkg puts each into `share/<port>/copyright`.
 - `reuse annotate` drops text it does not know and must not be used on files with foreign notices.
 
 **Neutral:**

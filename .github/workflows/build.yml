@@ -472,6 +472,10 @@ jobs:
           for package in libngui ngui_hey ngui_replay; do
             cmp LICENSE "$RUNNER_TEMP/prefix/share/licenses/$package/LICENSE"
           done
+          # and libngui the notices of others and the licenses of its fonts
+          for file in LICENSE-THIRD-PARTY.txt data/fonts/OFL.txt data/fonts/LICENSE-Liberation.txt; do
+            cmp "libngui/$file" "$RUNNER_TEMP/prefix/share/licenses/libngui/$(basename "$file")"
+          done
           "$RUNNER_TEMP/prefix/bin/ngui-hey" --help
           "$RUNNER_TEMP/prefix/bin/ngui-replay" --help
           # shared: the installed tools load the installed library through
