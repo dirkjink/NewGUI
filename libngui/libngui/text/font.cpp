@@ -19,6 +19,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/shape.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/text/unicode_block.hpp>
 
@@ -217,8 +218,7 @@ std::vector<std::string_view> split_characters(std::string_view text) {
   std::vector<std::string_view> characters;
   std::size_t start = 0;
   for (std::size_t i = 1; i <= text.size(); i++) {
-    if (i == text.size() ||
-        (static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
+    if (i == text.size() || !ngui::details::is_utf8_continuation(text[i])) {
       characters.push_back(text.substr(start, i - start));
       start = i;
     }

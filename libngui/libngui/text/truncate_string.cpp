@@ -20,6 +20,7 @@
 
 #include <libngui/text/private/truncate_string.hpp>
 
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <cstddef>
@@ -42,7 +43,7 @@ class Chars {
  public:
   explicit Chars(std::string_view string) : string_(string) {
     for (std::size_t i = 0; i < string.size(); i++) {
-      if ((static_cast<unsigned char>(string[i]) & 0xc0) != 0x80) {
+      if (!ngui::details::is_utf8_continuation(string[i])) {
         starts_.push_back(i);
       }
     }

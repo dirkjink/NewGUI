@@ -23,7 +23,6 @@
 
 #include <libngui/widgets/menu_item.hpp>
 
-#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/glyph_run.hpp>
@@ -42,6 +41,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/foundation/utf8_text.hpp>
+#include <libngui/private/invocation.hpp>
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -394,20 +394,14 @@ std::expected<void, Error> MenuItem::invoke(const Message* message) {
   }
 
   // NewGUI: no watching (Haiku: InvokeKind(), SendNotices())
-  if (message == nullptr) {
-    message = this->message();
+  auto invocation = ngui::details::invocation_of(*this, message, this);
+  if (!invocation.has_value()) {
+    return std::unexpected(invocation.error());
   }
-  if (message == nullptr) {
-    return failure(ErrorCode::invalid_argument, "no message to send");
-  }
+  (void)invocation->add_int32("index",
+                              super_ != nullptr ? super_->index_of(this) : -1);
 
-  Message clone = *message;
-  (void)clone.add_int32("index",
-                        super_ != nullptr ? super_->index_of(this) : -1);
-  (void)clone.add_int64("when", Clock::get_default().now().count());
-  (void)clone.add_pointer("source", this);
-
-  return Invoker::invoke(&clone);
+  return Invoker::invoke(&*invocation);
 }
 
 bool MenuItem::invoke_by_shortcut() {

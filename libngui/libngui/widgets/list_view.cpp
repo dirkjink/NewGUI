@@ -61,8 +61,8 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/private/click_speed.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/scroll_view.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -866,7 +866,7 @@ look::ControlStateFlags ListView::row_flags(const ListItem* item) const {
   if (item->is_selected()) {
     flags |= look::ControlState::activated;
   }
-  if (is_focus() && window() != nullptr && window()->is_active()) {
+  if (details::has_active_focus(*this)) {
     flags |= look::ControlState::focused;
   }
   return flags;

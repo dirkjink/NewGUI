@@ -22,7 +22,6 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -32,6 +31,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/invocation.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
@@ -263,30 +263,24 @@ std::int32_t ListView::current_selection(std::int32_t index) const {
 }
 
 std::expected<void, Error> ListView::invoke(const Message* message) {
-  if (message == nullptr) {
-    message = this->message();
+  auto invocation = ngui::details::invocation_of(*this, message, this);
+  if (!invocation.has_value()) {
+    return std::unexpected(invocation.error());
   }
-  if (message == nullptr) {
-    return failure(ErrorCode::invalid_argument, "no message to send");
-  }
-
-  Message clone = *message;
-  (void)clone.add_int64("when", Clock::get_default().now().count());
-  (void)clone.add_pointer("source", this);
 
   if (selection_mode_ == ListViewType::single_selection) {
-    (void)clone.add_int32("index", first_selected_);
+    (void)invocation->add_int32("index", first_selected_);
   } else {
     if (first_selected_ >= 0) {
       for (std::int32_t i = first_selected_; i <= last_selected_; i++) {
         if (item_at(i)->is_selected()) {
-          (void)clone.add_int32("index", i);
+          (void)invocation->add_int32("index", i);
         }
       }
     }
   }
 
-  return Invoker::invoke(&clone);
+  return Invoker::invoke(&*invocation);
 }
 
 void ListView::deselect_all() {

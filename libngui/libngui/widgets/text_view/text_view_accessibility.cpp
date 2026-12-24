@@ -15,6 +15,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -65,7 +66,7 @@ std::size_t character_end(std::string_view text, std::size_t offset,
   }
   std::size_t end = offset + character_bytes;
   while (end > offset && end < text.size() &&
-         (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) {
+         ngui::details::is_utf8_continuation(text[end])) {
     end--;
   }
   // bytes that are no UTF-8 are cut where the length ends

@@ -534,7 +534,7 @@ bool Writer::write_text_run(const Op& op) {
   // one glyph per code point, in order
   std::vector<std::size_t> starts;
   for (std::size_t i = 0; i < text.size(); i++) {
-    if ((static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
+    if (!ngui::details::is_utf8_continuation(text[i])) {
       starts.push_back(i);
     }
   }

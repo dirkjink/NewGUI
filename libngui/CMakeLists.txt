@@ -586,6 +586,8 @@ target_sources(libngui
         libngui/private/foundation/read_file.hpp
         libngui/private/remote_services.hpp
         libngui/widgets/private/screen_frame.hpp
+        libngui/widgets/private/window_focus.hpp
+        libngui/private/invocation.hpp
         libngui/private/screen_at.hpp
         libngui/private/scripting_support.hpp
         libngui/layout/private/spacing.hpp

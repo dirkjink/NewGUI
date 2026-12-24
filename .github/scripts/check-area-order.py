@@ -33,7 +33,7 @@ AREAS = (
     ("foundation", ("clock", "details/", "error", "export*", "flags", "foundation/",
                     "interface_defs", "standard_cursor", "version", "window_defs")),
     ("gfx", ("gfx/", "mime_type")),
-    ("messaging", ("app_defs", "autolock", "handler", "invoker", "locker", "looper", "looper_port",
+    ("messaging", ("app_defs", "autolock", "handler", "invocation", "invoker", "locker", "looper", "looper_port",
                    "message", "message_*", "messenger", "platform_event", "property_info",
                    "scripting_support")),
     ("locale", ("locale/",)),

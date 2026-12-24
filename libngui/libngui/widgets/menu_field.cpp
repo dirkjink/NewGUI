@@ -48,6 +48,7 @@
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines MenuBarLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/menu_field_bar.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/separator_item.hpp>
 #include <libngui/window.hpp>
 
@@ -573,7 +574,7 @@ void MenuField::draw_menu_bar(look::DrawContext& context) {
     flags |= look::ControlState::disabled;
   }
 
-  if (is_focus() && window() != nullptr && window()->is_active()) {
+  if (details::has_active_focus(*this)) {
     flags |= look::ControlState::focused;
   }
 

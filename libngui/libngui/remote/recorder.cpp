@@ -18,6 +18,7 @@
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/foundation/utf8_path.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/private/platform_event.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/remote/private/local_socket.hpp>
@@ -229,7 +230,7 @@ std::string bullets(std::string_view text) {
     const auto byte = static_cast<unsigned char>(text[i]);
     if (byte < 0x20 || byte == 0x7f) {
       masked += static_cast<char>(byte);
-    } else if (i == 0 || (byte & 0xc0) != 0x80) {
+    } else if (i == 0 || !ngui::details::is_utf8_continuation(text[i])) {
       masked += "•";
     }
   }

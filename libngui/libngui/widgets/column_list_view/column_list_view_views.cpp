@@ -27,6 +27,7 @@
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/private/click_speed.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
 
@@ -761,7 +762,7 @@ void details::ColumnRowView::forget_column(const Column* column) {
 }
 
 bool details::ColumnRowView::highlighted() const {
-  return master_->is_focus() && window() != nullptr && window()->is_active();
+  return has_active_focus(*master_);
 }
 
 details::ColumnScrollBar::ColumnScrollBar(View* target, View* titles)

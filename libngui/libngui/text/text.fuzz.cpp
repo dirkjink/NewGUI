@@ -7,6 +7,7 @@
 #include "fuzz_target.hpp"
 #include <libngui/gfx/glyph_run.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -40,7 +41,7 @@ bool is_valid_utf8(std::string_view text) {
       return false;
     }
     for (std::size_t k = 1; k < length; k++) {
-      if ((static_cast<unsigned char>(text[i + k]) & 0xc0) != 0x80) {
+      if (!ngui::details::is_utf8_continuation(text[i + k])) {
         return false;
       }
     }
