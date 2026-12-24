@@ -377,7 +377,11 @@ jobs:
           case "$PRESET" in
             multi)
               cmake --preset multi -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-              cmake --workflow --preset multi ;;
+              cmake --build --preset multi-debug
+              cmake --build --preset multi-release
+              # One tree for both is what this preset shows. The tests run
+              # once: the job "linux" runs them in Release.
+              ctest --preset multi-debug ;;
             tidy)
               cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
@@ -598,37 +602,34 @@ jobs:
         with:
           cache-key: reproducible-${{ matrix.compiler.name }}
 
+      # Presets, not the packages, map the paths of every package but libngui
+      # (ADR-097). This build leaves the preset's flags out, so that libngui
+      # has only its own prefix map; the tools, which link it, get one of
+      # their own through CMAKE_PROJECT_<name>_INCLUDE. One build per place
+      # serves both.
       - name: Build twice at different paths and compare
         run: |
+          cat > "$RUNNER_TEMP/tool-flags.cmake" <<'EOF'
+          cmake_path(GET CMAKE_BINARY_DIR PARENT_PATH place)
+          string(APPEND CMAKE_CXX_FLAGS " -ffile-prefix-map=${place}/=")
+          EOF
           for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
             mkdir -p "$dir/src"
             git archive HEAD | tar -x -C "$dir/src"
             (cd "$dir/src" \
               && cmake --preset ci -B "$dir/build" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
                 -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Wdate-time" \
+                -DCMAKE_PROJECT_ngui_hey_INCLUDE="$RUNNER_TEMP/tool-flags.cmake" \
+                -DCMAKE_PROJECT_ngui_replay_INCLUDE="$RUNNER_TEMP/tool-flags.cmake" \
               && cmake --build "$dir/build")
           done
           # The core library (with its embedded icons), the text library
           # (embedded fonts) and the icon renderer: their own prefix maps
-          # hold them.
-          for file in libngui/libngui.a libngui/libngui_text.a libngui/libngui_svg.a; do
+          # hold them. Then the tools.
+          for file in libngui/libngui.a libngui/libngui_text.a libngui/libngui_svg.a \
+              ngui_hey/ngui-hey ngui_replay/ngui-replay; do
             sha256sum "$RUNNER_TEMP"/a/build/$file \
               "$RUNNER_TEMP"/b/other/place/build/$file | tee hashes.txt
-            test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
-          done
-
-      # The tools take their prefix map from the presets, as every package
-      # but libngui (ADR-097): built with the preset ci, below each copy.
-      - name: Build the tools twice with the preset and compare
-        run: |
-          for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
-            (cd "$dir/src" \
-              && cmake --preset ci -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF \
-              && cmake --build build/ci --target ngui_hey ngui_replay)
-          done
-          for file in ngui_hey/ngui-hey ngui_replay/ngui-replay; do
-            sha256sum "$RUNNER_TEMP"/a/src/build/ci/$file \
-              "$RUNNER_TEMP"/b/other/place/src/build/ci/$file | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
 

@@ -87,7 +87,7 @@ cmake --workflow --preset ci
 | `docs` | Debug | coverage with all backends, SDL3 and AccessKit, JUnit output of the tests, API reference (needs GCC or Clang, Doxygen 1.9.8+, on Linux the headers for X11 and Wayland) |
 | `fuzz`, `fuzz-skia` | RelWithDebInfo | libFuzzer programs with ASan and UBSan (needs Clang: `CC=clang CXX=clang++`), `fuzz-skia` for the targets that draw with Skia |
 | `skia`, `skia-msvc` | RelWithDebInfo | with Skia, Blend2D, SDL3 and AccessKit from the vcpkg ports: Skia backend (`ngui::skia`), SDL3 platform (`ngui::sdl3`), the demo `ngui-demo` (package `ngui_demo/`), the gallery `ngui-gallery` (package `ngui_gallery/`) and the showcase `ngui-showcase` (package `ngui_showcase/`); the first build of Skia takes a long time, after that it comes from vcpkg's binary cache. On Linux SDL3 needs the development headers of the window system: `sudo apt install libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev` |
-| `bench` | Release | benchmarks of the CPU path |
+| `bench` | Release | benchmarks of the CPU path and the gallery, which draws the site's screenshots |
 
 All presets build the text subsystem (`ngui::text`, feature `text`: HarfBuzz, libunibreak and the bundled fonts) and the vector icons (`ngui::svg`, feature `svg`: lunasvg).
 

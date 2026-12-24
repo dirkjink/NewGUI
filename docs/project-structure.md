@@ -77,7 +77,7 @@ NewGUI/
 | `skia`, `skia-msvc` | all backends, SDL3, AccessKit and the demo, warnings as errors |
 | `docs` | coverage with all backends, test evidence and API reference for the docs site |
 | `fuzz`, `fuzz-skia` | libFuzzer targets (Clang), `fuzz-skia` for the targets that draw with Skia |
-| `bench` | benchmarks of the CPU path |
+| `bench` | benchmarks of the CPU path, and the gallery for the docs site's screenshots |
 
 ```sh
 export VCPKG_ROOT=~/vcpkg

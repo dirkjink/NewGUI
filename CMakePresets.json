@@ -163,7 +163,7 @@
     },
     {
       "name": "docs",
-      "displayName": "Debug, static, coverage with Skia and SDL3, API reference, gallery, warnings as errors (docs site)",
+      "displayName": "Debug, static, coverage with Skia and SDL3, API reference, warnings as errors (docs site)",
       "inherits": [
         "dev"
       ],
@@ -177,9 +177,7 @@
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "LIBNGUI_WITH_SDL3": "ON",
-        "LIBNGUI_WITH_ACCESSKIT": "ON",
-        "NEWGUI_BUILD_GALLERY": "ON",
-        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg"
+        "LIBNGUI_WITH_ACCESSKIT": "ON"
       }
     },
     {
@@ -253,7 +251,7 @@
     },
     {
       "name": "bench",
-      "displayName": "Benchmarks of the CPU path (Release, Skia and Blend2D)",
+      "displayName": "Benchmarks of the CPU path and the gallery's screenshots (Release, Skia and Blend2D)",
       "inherits": [
         "base",
         "flags"
@@ -264,6 +262,8 @@
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "NEWGUI_BUILD_BENCHMARKS": "ON",
+        "NEWGUI_BUILD_GALLERY": "ON",
+        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
       }
     }

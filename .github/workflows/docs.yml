@@ -121,6 +121,14 @@ jobs:
             --benchmark_report_aggregates_only=true \
             --benchmark_out=build/bench/bench.json --benchmark_out_format=json
 
+      # The gallery's window in every look, light and dark, for the start
+      # page and the README, which shows them from the site: drawn by the
+      # commit being deployed, without a screen (headless platform), at twice
+      # the pixels for sharp screens. From the Release tree of the
+      # benchmarks: instrumented for coverage it takes minutes.
+      - name: Draw the screenshots of the gallery
+        run: build/bench/ngui_gallery/ngui-gallery --snapshot docs/gallery --scale 2
+
       - name: Keep the benchmark results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -151,14 +159,6 @@ jobs:
             --json-summary build/docs/coverage-summary.json \
             --print-summary \
             build/docs
-
-      # The gallery's window in every look, light and dark, for the start
-      # page and the README, which shows them from the site: drawn by the
-      # commit being deployed, without a screen (headless platform), at twice
-      # the pixels for sharp screens. After the coverage report, which this
-      # run of an instrumented program must not change.
-      - name: Draw the screenshots of the gallery
-        run: build/docs/ngui_gallery/ngui-gallery --snapshot docs/gallery --scale 2
 
       - name: Generate the test-evidence page
         run: python3 .github/scripts/generate-test-catalog.py
