@@ -651,7 +651,7 @@ bool ListView::add_item(std::unique_ptr<ListItem> item, std::int32_t index) {
     recalc_item_tops(index + 1);
 
     fixup_scroll_bar();
-    invalidate_from(index);
+    invalidate();
   }
 
   return true;
@@ -722,7 +722,7 @@ std::unique_ptr<ListItem> ListView::remove_item(std::int32_t index) {
   const bool was_selected = removed->is_selected();
   take_from_list(index);
 
-  invalidate_from(index);
+  invalidate();
   fixup_scroll_bar();
 
   if (was_selected) {

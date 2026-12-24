@@ -507,7 +507,6 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void take_from_list(std::int32_t index);
   void measure_anew();
   void fixup_scroll_bar();
-  void invalidate_from(std::int32_t index);
   void update_items();
   bool do_select(std::int32_t index, bool extend);
   bool do_select(std::int32_t from, std::int32_t to, bool extend);

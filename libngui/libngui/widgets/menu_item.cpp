@@ -254,12 +254,10 @@ void MenuItem::get_content_size(float* width, float* height) {
   // the menu's font metrics, which the sizes below use
   super_->cache_font_info();
 
-  // in the menu's font (View::set_font())
-  cached_width_ = details::ViewText::width(
-      super_->own_font(), text::TextSystem::get_default(), label_);
-
   if (width != nullptr) {
-    *width = std::ceil(cached_width_);
+    // in the menu's font (View::set_font())
+    *width = std::ceil(details::ViewText::width(
+        super_->own_font(), text::TextSystem::get_default(), label_));
   }
   if (height != nullptr) {
     *height = super_->font_height_;

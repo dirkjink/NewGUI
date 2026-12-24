@@ -126,8 +126,6 @@ class LIBNGUI_EXPORT ListItem {
   // consistency analysis 2026-12-16T15-02-14, finding 36). Haiku's were public.
   void select();
   void deselect();
-  void set_expanded(bool expanded);
-  void set_outline_level(std::uint32_t level);
 
   static std::uint64_t next_serial();
   [[nodiscard]] bool has_subitems() const;

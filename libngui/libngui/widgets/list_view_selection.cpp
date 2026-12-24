@@ -394,11 +394,6 @@ void ListView::fixup_scroll_bar() {
   }
 }
 
-void ListView::invalidate_from(std::int32_t /* index*/) {
-  // NewGUI: views are redrawn whole
-  invalidate();
-}
-
 void ListView::update_items() {
   const text::TextSystem& text = text::TextSystem::get_default();
   for (std::int32_t i = 0; i < count_items(); i++) {

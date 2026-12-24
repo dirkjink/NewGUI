@@ -66,13 +66,9 @@ void ListItem::update(View* owner, const text::TextSystem& text,
       std::ceil(fh.ascent + fh.descent + fh.leading)));
 }
 
-void ListItem::set_expanded(bool expanded) { expanded_ = expanded; }
-
 bool ListItem::is_expanded() const { return expanded_; }
 
 std::uint32_t ListItem::outline_level() const { return level_; }
-
-void ListItem::set_outline_level(std::uint32_t level) { level_ = level; }
 
 bool ListItem::has_subitems() const { return has_subitems_; }
 

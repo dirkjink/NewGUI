@@ -19,7 +19,6 @@ enum class MenuSymbol : std::uint8_t {
   control,
   option,
   alt,
-  menu,
   command  // NewGUI: ⌘, the Command key of Mac keyboards; stays the last
            // (menu_symbol_image() keeps one image per symbol)
 };

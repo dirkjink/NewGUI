@@ -1058,44 +1058,27 @@ void TabView::init_object(bool layouted, ButtonWidth width) {
 
   set_view_color(look::ColorRole::panel_background);
 
-  container_view_ = nullptr;
   init_container_view(layouted);
 }
 
 void TabView::init_container_view(bool layouted) {
-  bool needs_layout = false;
-  bool created_container = false;
   std::unique_ptr<View> container;
   if (layouted) {
     if (get_layout() == nullptr) {
       set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal));
-      needs_layout = true;
     }
-
-    if (container_view_ == nullptr) {
-      container = std::make_unique<View>("view container", ViewFlag::will_draw);
-      container->set_layout(std::make_unique<layout::CardLayout>());
-      created_container = true;
-    }
-  } else if (container_view_ == nullptr) {
+    container = std::make_unique<View>("view container", ViewFlag::will_draw);
+    container->set_layout(std::make_unique<layout::CardLayout>());
+  } else {
     container = std::make_unique<View>(bounds(), "view container", follow_all,
                                        ViewFlag::will_draw);
-    created_container = true;
   }
 
-  if (created_container) {
-    container_view_ = container.get();
-  }
-
-  if (needs_layout || created_container) {
-    layout_container_view(layouted);
-  }
-
-  if (created_container) {
-    container_view_->set_view_color(look::ColorRole::panel_background);
-    add_child(std::move(container));
-  }
+  container_view_ = container.get();
+  layout_container_view(layouted);
+  container_view_->set_view_color(look::ColorRole::panel_background);
+  add_child(std::move(container));
 }
 
 gfx::Size TabView::tabs_min_size() const {

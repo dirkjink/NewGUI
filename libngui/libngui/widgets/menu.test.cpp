@@ -513,10 +513,6 @@ TEST(MenuTest, ShortcutSymbolsFollowTheCommandKey) {
       widgets::details::menu_symbol_image(
           widgets::details::MenuSymbol::command),
       widgets::details::menu_symbol_image(widgets::details::MenuSymbol::alt));
-  EXPECT_NE(
-      widgets::details::menu_symbol_image(
-          widgets::details::MenuSymbol::command),
-      widgets::details::menu_symbol_image(widgets::details::MenuSymbol::menu));
   EXPECT_EQ(control_symbol_with_alt, widgets::details::MenuSymbol::control);
   EXPECT_EQ(control_with_alt - command_with_alt, 5);
 #if LIBNGUI_IS(OS_MACOS)

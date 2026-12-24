@@ -224,7 +224,7 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, std::int32_t index) {
     return false;
   }
 
-  lay_out_changed_items(index);
+  lay_out_changed_items();
 
   return true;
 }
@@ -241,12 +241,11 @@ bool Menu::add_item(std::unique_ptr<MenuItem> item, gfx::Rect frame) {
   // Haiku's inclusive rectangle
   item->bounds_ = {frame.x0, frame.y0, frame.x1 - 1, frame.y1 - 1};
 
-  const std::int32_t index = count_items();
-  if (!insert_item(std::move(item), index)) {
+  if (!insert_item(std::move(item), count_items())) {
     return false;
   }
 
-  lay_out_shown_items(index);
+  lay_out_shown_items();
 
   return true;
 }
@@ -323,9 +322,9 @@ std::unique_ptr<MenuItem> Menu::replace_item(std::int32_t index,
   // cannot fail: the index is within the items
   (void)insert_item(std::move(item), at);
   if (layout_ != MenuLayout::in_matrix) {
-    lay_out_changed_items(at);
+    lay_out_changed_items();
   } else {
-    lay_out_shown_items(at);
+    lay_out_shown_items();
   }
   return old;
 }
@@ -651,7 +650,7 @@ void Menu::sort_items(const MenuItemCompare& compare) {
                              return compare(a.get(), b.get()) < 0;
                            });
 
-  lay_out_changed_items(0);
+  lay_out_changed_items();
 }
 
 bool Menu::swap_items(std::int32_t index_a, std::int32_t index_b) {
@@ -662,7 +661,7 @@ bool Menu::swap_items(std::int32_t index_a, std::int32_t index_b) {
   std::swap(items_[static_cast<std::size_t>(index_a)],
             items_[static_cast<std::size_t>(index_b)]);
 
-  lay_out_changed_items(std::min(index_a, index_b));
+  lay_out_changed_items();
 
   return true;
 }
@@ -677,7 +676,7 @@ bool Menu::move_item(std::int32_t index_from, std::int32_t index_to) {
   items_.erase(items_.begin() + index_from);
   items_.insert(items_.begin() + index_to, std::move(item));
 
-  lay_out_changed_items(std::min(index_from, index_to));
+  lay_out_changed_items();
 
   return true;
 }
@@ -774,24 +773,24 @@ std::unique_ptr<MenuItem> Menu::remove_item_at(std::int32_t index,
 
   if (ngui::details::invalidate_layout_of(*this) && window() != nullptr) {
     invalidate();
-    layout_items(0);
+    layout_items();
   }
 
   return item;
 }
 
-// After items came, went or moved, from \a index on: the layout hooks may
+// After items came, went or moved: the layout hooks may
 // destroy the menu (ADR-150), so the caller must not use it afterwards.
-void Menu::lay_out_changed_items(std::int32_t index) {
+void Menu::lay_out_changed_items() {
   if (ngui::details::invalidate_layout_of(*this)) {
-    lay_out_shown_items(index);
+    lay_out_shown_items();
   }
 }
 
-void Menu::lay_out_shown_items(std::int32_t index) {
+void Menu::lay_out_shown_items() {
   if (window() != nullptr && !window()->is_hidden()) {
     invalidate();
-    layout_items(index);
+    layout_items();
   }
 }
 
@@ -799,7 +798,7 @@ bool Menu::relayout_if_needed() {
   if (!use_cached_menu_layout_) {
     use_cached_menu_layout_ = true;
     cache_font_info();
-    layout_items(0);
+    layout_items();
     return true;
   }
   return false;

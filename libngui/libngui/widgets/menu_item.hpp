@@ -205,7 +205,6 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
   // Haiku's inclusive rectangle
   gfx::Rect bounds_ = {0, 0, -1, -1};
   ModifierFlags modifiers_;
-  float cached_width_ = 0;
   std::int32_t trigger_index_ = -1;
   char user_trigger_ = 0;
   bool mark_ = false;
