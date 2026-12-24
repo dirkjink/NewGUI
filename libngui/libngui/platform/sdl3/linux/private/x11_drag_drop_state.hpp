@@ -9,14 +9,12 @@
 // What the parts of NewGUI's XDND share: x11_drag_drop.cpp with SDL's
 // event hook and the entry points, x11_drop_target.cpp, which takes
 // drops, and x11_drag_source.cpp, which drags out of the application.
-// The Xlib functions, the error trap, the atoms, the windows that take
-// drops and the drag out. Main thread, as all of XDND here.
+// The error trap, the atoms, the windows that take drops and the drag out.
+// Main thread, as all of XDND here.
 
 #include <libngui/gfx/point.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/linux/private/xdnd_data.hpp>
-#include <libngui/private/foundation/function_symbol.hpp>
-#include <libngui/private/foundation/library_symbols.hpp>
 
 #include <SDL3/SDL.h>
 
@@ -31,12 +29,13 @@
 #include <utility>
 #include <vector>
 
-#include <dlfcn.h>
-
 // after NewGUI's headers: Xlib defines Bool, Status, None and others as
 // macros
 #include <X11/X.h>
 #include <X11/Xlib.h>
+
+// after NewGUI's other headers, as it includes Xlib's
+#include <libngui/platform/sdl3/linux/private/xlib.hpp>
 
 namespace ngui::platform::details {
 
@@ -68,99 +67,6 @@ inline std::span<const long, 5> client_longs(
 // type with more is left out of the drop (another program must not make
 // the application allocate what it likes).
 inline constexpr std::size_t max_drop_data = std::size_t{64} * 1024 * 1024;
-
-// The functions of Xlib XDND needs, from the library SDL loaded too
-// (libX11.so.6).
-struct Xlib {
-  void* library = nullptr;
-  Atom (*intern_atom)(Display*, const char*, Bool) = nullptr;
-  char* (*get_atom_name)(Display*, Atom) = nullptr;
-  int (*free)(void*) = nullptr;
-  int (*get_window_property)(Display*, ::Window, Atom, long, long, Bool, Atom,
-                             Atom*, int*, unsigned long*, unsigned long*,
-                             unsigned char**) = nullptr;
-  Status (*send_event)(Display*, ::Window, Bool, long, XEvent*) = nullptr;
-  int (*convert_selection)(Display*, Atom, Atom, Atom, ::Window,
-                           Time) = nullptr;
-  Bool (*translate_coordinates)(Display*, ::Window, ::Window, int, int, int*,
-                                int*, ::Window*) = nullptr;
-  ::Window (*root_window_of)(Display*) = nullptr;
-  int (*flush)(Display*) = nullptr;
-  int (*set_selection_owner)(Display*, Atom, ::Window, Time) = nullptr;
-  ::Window (*get_selection_owner)(Display*, Atom) = nullptr;
-  Display* (*open_display)(const char*) = nullptr;
-  int (*close_display)(Display*) = nullptr;
-  int (*screen_of)(Display*) = nullptr;
-  Bool (*query_extension)(Display*, const char*, int*, int*, int*) = nullptr;
-  int (*change_property)(Display*, ::Window, Atom, Atom, int, int,
-                         const unsigned char*, int) = nullptr;
-  int (*delete_property)(Display*, ::Window, Atom) = nullptr;
-  Bool (*query_pointer)(Display*, ::Window, ::Window*, ::Window*, int*, int*,
-                        int*, int*, unsigned int*) = nullptr;
-  int (*select_input)(Display*, ::Window, long) = nullptr;
-  Status (*get_window_attributes)(Display*, ::Window,
-                                  XWindowAttributes*) = nullptr;
-  int (*define_cursor)(Display*, ::Window, Cursor) = nullptr;
-  Cursor (*create_font_cursor)(Display*, unsigned int) = nullptr;
-  int (*free_cursor)(Display*, Cursor) = nullptr;
-  // restacking (window_stacking.hpp)
-  Status (*reconfigure_wm_window)(Display*, ::Window, int, unsigned int,
-                                  XWindowChanges*) = nullptr;
-  // the cursors of the desktop's theme by name, if libXcursor is there
-  void* cursor_library = nullptr;
-  Cursor (*load_cursor_named)(Display*, const char*) = nullptr;
-  XErrorHandler (*set_error_handler)(XErrorHandler) = nullptr;
-  int (*sync)(Display*, Bool) = nullptr;
-
-  bool load() {
-    library = dlopen("libX11.so.6", RTLD_NOW | RTLD_LOCAL);
-    if (library == nullptr) {
-      return false;
-    }
-    ngui::details::SymbolBinder bind(library);
-    bind(intern_atom, "XInternAtom");
-    bind(get_atom_name, "XGetAtomName");
-    bind(free, "XFree");
-    bind(get_window_property, "XGetWindowProperty");
-    bind(send_event, "XSendEvent");
-    bind(convert_selection, "XConvertSelection");
-    bind(translate_coordinates, "XTranslateCoordinates");
-    bind(root_window_of, "XDefaultRootWindow");
-    bind(flush, "XFlush");
-    bind(set_selection_owner, "XSetSelectionOwner");
-    bind(get_selection_owner, "XGetSelectionOwner");
-    bind(open_display, "XOpenDisplay");
-    bind(close_display, "XCloseDisplay");
-    bind(screen_of, "XDefaultScreen");
-    bind(query_extension, "XQueryExtension");
-    bind(change_property, "XChangeProperty");
-    bind(delete_property, "XDeleteProperty");
-    bind(query_pointer, "XQueryPointer");
-    bind(select_input, "XSelectInput");
-    bind(get_window_attributes, "XGetWindowAttributes");
-    bind(define_cursor, "XDefineCursor");
-    bind(create_font_cursor, "XCreateFontCursor");
-    bind(free_cursor, "XFreeCursor");
-    bind(reconfigure_wm_window, "XReconfigureWMWindow");
-    bind(set_error_handler, "XSetErrorHandler");
-    bind(sync, "XSync");
-    cursor_library = dlopen("libXcursor.so.1", RTLD_NOW | RTLD_LOCAL);
-    if (cursor_library != nullptr) {
-      load_cursor_named = ngui::details::function_from_symbol<Cursor (*)(
-          Display*, const char*)>(
-          dlsym(cursor_library, "XcursorLibraryLoadCursor"));
-    }
-    return bind.complete();
-  }
-};
-
-inline const Xlib* load_xlib() {
-  static const Xlib* const library = []() -> const Xlib* {
-    static Xlib functions;
-    return functions.load() ? &functions : nullptr;
-  }();
-  return library;
-}
 
 // Absorbs the X errors of the requests made while it lives. XDND talks to
 // other programs with the windows, atoms and properties they name, and any
@@ -376,9 +282,6 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request);
 // says that it is done: the time GTK gives that.
 inline constexpr Uint64 peer_silence = 30'000;
 inline constexpr Uint64 drop_silence = 300'000;
-
-// x11_has_compositor() for \a display.
-bool is_composited(const Xlib& x, Display* display);
 
 // Ends the drops and the drag whose other program has been silent for longer
 // than that, as of \a now (SDL_GetTicks()); whether any still waits. Main

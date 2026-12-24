@@ -681,6 +681,8 @@ target_sources(libngui
         libngui/platform/sdl3/macos/private/cocoa_materials.hpp
         libngui/platform/sdl3/macos/private/cocoa_menu_bar.hpp
         libngui/platform/sdl3/macos/private/cocoa_notifications.hpp
+        libngui/platform/sdl3/linux/private/x11_windows.hpp
+        libngui/platform/sdl3/linux/private/xlib.hpp
         libngui/platform/sdl3/windows/private/ole_drag_drop.hpp
         libngui/platform/sdl3/windows/private/win_accent.hpp
         libngui/platform/sdl3/windows/private/win_notifications.hpp

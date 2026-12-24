@@ -40,7 +40,7 @@
 #include <utility>
 #include <vector>
 #ifdef LIBNGUI_WITH_XLIB
-#  include <libngui/platform/sdl3/linux/private/x11_drag_drop.hpp>
+#  include <libngui/platform/sdl3/linux/private/x11_windows.hpp>
 #endif
 
 namespace ngui::platform {
