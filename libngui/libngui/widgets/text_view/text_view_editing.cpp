@@ -693,8 +693,38 @@ void TextView::handle_input_method_changed(Message* message) {
   // composition that ends and stays (cancel_input_method()) then holds
   // nothing that typing would have refused. Confirmed text is typed through
   // key_down(), which filters and limits it.
-  show_composed_text(*message,
-                     fitting_max_bytes(filter_disallowed_chars(string), 0));
+  const std::string composed =
+      fitting_max_bytes(filter_disallowed_chars(string), selection_->length());
+  if (!composed.empty() && !selection_->is_empty() &&
+      !delete_selection_to_compose()) {
+    return;
+  }
+  show_composed_text(*message, composed);
+}
+
+// NewGUI: a composition replaces the selection, as typing does (Haiku kept
+// it, and composed in front of it). The step this begins for undo goes on with
+// the text confirmed or kept there, and brings the selection back also after a
+// composition that was canceled. False if a hook destroyed the view or ended
+// the composition.
+bool TextView::delete_selection_to_compose() {
+  const ngui::details::ViewWatch watch(this);
+  if (TypingUndoBuffer* undo_buffer = typing_undo()) {
+    undo_buffer->input_character(0);
+  }
+  const std::int32_t start = selection_->start();
+  delete_text(start, selection_->end());
+  if (watch.destroyed()) {
+    return false;
+  }
+  if (composition_ == nullptr) {
+    if (refresh(selection_->end())) {
+      show_caret();
+    }
+    return false;
+  }
+  selection_->collapse_to(std::min(start, text_length()));
+  return true;
 }
 
 // Types the text an input method confirmed.

@@ -68,7 +68,12 @@ void TextInput::key_down(std::string_view bytes) {
       }
 
       if (!previous_text_.has_value() || text() != *previous_text_) {
+        // an override may destroy the field and this view with it (ADR-150)
+        const ngui::details::ViewWatch watch(this);
         (void)control->invoke();
+        if (watch.destroyed()) {
+          return;
+        }
         previous_text_ = std::string(text());
       }
 

@@ -110,6 +110,12 @@ class MenuTracker : public ngui::details::MenuTracking {
                                              widgets::MenuItem* item,
                                              bool forward) const;
   bool open_or_choose(widgets::Menu* menu, widgets::MenuItem* item);
+  // menu->select_item(), which opens and closes submenus and so runs their
+  // hooks: they may end the tracking, and destroy the menu and this tracker
+  // (ADR-150). False if they did: nothing of either may be touched then.
+  [[nodiscard]] bool select_item(widgets::Menu* menu, widgets::MenuItem* item,
+                                 bool show_submenu = true,
+                                 bool select_first_item = false);
   [[nodiscard]] widgets::Menu* deepest_shown_menu() const;
   // the supermenu of \a menu, none for the root
   [[nodiscard]] widgets::Menu* outer(const widgets::Menu* menu) const;
@@ -117,6 +123,8 @@ class MenuTracker : public ngui::details::MenuTracking {
   static bool on_screen(const widgets::Menu* menu, gfx::Point screen);
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,
                                 gfx::Point screen);
+  [[nodiscard]] bool select_hovered(widgets::Menu* menu,
+                                    widgets::MenuItem* item, gfx::Point screen);
   static bool in_navigation_area(const widgets::Menu* menu, const Level& level,
                                  gfx::Point position,
                                  bool in_nav_area_rect_above);

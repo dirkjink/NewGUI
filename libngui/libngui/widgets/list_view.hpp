@@ -43,10 +43,12 @@ using ListItemCompare = std::function<int(const ListItem*, const ListItem*)>;
 /// A list of items, one below the other (Haiku's BListView): selected
 /// with the mouse (Shift extends, Command toggles in a multiple selection
 /// list) and the arrow keys, Home and End; a double click, Enter or Space
-/// invokes it. Each change of the selection calls selection_changed() and
-/// then sends the selection message (ADR-140), also while the selection
-/// follows the pressed mouse; invoking sends the invocation message, both with
-/// the selected indices ("index"). In a ScrollView it sets up the scroll bars.
+/// invokes what is selected, and nothing without a selection (Haiku sent the
+/// message without an index). Each change of the selection calls
+/// selection_changed() and then sends the selection message (ADR-140), also
+/// while the selection follows the pressed mouse; invoking sends the invocation
+/// message, both with the selected indices ("index"). In a ScrollView it sets
+/// up the scroll bars.
 ///
 /// Differences to Haiku: the list owns its items (add_item() takes them as
 /// std::unique_ptr, remove_item() and replace_item() give them back,
@@ -96,11 +98,12 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void detached_from_window() override;
   void targeted_by_scroll_view(ScrollView* view) override;
   /// Up, Down, Home, End select; Page Up and Down scroll and leave the
-  /// selection; Enter and Space invoke. As in Haiku; ColumnListView, which has
-  /// a focus row, treats Page Up, Page Down and Space differently (ADR-066).
+  /// selection; Enter and Space invoke what is selected. As in Haiku;
+  /// ColumnListView, which has a focus row, treats Page Up, Page Down and Space
+  /// differently (ADR-066).
   /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
-  /// Selects; a double click invokes.
+  /// Selects; a double click on a selected item invokes.
   /// \param where The mouse position, in the list view's coordinates.
   void mouse_down(gfx::Point where) override;
   /// In a single selection list: released on another item than the pressed
@@ -504,6 +507,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] look::ControlStateFlags row_flags(const ListItem* item) const;
   [[nodiscard]] std::int32_t pressed_index() const;
   void init_object(ListViewType type);
+  void end_press();
   // Takes \a item, which must not be nullptr, into owned_, and gives it back
   // (nullptr for an item the list does not own); list_ is the caller's.
   ListItem* own(std::unique_ptr<ListItem> item);

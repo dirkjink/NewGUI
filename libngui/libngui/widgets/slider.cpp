@@ -294,7 +294,12 @@ void Slider::mouse_down(gfx::Point point) {
   set_value(value_for_point(point));
 
   if (location() != initial_location_ && modification_message() != nullptr) {
+    // an override may destroy the slider (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     (void)invoke(modification_message());
+    if (watch.destroyed()) {
+      return;
+    }
   }
 
   // NewGUI: always as with B_ASYNCHRONOUS_CONTROLS
@@ -304,11 +309,11 @@ void Slider::mouse_down(gfx::Point point) {
 
 void Slider::mouse_up(gfx::Point point) {
   if (is_tracking()) {
+    set_tracking(false);
+    // last: an override may destroy the slider (ADR-150)
     if (location() != initial_location_) {
       (void)invoke();
     }
-
-    set_tracking(false);
   } else {
     Control::mouse_up(point);
   }

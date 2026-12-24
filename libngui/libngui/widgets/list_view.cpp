@@ -170,10 +170,15 @@ void ListView::detached_from_window() {
   // the window drops the mouse capture of a view that leaves, so no release
   // will come for a press: the selection no longer follows the mouse and
   // the next press is a new one
+  end_press();
+  View::detached_from_window();
+}
+
+// The press is over: the selection no longer follows the mouse, and stays.
+void ListView::end_press() {
   track_.is_active = false;
   track_.try_drag = false;
   track_.is_dragging = false;
-  View::detached_from_window();
 }
 
 void ListView::targeted_by_scroll_view(ScrollView* view) {
@@ -251,7 +256,11 @@ void ListView::key_down(std::string_view bytes) {
 
     case keys::enter:
     case keys::space:
-      (void)invoke();
+      // NewGUI: what is selected; without a selection nothing is invoked
+      // (Haiku sent the message without an index)
+      if (first_selected_ >= 0) {
+        (void)invoke();
+      }
       break;
 
     default:
@@ -369,11 +378,18 @@ void ListView::mouse_down(gfx::Point where) {
       std::fabs(delta.y) < double_click_threshold &&
       track_.item_serial == serial;
 
-  if (double_click && index >= first_selected_ && index <= last_selected_) {
+  // NewGUI: an item; beside the items, without a selection, Haiku sent the
+  // message without an index
+  if (double_click && index >= 0 && index >= first_selected_ &&
+      index <= last_selected_) {
     track_.drag_start = {1e9F, 1e9F};
     track_.last_click_time.reset();
+    // an override may destroy the list (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     (void)invoke();
-    View::mouse_down(where);
+    if (!watch.destroyed()) {
+      View::mouse_down(where);
+    }
     return;
   }
 
@@ -417,9 +433,7 @@ void ListView::mouse_up(gfx::Point where) {
   const bool was_dragging = track_.is_dragging;
 
   // drag is over
-  track_.is_active = false;
-  track_.try_drag = false;
-  track_.is_dragging = false;
+  end_press();
 
   // selection updating on drag is for single selection lists only
   // do not alter selection on drag and drop end
@@ -588,6 +602,11 @@ void ListView::make_focus(bool focused) {
 
 void ListView::window_activated(bool active) {
   View::window_activated(active);
+  // NewGUI: as ScrollBar's: whether the release still arrives in an inactive
+  // window is up to the platform
+  if (!active) {
+    end_press();
+  }
   // NewGUI (18.17): the selected rows may show the focus
   if (is_focus() && look().list_rows_by_look()) {
     invalidate();

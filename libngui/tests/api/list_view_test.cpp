@@ -30,6 +30,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <expected>
 #include <initializer_list>
 #include <memory>
 #include <string>
@@ -697,6 +698,89 @@ TEST(ListViewTest, ANewLookMeasuresTheItemsAnew) {
   EXPECT_EQ(after_look, 150);
   EXPECT_EQ(second_in_sidebar.y0, 30);
   EXPECT_EQ(after_sidebar, 250);
+}
+
+TEST(ListViewTest, OnlyAnItemIsInvoked) {
+  // What is tested: A list of two items without a selection, in a window:
+  //   Enter, Space and a double click below the items; then the same with an
+  //   item selected, the double click on it.
+  // Success criteria: Nothing is invoked without a selection; with one, each
+  //   invokes once.
+  // Why it matters: The list sent its message without an index, which a
+  //   program that opens the chosen item does not expect (defect analysis
+  //   2026-12-23T20-33-14, finding 25).
+  //
+  // Given
+  struct Counting : widgets::ListView {
+    using widgets::ListView::ListView;
+    std::expected<void, Error> invoke(const Message* /*message*/) override {
+      count++;
+      return {};
+    }
+    int count = 0;
+  };
+  test::FixedTextSystem text;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
+  Window window({0, 0, 200, 200}, "invoking");
+  auto* list = dynamic_cast<Counting*>(window.add_child(
+      std::make_unique<Counting>(gfx::Rect{0, 0, 100, 100}, "list")));
+  list->add_item(std::make_unique<widgets::StringItem>("a"));
+  list->add_item(std::make_unique<widgets::StringItem>("b"));
+  const auto use = [list](gfx::Point where) {
+    list->key_down(std::string(1, keys::enter));
+    list->key_down(std::string(1, keys::space));
+    for (int i = 0; i < 2; i++) {
+      list->mouse_down(where);
+      list->mouse_up(where);
+    }
+  };
+
+  // When
+  use({10, 80});
+  const int without_selection = list->count;
+  list->select(0);
+  use({10, 5});
+
+  // Then
+  EXPECT_EQ(without_selection, 0);
+  EXPECT_EQ(list->count, 3);
+}
+
+TEST(ListViewTest, APressEndsWithTheWindowsActivation) {
+  // What is tested: A single selection list a b c in a window (items of 17
+  //   pixels): pressed on a and moved over b, the window deactivated, the
+  //   mouse then moved over c; after that a press on a.
+  // Success criteria: b stays selected while the mouse moves; the new press
+  //   selects a.
+  // Why it matters: Whether the release still arrives in an inactive window is
+  //   up to the platform; without it the selection followed a mouse whose
+  //   button nobody held (defect analysis 2026-12-23T20-33-14, finding 28).
+  //
+  // Given
+  test::FixedTextSystem text;
+  const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&text);
+  Window window({0, 0, 200, 200}, "press");
+  auto* list = dynamic_cast<widgets::ListView*>(window.add_child(
+      std::make_unique<widgets::ListView>(gfx::Rect{0, 0, 100, 100}, "list")));
+  for (const char* label : {"a", "b", "c"}) {
+    list->add_item(std::make_unique<widgets::StringItem>(label));
+  }
+
+  // When
+  list->mouse_down({10, 5});
+  list->mouse_moved({10, 22}, MouseTransit::inside, nullptr);
+  const std::int32_t followed = list->current_selection();
+  Message deactivated(msg_window_activated);
+  (void)deactivated.add_bool("active", false);
+  window.dispatch_message(&deactivated, &window);
+  list->mouse_moved({10, 40}, MouseTransit::inside, nullptr);
+  const std::int32_t kept = list->current_selection();
+  list->mouse_down({10, 5});
+
+  // Then
+  EXPECT_EQ(followed, 1);
+  EXPECT_EQ(kept, 1);
+  EXPECT_EQ(list->current_selection(), 0);
 }
 
 }  // namespace

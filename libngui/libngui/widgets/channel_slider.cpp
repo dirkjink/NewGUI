@@ -32,6 +32,7 @@
 #include <libngui/message.hpp>
 #include <libngui/private/current_event.hpp>
 #include <libngui/private/scripting_support.hpp>
+#include <libngui/private/view_private.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -263,7 +264,12 @@ void ChannelSlider::mouse_down(gfx::Point where) {
   // NewGUI: always asynchronous (Haiku polled the mouse without
   // B_ASYNCHRONOUS_CONTROLS)
   set_tracking(true);
+  // its invoke() may destroy the slider (ADR-150)
+  const ngui::details::ViewWatch watch(this);
   mouse_moved_common(where);
+  if (watch.destroyed()) {
+    return;
+  }
   set_mouse_event_mask(EventMask::pointer);
 }
 
@@ -272,7 +278,12 @@ void ChannelSlider::mouse_up(gfx::Point where) {
   // with the message for the values it changed until then (Haiku ignored
   // the release, and the drag went on when they were enabled again)
   if (is_tracking()) {
+    // its invoke() may destroy the slider (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     finish_change();
+    if (watch.destroyed()) {
+      return;
+    }
     set_tracking(false);
     all_channels_ = false;
     drag_channel_ = -1;
@@ -664,8 +675,13 @@ void ChannelSlider::finish_change(bool update) {
     }
     const std::span<const bool> mask = as_mask(changed);
 
+    // an override of invoke() may destroy the slider (ADR-150)
+    const ngui::details::ViewWatch watch(this);
     (void)invoke_channel(update ? modification_message() : nullptr, 0,
                          num_channels, mask);
+    if (watch.destroyed()) {
+      return;
+    }
   }
 
   if (!update) {
@@ -767,7 +783,11 @@ void ChannelSlider::mouse_moved_common(gfx::Point where) {
   }
 
   if (modification_message() != nullptr) {
+    const ngui::details::ViewWatch watch(this);
     finish_change(true);
+    if (watch.destroyed()) {
+      return;
+    }
   }
 
   // draw some kind of current value tool tip
