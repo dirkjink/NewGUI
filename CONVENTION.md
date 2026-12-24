@@ -90,7 +90,7 @@ translates their numbers, as ADRs and older documents still cite them.
   exist ([PRE-3](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-3)).
 - The template's presets `dev`, `shared`, `ci`, `multi`, `tidy`, `asan`,
   `docs` and `fuzz`, and NewGUI's `ci-msvc`, `shared-msvc`, `skia`,
-  `skia-msvc`, `bench` and `fuzz-skia`; `ci`, `docs` and CI treat warnings
+  `skia-msvc`, `bench`, `fuzz-skia` and `tsan`; `ci`, `docs` and CI treat warnings
   as errors ([PRE-4](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-4),
   [PRE-6](https://dirkjink.github.io/cmake-canonical/spec/presets/#pre-6),
   [N5.2](#n52-build)).
@@ -447,7 +447,7 @@ checked in.
   presets: `-Wall -Wextra -Wpedantic -Wconversion -Wdate-time` or `/W4`,
   warnings as errors in `ci`, `ci-msvc`, `shared-msvc`, `skia`,
   `skia-msvc`, `bench`, `docs`, `fuzz` and `fuzz-skia`, and in CI on the
-  command line for `multi`, `shared` and `asan`. The
+  command line for `multi`, `shared`, `asan` and `tsan`. The
   packages' options are `LIBNGUI_*` (`LIBNGUI_WITH_SKIA`,
   `LIBNGUI_BUILD_TESTS` …).
 - **Programs** link without symbol table and debug information in Release,

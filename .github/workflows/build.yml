@@ -10,8 +10,9 @@
 # with Skia) and codespell. Further jobs check that
 # the build is reproducible, that every test carries a well-formed rationale
 # block, that SDL stays inside the platform layer and that no C++ file grows
-# beyond 1,000 lines of code. The dependency scan and
-# Skia on Windows run alongside, outside the required check.
+# beyond 1,000 lines of code. The dependency scan runs alongside, outside
+# the required check. A push to "main" and the weekly run add the preset
+# "tsan", which a pull request leaves out for its time.
 # The job "Build" summarizes the others and is the required status check
 # for "main". A pull request that changes only documentation skips the
 # jobs that build, test or scan the code (job "Changes"). "tidy" runs here
@@ -322,7 +323,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: ${{ fromJSON(github.event_name == 'pull_request' && '["multi", "shared", "asan", "tidy"]' || '["multi", "shared", "asan"]') }}
+        preset: ${{ fromJSON(github.event_name == 'pull_request' && '["multi", "shared", "asan", "tidy"]' || '["multi", "shared", "asan", "tsan"]') }}
     env:
       CC: gcc-13
       CXX: g++-13
@@ -352,6 +353,12 @@ jobs:
       - name: Install the window system headers
         if: matrix.preset == 'tidy'
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libxtst-dev libxfixes-dev
+
+      # GCC 13's ThreadSanitizer knows no address layout with more than 28
+      # random bits and ends the program at its start.
+      - name: Lower the randomness of the address layout
+        if: matrix.preset == 'tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
 
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg

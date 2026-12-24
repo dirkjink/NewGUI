@@ -68,7 +68,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 
 | Preset | vcpkg features | Options ON |
 |---|---|---|
-| `base` (and `dev`, `ci`, `shared`, `multi`, `asan`, `ci-msvc`, `shared-msvc`) | `tests;text;svg` | `TEXT`, `SVG` |
+| `base` (and `dev`, `ci`, `shared`, `multi`, `asan`, `tsan`, `ci-msvc`, `shared-msvc`) | `tests;text;svg` | `TEXT`, `SVG` |
 | `skia`, `skia-msvc` | `tests;text;svg;skia;sdl3;blend2d;accessibility` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `SDL3`, `ACCESSKIT`, `NEWGUI_BUILD_DEMO` |
 | `tidy` | as `skia`, plus `bench` | as `skia`, plus `NEWGUI_BUILD_BENCHMARKS` |
 | `docs` | as `skia` | as `skia` without the demo, plus `LIBNGUI_BUILD_API_DOCS` and `NEWGUI_BUILD_GALLERY` |

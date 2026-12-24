@@ -9,7 +9,7 @@ This page shows how NewGUI uses threads: which threads a running program has, wh
 - **Threads talk to each other with messages.** No thread locks or touches another window's views. A message can be sent asynchronously, or synchronously with a deadline.
 - **A window thread that needs the window system queues work for the main thread and waits for it.** Every wait of the main thread keeps serving that work, so a window that waits for the main thread never deadlocks with a main thread that waits for the window (ADR-002).
 - **Time comes from a `Clock`.** The system clock runs timer actions on a thread of its own. The actions only send messages.
-- **All threads are `std::thread`.** Looper threads are detached and end themselves. Service threads are joined by their owner's destructor. Before it returns, `Application::run()` waits until every looper thread has ended (ADR-004).
+- **All lasting threads are `std::thread`.** Looper threads are detached and end themselves. Service threads are joined by their owner's destructor. One kind is short-lived: the wait for another window's picture runs in a `std::async` (below). Before it returns, `Application::run()` waits until every looper thread has ended (ADR-004).
 
 ## The threads of a running program
 
@@ -23,9 +23,10 @@ This page shows how NewGUI uses threads: which threads a running program has, wh
 | D-Bus notifications (Linux) | the first notification (ADR-079) | `ActionInvoked` of `org.freedesktop.Notifications`, sent on as a message | joined by its destructor |
 | Windows accent listener | the SDL platform on Windows | the registry key of the accent color | joined by its destructor, woken by an event object |
 | Windows notifications | the first notification (ADR-079) | the hidden window behind the notification-area icon | joined by its destructor after `WM_CLOSE` |
+| Wait for a window's picture | `Window::snapshot()`, `capture_frame()` and `record()` with a `Messenger`, called from a thread that has no work of its own to serve while it waits (ADR-002, ADR-090) | `std::async`: waits for the window's reply and hands the result to the returned `std::future` | with the reply; the future's destructor waits for it |
 | Test-driver runner (tests only) | `test::Driver` | `Application::run()` on the headless platform; for that application it is the main thread | joined by the driver's destructor |
 
-NewGUI starts no other threads. There is no thread pool and no `std::async`. SDL and the system libraries may run threads of their own inside, which NewGUI does not see.
+NewGUI starts no other threads. There is no thread pool. SDL and the system libraries may run threads of their own inside, which NewGUI does not see.
 
 ## Ownership: the thread owns its looper
 
@@ -179,7 +180,9 @@ Some state is `thread_local`, because it belongs to the looper that runs on the 
 - the looper and the window of the current thread (`looper.cpp`, `window.cpp`), which for example lets `widgets::PopUpMenu::go()` find the window whose message is being handled,
 - the control look a view caches (`View::look()`),
 - the `WaitingWork` of the main thread,
-- the text system's per-thread scratch state and observers (`text/text_system.cpp`, `text/font_text_system.cpp`),
+- the watch over the views a hook may destroy (`view.cpp`, ADR-150),
+- the layout pass under way (`layout/layout_pass.cpp`),
+- the observer of truncated texts, for the test kit (`text/text_system.cpp`),
 - the `LooperThreadExit` guard.
 
 This is why a looper must not move between threads, and why the end of `Application::run()` waits for the `thread_local` destructors as well. On Windows each module runs its own `thread_local` destructors, so "last" there reaches only over libngui's objects (ADR-004).
@@ -189,7 +192,7 @@ This is why a looper must not move between threads, and why the end of `Applicat
 - **`test::Driver`** runs `Application::run()` with the headless platform on a runner thread of its own. For that application the runner is the main thread in the sense of the terms above. The test's own thread drives it from outside, as any other thread would (ADR-087).
 - **Queries of the test kit** (`find<T>()`, `find_by_label()`, `frame()`, `value()`, ...) run on the window's thread through `details::run_on_looper()`, which runs work on a looper's thread and waits for it. The member forms of `Window::snapshot()`, `capture_frame()` and `record()` may be called from any thread for the same reason (ADR-090).
 - **`ManualClock`** makes time a parameter of the test: timers run when the test advances the clock, on the test's thread.
-- The thread tests run in every build of the matrix and in the AddressSanitizer + UndefinedBehaviorSanitizer preset. There is no ThreadSanitizer preset and no ThreadSanitizer job in CI; ADR-050 records one ThreadSanitizer run for the look switch.
+- The thread tests run in every build of the matrix and in the AddressSanitizer + UndefinedBehaviorSanitizer preset. The preset `tsan` runs every test under ThreadSanitizer, with text and SVG but without Skia, Blend2D and SDL3. CI runs it for each push to `main` and weekly, not for a pull request. GCC 13's ThreadSanitizer ends a program at its start ("unexpected memory mapping") when the kernel randomizes addresses with more than 28 bits; locally, `setarch -R ctest --preset tsan` avoids that.
 
 ## Rules for application code
 
