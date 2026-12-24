@@ -18,6 +18,7 @@
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
@@ -25,12 +26,15 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/private/icon_place.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <string_view>
+#include <utility>
 
 namespace ngui::widgets {
 
@@ -43,7 +47,7 @@ StringItem::StringItem(std::string_view text, std::uint32_t level,
 void StringItem::draw_item(View* owner, look::DrawContext& context,
                            gfx::Rect frame, const gfx::Color& text_color,
                            bool complete) {
-  if (text_.empty()) {
+  if (text_.empty() && !icon_.has_value()) {
     return;
   }
 
@@ -63,24 +67,47 @@ void StringItem::draw_item(View* owner, look::DrawContext& context,
     context.canvas.fill_rect(frame, gfx::Paint{.color = color});
   }
 
+  const float left = frame.x0 + text_inset(*owner, context.text);
+  if (icon_.has_value()) {
+    const float top = frame.y0 + ((frame.height() - icon_->size().h) / 2);
+    icon_->draw(context.canvas, details::icon_place(left, top, context.scale),
+                context.scale);
+  }
+  if (text_.empty()) {
+    return;
+  }
+
   const text::ShapedText shaped =
       details::ViewText::shape(context.font, context.text, text_);
-  shaped.draw(context.canvas,
-              {frame.x0 + text_inset(*owner, context.text),
-               frame.y0 + baseline_offset_},
-              gfx::Paint{.color = text_color});
+  shaped.draw(
+      context.canvas,
+      {left + icon_space(*owner, context.text), frame.y0 + baseline_offset_},
+      gfx::Paint{.color = text_color});
 }
 
 void StringItem::set_text(std::string_view text) { text_ = text; }
 
 const std::string& StringItem::text() const { return text_; }
 
+void StringItem::set_icon(std::optional<gfx::Icon> icon) {
+  icon_ = std::move(icon);
+}
+
+const std::optional<gfx::Icon>& StringItem::icon() const { return icon_; }
+
+float StringItem::icon_space(const View& owner,
+                             const text::TextSystem& text) const {
+  return icon_.has_value()
+             ? icon_->size().w + owner.look().default_label_spacing(text)
+             : 0.0F;
+}
+
 void StringItem::update(View* owner, const text::TextSystem& text,
                         const text::Font* font) {
   const look::ControlLook& look = owner->look();
-  if (!text_.empty()) {
+  if (!text_.empty() || icon_.has_value()) {
     set_width(details::ViewText::width(font, text, text_) +
-              text_inset(*owner, text));
+              text_inset(*owner, text) + icon_space(*owner, text));
   }
 
   const text::FontHeight fheight = details::ViewText::height(font, text);
@@ -89,7 +116,8 @@ void StringItem::update(View* owner, const text::TextSystem& text,
   // the middle
   const float height = std::ceil(fheight.ascent) + std::ceil(fheight.descent) +
                        std::ceil(fheight.leading) + 4;
-  const float row_height = look.list_row_height(height);
+  const float row_height = look.list_row_height(
+      icon_.has_value() ? std::max(height, icon_->size().h + 2) : height);
   baseline_offset_ = 2 + std::ceil(fheight.ascent + (fheight.leading / 2)) +
                      std::floor(std::max(row_height - height, 0.0F) / 2);
 

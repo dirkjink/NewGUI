@@ -21,6 +21,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
+#include <libngui/widgets/private/icon_place.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 
 #include <algorithm>
@@ -32,6 +33,7 @@
 #include <ctime>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -49,6 +51,13 @@ float text_width(const View* parent, std::string_view text) {
   return parent != nullptr ? parent->string_width(text)
                            : text::TextSystem::get_default().string_width(
                                  text, text::FontRole::plain);
+}
+
+// The width of what \a column shows of \a field as text, with the margins.
+float field_text_width(const Column& column, Field* field, const View* parent) {
+  std::string text;
+  column.get_field_text(field, &text);
+  return text_width(parent, text) + (2 * TitledColumn::text_margin);
 }
 
 template <typename T>
@@ -131,11 +140,18 @@ void TitledColumn::set_title(std::string_view title) { title_ = title; }
 
 const std::string& TitledColumn::title() const { return title_; }
 
-StringField::StringField(std::string_view string) : string_(string) {}
+StringField::StringField(std::string_view string, std::optional<gfx::Icon> icon)
+    : string_(string), icon_(std::move(icon)) {}
 
 void StringField::set_string(std::string_view string) { string_ = string; }
 
 const std::string& StringField::string() const { return string_; }
+
+void StringField::set_icon(std::optional<gfx::Icon> icon) {
+  icon_ = std::move(icon);
+}
+
+const std::optional<gfx::Icon>& StringField::icon() const { return icon_; }
 
 StringColumn::StringColumn(std::string_view title, float width, float min_width,
                            float max_width, text::TruncationMode truncate,
@@ -146,7 +162,20 @@ StringColumn::StringColumn(std::string_view title, float width, float min_width,
 void StringColumn::draw_field(Field* field, View* owner,
                               look::DrawContext& context, gfx::Rect rect,
                               const gfx::Color& text_color) {
-  const std::string& string = dynamic_cast<StringField*>(field)->string();
+  const auto* shown = dynamic_cast<StringField*>(field);
+  const std::string& string = shown->string();
+  if (const std::optional<gfx::Icon>& icon = shown->icon(); icon.has_value()) {
+    const gfx::Size size = icon->size();
+    const float x = rect.x0 + text_margin;
+    if (x + size.w <= rect.x1) {
+      icon->draw(
+          context.canvas,
+          details::icon_place(x, rect.y0 + ((rect.height() - size.h) / 2),
+                              context.scale),
+          context.scale);
+    }
+    rect.x0 += size.w + text_margin;
+  }
   const float available = rect.width() - (2 * text_margin);
   if (available <= 0) {
     return;
@@ -187,8 +216,10 @@ float StringColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
-  return text_width(parent, dynamic_cast<StringField*>(field)->string()) +
-         (2 * text_margin);
+  const std::optional<gfx::Icon>& icon =
+      dynamic_cast<StringField*>(field)->icon();
+  return field_text_width(*this, field, parent) +
+         (icon.has_value() ? icon->size().w + text_margin : 0.0F);
 }
 
 DateField::DateField(std::time_t time) : time_(time) {}
@@ -238,10 +269,7 @@ float DateColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
-  return text_width(
-             parent,
-             format_time(dynamic_cast<DateField*>(field)->unix_time(), 0)) +
-         (2 * text_margin);
+  return field_text_width(*this, field, parent);
 }
 
 std::string DateColumn::format_time(std::time_t time, int form) const {
@@ -295,9 +323,7 @@ float SizeColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
-  return text_width(parent,
-                    format_size(dynamic_cast<SizeField*>(field)->size())) +
-         (2 * text_margin);
+  return field_text_width(*this, field, parent);
 }
 
 std::string SizeColumn::format_size(std::uint64_t size) {
@@ -355,9 +381,7 @@ float IntegerColumn::get_preferred_width(Field* field, View* parent) const {
   if (field == nullptr) {
     return TitledColumn::get_preferred_width(field, parent);
   }
-  return text_width(parent, number_format_.format(std::int64_t{
-                                dynamic_cast<IntegerField*>(field)->value()})) +
-         (2 * text_margin);
+  return field_text_width(*this, field, parent);
 }
 
 GraphColumn::GraphColumn(std::string_view title, float width, float min_width,

@@ -24,14 +24,10 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
-#include <libngui/widgets/column_list_view.hpp>
-#include <libngui/widgets/column_types.hpp>
-#include <libngui/widgets/string_item.hpp>
 #include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <cstdint>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -44,8 +40,6 @@ namespace {
 
 using namespace ngui;
 
-// The side of the icons in lists.
-constexpr float small_icon = 16;
 // The side of the icons on the toolbar.
 constexpr float tool_icon = 20;
 // The side of the icon in the inspector's head.
@@ -84,43 +78,6 @@ std::unique_ptr<look::WindowDecorator> decorator_of(
 }
 
 }  // namespace
-
-IconItem::IconItem(std::string_view text, std::string_view icon,
-                   std::uint32_t level)
-    : widgets::StringItem(text, level) {
-  if (!icon.empty()) {
-    icon_ = gfx::Icon::system(icon, {small_icon, small_icon});
-  }
-}
-
-void IconItem::draw_item(View* owner, look::DrawContext& context,
-                         gfx::Rect frame, const gfx::Color& text_color,
-                         bool complete) {
-  if (!icon_.has_value()) {
-    widgets::StringItem::draw_item(owner, context, frame, text_color, complete);
-    return;
-  }
-  // the row's background under the icon too; the text's part draws it
-  // again, in the same color
-  const bool selection_by_look =
-      is_selected() && owner->look().list_rows_by_look();
-  if ((is_selected() || complete) && !selection_by_look) {
-    const gfx::Color color =
-        is_selected()
-            ? context.palette.get(look::ColorRole::list_selected_background)
-            : owner->view_color().value_or(
-                  context.palette.get(look::ColorRole::list_background));
-    context.canvas.fill_rect(frame, gfx::Paint{.color = color});
-  }
-  const float left = snapped(frame.x0 + 4, context.scale);
-  const float top =
-      snapped(frame.y0 + ((frame.height() - small_icon) / 2), context.scale);
-  icon_->draw(context.canvas, {left, top}, context.scale);
-  gfx::Rect text_frame = frame;
-  text_frame.x0 = left + small_icon + 2;
-  widgets::StringItem::draw_item(owner, context, text_frame, text_color,
-                                 complete);
-}
 
 ToolButton::ToolButton(std::string_view name, std::string_view icon,
                        std::unique_ptr<Message> message)
@@ -193,33 +150,6 @@ gfx::Size InfoHeader::max_size() {
 
 gfx::Size InfoHeader::preferred_size() {
   return {large_icon + 220, large_icon + 8};
-}
-
-NameField::NameField(std::string_view name, std::string_view icon)
-    : widgets::StringField(name),
-      icon_(gfx::Icon::system(icon, {small_icon, small_icon})) {}
-
-NameColumn::NameColumn(std::string_view title, float width, float min_width,
-                       float max_width)
-    : widgets::StringColumn(title, width, min_width, max_width) {}
-
-void NameColumn::draw_field(widgets::Field* field, View* owner,
-                            look::DrawContext& context, gfx::Rect rect,
-                            const gfx::Color& text_color) {
-  if (const auto* name = dynamic_cast<const NameField*>(field)) {
-    const float top =
-        rect.y0 + std::max(0.0F, (rect.height() - small_icon) / 2.0F);
-    name->icon().draw(context.canvas, {rect.x0 + 2, top}, context.scale);
-    // the name in the same place with or without the icon
-    rect.x0 += small_icon + 6;
-  }
-  widgets::StringColumn::draw_field(field, owner, context, rect, text_color);
-}
-
-float NameColumn::get_preferred_width(widgets::Field* field,
-                                      View* parent) const {
-  return widgets::StringColumn::get_preferred_width(field, parent) +
-         small_icon + 6;
 }
 
 DesktopFrame::DesktopFrame(std::string_view title,

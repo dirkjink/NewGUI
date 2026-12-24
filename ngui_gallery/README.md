@@ -19,7 +19,7 @@ Where [`ngui-demo`](../ngui_demo/README.md) is for trying the library out, the g
 The gallery needs the libraries `ngui::svg`, `ngui::text` and a drawing backend, `ngui::skia` or `ngui::blend2d`;
 with `ngui::sdl3` it also opens its window on the screen, without it only takes the screenshots. In the workspace, the
 presets `skia` (Linux, macOS) and `skia-msvc` (Windows) build it with the other programs (`NEWGUI_BUILD_DEMO`), the
-preset `docs` builds it alone (`NEWGUI_BUILD_GALLERY`):
+preset `bench` builds it without them (`NEWGUI_BUILD_GALLERY`):
 
 ```sh
 cmake --workflow --preset skia
@@ -85,7 +85,7 @@ To build the docs site locally, draw the pictures into `docs/gallery/` first, as
 start page shows them, and `mkdocs build --strict` fails without them:
 
 ```sh
-build/docs/ngui_gallery/ngui-gallery --snapshot docs/gallery --scale 2
+build/bench/ngui_gallery/ngui-gallery --snapshot docs/gallery --scale 2
 ```
 
 ## The window in the language of ADR-146
@@ -107,7 +107,7 @@ views by the names of the file.
 | `ngui_gallery/ngui_gallery.cpp` | `main()`, the options, the application and the screenshots: the snapshot loop and the difference matting |
 | `ngui_gallery/gallery_window.hpp`, `.cpp` | the window: menu bar, toolbar, sidebar, table, inspector with its three pages, the look and colors switches |
 | `ngui_gallery/gallery_window.ngui` | the window's content in the language of ADR-146; not built |
-| `ngui_gallery/gallery_views.hpp`, `.cpp` | what the gallery adds: a list item with an icon, a toolbar button of a fixed size, the inspector's head, the column of names, and `DesktopFrame` |
+| `ngui_gallery/gallery_views.hpp`, `.cpp` | what the gallery adds: a toolbar button of a fixed size, the inspector's head, and `DesktopFrame` |
 
 Haiku's icons are `gfx::Icon`s, drawn from their SVG files for the window's scale, so that they stay sharp at
 `--scale 2`.

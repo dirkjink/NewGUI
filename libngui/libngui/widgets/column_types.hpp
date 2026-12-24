@@ -92,12 +92,15 @@ class LIBNGUI_EXPORT TitledColumn : public Column {
   std::string title_;
 };
 
-/// A field with a string (Haiku's BStringField).
+/// A field with a string (Haiku's BStringField) and, if it has one, an icon
+/// before it (NewGUI).
 class LIBNGUI_EXPORT StringField : public Field {
  public:
   /// A field with \a string.
   /// \param string The field's text, UTF-8.
-  explicit StringField(std::string_view string);
+  /// \param icon NewGUI: the icon before the text; the field keeps a copy.
+  explicit StringField(std::string_view string,
+                       std::optional<gfx::Icon> icon = std::nullopt);
 
   /// Sets the string.
   /// \param string The new text, UTF-8.
@@ -105,14 +108,22 @@ class LIBNGUI_EXPORT StringField : public Field {
   /// The string.
   /// \return The text as given, not shortened.
   [[nodiscard]] const std::string& string() const;
+  /// NewGUI: sets the icon before the text.
+  /// \param icon The icon; std::nullopt for none.
+  void set_icon(std::optional<gfx::Icon> icon);
+  /// NewGUI: the icon before the text.
+  /// \return The icon; std::nullopt for none.
+  [[nodiscard]] const std::optional<gfx::Icon>& icon() const;
 
  private:
   std::string string_;
+  std::optional<gfx::Icon> icon_;
 };
 
 /// A column of StringFields (Haiku's BStringColumn): each string is shortened
 /// to fit the column; they sort without regard to the case of ASCII letters,
-/// then by bytes.
+/// then by bytes. A field's icon is drawn at the left of the column, whatever
+/// the alignment, and the string in the room after it.
 ///
 /// Differences to Haiku: the shortened string is not kept in the field (Haiku's
 /// SetClippedString() and HasClippedString() do not exist).
@@ -133,7 +144,7 @@ class LIBNGUI_EXPORT StringColumn : public TitledColumn {
                layout::HorizontalAlignment alignment =
                    layout::HorizontalAlignment::left);
 
-  /// The string, shortened to fit.
+  /// The icon, then the string, shortened to fit.
   /// \param field The field to draw, which accepts_field() accepted; owned by
   /// its row.
   /// \param owner The view drawn in, the list's row view; not used, the font is
@@ -160,12 +171,14 @@ class LIBNGUI_EXPORT StringColumn : public TitledColumn {
   /// \param field The field, a StringField that accepts_field() accepted.
   /// \param into Receives the whole string; nothing happens for nullptr.
   void get_field_text(Field* field, std::string* into) const override;
-  /// The width of the string and the margins (of the title for nullptr).
+  /// The width of the icon, the string and the margins (of the title for
+  /// nullptr).
   /// \param field The field to measure, a StringField; nullptr for the title.
   /// \param parent The view whose font measures the text; nullptr for the
   /// default text system's plain font.
-  /// \return The width of the string plus twice text_margin, in pixels; for
-  /// nullptr the width of the title plus the margins.
+  /// \return The width of the string plus twice text_margin, in pixels, and
+  /// for an icon its width plus text_margin; for nullptr the width of the title
+  /// plus the margins.
   [[nodiscard]] float get_preferred_width(Field* field,
                                           View* parent) const override;
 

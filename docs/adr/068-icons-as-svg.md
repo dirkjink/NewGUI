@@ -83,3 +83,10 @@ in logical pixels; it draws a bitmap once per scale and keeps it. Controls and `
 A bitmap made for a scale says its size on the screen (`Bitmap::logical_size()`,
 `ImageRegistry::logical_size()`), and the looks draw a control's icon at that size. There is no icon theme and no
 registry of icons.
+
+## Addendum: icons before the text of rows and fields (2026-12-24)
+
+The gallery and the demo each had a list item and a column of their own to show an icon before a text.
+`widgets::StringItem` and `widgets::StringField` now take a `gfx::Icon`, which `StringColumn` draws before the string,
+and `gfx::Icon::of_type()` gives the icon of a file type with the fallback to its supertype (ADR-070). Menu items take
+none until a second program needs it.

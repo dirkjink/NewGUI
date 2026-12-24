@@ -585,6 +585,7 @@ target_sources(libngui
         libngui/private/foundation/process_info.hpp
         libngui/private/foundation/read_file.hpp
         libngui/private/remote_services.hpp
+        libngui/widgets/private/icon_place.hpp
         libngui/widgets/private/screen_frame.hpp
         libngui/widgets/private/window_focus.hpp
         libngui/private/invocation.hpp

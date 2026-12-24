@@ -69,11 +69,11 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   // Success criteria: Dates sort by time, sizes and integers by value,
   // in both directions. A title wants its width and the margins (16), a
   // date its longest form (the long date and the time), a size and an
-  // integer their text, a bitmap its width, each with the margins. A
-  // column accepts only its own kind of field; the graph column takes
-  // integer fields.
-  // Why it matters: Each column type must order and fit its data the way
-  // it shows it.
+  // integer their text, a graph the percentage it draws ("45%"), a bitmap its
+  // width, each with the margins. A column accepts only its own kind of field;
+  // the graph column takes integer fields.
+  // Why it matters: Each column type must order and fit its data the way it
+  // shows it.
   //
   // Given
   test::FixedTextSystem fixed;
@@ -170,6 +170,9 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
       (7 * static_cast<float>(
                locale::NumberFormat().format(std::int64_t{-1234}).size())) +
           16);
+  widgets::IntegerField percent_field(45);
+  EXPECT_EQ(graph_column->get_preferred_width(&percent_field, &list),
+            (7 * 3) + 16);
   EXPECT_EQ(bitmap_column->get_preferred_width(&bitmap_field, &list), 12 + 16);
   EXPECT_TRUE(date_column->accepts_field(&date_field));
   EXPECT_FALSE(date_column->accepts_field(&size_field));

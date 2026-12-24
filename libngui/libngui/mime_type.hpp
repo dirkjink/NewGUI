@@ -91,6 +91,11 @@ class LIBNGUI_EXPORT MimeType {
   /// \return The extensions in the database's order, e.g. {"png"}; empty for a
   /// type the database does not know, or no type.
   [[nodiscard]] std::vector<std::string> file_extensions() const;
+  /// NewGUI: the name of the type's own icon among the system icons, for
+  /// gfx::Icon::system(); gfx::Icon::of_type() falls back as Tracker does.
+  /// \return The name, without ".svg", valid for the lifetime of the process;
+  /// empty for a type without an icon in the database, or no type.
+  [[nodiscard]] std::string_view icon_name() const;
   /// Draws the type's own icon into all of \a icon
   /// (IconUtils::get_vector_icon()); not_found for a type without one.
   /// IconUtils::get_type_icon() falls back as Tracker does.
