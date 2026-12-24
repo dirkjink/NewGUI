@@ -75,8 +75,10 @@ static as ADR-120 decides. Every library is compiled with `CXX_VISIBILITY_PRESET
 
 ### Checks
 
-- **Linux:** the preset `shared` (job "Preset shared") builds every library shared with hidden visibility. A
-  missing mark fails the link of a test that uses the function.
+- **Linux:** the preset `shared` (job "Preset shared") builds the core, text, SVG, remote and test kit libraries
+  shared with hidden visibility. A missing mark fails the link of a test that uses the function. Skia and Blend2D
+  support are not built shared here, so a mark missing there goes unnoticed (corrected 2026-12-24); SDL3 support is
+  always static.
 - **Windows:** the new preset `shared-msvc` builds the libraries as DLLs, with warnings as errors, and runs the
   functional tests. It runs in the job "Windows" next to `ci-msvc` and is part of the required check. It turns off
   C4251 ("needs to have dll-interface"), which MSVC reports for every member of an exported class whose type is
