@@ -42,7 +42,9 @@ block that breaks the shape: a missing label, the labels out of order, a
 label of its own, or no bare `//` line between the block and a following
 Given/When/Then stage line. It also fails on a test source (*.test.cpp, a
 main() below a package's tests/ directory, a TEST() body, a fuzz target's
-entry point) without a block. A program below tests/ that a test only builds
+entry point) without a block, and on an add_test() that runs no test source
+of its own and has no block directly above it: a blank line or a command in
+between separates the two, and the page would not find the block. A program below tests/ that a test only builds
 or runs as its input says so with a comment line "// Not a test: <the test>"
 and needs no block of its own (TEST-7).
 The Build workflow runs it on every pull request; the page generation
@@ -83,7 +85,9 @@ FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+(LLVMFuzzerTestOneInput)|([A-
 # A program below tests/ whose main() is no test but the input of one, which
 # the comment names (TEST-7).
 NOT_A_TEST_RE = re.compile(r"^\s*//\s*Not a test:\s*\S")
-ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
+ADD_TEST_RE = re.compile(r"^[ \t]*add_test\((?=\s*NAME\s)", re.M)
+ADD_EXECUTABLE_RE = re.compile(r"^[ \t]*add_executable\(", re.M)
+CMAKE_TOKEN_RE = re.compile(r'"((?:\\.|[^"\\])*)"|#[^\n]*|([()])|([^\s()"#]+)')
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
 # instance prefix and a parameter suffix for parameterized and typed tests
 # ("Prefix/Suite.Name/0", "Suite/0.Name").
@@ -182,6 +186,32 @@ def is_fuzz_target(source: Path) -> bool:
     return source.name.endswith(".fuzz.cpp")
 
 
+def cmake_arguments(text: str, start: int) -> list[str]:
+    """The arguments of the CMake call whose "(" ends right before `start`,
+    unquoted, without comments; variables stay as they are written."""
+    arguments, depth = [], 1
+    for token in CMAKE_TOKEN_RE.finditer(text, start):
+        quoted, paren, plain = token.groups()
+        if paren:
+            depth += 1 if paren == "(" else -1
+            if depth == 0:
+                break
+        elif quoted is not None or plain is not None:
+            arguments.append(plain if quoted is None else quoted)
+    return arguments
+
+
+def runs_test_source(command: str, executables: dict[str, list[tuple[Path, str]]],
+                     test_sources: set[Path]) -> bool:
+    """Whether an add_test() command is an executable built from a test
+    source, whose main() then holds the block. A source named through a
+    variable, as in a package's helper function, counts as one: only the
+    build knows it, and the page generation checks it there."""
+    target = re.sub(r"^\$<TARGET_FILE:(.+)>$", r"\1", command)
+    return any("$" in source or any(directory / source in test_sources for directory in cmake.parents)
+               for cmake, source in executables.get(target, []))
+
+
 def extract_rationales():
     """Collect every rationale block.
 
@@ -192,6 +222,7 @@ def extract_rationales():
     evidence can never be published as documented.
     """
     by_name, by_source, problems = {}, {}, []
+    test_sources = set()  # with a main() or fuzz entry point, block or not
     for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm"):
         lines = source.read_text(encoding="utf-8").splitlines()
         test_source = is_test_source(source, lines)
@@ -209,6 +240,8 @@ def extract_rationales():
                 name = f"{fuzz.group(1) or fuzz.group(2)}()"
             else:
                 name = "main()"
+            if not test:
+                test_sources.add(source)
             where = f"{source}:{i + 1}: {name}"
             parsed = parse_block(*body_comment(lines, i), where, problems)
             if not parsed:
@@ -220,12 +253,19 @@ def extract_rationales():
     # A pathspec "*" matches across "/", a bare "CMakeLists.txt" only the top.
     cmake_files = [f for f in tracked_files("*CMakeLists.txt", "*.cmake")
                    if f.name == "CMakeLists.txt" or f.suffix == ".cmake"]
-    for cmake in cmake_files:
-        lines = cmake.read_text(encoding="utf-8").splitlines()
-        for i, line in enumerate(lines):
-            m = ADD_TEST_RE.match(line)
-            if not m:
-                continue
+    texts = {cmake: cmake.read_text(encoding="utf-8") for cmake in cmake_files}
+    executables = defaultdict(list)  # target as written -> (CMake file, source)
+    for cmake, text in texts.items():
+        for m in ADD_EXECUTABLE_RE.finditer(text):
+            target, *sources = cmake_arguments(text, m.end()) or [""]
+            executables[target] += [(cmake, source) for source in sources]
+    for cmake, text in texts.items():
+        lines = text.splitlines()
+        for m in ADD_TEST_RE.finditer(text):
+            i = text.count("\n", 0, m.start())
+            arguments = cmake_arguments(text, m.end())
+            name = arguments[1] if len(arguments) > 1 else ""
+            command = "COMMAND" in arguments[:-1] and arguments[arguments.index("COMMAND") + 1]
             comment, raw = [], []
             j = i - 1
             while j >= 0 and lines[j].lstrip().startswith("#"):
@@ -233,10 +273,17 @@ def extract_rationales():
                 comment.insert(0, part.strip())
                 raw.insert(0, part)
                 j -= 1
-            where = f"{cmake}:{i + 1}: add_test {m.group(1)}"
+            where = f"{cmake}:{i + 1}: add_test {name}"
             parsed = parse_block(comment, raw, False, where, problems)
             if parsed:
-                by_name[m.group(1)] = (parsed, cmake)
+                by_name[name] = (parsed, cmake)
+            if runs_test_source(command or "", executables, test_sources):
+                continue
+            if not parsed:
+                problems.append(f"{where} has no rationale block directly above it")
+            elif "$" in name:
+                problems.append(f"{where} has a variable in its name, so the page cannot"
+                                " match its block to the test")
     if problems:
         sys.exit(
             "error: tests whose rationale block is missing or breaks the shape of"

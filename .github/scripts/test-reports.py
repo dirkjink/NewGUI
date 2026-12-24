@@ -101,6 +101,56 @@ class CatalogTests(unittest.TestCase):
             catalog.extract_rationales()
         self.assertIn("probe.cpp:1: main() has no rationale block", str(raised.exception))
 
+    CMAKE_BLOCK = ("# What is tested: x.\n# Success criteria: y.\n"
+                   "# Why it matters: z.\n")
+    ADD_TEST = "add_test(NAME app-tests.list\n  COMMAND ${expect} -DARGS=--list)\n"
+
+    def problems_of(self, cmake: str) -> str:
+        """The message extract_rationales() ends with for tests/CMakeLists.txt."""
+        self.in_repo({"app/tests/CMakeLists.txt": cmake})
+        with self.assertRaises(SystemExit) as raised:
+            catalog.extract_rationales()
+        return str(raised.exception)
+
+    def test_a_block_directly_above_add_test_is_found(self):
+        self.in_repo({"app/tests/CMakeLists.txt": self.CMAKE_BLOCK + self.ADD_TEST})
+        by_name, _ = catalog.extract_rationales()
+        self.assertEqual(list(by_name), ["app-tests.list"])
+
+    def test_a_command_between_block_and_add_test_is_reported(self):
+        self.assertIn("CMakeLists.txt:5: add_test app-tests.list has no rationale block directly above it",
+                      self.problems_of(self.CMAKE_BLOCK + "set(data x)\n" + self.ADD_TEST))
+
+    def test_a_blank_line_between_block_and_add_test_is_reported(self):
+        self.assertIn("has no rationale block directly above it",
+                      self.problems_of(self.CMAKE_BLOCK + "\n" + self.ADD_TEST))
+
+    def test_an_add_test_without_a_block_is_reported(self):
+        self.assertIn("has no rationale block directly above it", self.problems_of(self.ADD_TEST))
+
+    def test_a_program_that_is_no_test_needs_a_block_above_add_test(self):
+        self.assertIn("add_test app-tests.run has no rationale block",
+                      self.problems_of("add_executable(app main.cpp)\n"
+                                       "add_test(NAME app-tests.run COMMAND app)\n"))
+
+    def test_a_block_above_a_variable_test_name_is_reported(self):
+        self.assertIn("has a variable in its name",
+                      self.problems_of(self.CMAKE_BLOCK
+                                       + "add_test(NAME app-tests.${t} COMMAND ${expect} ${t})\n"))
+
+    def test_a_test_executable_needs_no_block_above_add_test(self):
+        main = "int main() {\n" + self.BLOCK + "}\n"
+        self.in_repo({
+            "app/CMakeLists.txt": "add_executable(app.x.test app/x.test.cpp)\n"
+                                  "add_test(NAME app.x.test COMMAND app.x.test)\n"
+                                  "add_test(NAME again COMMAND $<TARGET_FILE:app.x.test> 2)\n",
+            "lib/CMakeLists.txt": "function(add_unit_test source)\n"
+                                  "  add_executable(${name} ${source})\n"
+                                  "  add_test(NAME ${name} COMMAND ${name})\nendfunction()\n",
+            "app/app/x.test.cpp": main})
+        by_name, by_source = catalog.extract_rationales()
+        self.assertEqual((by_name, list(by_source)), ({}, [Path("app/app/x.test.cpp")]))
+
 
 class SbomTests(unittest.TestCase):
     def test_spdx_id_holds_only_allowed_characters(self):
