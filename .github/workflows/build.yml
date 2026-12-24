@@ -10,8 +10,9 @@
 # with Skia) and codespell. Further jobs check that
 # the build is reproducible, that every test carries a well-formed rationale
 # block, that SDL stays inside the platform layer and that no C++ file grows
-# beyond 1,000 lines of code. The dependency scan and
-# Skia on Windows run alongside, outside the required check.
+# beyond 1,000 lines of code. The dependency scan runs alongside, outside
+# the required check. A push to "main" and the weekly run add the preset
+# "tsan", which a pull request leaves out for its time.
 # The job "Build" summarizes the others and is the required status check
 # for "main". A pull request that changes only documentation skips the
 # jobs that build, test or scan the code (job "Changes"). "tidy" runs here
@@ -322,7 +323,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        preset: ${{ fromJSON(github.event_name == 'pull_request' && '["multi", "shared", "asan", "tidy"]' || '["multi", "shared", "asan"]') }}
+        preset: ${{ fromJSON(github.event_name == 'pull_request' && '["multi", "shared", "asan", "tidy"]' || '["multi", "shared", "asan", "tsan"]') }}
     env:
       CC: gcc-13
       CXX: g++-13
@@ -353,6 +354,12 @@ jobs:
         if: matrix.preset == 'tidy'
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libxtst-dev libxfixes-dev
 
+      # GCC 13's ThreadSanitizer knows no address layout with more than 28
+      # random bits and ends the program at its start.
+      - name: Lower the randomness of the address layout
+        if: matrix.preset == 'tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
@@ -370,7 +377,11 @@ jobs:
           case "$PRESET" in
             multi)
               cmake --preset multi -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-              cmake --workflow --preset multi ;;
+              cmake --build --preset multi-debug
+              cmake --build --preset multi-release
+              # One tree for both is what this preset shows. The tests run
+              # once: the job "linux" runs them in Release.
+              ctest --preset multi-debug ;;
             tidy)
               cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
               python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
@@ -591,37 +602,34 @@ jobs:
         with:
           cache-key: reproducible-${{ matrix.compiler.name }}
 
+      # Presets, not the packages, map the paths of every package but libngui
+      # (ADR-097). This build leaves the preset's flags out, so that libngui
+      # has only its own prefix map; the tools, which link it, get one of
+      # their own through CMAKE_PROJECT_<name>_INCLUDE. One build per place
+      # serves both.
       - name: Build twice at different paths and compare
         run: |
+          cat > "$RUNNER_TEMP/tool-flags.cmake" <<'EOF'
+          cmake_path(GET CMAKE_BINARY_DIR PARENT_PATH place)
+          string(APPEND CMAKE_CXX_FLAGS " -ffile-prefix-map=${place}/=")
+          EOF
           for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
             mkdir -p "$dir/src"
             git archive HEAD | tar -x -C "$dir/src"
             (cd "$dir/src" \
               && cmake --preset ci -B "$dir/build" -DCMAKE_BUILD_TYPE=RelWithDebInfo \
                 -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS="-Wall -Wextra -Wpedantic -Wdate-time" \
+                -DCMAKE_PROJECT_ngui_hey_INCLUDE="$RUNNER_TEMP/tool-flags.cmake" \
+                -DCMAKE_PROJECT_ngui_replay_INCLUDE="$RUNNER_TEMP/tool-flags.cmake" \
               && cmake --build "$dir/build")
           done
           # The core library (with its embedded icons), the text library
           # (embedded fonts) and the icon renderer: their own prefix maps
-          # hold them.
-          for file in libngui/libngui.a libngui/libngui_text.a libngui/libngui_svg.a; do
+          # hold them. Then the tools.
+          for file in libngui/libngui.a libngui/libngui_text.a libngui/libngui_svg.a \
+              ngui_hey/ngui-hey ngui_replay/ngui-replay; do
             sha256sum "$RUNNER_TEMP"/a/build/$file \
               "$RUNNER_TEMP"/b/other/place/build/$file | tee hashes.txt
-            test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
-          done
-
-      # The tools take their prefix map from the presets, as every package
-      # but libngui (ADR-097): built with the preset ci, below each copy.
-      - name: Build the tools twice with the preset and compare
-        run: |
-          for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
-            (cd "$dir/src" \
-              && cmake --preset ci -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF \
-              && cmake --build build/ci --target ngui_hey ngui_replay)
-          done
-          for file in ngui_hey/ngui-hey ngui_replay/ngui-replay; do
-            sha256sum "$RUNNER_TEMP"/a/src/build/ci/$file \
-              "$RUNNER_TEMP"/b/other/place/src/build/ci/$file | tee hashes.txt
             test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
           done
 
@@ -764,8 +772,9 @@ jobs:
           path: build/skia/snapshot-report
           if-no-files-found: ignore
 
-  # Skia with MSVC (cl.exe, as the vcpkg port builds it on Windows). Outside
-  # the required check until its build time and stability are known.
+  # Skia with MSVC (cl.exe, as the vcpkg port builds it on Windows): the only
+  # job that compiles the SDL3 platform for Windows. Part of the required
+  # check "Build".
   skia-windows:
     name: Windows (skia, msvc-2022)
     needs: changes
@@ -1032,8 +1041,8 @@ jobs:
           python3 .github/scripts/test-reports.py
 
   # SDL stays inside the platform layer (ADR-072): only the platform's
-  # directories include SDL headers, and only libngui_sdl3_exposed links
-  # SDL, PRIVATE.
+  # directories include SDL headers, and only the CMake files
+  # the script lists name SDL's targets.
   # Reads the sources only, no build needed.
   sdl-boundary:
     name: SDL boundary
@@ -1087,7 +1096,7 @@ jobs:
 
   # The required status check for "main": succeeds only if every job above
   # succeeded (a skipped or canceled one fails it too), except the dependency
-  # scan and Skia on Windows, which run alongside. For a pull request that
+  # scan, which runs alongside. For a pull request that
   # changes only documentation, the jobs that "changes" leaves out count as
   # passed when skipped; spelling, the layout, the file sizes and the
   # rationale check must still pass.
@@ -1106,6 +1115,7 @@ jobs:
       - reproducible
       - skia
       - skia-macos
+      - skia-windows
       - style
       - layout
       - file-size

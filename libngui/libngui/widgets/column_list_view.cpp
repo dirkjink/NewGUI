@@ -6,7 +6,6 @@
 
 #include <libngui/widgets/column_list_view.hpp>
 
-#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
@@ -19,6 +18,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/invocation.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_system.hpp>
@@ -35,7 +35,6 @@
 #include <iterator>
 #include <memory>
 #include <optional>
-#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -111,17 +110,11 @@ void ColumnListView::expand_or_collapse(Row* row, bool expand) {
 }
 
 std::expected<void, Error> ColumnListView::invoke(const Message* message) {
-  if (message == nullptr) {
-    message = this->message();
+  auto invocation = ngui::details::invocation_of(*this, message, this);
+  if (!invocation.has_value()) {
+    return std::unexpected(invocation.error());
   }
-  if (message == nullptr) {
-    return failure(ErrorCode::invalid_argument, "no message to send");
-  }
-
-  Message clone = *message;
-  (void)clone.add_int64("when", Clock::get_default().now().count());
-  (void)clone.add_pointer("source", this);
-  return Invoker::invoke(&clone);
+  return Invoker::invoke(&*invocation);
 }
 
 void ColumnListView::item_invoked() { (void)invoke(); }

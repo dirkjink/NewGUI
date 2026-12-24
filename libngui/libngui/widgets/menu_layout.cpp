@@ -187,12 +187,12 @@ struct ShortcutSymbols {
 
 }  // namespace
 
-void Menu::layout_items(std::int32_t index) {
+void Menu::layout_items() {
   calc_triggers();
 
   float width = 0.0F;
   float height = 0.0F;
-  compute_layout(index, resize_to_fit_, true, &width, &height);
+  compute_layout(resize_to_fit_, true, &width, &height);
 
   // NewGUI: pixel counts
   if (resize_to_fit_) {
@@ -212,17 +212,16 @@ void Menu::layout_items(std::int32_t index) {
 gfx::Size Menu::validate_preferred_size() {
   if (preferred_.w == layout::size_unset ||
       resizing_mode() != last_resizing_mode_) {
-    compute_layout(0, true, false, nullptr, nullptr);
+    compute_layout(true, false, nullptr, nullptr);
     reset_layout_invalidation();
   }
 
   return preferred_;
 }
 
-void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
-                          float* width, float* height) {
-  // The whole layout is computed every time, whatever index says (as in
-  // Haiku).
+void Menu::compute_layout(bool best_fit, bool move_items, float* width,
+                          float* height) {
+  // The whole layout is computed every time (as in Haiku).
 
   last_resizing_mode_ = resizing_mode();
 
@@ -239,12 +238,12 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
         override_frame = &parent_frame;
       }
 
-      compute_column_layout(index, best_fit, move_items, override_frame, frame);
+      compute_column_layout(move_items, override_frame, frame);
       break;
     }
 
     case MenuLayout::in_row:
-      compute_row_layout(index, best_fit, move_items, frame);
+      compute_row_layout(best_fit, move_items, frame);
       break;
 
     case MenuLayout::in_matrix:
@@ -288,8 +287,7 @@ void Menu::compute_layout(std::int32_t index, bool best_fit, bool move_items,
   }
 }
 
-void Menu::compute_column_layout(std::int32_t /* index*/, bool /* best_fit*/,
-                                 bool move_items,
+void Menu::compute_column_layout(bool move_items,
                                  const gfx::Rect* override_frame,
                                  gfx::Rect& frame) {
   ShortcutSymbols symbols;
@@ -362,8 +360,8 @@ void Menu::compute_column_layout(std::int32_t /* index*/, bool /* best_fit*/,
   }
 }
 
-void Menu::compute_row_layout(std::int32_t /* index*/, bool best_fit,
-                              bool move_items, gfx::Rect& frame) {
+void Menu::compute_row_layout(bool best_fit, bool move_items,
+                              gfx::Rect& frame) {
   const text::FontHeight fh =
       details::ViewText::height(own_font(), text::TextSystem::get_default());
   frame = {0.0F, 0.0F, 0.0F,

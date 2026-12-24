@@ -52,6 +52,7 @@ if(UNIX AND NOT APPLE)
         target_sources(libngui_sdl3_exposed PRIVATE
             libngui/platform/sdl3/linux/x11_drag_drop.cpp
             libngui/platform/sdl3/linux/x11_drag_source.cpp
+            libngui/platform/sdl3/linux/x11_windows.cpp
             libngui/platform/sdl3/linux/x11_drop_target.cpp)
         target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE "${LIBNGUI_XLIB_INCLUDE_DIR}")
         # for has_transparent_windows(): whether X11 has a compositing manager

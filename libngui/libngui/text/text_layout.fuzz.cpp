@@ -10,6 +10,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
 
@@ -90,7 +91,7 @@ LIBNGUI_FUZZ_TARGET(TextLayout) {
   // point (a stray continuation byte at the start is not one)
   const auto on_boundary = [&](std::size_t offset) {
     return offset == 0 || offset == text.size() ||
-           (static_cast<unsigned char>(text[offset]) & 0xc0) != 0x80;
+           !ngui::details::is_utf8_continuation(text[offset]);
   };
   for (std::size_t offset = 0; offset <= text.size(); offset++) {
     const std::size_t right = layout.caret_right(offset);

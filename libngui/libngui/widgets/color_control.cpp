@@ -42,6 +42,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/private/view_text.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/text_field.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
@@ -504,7 +505,7 @@ void ColorControl::draw_color_area(look::DrawContext& context) {
   if (!enabled) {
     flags |= look::ControlState::disabled;
   }
-  if (is_focus() && window() != nullptr && window()->is_active()) {
+  if (details::has_active_focus(*this)) {
     flags |= look::ControlState::focused;
   }
 

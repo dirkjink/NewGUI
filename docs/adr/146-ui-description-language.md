@@ -712,8 +712,8 @@ Proposed. Nothing is implemented. Prerequisites:
   `lark` parser generator, and `python3 docs/adr/assets/146/check_grammar.py docs/adr/146-ui-description-language.md`
   builds an LALR(1) parser, parses the example of this ADR and runs positive and negative cases (requires `lark`).
 - Open questions for implementation: the default target of controls created by `setup()`, and how much of the
-  schema can be generated from the headers (`.github/scripts/api-names.py` already reads the installed headers
-  through clang's syntax tree). Bindings and the order of calls have to be written by hand.
+  schema can be generated from the headers (`.github/scripts/api-names.py`, removed since, read the installed headers
+  through clang's syntax tree; ADR-134 names its last commit). Bindings and the order of calls have to be written by hand.
 - References:
   - Qt Designer UI file format: <https://doc.qt.io/qt-6/designer-ui-file-format.html>
   - Qt GPL Exception 1.0: <https://doc.qt.io/qt-6/qt-gpl-exception-1-0.html>

@@ -20,7 +20,7 @@ The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=O
 
 | Compiler | Supported | Tested | Notes |
 | --- | --- | --- | --- |
-| GCC | 13, 14 | 13.3.0 (CI: jobs `Linux (gcc-13)`, the presets `asan`, `multi`, `shared`, `tidy`, `docs`; locally), 14.2.0 (CI: `Linux (gcc-14)`) | |
+| GCC | 13, 14 | 13.3.0 (CI: jobs `Linux (gcc-13)`, the presets `asan`, `tsan`, `multi`, `shared`, `tidy`, `docs`; locally), 14.2.0 (CI: `Linux (gcc-14)`) | |
 | Clang | 19, 20 | 19.1.1 (CI: `Linux (clang-19)`, `Reproducible (clang-19)`), 20.1.2 (CI: `Linux (clang-20)`, fuzzing; locally) | 17 and 18 have no `std::expected` with the GNU standard library |
 | MSVC | 2022 (17.x) | 19.44.35230 from Visual Studio 2022 17.14 (CI: `Windows (msvc-2022)`, `Windows (msvc-2022, DLLs)`, `Windows (skia, msvc-2022)`) | Own presets (`ci-msvc`, `shared-msvc`, `skia-msvc`) with `/W4` instead of the GCC/Clang flags |
 | Apple Clang | Xcode 16 or newer | AppleClang 17.0.0 from Xcode 16.4 (CI: `macOS (apple-clang)`, `macOS (skia, apple-clang)`) | Lower bound as set in `CONVENTION.md`, section N1 |
@@ -59,4 +59,4 @@ The runner images change weekly; their software lists are linked from the start 
 
 ## Changing a version
 
-Run all checks of the build workflow (presets `ci`, `multi`, `shared`, `shared-msvc`, `asan`, `tidy`, `docs`, `fuzz`, `skia`, `codespell` and the build against an installation), then update this file. For vcpkg, also follow the recipes in [VCPKG.md](VCPKG.md).
+Run all checks of the build workflow (presets `ci`, `multi`, `shared`, `shared-msvc`, `asan`, `tsan`, `tidy`, `docs`, `fuzz`, `skia`, `codespell` and the build against an installation), then update this file. For vcpkg, also follow the recipes in [VCPKG.md](VCPKG.md).

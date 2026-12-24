@@ -13,6 +13,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
+#include <libngui/mime_type.hpp>
 
 #include <cmath>
 #include <cstddef>
@@ -44,6 +45,16 @@ Icon::Icon(std::shared_ptr<State> state) : state_(std::move(state)) {}
 Icon Icon::system(std::string_view name, Size size) {
   return Icon(std::make_shared<State>(std::string(name),
                                       std::vector<std::byte>(), size));
+}
+
+Icon Icon::of_type(const MimeType& type, Size size) {
+  std::string_view name = type.icon_name();
+  if (IconUtils::system_icon_data(name).empty()) {
+    if (const auto super = type.get_supertype(); super.has_value()) {
+      name = super->icon_name();
+    }
+  }
+  return system(name, size);
 }
 
 Icon Icon::from_svg(std::span<const std::byte> svg, Size size) {

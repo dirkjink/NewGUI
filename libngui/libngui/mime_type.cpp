@@ -151,12 +151,17 @@ std::vector<std::string> MimeType::file_extensions() const {
   return extensions;
 }
 
-std::expected<void, Error> MimeType::get_icon(gfx::Bitmap& icon) const {
+std::string_view MimeType::icon_name() const {
   const details::MimeTableEntry* entry = type_.empty() ? nullptr : find(type_);
-  if (entry == nullptr || entry->icon.empty()) {
+  return entry != nullptr ? std::string_view(entry->icon) : std::string_view();
+}
+
+std::expected<void, Error> MimeType::get_icon(gfx::Bitmap& icon) const {
+  const std::string_view name = icon_name();
+  if (name.empty()) {
     return failure(ErrorCode::not_found, "the type has no icon");
   }
-  return gfx::IconUtils::get_system_icon(entry->icon, icon);
+  return gfx::IconUtils::get_system_icon(name, icon);
 }
 
 bool MimeType::is_valid(std::string_view type) {

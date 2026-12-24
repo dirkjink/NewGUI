@@ -17,6 +17,7 @@
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/icon_utils.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/private/rgba_pixels.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/application_private.hpp>
@@ -45,24 +46,13 @@ constexpr std::size_t r5_cursor_size = 68;
 Cursor::Cursor(StandardCursor id) { shape_.system = id; }
 
 Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
-  if (!bitmap.is_valid()) {
+  auto pixels = gfx::details::rgba_pixels(bitmap);
+  if (!pixels.has_value()) {
     valid_ = false;
     return;
   }
-  // the pixel counts: bounds().width() can lose a pixel away from 0, 0
-  const std::int32_t width = bitmap.pixel_width();
-  const std::int32_t height = bitmap.pixel_height();
-  // the pixels as B_RGBA32 (B, G, R, A), then as R, G, B, A
-  gfx::Bitmap rgba(
-      {0, 0, static_cast<float>(width), static_cast<float>(height)},
-      gfx::ColorSpace::rgba32);
-  if (!rgba.is_valid() ||
-      !rgba.import_bits(bitmap.bits(), bitmap.bytes_per_row(), 0,
-                        bitmap.color_space())
-           .has_value()) {
-    valid_ = false;
-    return;
-  }
+  const std::int32_t width = pixels->width;
+  const std::int32_t height = pixels->height;
   auto image = std::make_shared<platform::extension::CursorImage>();
   image->width = width;
   image->height = height;
@@ -73,25 +63,7 @@ Cursor::Cursor(const gfx::Bitmap& bitmap, gfx::Point hotspot) {
     return std::clamp(std::floor(value), 0.0F, static_cast<float>(size - 1));
   };
   image->hotspot = {clamp(hotspot.x, width), clamp(hotspot.y, height)};
-  image->rgba.resize(static_cast<std::size_t>(width) *
-                     static_cast<std::size_t>(height) * 4);
-  const std::span<const std::uint8_t> bits = rgba.bits();
-  for (std::int32_t y = 0; y < height; y++) {
-    const std::size_t row_bytes = static_cast<std::size_t>(width) * 4;
-    const std::span<const std::uint8_t> from =
-        bits.subspan(static_cast<std::size_t>(y) *
-                         static_cast<std::size_t>(rgba.bytes_per_row()),
-                     row_bytes);
-    const std::span<std::uint8_t> to =
-        std::span(image->rgba)
-            .subspan(static_cast<std::size_t>(y) * row_bytes, row_bytes);
-    for (std::size_t x = 0; x < row_bytes; x += 4) {
-      to[x] = from[x + 2];
-      to[x + 1] = from[x + 1];
-      to[x + 2] = from[x];
-      to[x + 3] = from[x + 3];
-    }
-  }
+  image->rgba = std::move(pixels->bytes);
   shape_.image = std::move(image);
 }
 

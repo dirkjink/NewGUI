@@ -47,15 +47,12 @@ namespace ngui {
 
 namespace {
 
-// The indices of the entries of window_properties that message_received()
-// answers: they have to follow the order of the table.
-constexpr std::int32_t active_entry = 0;
-
-constexpr std::int32_t frame_entry = 1;
-
-constexpr std::int32_t hidden_entry = 2;
-
-constexpr std::int32_t title_entry = 3;
+// The extra_data of the entries of window_properties: what message_received()
+// answers; 0 for the views, which the looper and resolve_specifier() take.
+constexpr std::uint32_t active_property = 1;
+constexpr std::uint32_t frame_property = 2;
+constexpr std::uint32_t hidden_property = 3;
+constexpr std::uint32_t title_property = 4;
 
 // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69),
 // sWindowPropInfo with the properties NewGUI's windows have.
@@ -64,25 +61,25 @@ const std::vector<PropertyInfoEntry> window_properties = {
      .commands = {msg_get_property, msg_set_property},
      .specifiers = {direct_specifier},
      .usage = "Whether it is the active window.",
-     .extra_data = 0,
+     .extra_data = active_property,
      .types = {TypeCode::boolean}},
     {.name = "Frame",
      .commands = {msg_get_property, msg_set_property},
      .specifiers = {direct_specifier},
      .usage = "Its content area on the screen.",
-     .extra_data = 0,
+     .extra_data = frame_property,
      .types = {TypeCode::rect}},
     {.name = "Hidden",
      .commands = {msg_get_property, msg_set_property},
      .specifiers = {direct_specifier},
      .usage = "Whether it is hidden.",
-     .extra_data = 0,
+     .extra_data = hidden_property,
      .types = {TypeCode::boolean}},
     {.name = "Title",
      .commands = {msg_get_property, msg_set_property},
      .specifiers = {direct_specifier},
      .usage = "Its title.",
-     .extra_data = 0,
+     .extra_data = title_property,
      .types = {TypeCode::string}},
     {.name = "View",
      .commands = {msg_count_properties},
@@ -196,19 +193,17 @@ void Window::message_received(Message* message) {
   // (detach_current_message()) and destroy it: the reply is then up to
   // whoever took it.
   const details::DispatchedMessage dispatched(this, message);
-  switch (PropertyInfo(window_properties)
-              .find_match(*message, specifier->index, specifier->form,
-                          specifier->property)) {
-    case active_entry:
+  switch (details::asked_property(window_properties, *message, *specifier)) {
+    case active_property:
       result = script_active(*message, get, set, &reply);
       break;
-    case frame_entry:
+    case frame_property:
       result = script_frame(*message, get, set, &reply);
       break;
-    case hidden_entry:
+    case hidden_property:
       result = script_hidden(*message, get, set, &reply);
       break;
-    case title_entry:
+    case title_property:
       result = script_title(*message, get, set, &reply);
       break;
     default:

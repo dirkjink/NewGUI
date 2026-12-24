@@ -7,33 +7,16 @@
 
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
-#include <libngui/platform/extension/platform.hpp>
-#include <libngui/private/application_private.hpp>
-
-#include <vector>
+#include <libngui/private/screen_at.hpp>
 
 namespace ngui::widgets::details {
 
-// The screen \a where is on, as Haiku's inclusive BScreen::Frame(): the
-// first screen if none contains it; without a platform a very large one.
-// Used to place menus and tooltips.
+// The frame of the screen \a where is on (screen_at()), as Haiku's
+// BScreen::Frame(); without a platform a very large one. Used to place menus
+// and tooltips.
 inline gfx::Rect screen_frame_at(gfx::Point where) {
-  gfx::Rect frame{0, 0, 65536, 65536};
-  const ngui::details::PlatformUse use;
-  if (platform::extension::Platform* platform = use.get()) {
-    const std::vector<platform::extension::DisplayInfo> displays =
-        platform->displays();
-    if (!displays.empty()) {
-      frame = displays.front().frame;
-    }
-    for (const platform::extension::DisplayInfo& display : displays) {
-      if (display.frame.contains(where)) {
-        frame = display.frame;
-        break;
-      }
-    }
-  }
-  return frame;
+  const auto screen = ngui::details::screen_at(where);
+  return screen.has_value() ? screen->frame : gfx::Rect{0, 0, 65536, 65536};
 }
 
 }  // namespace ngui::widgets::details

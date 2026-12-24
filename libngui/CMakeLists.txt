@@ -203,6 +203,7 @@ target_sources(libngui
         libngui/clock.cpp
         libngui/widgets/color_control.cpp
         libngui/gfx/private/color_conversion.cpp
+        libngui/gfx/private/rgba_pixels.cpp
         libngui/gfx/private/hex_color.cpp
         libngui/widgets/color_well.cpp
         libngui/widgets/column_list_view.cpp
@@ -551,6 +552,7 @@ target_sources(libngui
         libngui/look/private/brightness.hpp
         libngui/private/foundation/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
+        libngui/gfx/private/rgba_pixels.hpp
         libngui/gfx/private/device_box.hpp
         libngui/widgets/private/column_list_view_private.hpp
         libngui/widgets/private/control_icon.hpp
@@ -583,7 +585,11 @@ target_sources(libngui
         libngui/private/foundation/process_info.hpp
         libngui/private/foundation/read_file.hpp
         libngui/private/remote_services.hpp
+        libngui/widgets/private/icon_place.hpp
         libngui/widgets/private/screen_frame.hpp
+        libngui/widgets/private/window_focus.hpp
+        libngui/private/invocation.hpp
+        libngui/private/screen_at.hpp
         libngui/private/scripting_support.hpp
         libngui/layout/private/spacing.hpp
         libngui/layout/private/split_layout.hpp
@@ -675,6 +681,8 @@ target_sources(libngui
         libngui/platform/sdl3/linux/private/linux_input_shape.hpp
         libngui/platform/sdl3/linux/private/x11_drag_drop.hpp
         libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp
+        libngui/platform/sdl3/linux/private/x11_windows.hpp
+        libngui/platform/sdl3/linux/private/xlib.hpp
         libngui/platform/sdl3/linux/private/xdnd_data.hpp
         libngui/platform/sdl3/macos/private/cocoa_drag_drop.hpp
         libngui/platform/sdl3/macos/private/cocoa_input_shape.hpp

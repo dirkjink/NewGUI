@@ -16,6 +16,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/application_link.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 
 #include <SDL3/SDL_mouse.h>
 
@@ -122,7 +123,7 @@ std::int32_t byte_offset(std::string_view text, std::int32_t characters) {
   // end if there are fewer)
   std::int32_t count = 0;
   for (std::size_t i = 0; i < text.size(); i++) {
-    if ((static_cast<unsigned char>(text[i]) & 0xc0) == 0x80) {
+    if (ngui::details::is_utf8_continuation(text[i])) {
       continue;
     }
     if (count == characters) {

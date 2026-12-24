@@ -83,10 +83,11 @@ cmake --workflow --preset ci
 | `multi` | Debug and Release | Ninja Multi-Config in one build directory |
 | `tidy` | Debug | clang-tidy on every compiled file, with all backends of Linux, the demo and the benchmarks (CMake 3.30+) |
 | `asan` | Debug | AddressSanitizer and UndefinedBehaviorSanitizer |
-| `docs` | Debug | coverage with all backends, SDL3 and AccessKit, JUnit output of the tests, API reference, the gallery for the site's screenshots (needs GCC or Clang, Doxygen 1.9.8+, on Linux the headers for X11 and Wayland) |
+| `tsan` | Debug | ThreadSanitizer; in CI for a push to `main` and weekly |
+| `docs` | Debug | coverage with all backends, SDL3 and AccessKit, JUnit output of the tests, API reference (needs GCC or Clang, Doxygen 1.9.8+, on Linux the headers for X11 and Wayland) |
 | `fuzz`, `fuzz-skia` | RelWithDebInfo | libFuzzer programs with ASan and UBSan (needs Clang: `CC=clang CXX=clang++`), `fuzz-skia` for the targets that draw with Skia |
 | `skia`, `skia-msvc` | RelWithDebInfo | with Skia, Blend2D, SDL3 and AccessKit from the vcpkg ports: Skia backend (`ngui::skia`), SDL3 platform (`ngui::sdl3`), the demo `ngui-demo` (package `ngui_demo/`), the gallery `ngui-gallery` (package `ngui_gallery/`) and the showcase `ngui-showcase` (package `ngui_showcase/`); the first build of Skia takes a long time, after that it comes from vcpkg's binary cache. On Linux SDL3 needs the development headers of the window system: `sudo apt install libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev` |
-| `bench` | Release | benchmarks of the CPU path |
+| `bench` | Release | benchmarks of the CPU path and the gallery, which draws the site's screenshots |
 
 All presets build the text subsystem (`ngui::text`, feature `text`: HarfBuzz, libunibreak and the bundled fonts) and the vector icons (`ngui::svg`, feature `svg`: lunasvg).
 
@@ -230,7 +231,7 @@ The benchmarks in the package `ngui_bench/` measure what a frame costs on the CP
 
 ### Build workflow
 
-CI (`.github/workflows/build.yml`) runs the workflow `ci` with GCC 13 and 14 and Clang 19 and 20 on Linux, MSVC 2022 on Windows and Xcode's Clang on macOS (Apple Silicon), and the workflow `skia` on Linux, Windows and macOS. vcpkg is checked out there at exactly the commit of the registry baseline. In addition there are the presets `multi`, `shared`, `shared-msvc`, `asan` and `tidy`, the builds against an installation (library, tests and tools; demo and benchmarks with Skia) and spelling (codespell). The job `Build` sums up the results and is the required check for `main`.
+CI (`.github/workflows/build.yml`) runs the workflow `ci` with GCC 13 and 14 and Clang 19 and 20 on Linux, MSVC 2022 on Windows and Xcode's Clang on macOS (Apple Silicon), and the workflow `skia` on Linux, Windows and macOS. vcpkg is checked out there at exactly the commit of the registry baseline. In addition there are the presets `multi`, `shared`, `shared-msvc`, `asan` and `tidy`, on `main` and weekly also `tsan`, the builds against an installation (library, tests and tools; demo and benchmarks with Skia) and spelling (codespell). The job `Build` sums up the results and is the required check for `main`.
 
 If a pull request changes only documentation (Markdown files outside `vcpkg-ports/`, `mkdocs.yml`, issue forms, the docs tooling, codespell's configuration), it skips the jobs that build, test or check code; spelling, the rationale check and the docs site still run. In a pull request, `tidy` analyzes only the files the change can affect: the changed sources, those that include a changed header, and a program package whose build files changed (`.github/scripts/tidy-changed.py`, the template's rule [QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)). A push to `main` and a weekly run analyze every file, in a workflow of their own (`.github/workflows/tidy.yml`). Temporarily (since 2026-11-30) the macOS jobs there only warn, because GitHub has too few macOS runners; they still run.
 

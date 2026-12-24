@@ -51,8 +51,8 @@
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/text_input.hpp>
 #include <libngui/widgets/private/view_text.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -272,8 +272,7 @@ float TextField::divider() const { return divider_; }
 
 void TextField::draw(look::DrawContext& context) {
   const bool enabled = is_enabled();
-  const bool active =
-      text_->is_focus() && window() != nullptr && window()->is_active();
+  const bool active = details::has_active_focus(*text_);
 
   const gfx::Rect text_frame = text_->frame();
   const look::Insets margin = this->margin();

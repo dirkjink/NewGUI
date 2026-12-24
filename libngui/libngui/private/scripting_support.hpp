@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <span>
 
 namespace ngui::details {
 
@@ -42,6 +43,20 @@ inline std::int32_t specified_index(const Message& specifier,
   return form == reverse_index_specifier || form == reverse_range_specifier
              ? count - index
              : index;
+}
+
+// What the current \a specifier of \a message asks for among \a properties: the
+// extra_data of the entry that matches; 0 if none does. Tables read with it
+// number what they answer from 1 in extra_data, so that no code depends on the
+// order of the entries.
+inline std::uint32_t asked_property(
+    std::span<const PropertyInfoEntry> properties, const Message& message,
+    const Specifier& specifier) {
+  std::uint32_t asked = 0;
+  (void)PropertyInfo(properties)
+      .find_match(message, specifier.index, specifier.form, specifier.property,
+                  &asked);
+  return asked;
 }
 
 }  // namespace ngui::details

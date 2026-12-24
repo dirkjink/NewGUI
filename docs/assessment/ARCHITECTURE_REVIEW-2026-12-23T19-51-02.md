@@ -120,7 +120,8 @@ None.
 
 ### 🟡 Medium
 
-- [ ] 1. [Check for data races — ./CMakePresets.json (preset `asan`), ./.github/workflows/build.yml, ./docs/threading-model.md:192] {Medium} {Confidence: high for the gap, medium for the cost of the remedy} {Under-engineering} {Testability & Test Architecture}
+- [x] 1. [Check for data races — ./CMakePresets.json (preset `asan`), ./.github/workflows/build.yml, ./docs/threading-model.md:192] {Medium} {Confidence: high for the gap, medium for the cost of the remedy} {Under-engineering} {Testability & Test Architecture}
+  - **Fix:** Branch `fix/architecture-review-3`: the preset `tsan` runs every test under ThreadSanitizer (text and SVG, without Skia, Blend2D and SDL3). The job `presets` runs it for each push to `main` and weekly, not for a pull request. The first runs found nothing: 1,679 tests once, and the 433 of loopers, messengers, windows, the clipboard, the looks and the remote control six times; a race added on purpose was found.
   - A toolkit built on one thread per window is never run under a race detector.
     - Actual structure: the only sanitizers are address and undefined behavior. The preset `asan` also leaves out Skia, Blend2D and SDL3.
     - Solved problem / justifying force: none for the gap. `./docs/canvas-core-profile-specification.md:728` expects "no ThreadSanitizer errors" when looks switch while windows draw; ADR-050 records one run by hand. The comment audit of 2026-12-20 (finding 64) made the comments honest and left preset and job to the maintainer; no decision is recorded.
@@ -129,7 +130,8 @@ None.
     - Proportionate alternative: one preset with text and SVG only, run weekly or on `main`, not per pull request; begin with the tests of loopers, messengers, the clipboard and the look switch. Additional cost: one job, by the time of `asan` about 17 minutes (estimate), and perhaps suppressions for libraries that are not instrumented (not tried).
     - Reversibility: free.
 
-- [ ] 2. [Required check on Windows — ./.github/workflows/build.yml:762-764 (`skia-windows`), job `build`] {Medium} {Confidence: high} {Under-engineering} {Physical Design & Build Topology}
+- [x] 2. [Required check on Windows — ./.github/workflows/build.yml:762-764 (`skia-windows`), job `build`] {Medium} {Confidence: high} {Under-engineering} {Physical Design & Build Topology}
+  - **Fix:** Branch `fix/architecture-review-3`: `skia-windows` is one of the jobs `Build` needs.
   - The only job that compiles the SDL3 platform with MSVC cannot stop a merge.
     - Actual structure: `skia-windows` is not in the list of jobs that the required check `Build` needs. The other two Windows jobs build without SDL3 and Skia.
     - Solved problem / justifying force: the comment "Outside the required check until its build time and stability are known". Both are known now, so the force has expired.
@@ -140,58 +142,67 @@ None.
 
 ### 🟢 Low
 
-- [ ] 3. [Icons in rows, menus and by file type — W/gfx/icon.hpp:33-47, W/mime_type.cpp:154, ./ngui_gallery/ngui_gallery/gallery_views.cpp:88-123, :198-216, ./ngui_demo/ngui_demo/ngui_demo.cpp:151-196] {Low} {Confidence: high for the structure, medium for the weight} {Under-engineering} {Boundaries & Responsibilities}
+- [x] 3. [Icons in rows, menus and by file type — W/gfx/icon.hpp:33-47, W/mime_type.cpp:154, ./ngui_gallery/ngui_gallery/gallery_views.cpp:88-123, :198-216, ./ngui_demo/ngui_demo/ngui_demo.cpp:151-196] {Low} {Confidence: high for the structure, medium for the weight} {Under-engineering} {Boundaries & Responsibilities}
+  - **Fix:** Branch `fix/architecture-review-3`: `StringItem` and `StringField` take a `gfx::Icon`, which the row and `StringColumn` draw before the text; `gfx::Icon::of_type()` gives a file type's icon with the fallback to its supertype. The classes of the gallery and the demo for rows and columns are gone. Menu items still take none; ADR-068 has an addendum.
   - `gfx::Icon` reaches controls and bitmap columns; everything that shows an icon before a text still needs a class of its own.
     - Evidence: `IconItem` (list) and `NameColumn` (table) in the gallery, `IconNameColumn` in the demo, `IconMenuItem` in CapitalBe. `IconItem` has to repeat how a row's background is chosen. The icon of a file type (ADR-070) comes only as a bitmap of fixed size, so the demo's file icons are still blurred at scale 2, and the gallery names each file's icon by hand.
     - Justifying force: ADR-068 rules out an icon theme and a registry, not these uses. Cost: one class per program and kind of row.
     - Proportionate alternative: an `Icon` for a MIME type first, since it only looks up the name in a table that exists. Then an optional icon for `StringItem` and `StringField`; for menu items when a second program needs it. Reversibility: good, additions only.
 
-- [ ] 4. [X11 windows in the drag-and-drop files — W/platform/sdl3/linux/x11_drag_drop.cpp:276-333, W/platform/sdl3/linux/private/x11_drag_drop.hpp:42-51, W/platform/sdl3/linux/private/x11_drag_drop_state.hpp:81-163] {Low} {Confidence: high} {Under-engineering} {Coupling & Cohesion}
+- [x] 4. [X11 windows in the drag-and-drop files — W/platform/sdl3/linux/x11_drag_drop.cpp:276-333, W/platform/sdl3/linux/private/x11_drag_drop.hpp:42-51, W/platform/sdl3/linux/private/x11_drag_drop_state.hpp:81-163] {Low} {Confidence: high} {Under-engineering} {Coupling & Cohesion}
+  - **Fix:** Branch `fix/architecture-review-3`: the loader of Xlib is `xlib.hpp`, the compositor and the stacking are `x11_windows.hpp` and `x11_windows.cpp`. The code only moved.
   - Restacking windows and the question for a compositor live in the files for XDND, and so does the loader of Xlib.
     - Evidence: `stack_behind()`, `can_restack()`, `is_composited()` and `x11_has_compositor()` have nothing to do with drag and drop. The header says "Main thread only" and then explains in several lines why one of its functions is an exception. The test of the window frames now includes the state of the drag for the table of Xlib functions.
     - Justifying force: none. The review of 2026-12-19 (finding 4, step 1) proposed the split; stacking and accent color got interfaces of their own, the X11 code stayed. The newest commit added to it.
     - Cost: a reader looks for window code in the wrong place; the rule about threads has to be explained around it.
     - Proportionate alternative: move the loader and the four functions into a pair of files for X11 windows. A pure move. Reversibility: free, private.
 
-- [ ] 5. [Pixels as RGBA — W/cursor.cpp:54-95, W/notification.cpp:92-119, W/gfx/bitmap.cpp:301-328, :338-369, W/test/image.cpp:138-163] {Low} {Confidence: high for the copies, medium for the effect} {Under-engineering} {Consistency}
+- [x] 5. [Pixels as RGBA — W/cursor.cpp:54-95, W/notification.cpp:92-119, W/gfx/bitmap.cpp:301-328, :338-369, W/test/image.cpp:138-163] {Low} {Confidence: high for the copies, medium for the effect} {Under-engineering} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: `gfx/private/rgba_pixels.hpp` turns a bitmap into RGBA bytes for all five.
   - "The bitmap as packed RGBA bytes" is written five times.
     - Evidence: each converts to `rgba32` and swaps red and blue. They differ: `test/image.cpp` takes the pixel counts, because `bounds().width()` "can lose a pixel away from 0, 0", as its comment says; `notification.cpp` still computes its size from the bounds.
     - Justifying force: none found. Cost: a correction has already missed one place.
     - Proportionate alternative: one function in `gfx/private/` that gives bytes, width and height. No new public color space. Reversibility: good, private.
 
-- [ ] 6. [Width of a text field — W/widgets/column_types.cpp:186-192, :237-246, :294-301, :354-361] {Low} {Confidence: high} {Under-engineering} {Consistency}
+- [x] 6. [Width of a text field — W/widgets/column_types.cpp:186-192, :237-246, :294-301, :354-361] {Low} {Confidence: high} {Under-engineering} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: one function measures the text columns' fields; `GraphColumn` now measures the percentage it draws.
   - Four column types compute their preferred width in the same way, and a fifth inherits the wrong one.
     - Evidence: each formats the text again that its `get_field_text()` already gives. `GraphColumn` draws "50%" but inherits the width of `IntegerColumn`, measured for "50"; it overrides only `draw_field()` and `get_field_text()`. By reading, fitting the column to its content leaves too little room unless the title is wider. No test covers it.
     - Justifying force: none found in ADR-066. Cost: one rule in four places, one wrong subclass.
     - Proportionate alternative: one helper in the file that measures `get_field_text()`; `GraphColumn` is then right without code of its own. Reversibility: trivial.
 
-- [ ] 7. [Shared rules without a shared place — W/widgets/control.cpp:270 and 8 more, W/widgets/list_view_selection.cpp:265-277, W/widgets/column_list_view.cpp:113-125, W/widgets/menu_item.cpp:397-410, W/widgets/control.cpp (`invoke()`), W/private/foundation/utf8_text.hpp:62] {Low} {Confidence: high for the counts, medium for the value} {Under-engineering} {Consistency}
+- [x] 7. [Shared rules without a shared place — W/widgets/control.cpp:270 and 8 more, W/widgets/list_view_selection.cpp:265-277, W/widgets/column_list_view.cpp:113-125, W/widgets/menu_item.cpp:397-410, W/widgets/control.cpp (`invoke()`), W/private/foundation/utf8_text.hpp:62] {Low} {Confidence: high for the counts, medium for the value} {Under-engineering} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: `is_utf8_continuation()`, `has_active_focus()` and `invocation_of()` stand for the copies.
   - Three small rules are written out wherever they are needed.
     - Evidence: "has the focus in an active window" 9 times in 9 widget sources; "default message, error without one, copy, add `when` and `source`" 4 times; the test for a continuation byte of UTF-8 17 times by hand outside the test kit, although `utf8_text.hpp` has the decoder. All copies are equal today.
     - Justifying force: none found. Cost: small now; the next change to a focus rule or to the fields of an invocation has 9 or 4 places.
     - Proportionate alternative: three private functions, taken on where a file is changed anyway. For the invocation, the source must be passed as a pointer, since widget and `Invoker` can have different addresses. Reversibility: trivial.
 
-- [ ] 8. [Screen of a point — W/widgets/alert.cpp:87-109, W/widgets/private/screen_frame.hpp:20-39, W/window/window_geometry.cpp:413-438] {Low} {Confidence: high} {Under-engineering} {Consistency}
+- [x] 8. [Screen of a point — W/widgets/alert.cpp:87-109, W/widgets/private/screen_frame.hpp:20-39, W/window/window_geometry.cpp:413-438] {Low} {Confidence: high} {Under-engineering} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: `private/screen_at.hpp` chooses the screen for alerts, windows, menus and tooltips: the one at the point, else the primary, else the first. Windows, menus and tooltips took the first one before.
   - Three functions find the screen at a point.
     - Evidence: the alert falls back to the primary screen, the other two to the first; the window counts without the system's panels, alerts and menus with them. Without a platform they give 640 × 480, 65536 × 65536 and nothing.
     - Justifying force: the different fallbacks without a platform are needed. None found for three searches, nor for ignoring the panels.
     - Cost: a menu or alert may lie under a panel, and changing that means two more places.
     - Proportionate alternative: one private function that gives the screen for a point; callers keep their fallback and choose the area. Reversibility: good.
 
-- [ ] 9. [Properties by position — W/looper.cpp:54, W/application.cpp:965, W/window/window_scripting.cpp:52-58, W/view/view_scripting.cpp:50-56, :171, :174, W/widgets/list_view_scripting.cpp:49-63] {Low} {Confidence: medium} {Under-engineering} {Consistency}
+- [x] 9. [Properties by position — W/looper.cpp:54, W/application.cpp:965, W/window/window_scripting.cpp:52-58, W/view/view_scripting.cpp:50-56, :171, :174, W/widgets/list_view_scripting.cpp:49-63] {Low} {Confidence: medium} {Under-engineering} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: the tables give the properties names of their own (`extra_data`), and the code asks for those, not for positions.
   - Handlers recognize a property by its place in a table.
     - Evidence: 18 constants in five files "have to follow the order of the table"; `view_scripting.cpp` also compares with the bare numbers 3 and 4. `PropertyInfoEntry::extra_data` exists for this purpose and is used only in part.
     - Justifying force: none found in ADR-082. Cost: potential, not recurring: the tables follow Haiku and seldom change, but the compiler does not notice an entry inserted in between.
     - Proportionate alternative: name the entry in `extra_data` when a table is next changed. No framework. Reversibility: good, file by file.
 
-- [ ] 10. [`do_miscellaneous()` — W/widgets/list_view.hpp:443-467, W/widgets/list_view_selection.cpp:345-401, W/widgets/outline_list_view.cpp:586-626] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+- [x] 10. [`do_miscellaneous()` — W/widgets/list_view.hpp:443-467, W/widgets/list_view_selection.cpp:345-401, W/widgets/outline_list_view.cpp:586-626] {Low} {Confidence: high} {Over-engineering} {Unnecessary Indirection}
+  - **Fix:** Branch `fix/architecture-review-3`: `do_miscellaneous()`, `MiscCode` and `MiscData` are gone; `do_swap_items()`, `do_move_item()` and `do_replace_item()` are virtual instead. A break of the protected API, for 0.2.0.
   - Three typed functions pack their arguments into a structure with a code, and one virtual function unpacks them again.
     - Evidence: the fields `a` and `b` mean something else for each code; `no_op` is never passed. The only override is `OutlineListView`; none in tests, programs, CapitalBe or Beezer (`grep`).
     - Justifying force: the outline list really changes swap, move and replace. That carries three virtual functions, not the code and the structure, which are Haiku's (ADR-009 keeps the shape without a promise).
     - Cost: four steps from `swap_items()` to the work, and two protected types in the API.
     - Proportionate alternative: three protected virtual functions with typed parameters, with the other breaks of 0.2.0. Reversibility: source break for an override outside; none known.
 
-- [ ] 11. [Leftovers of ported code — W/widgets/menu.hpp:443-452, W/widgets/menu_layout.cpp:190, :222, :291, :365, W/widgets/tab_view.cpp:345, :694, :1032-1066, W/widgets/outline_list_view.hpp:361-364, W/widgets/list_view_selection.cpp:432, W/widgets/text_view/text_view_settings.cpp:286] {Low} {Confidence: high} {Over-engineering} {Over-Engineering}
+- [x] 11. [Leftovers of ported code — W/widgets/menu.hpp:443-452, W/widgets/menu_layout.cpp:190, :222, :291, :365, W/widgets/tab_view.cpp:345, :694, :1032-1066, W/widgets/outline_list_view.hpp:361-364, W/widgets/list_view_selection.cpp:432, W/widgets/text_view/text_view_settings.cpp:286] {Low} {Confidence: high} {Over-engineering} {Over-Engineering}
+  - **Fix:** Branch `fix/architecture-review-3`: the private parts are gone. The parameters of the public hooks (`Tab::draw_tab()`, `TabView::draw_box()`, `OutlineListView::draw_latch()`) and `TextView::highlight()` stay as Haiku has them.
   - Parameters, branches and members that no longer decide anything.
     - Evidence:
       - An `index` runs through six private functions of `Menu`, computed at about 15 call sites; "The whole layout is computed every time, whatever index says".
@@ -203,25 +214,29 @@ None.
     - Cost: a reader assumes an incremental layout and a partial redraw that do not exist.
     - Proportionate alternative: remove the private parts in one pass; the parameters of public hooks with 0.2.0, or not at all. Reversibility: trivial for the private parts.
 
-- [ ] 12. [Threads in the threading model — ./docs/threading-model.md:12, :28, :79, :175-183, W/window/window_surface.cpp:169] {Low} {Confidence: high} {Drift} {Consistency}
+- [x] 12. [Threads in the threading model — ./docs/threading-model.md:12, :28, :79, :175-183, W/window/window_surface.cpp:169] {Low} {Confidence: high} {Drift} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: the page names the thread of `std::async`, and the list of `thread_local` values is complete. The sentence on the cursor was already right.
   - The document says "There is no thread pool and no `std::async`", and the library calls `std::async`.
     - Evidence: `Window::snapshot()`, `capture_frame()` and `record()` through a `Messenger` start a thread with it unless the caller has waiting work of its own to serve; `window.hpp:628-631` describes it rightly. The document also names the cursor as a call that waits for the main thread, while `SdlPlatform::set_cursor()` only queues, and it leaves two `thread_local` values out (`view.cpp:65`, `layout/layout_pass.cpp:23`).
     - Justifying force: ADR-090 and ADR-002 carry the thread; only the page is wrong. Cost: readers judge locks by this page.
     - Proportionate alternative: a line in the table and two corrected sentences. Reversibility: free.
 
-- [ ] 13. [Statements that no longer hold — W/widgets/tab_view.hpp:376-377, ./docs/adr/131-export-macros-and-hidden-visibility.md:78] {Low} {Confidence: high} {Drift} {Consistency}
+- [x] 13. [Statements that no longer hold — W/widgets/tab_view.hpp:376-377, ./docs/adr/131-export-macros-and-hidden-visibility.md:78] {Low} {Confidence: high} {Drift} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: the comment is deleted; ADR-131 says which libraries the preset `shared` builds.
   - A comment without its member, and a check that covers less than its ADR says.
     - Evidence: the comment on the removed `tab_height_set_` now stands above `selection_` (a rest of PR #523). ADR-131 says the preset `shared` "builds every library shared"; it enables only text and SVG. No job of this repository builds Skia, Blend2D or SDL3 support as a shared library; the macOS look's own workflow does for Skia and Blend2D, according to the sub-agent that read it.
     - Justifying force: none found. Cost: small; the second one hides that a missing export mark in those libraries goes unnoticed here.
     - Proportionate alternative: delete the comment; correct the ADR, or let the job `standalone-programs` (4 minutes) build shared. Reversibility: free.
 
-- [ ] 14. [Nightly fuzzing — ./.github/workflows/fuzz.yml, job `fuzz`] {Low} {Confidence: high for the times, medium for the saving} {Over-engineering} {Physical Design & Build Topology}
+- [x] 14. [Nightly fuzzing — ./.github/workflows/fuzz.yml, job `fuzz`] {Low} {Confidence: high for the times, medium for the saving} {Over-engineering} {Physical Design & Build Topology}
+  - **Fix:** Branch `fix/architecture-review-3`: one job per preset builds all targets and hands the programs over; ADR-091 has an addendum. The nightly run has not shown the saving yet.
   - Each of 38 jobs builds the library for its one target.
     - Evidence: run 51023783582: 204.8 minutes of building against 380.9 minutes of fuzzing.
     - Justifying force: ADR-091 decides one job per target, so that a finding stays with its target. It says nothing on building in each. Cost: about a third of the machine time of the night; nobody waits for it.
     - Proportionate alternative: one build job per preset hands the executables to the jobs. Additional cost: passing artifacts. Or spend nothing and leave it: the time is cheap at night. Reversibility: good.
 
-- [ ] 15. [Repeated builds in CI — ./.github/workflows/build.yml:608-620 (`reproducible`), preset `multi`, ./.github/workflows/docs.yml:160] {Low} {Confidence: high for the times, medium for the saving} {Over-engineering} {Physical Design & Build Topology}
+- [x] 15. [Repeated builds in CI — ./.github/workflows/build.yml:608-620 (`reproducible`), preset `multi`, ./.github/workflows/docs.yml:160] {Low} {Confidence: high for the times, medium for the saving} {Over-engineering} {Physical Design & Build Topology}
+  - **Fix:** Branch `fix/architecture-review-3`: `reproducible` compares the tools of the build it already has (ADR-098, addendum); `multi` builds both configurations and tests Debug; the preset `bench` builds the gallery, and the docs workflow draws the pictures with it.
   - Three jobs compile or run the same thing again without a new statement.
     - Evidence:
       - "Build the tools twice" takes 4.5 and 4.9 minutes per job, almost all for the library, to compare two programs of 313 lines.
@@ -231,13 +246,15 @@ None.
     - Cost: about 10 minutes of machine time per pull request for the first, about 5 of waiting for the required job "Build site". `Preset tidy` (81 minutes on average) decides the total time, so nothing else gets faster.
     - Proportionate alternative: draw the pictures with the Release tree first; test only one configuration in `multi`; build the tools against the library already built. Reversibility: free.
 
-- [ ] 16. [Check of the SDL boundary — ./.github/scripts/check-sdl-boundary.py:14-19, ./libngui/cmake/libngui-unit-tests.cmake:160, ./libngui/cmake/libngui-sdl3.cmake:122] {Low} {Confidence: high} {Over-engineering} {Consistency}
+- [x] 16. [Check of the SDL boundary — ./.github/scripts/check-sdl-boundary.py:14-19, ./libngui/cmake/libngui-unit-tests.cmake:160, ./libngui/cmake/libngui-sdl3.cmake:122] {Low} {Confidence: high} {Over-engineering} {Consistency}
+  - **Fix:** Branch `fix/architecture-review-3`: the check searches the CMake files for the name and lists the three files that may contain it (ADR-072, addendum).
   - The check parses CMake calls by hand and still misses uses.
     - Evidence: it promises that only one target links SDL3, and looks at the literal arguments of `target_link_libraries`. Two uses, one through a variable and one through a property, pass unseen. Both are legitimate; a wrong one of that kind would pass too.
     - Justifying force: ADR-072 and ADR-120 carry the check, not its method. Cost: small; a green check says more than it knows.
     - Proportionate alternative: search the CMake files for `SDL3::` and list the allowed files. Shorter and stricter. Reversibility: free.
 
-- [ ] 17. [Script of the renaming — ./.github/scripts/api-names.py] {Low} {Confidence: high} {Over-engineering} {Over-Engineering}
+- [x] 17. [Script of the renaming — ./.github/scripts/api-names.py] {Low} {Confidence: high} {Over-engineering} {Over-Engineering}
+  - **Fix:** Branch `fix/architecture-review-3`: deleted; ADR-134 names its last commit.
   - 556 lines that work only on a checkout from before the renaming.
     - Evidence: its description says so; no workflow calls it.
     - Justifying force: ADR-134 needs its result, `docs/naming/api-names.json`, which the consumers' migration still reads. ADR-146 mentions reading headers in the same way only as a possibility. Cost: one more script to lint and to understand.

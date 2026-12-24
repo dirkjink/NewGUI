@@ -59,7 +59,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | `LIBNGUI_CHECK_EACH_HEADER` | OFF | compiles each public header in a source of its own in the check of ADR-129; on in the CI job "Default options" | `libngui/tests/platform_macros/CMakeLists.txt` |
 | `LIBNGUI_FUZZING` | OFF | the fuzz targets as libFuzzer executables (Clang) | `libngui/CMakeLists.txt` |
 | `NEWGUI_BUILD_DEMO` | OFF | `ngui-demo`, `ngui-gallery` and `ngui-showcase`; the demo needs text, SVG, Skia and SDL3, the gallery and the showcase text, SVG and Skia or Blend2D, and each names a missing one (`ngui_demo/CMakeLists.txt:21-26`, `ngui_gallery/CMakeLists.txt:24-33`, `ngui_showcase/CMakeLists.txt:24-33`) | `CMakeLists.txt:34` |
-| `NEWGUI_BUILD_GALLERY` | OFF | `ngui-gallery` alone, for its screenshots without a screen (preset `docs`) | `CMakeLists.txt:37` |
+| `NEWGUI_BUILD_GALLERY` | OFF | `ngui-gallery` alone, for its screenshots without a screen (preset `bench`) | `CMakeLists.txt:37` |
 | `NEWGUI_BUILD_BENCHMARKS` | OFF | `ngui-bench`; turns on the test kit without its main | `CMakeLists.txt:40` |
 
 ### Presets
@@ -68,13 +68,13 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 
 | Preset | vcpkg features | Options ON |
 |---|---|---|
-| `base` (and `dev`, `ci`, `shared`, `multi`, `asan`, `ci-msvc`, `shared-msvc`) | `tests;text;svg` | `TEXT`, `SVG` |
+| `base` (and `dev`, `ci`, `shared`, `multi`, `asan`, `tsan`, `ci-msvc`, `shared-msvc`) | `tests;text;svg` | `TEXT`, `SVG` |
 | `skia`, `skia-msvc` | `tests;text;svg;skia;sdl3;blend2d;accessibility` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `SDL3`, `ACCESSKIT`, `NEWGUI_BUILD_DEMO` |
 | `tidy` | as `skia`, plus `bench` | as `skia`, plus `NEWGUI_BUILD_BENCHMARKS` |
-| `docs` | as `skia` | as `skia` without the demo, plus `LIBNGUI_BUILD_API_DOCS` and `NEWGUI_BUILD_GALLERY` |
+| `docs` | as `skia` | as `skia` without the demo, plus `LIBNGUI_BUILD_API_DOCS` |
 | `fuzz` | as `base` | `LIBNGUI_FUZZING` |
 | `fuzz-skia` | `tests;text;svg;skia` | `LIBNGUI_FUZZING`, `SKIA` |
-| `bench` | `text;svg;skia;blend2d;bench` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `NEWGUI_BUILD_BENCHMARKS` |
+| `bench` | `text;svg;skia;blend2d;bench` | `TEXT`, `SVG`, `SKIA`, `BLEND2D`, `NEWGUI_BUILD_BENCHMARKS`, `NEWGUI_BUILD_GALLERY` |
 
 ### Installed package
 
@@ -88,11 +88,11 @@ Nobody sets these by hand. CMake defines them when it finds the system headers a
 
 | Macro | Condition (Linux) | Enables |
 |---|---|---|
-| `LIBNGUI_WITH_XLIB` | `X11/Xlib.h` found | the question whether a compositing manager runs under X11 (`has_transparent_windows()`), with the Xlib loader of `x11_drag_drop.cpp` |
+| `LIBNGUI_WITH_XLIB` | `X11/Xlib.h` found | the question whether a compositing manager runs under X11 (`has_transparent_windows()`), with the Xlib loader `linux/private/xlib.hpp` |
 | `LIBNGUI_WITH_WAYLAND_INPUT_SHAPE` | `wayland-client-core.h` found | where transparent windows take the mouse, under Wayland |
 | `LIBNGUI_WITH_X11_INPUT_SHAPE` | `X11/extensions/shape.h` and Xlib found | the same under X11 |
 
-The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files. Nor do the desktop's notifications and accent color on Linux: when the CMake target `dbus-1` exists, `dbus_notifications.cpp` and `dbus_accent.cpp` are compiled, else `null_notifications.cpp` and `null_accent.cpp`, which offer none. Drag and drop with other programs under X11 (XDND) and the windows' order there (`Window::send_behind()`) come with the Xlib loader of `x11_drag_drop.cpp`; without Xlib's headers `null_drag_drop.cpp` and `null_stacking.cpp` offer neither.
+The Windows and macOS parts need no macros: `if(WIN32)` and `if(APPLE)` add their source files. Nor do the desktop's notifications and accent color on Linux: when the CMake target `dbus-1` exists, `dbus_notifications.cpp` and `dbus_accent.cpp` are compiled, else `null_notifications.cpp` and `null_accent.cpp`, which offer none. Drag and drop with other programs under X11 (XDND) and the windows' order there (`Window::send_behind()`) come with the same loader (`x11_drag_drop.cpp`, `x11_windows.cpp`); without Xlib's headers `null_drag_drop.cpp` and `null_stacking.cpp` offer neither.
 
 Programs outside the library:
 

@@ -17,6 +17,7 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/handler.hpp>
@@ -55,6 +56,7 @@
 #include <libngui/widgets/slider.hpp>
 #include <libngui/widgets/spinner.hpp>
 #include <libngui/widgets/status_bar.hpp>
+#include <libngui/widgets/string_item.hpp>
 #include <libngui/widgets/switch.hpp>
 #include <libngui/widgets/tab_view.hpp>
 #include <libngui/widgets/text_field.hpp>
@@ -91,6 +93,8 @@ constexpr std::uint32_t msg_shown = four_char_code("GSHW");
 constexpr gfx::Size screenshot_size{1260, 670};
 // The row of the table: high enough for an icon.
 constexpr float row_height = 22;
+// The icons in the lists.
+constexpr gfx::Size small_icon{16, 16};
 
 // A file of the made-up folder.
 struct File {
@@ -704,8 +708,12 @@ std::unique_ptr<View> GalleryWindow::make_sidebar() {
     if (std::string_view(place.name) == "NewGUI") {
       chosen = list->full_list_count_items();
     }
-    list->add_item(
-        std::make_unique<IconItem>(place.name, place.icon, place.level));
+    auto item = std::make_unique<widgets::StringItem>(place.name, place.level);
+    // a heading has no icon
+    if (!std::string_view(place.icon).empty()) {
+      item->set_icon(gfx::Icon::system(place.icon, small_icon));
+    }
+    list->add_item(std::move(item));
   }
   list->select(chosen);
   list->set_selection_message(std::make_unique<Message>(msg_shown));
@@ -732,8 +740,8 @@ std::unique_ptr<View> GalleryWindow::make_files() {
       "files_list", ViewFlag::navigable, BorderStyle::plain, false);
   files->set_accessible_name(LIBNGUI_TRANSLATE("Files"));
   files->set_latch_width(0);
-  auto name_column = std::make_unique<NameColumn>(LIBNGUI_TRANSLATE("Name"),
-                                                  210.0F, 100.0F, 480.0F);
+  auto name_column = std::make_unique<widgets::StringColumn>(
+      LIBNGUI_TRANSLATE("Name"), 210.0F, 100.0F, 480.0F);
   files->add_column(std::move(name_column), 0);
   files->add_column(std::make_unique<widgets::SizeColumn>(
                         LIBNGUI_TRANSLATE("Size"), 80.0F, 50.0F, 160.0F,
@@ -751,7 +759,10 @@ std::unique_ptr<View> GalleryWindow::make_files() {
   widgets::Row* chosen = nullptr;
   for (const File& file : folder) {
     auto row = std::make_unique<widgets::Row>(row_height);
-    (void)row->set_field(std::make_unique<NameField>(file.name, file.icon), 0);
+    (void)row->set_field(
+        std::make_unique<widgets::StringField>(
+            file.name, gfx::Icon::system(file.icon, small_icon)),
+        0);
     if (file.size > 0) {
       (void)row->set_field(std::make_unique<widgets::SizeField>(file.size), 1);
     }
@@ -822,7 +833,8 @@ void GalleryWindow::show_selection() {
   const widgets::Row* row = files_->next_selected();
   const File* file = nullptr;
   if (row != nullptr) {
-    if (const auto* name = dynamic_cast<const NameField*>(row->get_field(0))) {
+    if (const auto* name =
+            dynamic_cast<const widgets::StringField*>(row->get_field(0))) {
       file = find_file(name->string());
     }
   }

@@ -68,7 +68,8 @@ template asks of every project.
 
 [`docs/naming/api-names.md`](../naming/api-names.md) lists every name the rules cannot give, the new header of
 every public header and the new name of every public type; `docs/naming/api-names.json` holds all public
-names, members included. `.github/scripts/api-names.py` generates both from the installed headers.
+names, members included. `.github/scripts/api-names.py` generated both from the installed headers; it read the
+old names only and was removed on 2026-12-24, commit `4f237baa` has it last.
 
 ### Namespaces
 

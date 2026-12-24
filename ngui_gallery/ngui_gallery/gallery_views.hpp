@@ -6,10 +6,9 @@
 #pragma once
 
 // What the gallery adds to NewGUI: Haiku's icons drawn for the device pixels
-// of the window they are in (a list item, a toolbar button, the head of the
-// inspector, a column of names), and the frame a screenshot shows the window
-// in. ToolButton, InfoHeader and NameColumn are what gallery_window.ngui
-// names through "using gallery 1".
+// of the window they are in (a toolbar button, the head of the inspector), and
+// the frame a screenshot shows the window in. ToolButton and InfoHeader are
+// what gallery_window.ngui names through "using gallery 1".
 
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/icon.hpp>
@@ -22,8 +21,6 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/column_list_view.hpp>
-#include <libngui/widgets/column_types.hpp>
-#include <libngui/widgets/string_item.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -32,21 +29,6 @@
 #include <string_view>
 
 namespace ngui_gallery_app {
-
-/// A line of a list with an icon before its text (a place in the sidebar); a
-/// heading without one.
-class IconItem : public ngui::widgets::StringItem {
- public:
-  /// An item \a text on \a level with Haiku's icon \a icon, none if empty.
-  IconItem(std::string_view text, std::string_view icon, std::uint32_t level);
-
-  void draw_item(ngui::View* owner, ngui::look::DrawContext& context,
-                 ngui::gfx::Rect frame, const ngui::gfx::Color& text_color,
-                 bool complete) override;
-
- private:
-  std::optional<ngui::gfx::Icon> icon_;
-};
 
 /// A square button of a toolbar that shows an icon instead of a label.
 class ToolButton : public ngui::widgets::Button {
@@ -82,34 +64,6 @@ class InfoHeader : public ngui::View {
   std::string kind_;
   std::optional<ngui::gfx::Icon> icon_;
   ngui::text::Font title_font_;
-};
-
-/// A name in the table, with the icon of its file.
-class NameField : public ngui::widgets::StringField {
- public:
-  NameField(std::string_view name, std::string_view icon);
-
-  /// The icon of the file.
-  [[nodiscard]] const ngui::gfx::Icon& icon() const { return icon_; }
-
- private:
-  ngui::gfx::Icon icon_;
-};
-
-/// The column of the names: a NameField's icon, then the name as StringColumn
-/// draws it.
-class NameColumn : public ngui::widgets::StringColumn {
- public:
-  /// A column titled \a title, \a width wide, from \a min_width to
-  /// \a max_width.
-  NameColumn(std::string_view title, float width, float min_width,
-             float max_width);
-
-  void draw_field(ngui::widgets::Field* field, ngui::View* owner,
-                  ngui::look::DrawContext& context, ngui::gfx::Rect rect,
-                  const ngui::gfx::Color& text_color) override;
-  float get_preferred_width(ngui::widgets::Field* field,
-                            ngui::View* parent) const override;
 };
 
 /// The window as a screenshot shows it: on a desktop, in the frame its look

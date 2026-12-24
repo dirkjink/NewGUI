@@ -23,8 +23,8 @@
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -135,7 +135,7 @@ void ColumnListView::draw(look::DrawContext& context) {
   }
 
   look::ControlStateFlags flags;
-  if (is_focus() && window() != nullptr && window()->is_active()) {
+  if (details::has_active_focus(*this)) {
     flags |= look::ControlState::focused;
   }
 

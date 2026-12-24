@@ -23,7 +23,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/private/press.hpp>
-#include <libngui/window.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 
 #include <algorithm>
 #include <memory>
@@ -55,7 +55,7 @@ void PictureButton::draw(look::DrawContext& context) {
     picture->draw(context.canvas);
   }
 
-  if (is_focus() && window() != nullptr && window()->is_active()) {
+  if (details::has_active_focus(*this)) {
     context.canvas.stroke_rect(
         bounds(), gfx::Paint{.color = context.palette.get(
                                  look::ColorRole::keyboard_navigation)});

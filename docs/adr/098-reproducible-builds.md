@@ -70,3 +70,9 @@ it.
   `RelWithDebInfo` with the build directory beside the sources.
 - 2026-12-19 (ADR-144): the tools take their prefix map from the preset `ci`, no longer from
   `ngui_configure_target()`; the job compares them in a second build with that preset.
+
+## Addendum: the tools in the same build (2026-12-24)
+
+The job built the workspace a second time at both places to compare `ngui-hey` and `ngui-replay`, because the first
+build leaves the presets' source map out on purpose. Now the first build gives these two packages a source map of
+their own (`CMAKE_PROJECT_<name>_INCLUDE`), and the second one is gone. What is compared is the same.

@@ -9,6 +9,7 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/shape.hpp>  // IWYU pragma: keep, deletes a Shape
 #include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/text_system.hpp>
@@ -31,7 +32,7 @@ namespace {
 std::size_t count_characters(std::string_view text) {
   std::size_t count = text.empty() ? 0 : 1;
   for (std::size_t i = 1; i < text.size(); i++) {
-    if ((static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
+    if (!ngui::details::is_utf8_continuation(text[i])) {
       count++;
     }
   }

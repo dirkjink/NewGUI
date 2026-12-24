@@ -45,15 +45,13 @@ namespace ngui {
 
 namespace {
 
-// The indices of the entries of view_properties that property_result()
-// answers: they have to follow the order of the table.
-constexpr std::int32_t frame_entry = 0;
-
-constexpr std::int32_t hidden_entry = 1;
-
-constexpr std::int32_t name_entry = 2;
-
-constexpr std::int32_t count_children_entry = 3;
+// The extra_data of the entries of view_properties: what the specifier names.
+// property_result() answers all but a child, which resolve_specifier() finds.
+constexpr std::uint32_t frame_property = 1;
+constexpr std::uint32_t hidden_property = 2;
+constexpr std::uint32_t name_property = 3;
+constexpr std::uint32_t child_count = 4;
+constexpr std::uint32_t one_child = 5;
 
 // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69),
 // sViewPropInfo without "Shelf" and with "Name" (specification 20.7), in the
@@ -63,32 +61,32 @@ const std::vector<PropertyInfoEntry> view_properties = {
      .commands = {msg_get_property, msg_set_property},
      .specifiers = {direct_specifier},
      .usage = "Its frame in its parent.",
-     .extra_data = 0,
+     .extra_data = frame_property,
      .types = {TypeCode::rect}},
     {.name = "Hidden",
      .commands = {msg_get_property, msg_set_property},
      .specifiers = {direct_specifier},
      .usage = "Whether it is hidden.",
-     .extra_data = 0,
+     .extra_data = hidden_property,
      .types = {TypeCode::boolean}},
     {.name = "Name",
      .commands = {msg_get_property},
      .specifiers = {direct_specifier},
      .usage = "Its name.",
-     .extra_data = 0,
+     .extra_data = name_property,
      .types = {TypeCode::string}},
     {.name = "View",
      .commands = {msg_count_properties},
      .specifiers = {direct_specifier},
      .usage = "How many children it has.",
-     .extra_data = 0,
+     .extra_data = child_count,
      .types = {TypeCode::int32}},
     {.name = "View",
      .commands = {},
      .specifiers = {index_specifier, reverse_index_specifier, name_specifier},
      .usage = "A child by index or a descendant by name; leads on to its "
               "properties.",
-     .extra_data = 0,
+     .extra_data = one_child,
      .types = {}},
 };
 
@@ -97,13 +95,13 @@ const std::vector<PropertyInfoEntry> view_properties = {
 // The value of \a match among view_properties, got into \a reply or set
 // from \a message.
 std::expected<void, Error> View::property_result(Message* message,
-                                                 std::int32_t match,
+                                                 std::uint32_t asked,
                                                  Message& reply) {
   const bool get = message->what == msg_get_property;
-  if (match == frame_entry && get) {
+  if (asked == frame_property && get) {
     return reply.add_rect("result", frame());
   }
-  if (match == frame_entry) {
+  if (asked == frame_property) {
     const auto frame = message->find_rect("data");
     if (frame.has_value()) {
       move_and_resize_to(*frame);
@@ -111,10 +109,10 @@ std::expected<void, Error> View::property_result(Message* message,
     return frame.has_value() ? std::expected<void, Error>()
                              : std::unexpected(frame.error());
   }
-  if (match == hidden_entry && get) {
+  if (asked == hidden_property && get) {
     return reply.add_bool("result", is_hidden());
   }
-  if (match == hidden_entry) {
+  if (asked == hidden_property) {
     const auto hide = message->find_bool("data");
     if (hide.has_value()) {
       if (*hide) {
@@ -126,7 +124,7 @@ std::expected<void, Error> View::property_result(Message* message,
     return hide.has_value() ? std::expected<void, Error>()
                             : std::unexpected(hide.error());
   }
-  if (match == name_entry) {
+  if (asked == name_property) {
     return reply.add_string("result", name());
   }
   return reply.add_int32("result", count_children());
@@ -139,13 +137,11 @@ bool View::reply_to_property(Message* message) {
     return false;
   }
   const auto specifier = message->get_current_specifier();
-  const std::int32_t match =
+  const std::uint32_t asked =
       specifier.has_value()
-          ? PropertyInfo(view_properties)
-                .find_match(*message, specifier->index, specifier->form,
-                            specifier->property)
-          : -1;
-  if (match < frame_entry || match > count_children_entry) {
+          ? details::asked_property(view_properties, *message, *specifier)
+          : 0;
+  if (asked == 0 || asked == one_child) {
     return false;
   }
   Message reply(msg_reply);
@@ -154,7 +150,7 @@ bool View::reply_to_property(Message* message) {
   // it, or the view: the reply is then up to whoever took the message.
   const details::DispatchedMessage dispatched(window(), message);
   const std::expected<void, Error> result =
-      property_result(message, match, reply);
+      property_result(message, asked, reply);
   if (dispatched.taken()) {
     return true;
   }
@@ -166,14 +162,14 @@ Handler* View::resolve_specifier(Message* message, std::int32_t index,
                                  const Message& specifier, std::uint32_t form,
                                  std::string_view property) {
   // Ported from Haiku: src/kits/interface/View.cpp (commit b1d497bb69).
-  const std::int32_t match =
-      PropertyInfo(view_properties).find_match(*message, index, form, property);
-  if (match >= 0 && match <= 3) {
-    return this;
-  }
-  if (match != 4) {
+  std::uint32_t asked = 0;
+  if (PropertyInfo(view_properties)
+          .find_match(*message, index, form, property, &asked) < 0) {
     return Handler::resolve_specifier(message, index, specifier, form,
                                       property);
+  }
+  if (asked != one_child) {
+    return this;
   }
   View* child = nullptr;
   if (form == name_specifier) {

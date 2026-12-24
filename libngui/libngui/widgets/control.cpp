@@ -18,7 +18,6 @@
 
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/icon.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -28,12 +27,13 @@
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
+#include <libngui/private/invocation.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/property_info.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/private/control_icon.hpp>
-#include <libngui/window.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 
 #include <cassert>
 #include <cstdint>
@@ -241,19 +241,13 @@ const gfx::Bitmap* Control::icon_bitmap(IconState which, bool disabled) const {
 }
 
 std::expected<void, Error> Control::invoke(const Message* message) {
-  if (message == nullptr) {
-    message = this->message();
+  auto invocation = ngui::details::invocation_of(*this, message, this);
+  if (!invocation.has_value()) {
+    return std::unexpected(invocation.error());
   }
-  if (message == nullptr) {
-    return failure(ErrorCode::invalid_argument, "no message to send");
-  }
+  (void)invocation->add_int32("be:value", value_);
 
-  Message clone = *message;
-  (void)clone.add_int64("when", Clock::get_default().now().count());
-  (void)clone.add_pointer("source", this);
-  (void)clone.add_int32("be:value", value_);
-
-  return Invoker::invoke(&clone);
+  return Invoker::invoke(&*invocation);
 }
 
 bool Control::is_focus_changing() const { return focus_changing_; }
@@ -267,7 +261,7 @@ look::ControlStateFlags Control::look_state() const {
     state |= look::ControlState::disabled;
   }
 
-  if (is_focus() && window() != nullptr && window()->is_active()) {
+  if (details::has_active_focus(*this)) {
     state |= look::ControlState::focused;
   }
 

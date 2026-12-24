@@ -26,6 +26,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/platform_event.hpp>
 #include <libngui/private/window_list.hpp>
@@ -724,7 +725,7 @@ std::expected<void, Error> Driver::type(std::string_view text) {
   while (i < text.size()) {
     std::size_t end = i + 1;
     while (end < text.size() &&
-           (static_cast<unsigned char>(text[end]) & 0xc0) == 0x80) {
+           ngui::details::is_utf8_continuation(text[end])) {
       end++;
     }
     if (auto sent = send_key(target, text.substr(i, end - i), {});

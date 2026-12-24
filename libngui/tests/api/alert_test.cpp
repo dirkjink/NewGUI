@@ -4,13 +4,11 @@
  * SPDX-License-Identifier: MIT
  */
 
-#include "support/fake_platform.hpp"
 #include "support/fixed_text_system.hpp"
+#include "support/running_screens.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
-#include <libngui/application.hpp>
-#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/interface_defs.hpp>
@@ -18,7 +16,6 @@
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
-#include <libngui/platform/extension/platform.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/alert.hpp>
@@ -35,7 +32,6 @@
 #include <memory>
 #include <mutex>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -353,37 +349,6 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   EXPECT_TRUE(normal.wait_for_looper_quit(5s).has_value());
 }
 
-// A running application on the fake platform with the screens \a screens.
-class RunningScreens {
- public:
-  explicit RunningScreens(std::vector<platform::extension::DisplayInfo> screens)
-      : app_("application/x-vnd.ngui-alert-test") {
-    app_.set_pulse_rate(Clock::Time::zero());
-    auto platform = std::make_unique<test::FakePlatform>();
-    platform->screens = std::move(screens);
-    EXPECT_TRUE(app_.use_platform(std::move(platform)).has_value());
-    runner_ = std::thread([this] { (void)app_.run(); });
-    const auto deadline = std::chrono::steady_clock::now() + 5s;
-    while (platform::extension::current() == nullptr &&
-           std::chrono::steady_clock::now() < deadline) {
-      std::this_thread::yield();
-    }
-  }
-
-  ~RunningScreens() {
-    (void)app_messenger().send_message(msg_quit_requested);
-    runner_.join();
-  }
-  RunningScreens(const RunningScreens&) = delete;
-  RunningScreens& operator=(const RunningScreens&) = delete;
-  RunningScreens(RunningScreens&&) = delete;
-  RunningScreens& operator=(RunningScreens&&) = delete;
-
- private:
-  Application app_;
-  std::thread runner_;
-};
-
 constexpr std::uint32_t msg_go = four_char_code("GO  ");
 
 // A window that shows an AskableAlert "Placed" from its own thread on
@@ -468,7 +433,7 @@ TEST(AlertTest, AnAlertGoesOnTheScreenOfItsWindow) {
   Placed in_corner;
   Placed above;
   {
-    const RunningScreens screens(
+    const test::RunningScreens screens(
         {{.frame = secondary, .scale = 1, .primary = false},
          {.frame = primary, .scale = 1, .primary = true}});
     const Messenger alert = *widgets::Alert::go(
@@ -484,12 +449,12 @@ TEST(AlertTest, AnAlertGoesOnTheScreenOfItsWindow) {
   }
   gfx::Point without_screens{};
   {
-    const RunningScreens screens({});
+    const test::RunningScreens screens({});
     without_screens = widgets::Alert::alert_position(320, 90);
   }
   gfx::Point without_primary{};
   {
-    const RunningScreens screens(
+    const test::RunningScreens screens(
         {{.frame = {2000, 0, 2800, 600}, .scale = 1, .primary = false}});
     without_primary = widgets::Alert::alert_position(320, 90);
   }

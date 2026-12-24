@@ -20,7 +20,6 @@
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/gfx/backend_registry.hpp>
-#include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/icon.hpp>
@@ -146,53 +145,6 @@ std::unique_ptr<Message> notify_message(NotificationType type) {
   (void)message->add_int32("type", static_cast<std::int32_t>(type));
   return message;
 }
-
-// The icon of \a type at \a side pixels, as Haiku's Tracker finds it, or
-// nullptr (no renderer or no icon directory).
-std::shared_ptr<const gfx::Bitmap> type_icon(std::string_view type,
-                                             float side) {
-  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, side, side},
-                                            gfx::ColorSpace::rgba32);
-  if (!gfx::IconUtils::get_type_icon(MimeType(type), *icon).has_value()) {
-    return nullptr;
-  }
-  return icon;
-}
-
-// A file's name with its icon before it, as Tracker shows them in one
-// column: the indentation of the rows in folders then moves both.
-class IconNameField : public widgets::StringField {
- public:
-  IconNameField(std::string_view name, std::shared_ptr<const gfx::Bitmap> icon)
-      : widgets::StringField(name), icon_(std::move(icon)) {}
-
-  [[nodiscard]] const gfx::Bitmap* icon() const { return icon_.get(); }
-
- private:
-  std::shared_ptr<const gfx::Bitmap> icon_;
-};
-
-class IconNameColumn : public widgets::StringColumn {
- public:
-  using widgets::StringColumn::StringColumn;
-
-  void draw_field(widgets::Field* field, View* owner,
-                  look::DrawContext& context, gfx::Rect rect,
-                  const gfx::Color& text_color) override {
-    constexpr float side = 16;
-    if (const auto* named = dynamic_cast<IconNameField*>(field);
-        named != nullptr && named->icon() != nullptr) {
-      const gfx::Rect pixels = named->icon()->bounds();
-      const float x = rect.x0 + text_margin;
-      const float y = std::round(rect.y0 + ((rect.height() - side) / 2));
-      context.canvas.draw_image(named->icon()->image(),
-                                {0, 0, pixels.width(), pixels.height()},
-                                {x, y, x + side, y + side});
-    }
-    rect.x0 += side + text_margin;
-    widgets::StringColumn::draw_field(field, owner, context, rect, text_color);
-  }
-};
 
 // A list whose items are dragged to another place in it (ListView's
 // initiate_drag() hook; the drag carries the item's index).
@@ -816,8 +768,8 @@ class CounterWindow : public Window {
     auto files = std::make_unique<widgets::ColumnListView>(
         "files", ViewFlag::navigable, BorderStyle::plain);
     files->set_accessible_name(LIBNGUI_TRANSLATE("Files"));
-    auto name = std::make_unique<IconNameColumn>(LIBNGUI_TRANSLATE("Name"),
-                                                 200.0F, 80.0F, 420.0F);
+    auto name = std::make_unique<widgets::StringColumn>(
+        LIBNGUI_TRANSLATE("Name"), 200.0F, 80.0F, 420.0F);
     widgets::Column* name_column = name.get();
     files->add_column(std::move(name), 0);
     files->add_column(std::make_unique<widgets::SizeColumn>(
@@ -863,9 +815,9 @@ class CounterWindow : public Window {
       const MimeType type = size.has_value()
                                 ? MimeType::guess_mime_type(row_name)
                                 : MimeType(directory_mime_type);
-      (void)made->set_field(
-          std::make_unique<IconNameField>(row_name, type_icon(type.type(), 16)),
-          0);
+      (void)made->set_field(std::make_unique<widgets::StringField>(
+                                row_name, gfx::Icon::of_type(type, {16, 16})),
+                            0);
       if (size.has_value()) {
         (void)made->set_field(std::make_unique<widgets::SizeField>(*size), 1);
       }

@@ -10,6 +10,7 @@
 // font_text_system.cpp.
 
 #include <libngui/private/foundation/byte_view.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/font_text_system.hpp>
 #include <libngui/text/private/font_text_system_font.hpp>
 #include <libngui/text/private/harfbuzz_holders.hpp>
@@ -260,8 +261,7 @@ void init_unibreak() {
 // as U+FFFD would be; the offsets stay. \a storage holds a changed copy.
 std::string_view for_unibreak(std::string_view text, std::string& storage) {
   const auto is_continuation = [&](std::size_t i) {
-    return i < text.size() &&
-           (static_cast<unsigned char>(text[i]) & 0xc0) == 0x80;
+    return i < text.size() && ngui::details::is_utf8_continuation(text[i]);
   };
   for (std::size_t i = 0; i < text.size(); i++) {
     const auto lead = static_cast<unsigned char>(text[i]);
@@ -576,7 +576,7 @@ std::string FontTextSystem::do_truncate(std::string_view text, float width,
     const float escapement = static_cast<float>(hb_font_get_glyph_h_advance(
                                  font->font.get(), glyph)) /
                              font->units_per_em;
-    if ((static_cast<unsigned char>(text[code_point.offset]) & 0xc0) != 0x80) {
+    if (!ngui::details::is_utf8_continuation(text[code_point.offset])) {
       escapements.push_back(escapement);
     } else if (!escapements.empty()) {
       escapements.back() += escapement;
@@ -615,7 +615,7 @@ std::vector<TextBoundaryFlags> FontTextSystem::boundaries(
     const std::size_t boundary = k + 1;
     // never inside a code point
     if (boundary < size &&
-        (static_cast<unsigned char>(text[boundary]) & 0xc0) == 0x80) {
+        ngui::details::is_utf8_continuation(text[boundary])) {
       continue;
     }
 

@@ -552,7 +552,7 @@ class LIBNGUI_EXPORT TextView : public View {
   virtual void scroll_to_offset(std::int32_t offset);
   /// Scrolls to the selection's start.
   void scroll_to_selection();
-  /// Redraws the text between the offsets (Haiku inverted it).
+  /// Redraws the view for the text between the offsets (Haiku inverted it).
   /// \param start_offset The byte offset of the start; clamped to the text.
   /// \param end_offset The byte offset of the end; clamped to the text. Nothing
   /// happens for an empty range.

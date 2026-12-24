@@ -13,6 +13,7 @@
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/private/truncate_string.hpp>
 
 #include <algorithm>
@@ -86,7 +87,7 @@ namespace {
 std::vector<std::size_t> code_point_starts(std::string_view text) {
   std::vector<std::size_t> starts;
   for (std::size_t i = 0; i < text.size(); i++) {
-    if ((static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
+    if (!ngui::details::is_utf8_continuation(text[i])) {
       starts.push_back(i);
     }
   }
@@ -150,7 +151,7 @@ std::vector<TextBoundaryFlags> TextSystem::boundaries(
   const std::size_t size = text.size();
   std::vector<TextBoundaryFlags> flags(size + 1);
   const auto is_continuation = [&](std::size_t i) {
-    return (static_cast<unsigned char>(text[i]) & 0xc0) == 0x80;
+    return ngui::details::is_utf8_continuation(text[i]);
   };
   const auto is_space = [&](std::size_t i) {
     return text[i] == ' ' || text[i] == '\t';
@@ -298,7 +299,7 @@ std::vector<float> TextSystem::carets_of(std::string_view text,
 
   // bytes inside a code point: the value of its start
   for (std::size_t i = 1; i < size; i++) {
-    if ((static_cast<unsigned char>(text[i]) & 0xc0) == 0x80) {
+    if (ngui::details::is_utf8_continuation(text[i])) {
       carets[i] = carets[i - 1];
     }
   }

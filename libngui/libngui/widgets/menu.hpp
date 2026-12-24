@@ -440,16 +440,15 @@ class LIBNGUI_EXPORT Menu : public View {
   [[nodiscard]] std::unique_ptr<MenuItem> remove_item_at(
       std::int32_t index, std::int32_t* removed_from = nullptr);
   bool relayout_if_needed();
-  void layout_items(std::int32_t index);
-  void lay_out_changed_items(std::int32_t index);
-  void lay_out_shown_items(std::int32_t index);
+  void layout_items();
+  void lay_out_changed_items();
+  void lay_out_shown_items();
   gfx::Size validate_preferred_size();
-  void compute_layout(std::int32_t index, bool best_fit, bool move_items,
-                      float* width, float* height);
-  void compute_column_layout(std::int32_t index, bool best_fit, bool move_items,
-                             const gfx::Rect* override_frame, gfx::Rect& frame);
-  void compute_row_layout(std::int32_t index, bool best_fit, bool move_items,
-                          gfx::Rect& frame);
+  void compute_layout(bool best_fit, bool move_items, float* width,
+                      float* height);
+  void compute_column_layout(bool move_items, const gfx::Rect* override_frame,
+                             gfx::Rect& frame);
+  void compute_row_layout(bool best_fit, bool move_items, gfx::Rect& frame);
   void compute_matrix_layout(gfx::Rect& frame) const;
   void cache_font_info();
   void item_marked(MenuItem* item) const;

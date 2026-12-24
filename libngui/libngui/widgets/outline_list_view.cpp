@@ -583,46 +583,39 @@ ListItem* OutlineListView::item_under_at(ListItem* super_item,
   return nullptr;
 }
 
-bool OutlineListView::do_miscellaneous(MiscCode code, MiscData* data) {
-  switch (code) {
-    case MiscCode::swap:
-      return do_swap_items(data->a, data->b);
+bool OutlineListView::do_move_item(std::int32_t /* from*/,
+                                   std::int32_t /* to*/) {
+  // NewGUI: moving among the visible items would tear the tree
+  return false;
+}
 
-    case MiscCode::move:
-      // NewGUI: moving among the visible items would tear the tree
-      return false;
-
-    case MiscCode::replace: {
-      // NewGUI: the new item takes the old one's place in the tree
-      ListItem* old = item_at(data->a);
-      ListItem* replacement = data->item.get();
-      if (old == nullptr || replacement == nullptr) {
-        return false;
-      }
-
-      const auto full_list_index =
-          static_cast<std::size_t>(full_list_index_of(old));
-      replacement->level_ = old->level_;
-      replacement->has_subitems_ = old->has_subitems_;
-      replacement->expanded_ = old->expanded_;
-      replacement->set_item_visible(true);
-      // in the full list first: the base runs selection_changed(),
-      // which may change the outline
-      full_list_[full_list_index] = replacement;
-      if (!ListView::do_miscellaneous(code, data)) {
-        full_list_[full_list_index] = old;
-        return false;
-      }
-
-      old->has_subitems_ = false;
-      return true;
-    }
-
-    case MiscCode::no_op:
-      break;
+std::unique_ptr<ListItem> OutlineListView::do_replace_item(
+    std::int32_t index, std::unique_ptr<ListItem> item) {
+  // NewGUI: the new item takes the old one's place in the tree
+  ListItem* old = item_at(index);
+  ListItem* replacement = item.get();
+  if (old == nullptr || replacement == nullptr) {
+    return nullptr;
   }
 
-  return ListView::do_miscellaneous(code, data);
+  const auto full_list_index =
+      static_cast<std::size_t>(full_list_index_of(old));
+  replacement->level_ = old->level_;
+  replacement->has_subitems_ = old->has_subitems_;
+  replacement->expanded_ = old->expanded_;
+  replacement->set_item_visible(true);
+  // in the full list first: the base runs selection_changed(),
+  // which may change the outline
+  full_list_[full_list_index] = replacement;
+  std::unique_ptr<ListItem> replaced =
+      ListView::do_replace_item(index, std::move(item));
+  if (replaced == nullptr) {
+    full_list_[full_list_index] = old;
+    return nullptr;
+  }
+
+  replaced->has_subitems_ = false;
+  return replaced;
 }
 
 void OutlineListView::expand_or_collapse(ListItem* item, bool expand) {

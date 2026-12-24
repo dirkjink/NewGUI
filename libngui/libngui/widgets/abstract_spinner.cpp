@@ -46,8 +46,8 @@
 #include <libngui/widgets/private/field_layout_item.hpp>  // IWYU pragma: keep, defines TextViewLayoutItem
 #include <libngui/widgets/private/label_layout_item.hpp>  // IWYU pragma: keep, defines LabelLayoutItem
 #include <libngui/widgets/private/view_text.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/text_view.hpp>
-#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -614,7 +614,7 @@ void AbstractSpinner::draw_text_view(look::DrawContext& context) {
     flags |= look::ControlState::disabled;
   }
 
-  if (text_view_->is_focus() && window() != nullptr && window()->is_active()) {
+  if (details::has_active_focus(*text_view_)) {
     flags |= look::ControlState::focused;
   }
 

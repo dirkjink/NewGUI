@@ -236,8 +236,7 @@ bool describes(std::span<const std::uint8_t> lengths, std::string_view value) {
       return false;
     }
     at += length;
-    if (at < value.size() &&
-        (static_cast<unsigned char>(value[at]) & 0xc0U) == 0x80U) {
+    if (at < value.size() && ngui::details::is_utf8_continuation(value[at])) {
       return false;
     }
   }

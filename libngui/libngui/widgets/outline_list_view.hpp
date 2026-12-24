@@ -326,15 +326,24 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
       const Message& data) override;
 
  protected:
-  /// Swaps items with their subitems, replaces in the full list too; refuses to
-  /// move.
-  /// \param code What to do; MiscCode::move is refused.
-  /// \param data The indices of visible items and, for a replacement, the new
-  /// item; receives the old item then. Must not be nullptr.
-  /// \return true if the items were changed; false for move, no_op, an
-  /// invalid index or item, or a swap of two items that are not siblings of
-  /// the same level.
-  bool do_miscellaneous(MiscCode code, MiscData* data) override;
+  /// Swaps items with their subitems.
+  /// \param first The index of the one item, among the visible ones.
+  /// \param second The index of the other.
+  /// \return true if they were swapped; false for an index out of range or
+  /// two items that are not siblings of the same level.
+  bool do_swap_items(std::int32_t first, std::int32_t second) override;
+  /// Refused: moving among the visible items would tear the tree.
+  /// \param from Not used.
+  /// \param to Not used.
+  /// \return false.
+  bool do_move_item(std::int32_t from, std::int32_t to) override;
+  /// Replaces in the full list too; the new item takes the old one's place in
+  /// the outline.
+  /// \param index The index of the item to replace, among the visible ones.
+  /// \param item The new item; destroyed if the replacement fails (ADR-138).
+  /// \return The old item; nullptr for an index out of range or no item.
+  [[nodiscard]] std::unique_ptr<ListItem> do_replace_item(
+      std::int32_t index, std::unique_ptr<ListItem> item) override;
 
   /// Shows or hides the subitems of \a super_item.
   /// \param super_item The item to expand or collapse; nullptr, an item already
@@ -376,7 +385,6 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
  private:
   [[nodiscard]] bool is_outline() const override;
   [[nodiscard]] std::int32_t to_full_list_index(std::int32_t index) const;
-  bool do_swap_items(std::int32_t first, std::int32_t second);
   [[nodiscard]] std::int32_t subtree_end(std::int32_t full_list_index) const;
   void sort_range(std::int32_t begin, std::int32_t end, bool one_level_only,
                   const ListItemCompare& compare);

@@ -22,7 +22,6 @@
  *      John Scipione, jscipione@gmail.com
  */
 
-#include <libngui/clock.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
@@ -32,6 +31,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/current_event.hpp>
+#include <libngui/private/invocation.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/list_item.hpp>
@@ -263,30 +263,24 @@ std::int32_t ListView::current_selection(std::int32_t index) const {
 }
 
 std::expected<void, Error> ListView::invoke(const Message* message) {
-  if (message == nullptr) {
-    message = this->message();
+  auto invocation = ngui::details::invocation_of(*this, message, this);
+  if (!invocation.has_value()) {
+    return std::unexpected(invocation.error());
   }
-  if (message == nullptr) {
-    return failure(ErrorCode::invalid_argument, "no message to send");
-  }
-
-  Message clone = *message;
-  (void)clone.add_int64("when", Clock::get_default().now().count());
-  (void)clone.add_pointer("source", this);
 
   if (selection_mode_ == ListViewType::single_selection) {
-    (void)clone.add_int32("index", first_selected_);
+    (void)invocation->add_int32("index", first_selected_);
   } else {
     if (first_selected_ >= 0) {
       for (std::int32_t i = first_selected_; i <= last_selected_; i++) {
         if (item_at(i)->is_selected()) {
-          (void)clone.add_int32("index", i);
+          (void)invocation->add_int32("index", i);
         }
       }
     }
   }
 
-  return Invoker::invoke(&clone);
+  return Invoker::invoke(&*invocation);
 }
 
 void ListView::deselect_all() {
@@ -343,22 +337,16 @@ void ListView::sort_items(const ListItemCompare& compare) {
 }
 
 bool ListView::swap_items(std::int32_t a, std::int32_t b) {
-  MiscData data{.a = a, .b = b, .item = nullptr};
-  return do_miscellaneous(MiscCode::swap, &data);
+  return do_swap_items(a, b);
 }
 
 bool ListView::move_item(std::int32_t from, std::int32_t to) {
-  MiscData data{.a = from, .b = to, .item = nullptr};
-  return do_miscellaneous(MiscCode::move, &data);
+  return do_move_item(from, to);
 }
 
 std::unique_ptr<ListItem> ListView::replace_item(
     std::int32_t index, std::unique_ptr<ListItem> item) {
-  MiscData data{.a = index, .b = 0, .item = std::move(item)};
-  if (!do_miscellaneous(MiscCode::replace, &data)) {
-    return nullptr;
-  }
-  return std::move(data.item);
+  return do_replace_item(index, std::move(item));
 }
 
 gfx::Rect ListView::item_frame(std::int32_t index) const {
@@ -372,31 +360,6 @@ gfx::Rect ListView::item_frame(std::int32_t index) const {
     frame.y1 = item->bottom() + 1;
   }
   return frame;
-}
-
-bool ListView::do_miscellaneous(MiscCode code, MiscData* data) {
-  switch (code) {
-    case MiscCode::no_op:
-      break;
-
-    case MiscCode::replace: {
-      std::unique_ptr<ListItem> old =
-          do_replace_item(data->a, std::move(data->item));
-      if (old == nullptr) {
-        return false;
-      }
-      data->item = std::move(old);
-      return true;
-    }
-
-    case MiscCode::move:
-      return do_move_item(data->a, data->b);
-
-    case MiscCode::swap:
-      return do_swap_items(data->a, data->b);
-  }
-
-  return false;
 }
 
 void ListView::fixup_scroll_bar() {
@@ -429,11 +392,6 @@ void ListView::fixup_scroll_bar() {
     (void)details::set_scroll_extent(*horizontal_scroller,
                                      horizontal_scroller->bounds().width(), w);
   }
-}
-
-void ListView::invalidate_from(std::int32_t /* index*/) {
-  // NewGUI: views are redrawn whole
-  invalidate();
 }
 
 void ListView::update_items() {

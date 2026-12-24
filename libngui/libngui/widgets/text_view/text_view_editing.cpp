@@ -416,8 +416,7 @@ std::string TextView::fitting_max_bytes(std::string text,
       0);
   if (std::cmp_greater(text.size(), room)) {
     auto length = static_cast<std::size_t>(room);
-    while (length > 0 &&
-           (static_cast<unsigned char>(text[length]) & 0xC0) == 0x80) {
+    while (length > 0 && ngui::details::is_utf8_continuation(text[length])) {
       length--;
     }
     text.resize(length);
@@ -741,7 +740,7 @@ void TextView::type_confirmed_text(std::string_view string) {
   while (i < string.size()) {
     std::size_t next = i + 1;
     while (next < string.size() &&
-           (static_cast<unsigned char>(string[next]) & 0xc0) == 0x80) {
+           ngui::details::is_utf8_continuation(string[next])) {
       next++;
     }
     // a hook of events: it may destroy the view (ADR-150), as the field of

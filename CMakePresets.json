@@ -149,8 +149,21 @@
       }
     },
     {
+      "name": "tsan",
+      "displayName": "Debug, static, ThreadSanitizer",
+      "inherits": [
+        "dev"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=thread -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=thread",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=thread",
+        "CMAKE_MODULE_LINKER_FLAGS": "-fsanitize=thread"
+      }
+    },
+    {
       "name": "docs",
-      "displayName": "Debug, static, coverage with Skia and SDL3, API reference, gallery, warnings as errors (docs site)",
+      "displayName": "Debug, static, coverage with Skia and SDL3, API reference, warnings as errors (docs site)",
       "inherits": [
         "dev"
       ],
@@ -164,9 +177,7 @@
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "LIBNGUI_WITH_SDL3": "ON",
-        "LIBNGUI_WITH_ACCESSKIT": "ON",
-        "NEWGUI_BUILD_GALLERY": "ON",
-        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg"
+        "LIBNGUI_WITH_ACCESSKIT": "ON"
       }
     },
     {
@@ -240,7 +251,7 @@
     },
     {
       "name": "bench",
-      "displayName": "Benchmarks of the CPU path (Release, Skia and Blend2D)",
+      "displayName": "Benchmarks of the CPU path and the gallery's screenshots (Release, Skia and Blend2D)",
       "inherits": [
         "base",
         "flags"
@@ -251,6 +262,8 @@
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
         "NEWGUI_BUILD_BENCHMARKS": "ON",
+        "NEWGUI_BUILD_GALLERY": "ON",
+        "NGUI_GALLERY_ICON_DIR": "${sourceDir}/libngui/data/icons/haiku/svg",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
       }
     }
@@ -293,6 +306,10 @@
     {
       "name": "asan",
       "configurePreset": "asan"
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan"
     },
     {
       "name": "docs",
@@ -404,6 +421,19 @@
       },
       "execution": {
         "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "tsan",
+      "configurePreset": "tsan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      },
+      "environment": {
+        "TSAN_OPTIONS": "halt_on_error=1 second_deadlock_stack=1"
       }
     },
     {

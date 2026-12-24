@@ -444,31 +444,23 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
       const Message& data) override;
 
  protected:
-  /// What do_miscellaneous() is asked to do.
-  enum class MiscCode : std::uint8_t {
-    no_op,    ///< B_NO_OP
-    replace,  ///< B_REPLACE_OP
-    move,     ///< B_MOVE_OP
-    swap      ///< B_SWAP_OP
-  };
-
-  /// Its arguments (Haiku's MiscData, without the union).
-  struct MiscData {
-    std::int32_t a;  ///< Index (replace), from (move), a (swap).
-    std::int32_t b;  ///< to (move), b (swap).
-    /// The new item (replace); the old one afterwards. A replacement that
-    /// fails does not hand the new item back: it is destroyed, by
-    /// do_miscellaneous() or at the latest with this structure (ADR-138).
-    std::unique_ptr<ListItem> item;
-  };
-
-  /// Replaces, moves or swaps items; OutlineListView changes what that means.
-  /// \param code What to do.
-  /// \param data The indices and, for a replacement, the new item; receives the
-  /// old item then. Must not be nullptr.
-  /// \return true if the items were changed, false for no_op or an invalid
-  /// index or item.
-  virtual bool do_miscellaneous(MiscCode code, MiscData* data);
+  /// swap_items(); OutlineListView changes what that means.
+  /// \param a The index of the one item.
+  /// \param b The index of the other.
+  /// \return true if the items were swapped or \a a is \a b, false for an
+  /// index out of range.
+  virtual bool do_swap_items(std::int32_t a, std::int32_t b);
+  /// move_item(); OutlineListView refuses it.
+  /// \param from The item's index.
+  /// \param to Its index afterwards.
+  /// \return true if the item was moved, false for an index out of range.
+  virtual bool do_move_item(std::int32_t from, std::int32_t to);
+  /// replace_item(); OutlineListView replaces in its full list too.
+  /// \param index The index of the item to replace.
+  /// \param item The new item; destroyed if the replacement fails (ADR-138).
+  /// \return The old item; nullptr for an index out of range or no item.
+  [[nodiscard]] virtual std::unique_ptr<ListItem> do_replace_item(
+      std::int32_t index, std::unique_ptr<ListItem> item);
   /// Draws \a item in its text color (ControlLook::list_item_text_color(),
   /// 18.17; dimmed when disabled). Called while the list walks its items, as
   /// ListItem::draw_item() and ListItem::update(): it must not add, remove or
@@ -515,7 +507,6 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   void take_from_list(std::int32_t index);
   void measure_anew();
   void fixup_scroll_bar();
-  void invalidate_from(std::int32_t index);
   void update_items();
   bool do_select(std::int32_t index, bool extend);
   bool do_select(std::int32_t from, std::int32_t to, bool extend);
@@ -525,10 +516,6 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] std::int32_t calc_last_selected(std::int32_t before) const;
   void update_selection_range();
   void notify_selection();
-  bool do_swap_items(std::int32_t a, std::int32_t b);
-  bool do_move_item(std::int32_t from, std::int32_t to);
-  [[nodiscard]] std::unique_ptr<ListItem> do_replace_item(
-      std::int32_t index, std::unique_ptr<ListItem> item);
   void recalc_item_tops(std::int32_t start, std::int32_t end = -1) const;
   void do_selection(std::int32_t index);
   void do_multiple_selection(std::int32_t index, const ListItem& item,

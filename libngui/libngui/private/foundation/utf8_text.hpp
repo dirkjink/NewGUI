@@ -17,6 +17,12 @@
 
 namespace ngui::details {
 
+// Whether \a byte continues a UTF-8 sequence, so that no character begins
+// there.
+constexpr bool is_utf8_continuation(char byte) {
+  return (static_cast<unsigned char>(byte) & 0xc0) == 0x80;
+}
+
 // A character decoded from UTF-8: its code point and the number of bytes of
 // its sequence, 1 to 4; a length of 0 if the bytes are no well-formed
 // sequence.
@@ -59,7 +65,7 @@ inline Utf8Character utf8_character_at(std::string_view text, std::size_t at) {
     return none;
   }
   for (std::size_t i = 1; i < length; i++) {
-    if ((byte(at + i) & 0xc0) != 0x80) {
+    if (!is_utf8_continuation(text[at + i])) {
       return none;
     }
     value = (value << 6) | (byte(at + i) & 0x3f);

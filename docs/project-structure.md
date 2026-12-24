@@ -73,10 +73,11 @@ NewGUI/
 | `multi` | Debug and Release in one tree |
 | `tidy` | clang-tidy on every file, all backends of Linux, demo and benchmarks (CMake ≥ 3.30); in a pull request only on the files the change can affect ([QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)) |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
+| `tsan` | ThreadSanitizer (in CI on `main` and weekly) |
 | `skia`, `skia-msvc` | all backends, SDL3, AccessKit and the demo, warnings as errors |
 | `docs` | coverage with all backends, test evidence and API reference for the docs site |
 | `fuzz`, `fuzz-skia` | libFuzzer targets (Clang), `fuzz-skia` for the targets that draw with Skia |
-| `bench` | benchmarks of the CPU path |
+| `bench` | benchmarks of the CPU path, and the gallery for the docs site's screenshots |
 
 ```sh
 export VCPKG_ROOT=~/vcpkg

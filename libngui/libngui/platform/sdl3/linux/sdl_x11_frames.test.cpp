@@ -17,7 +17,7 @@
 #include <libngui/looper.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
-#include <libngui/platform/sdl3/linux/private/x11_drag_drop.hpp>
+#include <libngui/platform/sdl3/linux/private/x11_windows.hpp>
 #include <libngui/platform/sdl3/private/frame_hit.hpp>
 #include <libngui/window.hpp>
 
@@ -45,7 +45,7 @@
 
 // after NewGUI's other headers, as it includes Xlib's
 #include "sdl3/x11_peer.hpp"
-#include <libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp>
+#include <libngui/platform/sdl3/linux/private/xlib.hpp>
 
 namespace {
 

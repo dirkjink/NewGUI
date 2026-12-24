@@ -37,6 +37,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <algorithm>
@@ -77,7 +78,7 @@ TextLayout::TextLayout(const TextSystem& system, std::string_view text,
   // that no character is split between runs (and their glyph runs)
   for (TextStyleRun& run : runs_) {
     while (run.start > 0 && run.start < text_.size() &&
-           (static_cast<unsigned char>(text_[run.start]) & 0xc0) == 0x80) {
+           ngui::details::is_utf8_continuation(text_[run.start])) {
       run.start--;
     }
   }
@@ -513,7 +514,7 @@ std::vector<TextBoundaryFlags> hidden_boundaries(std::string_view text) {
   std::vector<TextBoundaryFlags> boundaries(text.size() + 1,
                                             TextBoundaryFlags());
   for (std::size_t i = 1; i < text.size(); i++) {
-    if ((static_cast<unsigned char>(text[i]) & 0xc0) != 0x80) {
+    if (!ngui::details::is_utf8_continuation(text[i])) {
       boundaries[i] = TextBoundary::grapheme;
     }
   }

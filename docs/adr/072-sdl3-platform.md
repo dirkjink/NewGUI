@@ -82,3 +82,9 @@ every move.
 
 Only the moves of SDL may be dropped. Those of the test kit and of a replay always arrive, so that both stay
 reproducible. There is no counterpart to Haiku's `B_FULL_POINTER_HISTORY`, because no program needs it so far.
+
+## Addendum: the check searches for the name (2026-12-24)
+
+The check of the CMake files read the arguments of `target_link_libraries()` and missed a target passed through a
+variable or a property. Now it searches every CMake file for `SDL3::` and `find_package(SDL3)`, and lists the three
+files that may contain them (`.github/scripts/check-sdl-boundary.py`).

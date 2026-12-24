@@ -5,7 +5,7 @@
  */
 
 // gfx::Icon: a vector icon drawn for the scale of the window, by itself, in a
-// control and in a column.
+// control, in a column and before the text of a row, and by file type.
 
 #include "support/fixed_text_system.hpp"
 #include "support/look_drawing.hpp"
@@ -18,10 +18,13 @@
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/mime_type.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/string_item.hpp>
 
 #include <gtest/gtest.h>
 
@@ -29,7 +32,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -183,6 +189,117 @@ TEST(IconTest, AColumnDrawsItInThePixelsOfTheScale) {
   EXPECT_NE(drawn.find("dst=[8 2 24 18]"), std::string::npos) << drawn;
   EXPECT_EQ(width, 16 + 16);
   EXPECT_EQ(field.bitmap_for(2), nullptr);
+}
+
+TEST(IconTest, ARowAndAFieldDrawItBeforeTheirText) {
+  // What is tested: With the fixed text system (7 per byte) and an icon of
+  //   16 × 16, at scale 2: a string column's field "Apple" with the icon,
+  //   drawn into 100 × 20, and its preferred width; the same field drawn into
+  //   20 × 20; a list item "Apple" with the icon, updated and drawn into
+  //   100 × 20, then without the icon, updated again.
+  // Success criteria: Both draw the icon from 32 × 32 pixels, vertically
+  //   centered, the field's a margin (8) from the left, and the text to its
+  //   right. The field wants the icon, the text (35) and three margins; in 20
+  //   pixels it draws nothing. The item is wider by the icon and the look's
+  //   label spacing and at least 18 high; without the icon it is as before.
+  // Why it matters: The gallery and the demo each wrote a list item and a
+  //   column of their own to show names with icons.
+  //
+  // Given
+  const FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  const WhiteRenderer renderer;
+  const ScopedDefault<gfx::VectorIconRenderer> scoped(&renderer);
+  View owner("owner");
+  widgets::StringColumn column("Name", 100, 10, 200);
+  widgets::StringField field("Apple", sample_icon());
+  widgets::StringItem item("Apple");
+  item.update(&owner, text, nullptr);
+  const gfx::Size plain{item.width(), item.height()};
+  const float spacing = owner.look().default_label_spacing(text);
+  const auto drawn = [](gfx::Size size, const auto& draw) {
+    LookDrawing drawing(size);
+    drawing.context().scale = 2;
+    draw(drawing.context(), gfx::Rect::from_size({0, 0}, size));
+    return gfx::dump_text(*drawing.finish());
+  };
+  const auto draw_field = [&](look::DrawContext& context, gfx::Rect rect) {
+    column.draw_field(&field, nullptr, context, rect, {});
+  };
+
+  // When
+  const std::string from_field = drawn({100, 20}, draw_field);
+  const std::string from_narrow = drawn({20, 20}, draw_field);
+  const float field_width = column.get_preferred_width(&field, nullptr);
+  item.set_icon(sample_icon());
+  item.update(&owner, text, nullptr);
+  const gfx::Size with_icon{item.width(), item.height()};
+  const std::string from_item =
+      drawn({100, 20}, [&](look::DrawContext& context, gfx::Rect rect) {
+        item.draw_item(&owner, context, rect, {}, false);
+      });
+  item.set_icon(std::nullopt);
+  item.update(&owner, text, nullptr);
+
+  // Then
+  EXPECT_NE(from_field.find("src=[0 0 32 32]"), std::string::npos);
+  EXPECT_NE(from_field.find("dst=[8 2 24 18]"), std::string::npos)
+      << from_field;
+  EXPECT_NE(from_field.find("origin=(32 "), std::string::npos) << from_field;
+  EXPECT_EQ(field_width, 16 + 35 + (3 * 8));
+  EXPECT_EQ(from_narrow.find("DrawImage"), std::string::npos) << from_narrow;
+  EXPECT_EQ(from_narrow.find("DrawGlyphRun"), std::string::npos);
+  EXPECT_NE(from_item.find("src=[0 0 32 32]"), std::string::npos);
+  EXPECT_NE(from_item.find("DrawGlyphRun"), std::string::npos);
+  EXPECT_EQ(with_icon.w, plain.w + 16 + spacing);
+  EXPECT_GE(with_icon.h, 18);
+  EXPECT_EQ(item.width(), plain.w);
+  EXPECT_EQ(item.height(), plain.h);
+}
+
+TEST(IconTest, AFileTypeGivesItsIconOrItsSupertypes) {
+  // What is tested: icon_name() of image, image/png and a type the database
+  //   does not know; Icon::of_type() of the first two and of the unknown one,
+  //   with a directory that has File_Image_1.svg only; of application/pdf,
+  //   whose own icon is not there.
+  // Success criteria: image has File_Image_1, image/png and the unknown type
+  //   none. The images' icons are drawn, image/png with its supertype's; the
+  //   others are not_found.
+  // Why it matters: A list of files shows an icon for every type Haiku knows,
+  //   sharp at every scale, as Tracker does.
+  //
+  // Given
+  const std::filesystem::path directory =
+      std::filesystem::path(::testing::TempDir()) / "ngui-icon-of-type";
+  std::filesystem::create_directories(directory);
+  std::ofstream(directory / "File_Image_1.svg") << "<svg/>";
+  const std::filesystem::path before = gfx::IconUtils::system_icon_directory();
+  gfx::IconUtils::set_system_icon_directory(directory);
+  const WhiteRenderer renderer;
+  const ScopedDefault<gfx::VectorIconRenderer> scoped(&renderer);
+  const MimeType image("image");
+  const MimeType png("image/png");
+  const MimeType unknown("application/x-unknown");
+
+  // When
+  const auto own = gfx::Icon::of_type(image, {16, 16}).bitmap(1);
+  const auto supers = gfx::Icon::of_type(png, {16, 16}).bitmap(1);
+  const auto none = gfx::Icon::of_type(unknown, {16, 16}).bitmap(1);
+  const auto missing =
+      gfx::Icon::of_type(MimeType("application/pdf"), {16, 16}).bitmap(1);
+  gfx::IconUtils::set_system_icon_directory(before);
+  std::filesystem::remove_all(directory);
+
+  // Then
+  EXPECT_EQ(image.icon_name(), "File_Image_1");
+  EXPECT_TRUE(png.icon_name().empty());
+  EXPECT_TRUE(unknown.icon_name().empty());
+  EXPECT_TRUE(own.has_value());
+  EXPECT_TRUE(supers.has_value());
+  ASSERT_FALSE(none.has_value());
+  EXPECT_EQ(none.error().code, ErrorCode::not_found);
+  ASSERT_FALSE(missing.has_value());
+  EXPECT_EQ(missing.error().code, ErrorCode::not_found);
 }
 
 }  // namespace

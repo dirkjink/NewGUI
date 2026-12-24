@@ -20,6 +20,10 @@
 #include <span>
 #include <string_view>
 
+namespace ngui {
+class MimeType;
+}
+
 namespace ngui::gfx {
 
 class Bitmap;
@@ -29,7 +33,8 @@ class Canvas;
 /// (NewGUI). A Bitmap has a fixed number of pixels, so on a window of scale 2
 /// it is enlarged; an Icon gives a bitmap for each scale, drawn once by
 /// VectorIconRenderer::get_default() and kept. Control::set_icon() and
-/// widgets::BitmapField take one beside a bitmap.
+/// widgets::BitmapField take one beside a bitmap; widgets::StringItem and
+/// widgets::StringField show one before their text.
 ///
 /// Copies share what they have drawn. Thread-safe.
 class LIBNGUI_EXPORT Icon {
@@ -39,6 +44,15 @@ class LIBNGUI_EXPORT Icon {
   /// \param size Its size, in logical pixels.
   /// \return The icon. Whether there is one of that name shows bitmap().
   [[nodiscard]] static Icon system(std::string_view name, Size size);
+  /// The icon of the file type \a type at \a size, as
+  /// IconUtils::get_type_icon() finds it: the type's own
+  /// (MimeType::icon_name()), else its supertype's.
+  /// \param type The MIME type, such as MimeType::guess_mime_type() of a file's
+  /// name.
+  /// \param size Its size, in logical pixels.
+  /// \return The icon; one without a bitmap() if neither has an icon that is
+  /// built in or in the icon directory (IconUtils::system_icon_data()).
+  [[nodiscard]] static Icon of_type(const MimeType& type, Size size);
   /// The icon \a svg at \a size.
   /// \param svg The icon's bytes, such as an SVG document; copied.
   /// \param size Its size, in logical pixels.

@@ -1178,7 +1178,7 @@ class LIBNGUI_EXPORT View : public Handler {
   void drop_layout();
   bool reply_to_property(Message* message);
   [[nodiscard]] std::expected<void, Error> property_result(Message* message,
-                                                           std::int32_t match,
+                                                           std::uint32_t asked,
                                                            Message& reply);
   void scroll_by_wheel(Message* message);
 
