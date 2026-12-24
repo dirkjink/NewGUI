@@ -4,6 +4,8 @@
 
 ---
 BasedOnStyle: Google
+# Never break the lines of a license header: a holder is one line (LIC-2)
+CommentPragmas: '^ (IWYU pragma:|SPDX-)'
 DerivePointerAlignment: false
 PointerAlignment: Left
 InsertBraces: true

@@ -1,7 +1,6 @@
 // SPDX-FileCopyrightText: 1987, 1998 The Open Group
-// SPDX-FileCopyrightText: 1987 Digital Equipment Corporation, Maynard,
-// Massachusetts. All Rights Reserved SPDX-FileCopyrightText: 2026 The NewGUI
-// Authors
+// SPDX-FileCopyrightText: 1987 Digital Equipment Corporation, Maynard, Massachusetts. All Rights Reserved
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
 //
 // SPDX-License-Identifier: MIT-open-group AND HPND
 
