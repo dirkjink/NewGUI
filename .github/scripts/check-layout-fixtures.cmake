@@ -89,6 +89,7 @@ set(fixtures
   dep-3-pin-differs
   dep-13-gitlink-outside
   test-8-fuzz-option-missing
+  test-8-fuzz-option-missing-c
   code-38-format-missing
   code-38-other-prefix
   plat-4-raw-macro

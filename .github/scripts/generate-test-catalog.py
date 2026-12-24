@@ -13,11 +13,11 @@ Docs workflow feeds into the site.
 
 Where a test's rationale block lives:
 
-- a test executable (a *.test.cpp next to the code, a functional test
-  driver): at the top of main() in its source. The source is found through
+- a test executable (a *.test.cpp or *.test.c next to the code, a
+  functional test driver): at the top of main() in its source. The source is found through
   the build: CTest names the executable a test runs, compile_commands.json
   the sources compiled into it.
-- a fuzz target (a *.fuzz.cpp next to the code): at the top of
+- a fuzz target (a *.fuzz.cpp or *.fuzz.c next to the code): at the top of
   LLVMFuzzerTestOneInput(), or of the body of the package's macro
   <PKG>_FUZZ_TARGET(Name) that defines it, found the same way; its
   regression test replays the corpus.
@@ -40,7 +40,7 @@ Usage: python3 .github/scripts/generate-test-catalog.py [build_dir] [output_md]
 --check reads the sources only - no build needed - and fails on a rationale
 block that breaks the shape: a missing label, the labels out of order, a
 label of its own, or no bare `//` line between the block and a following
-Given/When/Then stage line. It also fails on a test source (*.test.cpp, a
+Given/When/Then stage line. It also fails on a test source (*.test.cpp, *.test.c, a
 main() below a package's tests/ directory, a TEST() body, a fuzz target's
 entry point) without a block, and on an add_test() that runs no test source
 of its own and has no block directly above it: a blank line or a command in
@@ -78,10 +78,10 @@ FIXTURES = ".github/layout-fixtures/"
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
 TEST_HEAD_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*\w+\s*,\s*$")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
-# libFuzzer's entry point, or a package's macro that defines it, as
-# LIBNGUI_FUZZ_TARGET(Name) { ... } through fuzz/libfuzzer_main.cpp
-# (CONVENTION.md, section N6).
-FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+(LLVMFuzzerTestOneInput)|([A-Z][A-Z0-9_]*_FUZZ_TARGET))\s*\(')
+# libFuzzer's entry point, with extern "C" in C++, without it in C, or a
+# package's macro that defines it, as LIBNGUI_FUZZ_TARGET(Name) { ... }
+# through fuzz/libfuzzer_main.cpp (CONVENTION.md, section N6).
+FUZZ_RE = re.compile(r'^\s*(?:(?:extern\s+"C"\s+)?int\s+(LLVMFuzzerTestOneInput)|([A-Z][A-Z0-9_]*_FUZZ_TARGET))\s*\(')
 # A program below tests/ whose main() is no test but the input of one, which
 # the comment names (TEST-7).
 NOT_A_TEST_RE = re.compile(r"^\s*//\s*Not a test:\s*\S")
@@ -178,12 +178,22 @@ def is_test_source(source: Path, lines: list[str]) -> bool:
     unless it says it is the input of another test ("// Not a test: ...")."""
     if any(NOT_A_TEST_RE.match(line) for line in lines):
         return False
-    return source.name.endswith(".test.cpp") or "tests" in source.parts[:-1]
+    return source.name.endswith((".test.cpp", ".test.c")) or "tests" in source.parts[:-1]
 
 
 def is_fuzz_target(source: Path) -> bool:
-    """A fuzz target: *.fuzz.cpp next to the code."""
-    return source.name.endswith(".fuzz.cpp")
+    """A fuzz target: *.fuzz.cpp or *.fuzz.c next to the code."""
+    return source.name.endswith((".fuzz.cpp", ".fuzz.c"))
+
+
+def is_declaration(lines: list[str], start: int) -> bool:
+    """Whether the function head at line `start` ends with ";" before any
+    "{": C code declares libFuzzer's entry point before it defines it."""
+    for line in lines[start:]:
+        end = re.search(r"[;{]", line)
+        if end:
+            return end.group() == ";"
+    return False
 
 
 def cmake_arguments(text: str, start: int) -> list[str]:
@@ -223,7 +233,7 @@ def extract_rationales():
     """
     by_name, by_source, problems = {}, {}, []
     test_sources = set()  # with a main() or fuzz entry point, block or not
-    for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm"):
+    for source in tracked_files("*.cpp", "*.cc", "*.cxx", "*.mm", "*.c"):
         lines = source.read_text(encoding="utf-8").splitlines()
         test_source = is_test_source(source, lines)
         for i, line in enumerate(lines):
@@ -233,6 +243,8 @@ def extract_rationales():
             test = TEST_RE.match(line)
             fuzz = FUZZ_RE.match(line) if is_fuzz_target(source) else None
             if not test and not fuzz and not (MAIN_RE.match(line) and test_source):
+                continue
+            if not test and is_declaration(lines, i):
                 continue
             if test:
                 name = f"{test.group(1)}.{test.group(2)}"
