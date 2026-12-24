@@ -43,3 +43,5 @@ set_target_properties(ngui_hey PROPERTIES
     INSTALL_RPATH ${rpath_origin}/${bin_to_lib})
 
 install(TARGETS ngui_hey)
+install(FILES LICENSE
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/ngui_hey)

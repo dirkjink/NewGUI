@@ -63,6 +63,7 @@ nav:
           - Help system: concepts/help-system-concept.md
           - Remote control outside the core: concepts/remote-control-and-core-boundaries.md
           - Typed message fields as templates: concepts/typed-message-fields-concept.md
+      - Contributing: project/CONTRIBUTING.md
       - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
       - "Haiku's constants in NewGUI": naming/haiku-names.md
@@ -82,6 +83,7 @@ nav:
           - "ADR-011: Internal compatibility layer for 1:1 ports of Haiku code": adr/011-compatibility-layer.md
           - "ADR-012: Ported code fixes Haiku's bugs and marks every deviation": adr/012-marked-deviations.md
           - "ADR-013: Provenance and licensing of ported and bundled material": adr/013-provenance-and-licensing.md
+          - "ADR-158: Copyright and license statements follow REUSE": adr/158-licensing-statements-follow-reuse.md
           - "ADR-014: C++23, compilers and namespace": adr/014-language-and-toolchain.md
           - "ADR-015: API style: std::expected errors, unique_ptr ownership, standard types": adr/015-api-style.md
           - "ADR-016: No global objects; process-wide replaceable defaults": adr/016-no-global-objects.md

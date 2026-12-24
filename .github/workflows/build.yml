@@ -7,7 +7,7 @@
 # Clang, "skia" with all backends on Linux, macOS and Windows, the presets
 # "multi", "shared", "shared-msvc", "asan" and "tidy", the standalone builds
 # against an installation (library, tests and tools; demo and benchmarks
-# with Skia) and codespell. Further jobs check that
+# with Skia), codespell and the license check. Further jobs check that
 # the build is reproducible, that every test carries a well-formed rationale
 # block, that SDL stays inside the platform layer and that no C++ file grows
 # beyond 1,000 lines of code. The dependency scan runs alongside, outside
@@ -60,8 +60,9 @@ jobs:
   # always. Documentation are the Markdown files outside vcpkg-ports/ (a
   # port's files are part of its vcpkg hash), mkdocs.yml and the issue
   # forms, and the files that only those always-running checks read: the
-  # docs workflow with its scripts, hook and Python requirements, and
-  # codespell's configuration and requirements. A push to main, the weekly
+  # docs workflow with its scripts, hook and Python requirements,
+  # codespell's configuration, the license statements and the requirements
+  # of both checks. A push to main, the weekly
   # run and a manual one always run every job.
   changes:
     name: Changes
@@ -103,7 +104,7 @@ jobs:
                     .github/scripts/generate-benchmark-page.py | \
                     .github/scripts/generate-test-catalog.py | \
                     .github/scripts/nav-pages.py) ;;
-                  .codespellrc | .github/requirements.txt) ;;
+                  .codespellrc | REUSE.toml | LICENSES/* | .github/requirements.txt) ;;
                   *) code=true ;;
                 esac
               done <<<"$files"
@@ -467,6 +468,10 @@ jobs:
             cmake --build build/$tool
             cmake --install build/$tool --prefix "$RUNNER_TEMP/prefix"
           done
+          # every package installs an identical copy of the license (LIC-3, LIC-4)
+          for package in libngui ngui_hey ngui_replay; do
+            cmp LICENSE "$RUNNER_TEMP/prefix/share/licenses/$package/LICENSE"
+          done
           "$RUNNER_TEMP/prefix/bin/ngui-hey" --help
           "$RUNNER_TEMP/prefix/bin/ngui-replay" --help
           # shared: the installed tools load the installed library through
@@ -546,6 +551,9 @@ jobs:
           cmake -S ngui_bench -B build/ngui_bench -G Ninja $VCPKG_ARGS -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
           for program in ngui_demo ngui_gallery ngui_showcase ngui_bench; do
             cmake --build build/$program
+            # installs its license only (LIC-3, LIC-4)
+            cmake --install build/$program --prefix "$RUNNER_TEMP/prefix"
+            cmp LICENSE "$RUNNER_TEMP/prefix/share/licenses/$program/LICENSE"
           done
           test -n "$(ls -A build/ngui_demo/icons/haiku)"
           test -n "$(ls -A build/ngui_gallery/icons/haiku)"
@@ -821,8 +829,8 @@ jobs:
           path: build/skia-msvc/snapshot-report
           if-no-files-found: ignore
 
-  # Formatting (.clang-format) and spelling (.codespellrc). Reads the
-  # sources only, no build needed. The Objective-C++ sources of the macOS
+  # Formatting (.clang-format), spelling (.codespellrc) and the copyright
+  # and license of every file (REUSE.toml, ADR-158). Reads the sources only, no build needed. The Objective-C++ sources of the macOS
   # platform (.mm) are formatted too; the template has none.
   style:
     name: Format and spelling
@@ -866,7 +874,7 @@ jobs:
 
       # In a virtual environment: the runner's Python is externally managed
       # (PEP 668). Hash-pinned, see .github/requirements.txt.
-      - name: Install codespell
+      - name: Install codespell and reuse
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r .github/requirements.txt
@@ -875,6 +883,11 @@ jobs:
         run: |
           "$RUNNER_TEMP/venv/bin/codespell" --version
           "$RUNNER_TEMP/venv/bin/codespell"
+
+      - name: Check the copyright and license of every file
+        run: |
+          "$RUNNER_TEMP/venv/bin/reuse" --version
+          "$RUNNER_TEMP/venv/bin/reuse" lint
 
       # A repository committed into the work tree without .gitmodules entry
       # is no submodule: clones leave it empty without an error.

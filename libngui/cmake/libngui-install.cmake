@@ -102,3 +102,5 @@ install(FILES
         "${PROJECT_BINARY_DIR}/libngui-config.cmake"
         "${PROJECT_BINARY_DIR}/libngui-config-version.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/libngui)
+install(FILES LICENSE
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/libngui)

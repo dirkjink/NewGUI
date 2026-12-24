@@ -36,7 +36,7 @@ updates:
       codeql-action:
         patterns:
           - github/codeql-action*
-  # The hash-pinned Python tools: codespell for the build workflow
+  # The hash-pinned Python tools: codespell and reuse for the build workflow
   # (.github/requirements.txt), Zensical and gcovr for the docs
   # workflow (.github/docs-requirements.txt), MkDocs Material for its check
   # (.github/mkdocs-requirements.txt), and the converters of Haiku's

@@ -13,6 +13,8 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
 endif()
 project(ngui_demo VERSION 0.1.0 LANGUAGES CXX)
 
+include(GNUInstallDirs)
+
 # In a workspace build the targets come from the sibling package; standalone
 # they are found as an installed package. Same names in both cases.
 if(NOT TARGET ngui::ngui)
@@ -72,6 +74,9 @@ if(IS_DIRECTORY "${NGUI_DEMO_ICON_DIR}")
 else()
     message(STATUS "ngui_demo: NGUI_DEMO_ICON_DIR names no directory, so Haiku's icons are not copied beside the demo")
 endif()
-# Not installed: it reads its translations and icons from beside the
-# executable, which a bin/ directory shared with other programs does not
-# offer.
+# The program is not installed: it reads its translations and icons from
+# beside the executable, which a bin/ directory shared with other programs
+# does not offer. Its license is, as that of every package (the template's
+# rule LIC-4).
+install(FILES LICENSE
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/ngui_demo)

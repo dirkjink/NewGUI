@@ -23,7 +23,7 @@ translates their numbers, as ADRs and older documents still cite them.
 <workspace>/                  # the root: composes, defines no target
 ├── CMakeLists.txt  CMakePresets.json  vcpkg.json  vcpkg-configuration.json
 ├── libngui/                  # a package: one library (lib<name>) or one program
-│   ├── CMakeLists.txt  .clang-format
+│   ├── CMakeLists.txt  .clang-format  LICENSE
 │   ├── libngui/              # sources, headers, *.test.cpp, *.fuzz.cpp side by side
 │   │   ├── widgets/          # a nested namespace: ngui::widgets
 │   │   ├── <area>/details/   # installed, no API promise
@@ -348,33 +348,41 @@ ported from. The layer that once offered Haiku's drawing calls is gone
 
 ### N4. File headers
 
+Every file states its copyright holders and its license in SPDX lines
+([LIC-1](https://dirkjink.github.io/cmake-canonical/spec/licensing/#lic-1),
+[LIC-2](https://dirkjink.github.io/cmake-canonical/spec/licensing/#lic-2),
+ADR-158); `reuse lint` checks it. The header is the first comment of the file,
+after a `#!` line if there is one. Markdown, JSON, data and `vcpkg-ports/` have
+no header: `REUSE.toml` states theirs, and a new kind of file without comments
+gets its entry there. `LICENSES/` holds the text of every license named, and
+every package a copy of `LICENSE`, which it installs
+([LIC-3](https://dirkjink.github.io/cmake-canonical/spec/licensing/#lic-3),
+[LIC-4](https://dirkjink.github.io/cmake-canonical/spec/licensing/#lic-4)).
+
 **New file:**
 
 ```cpp
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 ```
 
-**File ported from Haiku.** Haiku's notice and its list of authors are kept;
-the header names the source and the starting commit:
+**File ported from Haiku.** Haiku's notice and its list of authors are kept
+([LIC-5](https://dirkjink.github.io/cmake-canonical/spec/licensing/#lic-5)):
+one line per holder, one per author who is no holder in this file. A comment of
+its own below the header names the source and the starting commit:
 
 ```cpp
-/*
- * Copyright 2001-2015, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Button.cpp (commit b1d497bb69)
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      ...
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Button.cpp (commit b1d497bb69)
 ```
+
+`reuse annotate` is not used on such files: it drops text it does not know.
 
 **File ported in parts.** A file that contains any code ported from Haiku
 carries this header too, however much of it is new, with `in parts` after the
@@ -386,18 +394,19 @@ Haiku has in the public domain (`hey`) needs no notice, only its origin.
 **Code Haiku itself took over** (so far only `RegionSupport` from X11,
 `libngui/libngui/gfx/private/region_support.cpp` and
 `libngui/libngui/gfx/private/region_support.hpp`): the original notices are
-kept verbatim, after a short NewGUI header with the source and the SPDX line
-of these notices, not `MIT`:
+kept verbatim below the header, whose license line is that of these notices,
+not `MIT`:
 
 ```cpp
-/*
- * Copyright 2026, The NewGUI Authors.
- * SPDX-License-Identifier: MIT-open-group AND HPND
- *
- * Ported from Haiku: src/kits/interface/RegionSupport.cpp (commit b1d497bb69),
- * which takes it from X11. The original notices follow and also cover
- * NewGUI's changes: ...
- */
+// SPDX-FileCopyrightText: 1987, 1988, 1998 The Open Group
+// SPDX-FileCopyrightText: 1987, 1988 Digital Equipment Corporation, Maynard, Massachusetts. All Rights Reserved
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT-open-group AND HPND
+
+// Ported from Haiku: src/kits/interface/RegionSupport.cpp (commit b1d497bb69),
+// which takes it from X11. The original notices follow and also cover
+// NewGUI's changes: ...
 ```
 
 ### N5. Directories and build
@@ -427,7 +436,7 @@ own. A summary is in [docs/project-structure.md](docs/project-structure.md).
 | `libngui/data/`, `libngui/docs/` | fonts and icons, Doxygen pages |
 | `ngui_hey/`, `ngui_replay/`, `ngui_demo/`, `ngui_gallery/`, `ngui_showcase/`, `ngui_bench/` | the programs `ngui-hey`, `ngui-replay`, the demo `ngui-demo`, the gallery `ngui-gallery`, the showcase `ngui-showcase` and the benchmarks `ngui-bench`, sources in `<package>/<package>/`; the demo brings its translations in `data/po/` and `data/locale/` |
 | `vcpkg-ports/` | vcpkg overlay ports (`vcpkg-ports/README.md`) |
-| `docs/` | the project documents and the sources of the docs site; only `README.md`, `LICENSE`, `CONVENTION.md` and `SECURITY.md` stay in the root |
+| `docs/` | the project documents and the sources of the docs site; only `README.md`, `LICENSE`, `CONTRIBUTING.md`, `CONVENTION.md` and `SECURITY.md` stay in the root |
 
 Generated headers (`libngui/version.hpp` from
 `libngui/libngui/version.hpp.in`) are created in the build directory and not

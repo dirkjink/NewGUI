@@ -1,0 +1,135 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
+# Copyright and license of the files that carry no header of their own (the
+# template's rule LIC-1, CONVENTION.md, section N4); read by "reuse lint".
+# Where several blocks name a file, the last one counts.
+version = 1
+
+# Documentation (its code examples show license lines of their own), JSON (no
+# comments), what tools write anew, and data whose bytes matter: the fuzz
+# corpora, the references of the snapshot tests, the catalogs and the fixtures
+# of the layout checker.
+[[annotations]]
+path = [
+    "**.md",
+    "**.json",
+    "**/fuzz/corpus/**",
+    "libngui/tests/snapshots/**",
+    "**.mo",
+    "**/SHA256SUMS",
+    "libngui/data/*/haiku/tools/requirements.txt",
+    ".github/layout-fixtures/**",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The NewGUI Authors"
+SPDX-License-Identifier = "MIT"
+
+# Haiku's icons and cursors, converted to SVG, and the overview pages that
+# show them. The files carry no notice in Haiku either; the READMEs beside them
+# say where they come from. The icons are pinned by SHA256SUMS.
+[[annotations]]
+path = [
+    "libngui/data/icons/haiku/svg/**",
+    "libngui/data/icons/haiku/wonderbrush-png/**",
+    "libngui/data/icons/haiku/index.html",
+    "libngui/data/cursors/haiku/svg/**",
+    "libngui/data/cursors/haiku/cursor-22px/**",
+    "libngui/data/cursors/haiku/wonderbrush-png/**",
+    "libngui/data/cursors/haiku/index.html",
+]
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "Haiku, Inc. and the authors of the icons",
+    "2026 The NewGUI Authors",
+]
+SPDX-License-Identifier = "MIT"
+
+# The icons of HaikuArchives' Weather, converted to SVG.
+[[annotations]]
+path = "libngui/data/icons/weather/svg/**"
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "2014-2018 HaikuArchives Team",
+    "2026 The NewGUI Authors",
+]
+SPDX-License-Identifier = "MIT"
+
+# The bundled fonts, unchanged, with their license files.
+[[annotations]]
+path = ["libngui/data/fonts/Noto*.ttf", "libngui/data/fonts/OFL.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = ["libngui/data/fonts/Liberation*.ttf", "libngui/data/fonts/LICENSE-Liberation.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "2010 Google Corporation with Reserved Font Arimo, Tinos and Cousine.",
+    "2012 Red Hat, Inc. with Reserved Font Name Liberation.",
+]
+SPDX-License-Identifier = "OFL-1.1"
+
+# The subsets of fonts for the tests; OFL.txt names the copyright of each.
+[[annotations]]
+path = "libngui/tests/data/fonts/NotoSansCJK-Subset.ttc"
+precedence = "override"
+SPDX-FileCopyrightText = "2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'."
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "libngui/tests/data/fonts/NotoSansHebrew-Subset.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2019 Google Inc. All Rights Reserved."
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "libngui/tests/data/fonts/NotoSansArabic-Subset.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2015-2020 Google LLC. All Rights Reserved."
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "libngui/tests/data/fonts/VariableTest-Subset.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)"
+SPDX-License-Identifier = "OFL-1.1"
+
+[[annotations]]
+path = "libngui/tests/data/fonts/OFL.txt"
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+    "2019 Google Inc. All Rights Reserved.",
+    "2015-2020 Google LLC. All Rights Reserved.",
+    "2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+]
+SPDX-License-Identifier = "OFL-1.1"
+
+# The overlay ports: the recipes and patches of the vcpkg registry (MIT, as the
+# whole registry) with NewGUI's changes. They stay as they are there, so that a
+# comparison shows the changes only, and a port's files are part of its vcpkg
+# hash. The libraries they build have licenses of their own ("license" in each
+# vcpkg.json).
+[[annotations]]
+path = "vcpkg-ports/**"
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "Microsoft Corporation",
+    "2026 The NewGUI Authors",
+]
+SPDX-License-Identifier = "MIT"
+
+# Written for NewGUI, not in the registry.
+[[annotations]]
+path = [
+    "vcpkg-ports/README.md",
+    "vcpkg-ports/accesskit-c/**",
+    "vcpkg-ports/lunasvg/README.md",
+    "vcpkg-ports/plutovg/README.md",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The NewGUI Authors"
+SPDX-License-Identifier = "MIT"

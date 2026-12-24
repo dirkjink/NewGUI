@@ -15,6 +15,8 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
 endif()
 project(ngui_bench VERSION 0.1.0 LANGUAGES CXX)
 
+include(GNUInstallDirs)
+
 # In a workspace build the targets come from the sibling package; standalone
 # they are found as an installed package. Same names in both cases.
 if(NOT TARGET ngui::ngui)
@@ -56,4 +58,7 @@ endif()
 target_link_options(ngui_bench PRIVATE
     "$<$<AND:$<CONFIG:Release>,$<PLATFORM_ID:Darwin>>:LINKER:-S,-x>"
     "$<$<AND:$<CONFIG:Release>,$<NOT:$<OR:$<PLATFORM_ID:Darwin>,$<CXX_COMPILER_ID:MSVC>>>>:-s>")
-# Not installed: a measuring tool for NewGUI's own development.
+# The program is not installed: a measuring tool for NewGUI's own development.
+# Its license is, as that of every package (the template's rule LIC-4).
+install(FILES LICENSE
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/ngui_bench)
