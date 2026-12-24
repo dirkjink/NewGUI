@@ -68,6 +68,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -757,12 +758,15 @@ std::unique_ptr<View> GalleryWindow::make_files() {
                         LIBNGUI_TRANSLATE("Synced"), 90.0F, 60.0F, 200.0F),
                     4);
   widgets::Row* chosen = nullptr;
+  // files of the same kind share their icon, which is drawn once
+  std::map<std::string_view, gfx::Icon> icons;
   for (const File& file : folder) {
+    const auto icon =
+        icons.try_emplace(file.icon, gfx::Icon::system(file.icon, small_icon))
+            .first;
     auto row = std::make_unique<widgets::Row>(row_height);
     (void)row->set_field(
-        std::make_unique<widgets::StringField>(
-            file.name, gfx::Icon::system(file.icon, small_icon)),
-        0);
+        std::make_unique<widgets::StringField>(file.name, icon->second), 0);
     if (file.size > 0) {
       (void)row->set_field(std::make_unique<widgets::SizeField>(file.size), 1);
     }
