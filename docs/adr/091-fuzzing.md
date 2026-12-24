@@ -60,3 +60,10 @@ no dependency, and Scorecard recognises C++ targets by `LLVMFuzzerTestOneInput`.
 - The feature overview (section 23) counted 39 fuzz targets where the code has 38, and `SECURITY.md` named only
   the first six as if complete; PR #271 (2026-12-02) corrected the count and marked the list as examples.
 - Recorded in PR #8, `CONVENTIONS.md` 8.3, the header of `.github/workflows/fuzz.yml` and `SECURITY.md`.
+
+## Addendum: one build for all targets of a preset (2026-12-24)
+
+Every nightly job built the library for its one target, about a third of the night's machine time. Now one job per
+preset (`fuzz`, `fuzz-skia`) builds all of its targets and hands the programs to the jobs that fuzz, as an artifact
+kept for one day. One job per target stays, so that a finding stays with its target. If a preset does not build, all
+of its targets fail; the other preset's still run.
