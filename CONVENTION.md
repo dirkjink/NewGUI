@@ -456,9 +456,10 @@ checked in.
   `libngui/libngui/platform/sdl3/` with its internal headers in `private/`
   and `libngui/tests/sdl3/` include
   SDL headers, never a public header. Only `libngui_sdl3_exposed` links SDL,
-  and `PRIVATE`. On Linux `ngui::sdl3` also makes SDL's symbols local
+  and `PRIVATE`; besides its CMake file only those of the tests name SDL's
+  targets. On Linux `ngui::sdl3` also makes SDL's symbols local
   (`libngui/cmake/NguiHideSdl.cmake`, ADR-120). The job `sdl-boundary` checks
-  both (`.github/scripts/check-sdl-boundary.py`).
+  the includes and the CMake files (`.github/scripts/check-sdl-boundary.py`).
 - **The areas have a fixed order** (ADR-152): a file includes headers of its
   own area and of areas before it. Where the code runs against that, the
   direction is turned round, or the exception and its reason stand in

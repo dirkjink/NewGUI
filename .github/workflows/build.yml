@@ -1041,8 +1041,8 @@ jobs:
           python3 .github/scripts/test-reports.py
 
   # SDL stays inside the platform layer (ADR-072): only the platform's
-  # directories include SDL headers, and only libngui_sdl3_exposed links
-  # SDL, PRIVATE.
+  # directories include SDL headers, and only the CMake files
+  # the script lists name SDL's targets.
   # Reads the sources only, no build needed.
   sdl-boundary:
     name: SDL boundary
@@ -1115,8 +1115,8 @@ jobs:
       - reproducible
       - skia
       - skia-macos
-      - style
       - skia-windows
+      - style
       - layout
       - file-size
       - test-rationale
