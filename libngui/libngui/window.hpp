@@ -1038,6 +1038,8 @@ class LIBNGUI_EXPORT Window : public Looper {
   int hide_level_ = 1;
   bool update_pending_ = false;
   bool minimized_ = false;
+  // the state the window system has just reported, while minimize() follows it
+  std::optional<bool> reported_minimize_;
   // away with its feel, is_hidden() unchanged (apply_feel()): floating_app
   // while the application is inactive, floating_subset also while the front
   // window is not in its subset

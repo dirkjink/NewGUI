@@ -28,6 +28,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <functional>
@@ -319,6 +320,63 @@ TEST(WindowStateTest, AWindowThatLeavesTheScreenEndsItsMenusAndDrags) {
     EXPECT_EQ(seen.drag_before, 1);
     EXPECT_EQ(seen.drag_after, 0);
   }
+}
+
+TEST(WindowStateTest, MinimizingAndComingBackAtOnceSettles) {
+  // What is tested: minimize(true) and minimize(false) twice in one message,
+  // so that the window system's reports arrive after all four; then a report
+  // that the user minimized the window.
+  // Success criteria: The application becomes idle with the window and its
+  // platform window back; the hook has heard the four calls and at most the
+  // four reports. The user's minimizing is followed too.
+  // Why it matters: The window asked the window system again for each state
+  // it reported, which reported that once more: the window went on being
+  // minimized and brought back forever.
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-state-test");
+  Driver driver(app);
+  auto record = std::make_shared<StateRecord>();
+  const Messenger window = show_window("Doc", record);
+  (void)driver.wait_for_idle();
+  HeadlessWindow* platform_window = driver.window("Doc").platform_window();
+  ASSERT_NE(platform_window, nullptr);
+  const auto is_minimized = [&driver] {
+    bool minimized = false;
+    on_window(driver, "Doc",
+              [&](Window& doc) { minimized = doc.is_minimized(); });
+    return minimized;
+  };
+
+  // When
+  in_message(driver, [](View& view) {
+    for (const bool minimize : {true, false, true, false}) {
+      view.window()->minimize(minimize);
+    }
+  });
+  const bool settled = driver.wait_for_idle(1s).has_value();
+  const bool minimized = is_minimized();
+  const bool platform_minimized = platform_window->is_minimized();
+  std::size_t hooks = 0;
+  {
+    const std::scoped_lock lock(record->lock);
+    hooks = record->minimized.size();
+  }
+  Message user(msg_minimize);
+  (void)user.add_bool("minimize", true);
+  (void)user.add_bool(reported_field, true);
+  ASSERT_TRUE(platform_window->send(user).has_value());
+  (void)driver.wait_for_idle();
+  const bool after_user = is_minimized();
+  quit(window);
+
+  // Then
+  EXPECT_TRUE(settled);
+  EXPECT_FALSE(minimized);
+  EXPECT_FALSE(platform_minimized);
+  EXPECT_LE(hooks, 8U);
+  EXPECT_TRUE(after_user);
 }
 
 TEST(WindowStateTest, AMenuThatEndsMayBringItsWindowBack) {

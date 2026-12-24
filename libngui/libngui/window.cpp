@@ -558,7 +558,11 @@ void Window::on_minimize(const Message& message) {
   // from the window system; the hook only for a change
   const bool minimize = message.get_bool("minimize", !minimized_);
   if (minimize != minimized_) {
+    if (message.get_bool(reported_field, false)) {
+      reported_minimize_ = minimize;
+    }
     this->minimize(minimize);
+    reported_minimize_.reset();
   }
 }
 

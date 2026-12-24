@@ -193,6 +193,13 @@ inline constexpr std::uint32_t msg_window_activated = four_char_code("_ACT");
 /// from the window system, to Window::minimize().
 inline constexpr std::uint32_t msg_minimize = four_char_code("_WMN");
 
+/// NewGUI: the bool field that makes a msg_minimize a report of the window
+/// system: the window is minimized or back already. A platform sets it to true;
+/// Window follows without asking the window system for that state again, which
+/// would report it once more. A msg_minimize without it, such as a program's
+/// own, asks.
+inline constexpr std::string_view reported_field = "be:reported";
+
 /// The screen of a window changed (B_SCREEN_CHANGED): the window moved to
 /// another one, or its size or scale changed. The rect "frame" (the screen on
 /// the desktop, logical pixels) and the float "scale"; from the window system,
