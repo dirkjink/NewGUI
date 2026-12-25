@@ -28,7 +28,6 @@
 #include <libngui/locale/catalog.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
-#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/view.hpp>
@@ -82,11 +81,58 @@ namespace {
 using namespace ngui;
 
 constexpr std::uint32_t msg_look = four_char_code("GLOK");
-constexpr std::uint32_t msg_dark = four_char_code("GDRK");
+constexpr std::uint32_t msg_colors = four_char_code("GCLR");
+constexpr std::uint32_t msg_accent = four_char_code("GACC");
+constexpr std::uint32_t msg_own_accent = four_char_code("GOWN");
 constexpr std::uint32_t msg_file_chosen = four_char_code("GFIL");
 constexpr std::uint32_t msg_about = four_char_code("GABT");
 // The menu items and controls that only show themselves.
 constexpr std::uint32_t msg_shown = four_char_code("GSHW");
+
+// The options of the toolbar's "Colors:": the color scheme, and for a dark one
+// whether its colors are the look's dark ones, made by hand, or computed from
+// its light ones (DarkColors, ADR-159).
+enum class ColorsOption : std::uint8_t {
+  light,
+  dark,
+  dark_inverted,
+  system,
+  system_inverted
+};
+
+// The options of the toolbar's "Accent:" before the fixed colors: the
+// system's (only while the colors follow the system), the look's, and the
+// color of the well beside it. The fixed colors follow, from
+// first_fixed_accent_option on.
+constexpr std::int32_t system_accent_option = 0;
+constexpr std::int32_t look_accent_option = 1;
+constexpr std::int32_t own_accent_option = 2;
+constexpr std::int32_t first_fixed_accent_option = 3;
+
+// The fixed accent colors of "Accent:", each the application's own
+// (AccentColor::custom).
+struct FixedAccent {
+  const char* name;
+  gfx::Color color;
+};
+constexpr auto fixed_accents = std::to_array<FixedAccent>({
+    {.name = LIBNGUI_TRANSLATE_MARK("Blue"),
+     .color = gfx::Color::from_rgba8(0x2F, 0x6F, 0xDE)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Purple"),
+     .color = gfx::Color::from_rgba8(0x8E, 0x4E, 0xC6)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Pink"),
+     .color = gfx::Color::from_rgba8(0xD6, 0x40, 0x9F)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Red"),
+     .color = gfx::Color::from_rgba8(0xD9, 0x3F, 0x3F)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Orange"),
+     .color = gfx::Color::from_rgba8(0xE8, 0x79, 0x0F)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Yellow"),
+     .color = gfx::Color::from_rgba8(0xE0, 0xB0, 0x00)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Green"),
+     .color = gfx::Color::from_rgba8(0x3A, 0x9E, 0x4A)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Graphite"),
+     .color = gfx::Color::from_rgba8(0x7D, 0x7F, 0x86)},
+});
 
 // The content of a screenshot, in logical pixels.
 constexpr gfx::Size screenshot_size{1260, 670};
@@ -561,11 +607,54 @@ void GalleryWindow::message_received(Message* message) {
       }
       return;
     }
-    case msg_dark:
-      Application::set_color_scheme(message->get_int32("be:value", 0) ==
-                                            widgets::control_on
-                                        ? ColorScheme::dark
-                                        : ColorScheme::light);
+    case msg_colors: {
+      const auto option =
+          static_cast<ColorsOption>(message->get_int32("be:value", 0));
+      // where dark colors come from first, so that a dark scheme comes once
+      Application::set_dark_colors(option == ColorsOption::dark_inverted ||
+                                           option ==
+                                               ColorsOption::system_inverted
+                                       ? DarkColors::inverted
+                                       : DarkColors::designed);
+      switch (option) {
+        case ColorsOption::light:
+          Application::set_color_scheme(ColorScheme::light);
+          break;
+        case ColorsOption::dark:
+        case ColorsOption::dark_inverted:
+          Application::set_color_scheme(ColorScheme::dark);
+          break;
+        case ColorsOption::system:
+        case ColorsOption::system_inverted:
+          Application::set_color_scheme(ColorScheme::system);
+          break;
+      }
+      return;
+    }
+    case msg_accent: {
+      const std::int32_t option = message->get_int32("be:value", 0);
+      if (option == system_accent_option) {
+        Application::set_accent_color(AccentColor::system);
+      } else if (option == look_accent_option) {
+        Application::set_accent_color(AccentColor::look);
+      } else if (option == own_accent_option) {
+        Application::set_accent_color(accent_well_->color());
+      } else if (option >= first_fixed_accent_option &&
+                 static_cast<std::size_t>(option - first_fixed_accent_option) <
+                     fixed_accents.size()) {
+        Application::set_accent_color(
+            fixed_accents
+                .at(static_cast<std::size_t>(option -
+                                             first_fixed_accent_option))
+                .color);
+      }
+      return;
+    }
+    case msg_own_accent:
+      // the well's color is the own accent: choosing it chooses "Own", also
+      // when the colors stay as they are
+      Application::set_accent_color(accent_well_->color());
+      show_look_and_colors();
       return;
     case msg_file_chosen:
       show_selection();
@@ -647,10 +736,43 @@ std::unique_ptr<View> GalleryWindow::make_toolbar() {
   }
   looks->set_explicit_max_size({200, layout::size_unset});
   look_popup_ = looks.get();
-  auto dark = std::make_unique<widgets::Switch>(
-      "dark_switch", LIBNGUI_TRANSLATE("Dark"),
-      std::make_unique<Message>(msg_dark));
-  dark_switch_ = dark.get();
+  auto colors = std::make_unique<widgets::OptionPopUp>(
+      "colors_popup", LIBNGUI_TRANSLATE("Colors:"),
+      std::make_unique<Message>(msg_colors));
+  for (const auto& [name, option] :
+       std::to_array<std::pair<const char*, ColorsOption>>({
+           {LIBNGUI_TRANSLATE("Light"), ColorsOption::light},
+           {LIBNGUI_TRANSLATE("Dark"), ColorsOption::dark},
+           {LIBNGUI_TRANSLATE("Dark, inverted"), ColorsOption::dark_inverted},
+           {LIBNGUI_TRANSLATE("System"), ColorsOption::system},
+           {LIBNGUI_TRANSLATE("System, inverted"),
+            ColorsOption::system_inverted},
+       })) {
+    (void)colors->add_option(name, static_cast<std::int32_t>(option));
+  }
+  colors->set_tool_tip(LIBNGUI_TRANSLATE(
+      "Inverted: the dark colors computed from the look's light ones; "
+      "System: light or dark as the system"));
+  colors_popup_ = colors.get();
+  auto accent = std::make_unique<widgets::OptionPopUp>(
+      "accent_popup", LIBNGUI_TRANSLATE("Accent:"),
+      std::make_unique<Message>(msg_accent));
+  (void)accent->add_option(LIBNGUI_TRANSLATE("System"), system_accent_option);
+  (void)accent->add_option(LIBNGUI_TRANSLATE("Look"), look_accent_option);
+  (void)accent->add_option(LIBNGUI_TRANSLATE("Own"), own_accent_option);
+  for (std::int32_t option = first_fixed_accent_option;
+       const FixedAccent& fixed : fixed_accents) {
+    (void)accent->add_option(LIBNGUI_TRANSLATE_NOCOLLECT(fixed.name), option++);
+  }
+  accent->set_tool_tip(LIBNGUI_TRANSLATE(
+      "The system's accent color shows while the colors follow the system"));
+  accent_popup_ = accent.get();
+  auto own = std::make_unique<widgets::ColorWell>(
+      "accent_well", std::make_unique<Message>(msg_own_accent));
+  own->set_accessible_name(LIBNGUI_TRANSLATE("Own accent color"));
+  own->set_tool_tip(LIBNGUI_TRANSLATE("Own accent color"));
+  own->set_color(gfx::Color::from_rgba8(0x1F, 0x9E, 0x9A));
+  accent_well_ = own.get();
 
   auto toolbar = std::make_unique<layout::GroupView>(
       "toolbar", layout::Orientation::horizontal);
@@ -666,7 +788,9 @@ std::unique_ptr<View> GalleryWindow::make_toolbar() {
       .add(std::move(search))
       .add(std::make_unique<widgets::Separator>(layout::Orientation::vertical))
       .add(std::move(looks))
-      .add(std::move(dark));
+      .add(std::move(colors))
+      .add(std::move(accent))
+      .add(std::move(own));
   return toolbar;
 }
 
@@ -826,9 +950,45 @@ void GalleryWindow::show_look_and_colors() {
       look_popup_->set_value(static_cast<std::int32_t>(index));
     }
   }
-  dark_switch_->set_value(look::Palette::current().is_dark()
-                              ? widgets::control_on
-                              : widgets::control_off);
+  // the scheme the application chose, light or dark at once, or the
+  // system's, and where dark colors come from
+  const bool inverted = Application::dark_colors() == DarkColors::inverted;
+  ColorsOption colors = ColorsOption::system;
+  switch (Application::color_scheme()) {
+    case ColorScheme::light:
+      colors = ColorsOption::light;
+      break;
+    case ColorScheme::dark:
+      colors = inverted ? ColorsOption::dark_inverted : ColorsOption::dark;
+      break;
+    case ColorScheme::system:
+      colors = inverted ? ColorsOption::system_inverted : ColorsOption::system;
+      break;
+  }
+  colors_popup_->set_value(static_cast<std::int32_t>(colors));
+  // whose accent; an own one that is a fixed color shows as that color
+  std::int32_t accent = system_accent_option;
+  switch (Application::accent_color()) {
+    case AccentColor::system:
+      accent = system_accent_option;
+      break;
+    case AccentColor::look:
+      accent = look_accent_option;
+      break;
+    case AccentColor::custom: {
+      const gfx::Color own = Application::custom_accent_color();
+      accent = own_accent_option;
+      for (std::int32_t option = first_fixed_accent_option;
+           const FixedAccent& fixed : fixed_accents) {
+        if (fixed.color == own) {
+          accent = option;
+        }
+        option++;
+      }
+      break;
+    }
+  }
+  accent_popup_->set_value(accent);
 }
 
 void GalleryWindow::show_selection() {

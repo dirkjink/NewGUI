@@ -42,8 +42,11 @@ std::expected<std::string, ngui::Error> load_look_plugin(
 /// a message monitor beside the topic.
 ///
 /// The menus "Look" and "Colors" switch the look and the light or dark colors
-/// of the whole application, independently of each other; every window hears
-/// the change (msg_look_changed, msg_colors_updated) and marks the new choice.
+/// of the whole application, independently of each other; "Colors" also
+/// chooses whether dark colors are designed or inverted, and the accent color.
+/// Every window hears the change (msg_look_changed, msg_colors_updated, and
+/// msg_mark_colors for a setting that leaves the colors as they are) and marks
+/// the new choice.
 /// "Look" also loads a look plugin from a file. "Topics" opens the window of
 /// each topic.
 class ShowcaseWindow : public ngui::Window {
@@ -101,8 +104,8 @@ class ShowcaseWindow : public ngui::Window {
   void fill_look_menu();
   // Marks the application's look in "Look".
   void mark_look();
-  // Marks the application's color scheme in "Colors".
-  void mark_scheme();
+  // Marks the application's color scheme, dark colors and accent in "Colors".
+  void mark_colors();
   // Grows the window to the preferred size of its views, if it is smaller:
   // after it was put together and when the look changes.
   void grow_to_fit();
@@ -118,6 +121,7 @@ class ShowcaseWindow : public ngui::Window {
   std::string topic_menu_name_;
   ngui::widgets::Menu* look_menu_ = nullptr;
   ngui::widgets::Menu* colors_menu_ = nullptr;
+  ngui::widgets::Menu* accent_menu_ = nullptr;
   ngui::widgets::Label* status_ = nullptr;
   MessageMonitor* monitor_ = nullptr;
   std::unique_ptr<ngui::widgets::FilePanel> plugin_panel_;

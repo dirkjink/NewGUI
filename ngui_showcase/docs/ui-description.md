@@ -5,7 +5,7 @@ compiler, `ngui_uic`, turns into C++. It is not implemented: there is no `ngui_u
 The `.ngui` files beside the showcase's sources describe its windows in that language, as
 [`gallery_window.ngui`](../../ngui_gallery/ngui_gallery/gallery_window.ngui) describes the gallery's. Nothing
 compiles them; the windows build the same trees by hand, with the same names. The files follow the ADR as of commit
-`0c9a35f6` and describe the windows of that commit.
+`0c9a35f6` and describe the windows of that commit with the choices of dark colors and accent colors added later.
 
 This page says how the files fit together, what they and the C++ share, how they were checked and what describing
 nine windows with one frame found that one window did not.
@@ -38,7 +38,8 @@ nine windows with one frame found that one window did not.
 - **Structure:** the same views in the same nesting and order. Every `VGroup`, `HGroup` and `Grid` is a `GroupView`
   or `GridView`, none a nested layout (S6); 16 nested layouts of `layout::builder` became views for that.
 - **Names:** every named instance that is a `Handler` has its name in C++ (S4), including the menus (`showcase_menu`,
-  `topics_menu`, `edit_menu`, `look_menu`, `colors_menu`), whose labels stay on the items that open them. Unnamed
+  `topics_menu`, `edit_menu`, `look_menu`, `colors_menu`, `accent_menu`), whose labels stay on the items that open
+  them. Unnamed
   views have empty names. The C++ had names with spaces (`"message monitor"`), repeated ones (`"box"`, `"pane"`,
   `"summary"`) and labels as names (radio buttons, buttons); all were changed.
 - **Texts:** the same translated strings in the context `Showcase`.
@@ -48,14 +49,15 @@ nine windows with one frame found that one window did not.
   constructors.
 - **What stays in C++,** each named in a comment of its file: list items, rows and options; the looks of the menu
   "Look"; texts written at run time (intro, counts, the user's formats); the bold and the fixed font; the accent
-  well's first color; hiding the typing of the password field; the targets of the monitor's controls; and the
-  messages that carry a field.
+  well's first color; marking the application's color settings in the menu "Colors" and the radio buttons of "Looks
+  and colors"; the name of the pop-up of fixed accent colors for screen readers; hiding the typing of the password
+  field; the targets of the monitor's controls; and the messages that carry a field.
 
 ## How the files were checked
 
 - **Grammar:** all eleven files parse with the ADR's grammar (`docs/adr/assets/146/ngui.lark`, Lark, LALR). No
   reserved word is a value or a name: `value: on;` became `value: control_on;` (S9).
-- **Names (S4):** each file names every instance once; 138 named instances in all. None is a C++ keyword or `setup`
+- **Names (S4):** each file names every instance once; 156 named instances in all. None is a C++ keyword or `setup`
   or `take_focus`. No view sets `focus`.
 - **Layout (S6):** the three grids (the overview's topics, the form of "Layout", the palette of "Looks and colors")
   have `row` and `column` for every child, no shared cell, the label columns counted; the four pages of the tab view
@@ -63,7 +65,7 @@ nine windows with one frame found that one window did not.
 - **Trees:** for each window, the views that the frame, the monitor and the topic describe, put together as above,
   have the same class, name and nesting, in the same order, as the views of `test::layout_text()` of the window that
   the showcase builds on the headless platform, the views that libngui makes inside its own widgets left out. The
-  comparison was made for the nine windows in the looks `be`, `haiku` and `flat`, between 29 views ("Drawing") and 83
+  comparison was made for the nine windows in the looks `be`, `haiku` and `flat`, between 29 views ("Drawing") and 89
   ("Looks and colors"). A renamed or missing view in any of the three files makes it report the first difference. The
   program and the script are not in the repository.
 - **Not checked:** everything a schema would decide, for libngui's types and the showcase's own; whether each
@@ -76,10 +78,10 @@ nine windows with one frame found that one window did not.
 | 1 | A component has no parameters: a frame cannot take its content, a pane cannot take its label | the frame; the panes of "Layout", written out eight times | `topic_content`, set up into; the panes as text |
 | 2 | A component of another file cannot be a child type (S3) | the monitor in the frame | `MessageMonitor` as an own type |
 | 3 | `setup()` is named for `Window` and group components only | `EditMenu : Menu` | the menu as a component, its label from its creator |
-| 4 | Message fields are not in version 1 (S7) | "Topics", "Colors", the overview's buttons, the color schemes | named items and radio buttons; elsewhere the window reads the label of the message's `"source"` instead of a field |
+| 4 | Message fields are not in version 1 (S7) | "Topics", "Colors" and "Accent", the overview's buttons, the color schemes and dark colors | named items and radio buttons; elsewhere the window reads the label of the message's `"source"` instead of a field |
 | 5 | Fonts are no property | the monitor's title (bold) and detail (fixed) | in C++ |
 | 6 | An option pop-up's options have no description | "Controls" | in C++, as data |
-| 7 | A property of a part: the text view of a text field | the password field | in C++ |
+| 7 | A property of a part: the text view of a text field, the menu field of an option pop-up | the password field; the name of the unlabeled pop-up of fixed accent colors | in C++ |
 | 8 | A constructor argument named `layout` clashes with the block `layout { }` | `ColorControl` | `cell_layout:` |
 | 9 | S4 refuses keywords but not the macros of system headers: `small` is one in Windows' `rpcndr.h` | the size radio buttons | `small_size`, `medium_size`, `large_size` |
 

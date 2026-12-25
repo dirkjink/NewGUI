@@ -24,9 +24,9 @@ translation_context "Showcase";
 component ShowcaseFrame : VGroup {
   spacing: 0px;
 
-  // The menus' items whose messages carry a field (the int32 "topic" or
-  // "scheme") are named: message fields are not in version 1, so C++ gives
-  // them their messages after setup(). A topic window may add a menu of its
+  // The menus' items whose messages carry a field (the int32 "topic",
+  // "scheme", "dark_colors", "accent" or "index") are named: message fields
+  // are not in version 1, so C++ gives them their messages after setup(). A topic window may add a menu of its
   // own after "Topics" (ShowcaseWindow::add_menu()).
   MenuBar menu_bar {
     Menu showcase_menu {
@@ -53,12 +53,35 @@ component ShowcaseFrame : VGroup {
     // (LookRegistry::available()), then "Load look plugin…": C++ fills the
     // menu after setup() and anew when a plugin is loaded.
     Menu look_menu { label: _("Look"); }
-    // C++ marks the application's color scheme.
+    // C++ marks the application's color scheme, where its dark colors come
+    // from and its accent color.
     Menu colors_menu {
       label: _("Colors");
       MenuItem light_item { label: _("Light"); }
       MenuItem dark_item { label: _("Dark"); }
       MenuItem system_item { label: _("As the system"); }
+      SeparatorItem {}
+      MenuItem designed_item { label: _("Designed dark colors"); }
+      MenuItem inverted_item { label: _("Inverted dark colors"); }
+      SeparatorItem {}
+      // "Own color…" opens the window "Looks and colors", whose well chooses
+      // the color (the int32 "topic"); the fixed colors' messages carry their
+      // index into fixed_accents (commands.hpp).
+      Menu accent_menu {
+        label: _("Accent");
+        MenuItem system_accent_item { label: _("The system's"); }
+        MenuItem look_accent_item { label: _("The look's"); }
+        MenuItem own_accent_item { label: _("Own color\u{2026}"); }
+        SeparatorItem {}
+        MenuItem blue_item { label: _("Blue"); }
+        MenuItem purple_item { label: _("Purple"); }
+        MenuItem pink_item { label: _("Pink"); }
+        MenuItem red_item { label: _("Red"); }
+        MenuItem orange_item { label: _("Orange"); }
+        MenuItem yellow_item { label: _("Yellow"); }
+        MenuItem green_item { label: _("Green"); }
+        MenuItem graphite_item { label: _("Graphite"); }
+      }
     }
   }
 

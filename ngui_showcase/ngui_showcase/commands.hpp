@@ -5,9 +5,11 @@
 #pragma once
 
 // The commands the showcase's windows and its application send each other,
-// the topics it has a window for, and the readable names of the messages its
-// monitors show.
+// the topics it has a window for, its fixed accent colors, and the readable
+// names of the messages its monitors show.
 
+#include <libngui/gfx/color.hpp>
+#include <libngui/locale/catalog.hpp>
 #include <libngui/message.hpp>
 
 #include <array>
@@ -35,6 +37,42 @@ inline constexpr std::array<Topic, 9> all_topics = {
     Topic::lists,     Topic::layout,   Topic::looks,
     Topic::messaging, Topic::drawing,  Topic::drag_drop};
 
+/// A fixed accent color of the menus "Colors" and the window "Looks and
+/// colors", the application's own (ngui::AccentColor::custom).
+struct FixedAccent {
+  /// Its name, marked for the catalog: translated with
+  /// LIBNGUI_TRANSLATE_NOCOLLECT() in the context "Showcase".
+  const char* name;
+  /// The color.
+  ngui::gfx::Color color;
+};
+
+/// The fixed accent colors, in the order of the menus.
+inline constexpr std::array<FixedAccent, 8> fixed_accents = {{
+    {.name = LIBNGUI_TRANSLATE_MARK("Blue"),
+     .color = ngui::gfx::Color::from_rgba8(0x2F, 0x6F, 0xDE)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Purple"),
+     .color = ngui::gfx::Color::from_rgba8(0x8E, 0x4E, 0xC6)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Pink"),
+     .color = ngui::gfx::Color::from_rgba8(0xD6, 0x40, 0x9F)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Red"),
+     .color = ngui::gfx::Color::from_rgba8(0xD9, 0x3F, 0x3F)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Orange"),
+     .color = ngui::gfx::Color::from_rgba8(0xE8, 0x79, 0x0F)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Yellow"),
+     .color = ngui::gfx::Color::from_rgba8(0xE0, 0xB0, 0x00)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Green"),
+     .color = ngui::gfx::Color::from_rgba8(0x3A, 0x9E, 0x4A)},
+    {.name = LIBNGUI_TRANSLATE_MARK("Graphite"),
+     .color = ngui::gfx::Color::from_rgba8(0x7D, 0x7F, 0x86)},
+}};
+
+/// The fixed accent color the application shows, if its accent is its own
+/// and one of fixed_accents.
+/// \return The index into fixed_accents; -1 if the accent is the system's,
+/// the look's, or an own color that is none of them.
+std::int32_t current_fixed_accent();
+
 /// The title of \a topic's window, translated.
 /// \param topic The topic.
 /// \return Its title, valid for the lifetime of the program.
@@ -53,6 +91,11 @@ inline constexpr std::uint32_t msg_open_topic = ngui::four_char_code("TOPC");
 /// A look plugin was registered: the application tells every window
 /// (msg_looks_registered).
 inline constexpr std::uint32_t msg_plugin_loaded = ngui::four_char_code("PLGL");
+/// A color setting changed, perhaps without changing the colors (light colors
+/// take no dark ones, an explicit scheme no system accent, and the system's
+/// scheme may equal the explicit one): the application tells every window
+/// (msg_mark_colors), which only hears msg_colors_updated for a change.
+inline constexpr std::uint32_t msg_colors_chosen = ngui::four_char_code("CLCH");
 /// A synchronous question to the application; its reply carries the int32
 /// "windows" and the string "looks".
 inline constexpr std::uint32_t msg_app_status = ngui::four_char_code("STAT");
@@ -69,10 +112,21 @@ inline constexpr std::uint32_t msg_activate = ngui::four_char_code("ACTV");
 /// The registered looks changed: the menu "Look" is made anew.
 inline constexpr std::uint32_t msg_looks_registered =
     ngui::four_char_code("LKRG");
+/// The color settings changed: the menu "Colors" marks them anew.
+inline constexpr std::uint32_t msg_mark_colors = ngui::four_char_code("MKCL");
 /// Makes the look in the string "id" the application's.
 inline constexpr std::uint32_t msg_switch_look = ngui::four_char_code("LOOK");
 /// Shows the colors of the int32 "scheme" (ngui::ColorScheme).
 inline constexpr std::uint32_t msg_color_scheme = ngui::four_char_code("SCHM");
+/// Makes the dark colors of the int32 "dark_colors" (ngui::DarkColors) the
+/// application's: designed or computed from the light ones.
+inline constexpr std::uint32_t msg_dark_colors = ngui::four_char_code("DKCL");
+/// Makes the accent of the int32 "accent" the application's: the system's or
+/// the look's (ngui::AccentColor::system, ngui::AccentColor::look).
+inline constexpr std::uint32_t msg_accent = ngui::four_char_code("ACNT");
+/// Makes the fixed accent color at the int32 "index" of fixed_accents the
+/// application's.
+inline constexpr std::uint32_t msg_fixed_accent = ngui::four_char_code("FXAC");
 /// Opens the file panel to choose a look plugin.
 inline constexpr std::uint32_t msg_choose_plugin = ngui::four_char_code("CHPL");
 /// The file panel's choice of a look plugin, in the strings "paths".
