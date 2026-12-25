@@ -15,6 +15,7 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/looper.hpp>
 #include <libngui/standard_cursor.hpp>
@@ -29,6 +30,7 @@
 #include <future>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -134,7 +136,7 @@ struct SizeLimits {
 /// platform window is created in the constructor if an application with a
 /// platform runs; without one the window still records and renders, for tests.
 /// If the platform cannot make the window, or one for a popup, the window goes
-/// on the same way, and a line on stderr ("ngui: window ...") says why;
+/// on the same way, and a diagnostic says why (set_diagnostic_handler());
 /// init_check() tells the program about its own window.
 ///
 /// Threads (\ref threads): every member, also one that only reads, is on the
@@ -875,6 +877,9 @@ class LIBNGUI_EXPORT Window : public Looper {
   void present_main_list(const gfx::extension::Caps& caps,
                          const text::TextSystem& text);
   bool create_main_surface();
+  void report_drawing_failure(std::string_view what);
+  void report_present(const std::expected<void, Error>& presented);
+  void report_no_surface(gfx::Size size);
   [[nodiscard]] std::vector<gfx::Rect> surface_areas() const;
   bool draw_main_surface(const gfx::extension::Caps& caps,
                          const text::TextSystem& text);
@@ -1018,6 +1023,9 @@ class LIBNGUI_EXPORT Window : public Looper {
       accessibility::AccessibleLive::polite;
   std::uint32_t announcements_ = 0;
   std::uint64_t frame_count_ = 0;
+  // what report_drawing_failure() told, each once: a window that cannot be
+  // drawn fails again with every frame
+  std::set<std::string, std::less<>> drawing_failures_;
   View* focus_ = nullptr;
   View* mouse_view_ = nullptr;
   View* capture_ = nullptr;

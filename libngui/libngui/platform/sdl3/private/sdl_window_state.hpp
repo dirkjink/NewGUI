@@ -132,6 +132,8 @@ struct WindowState {
     // a new, empty one when the window's size changes.
     int surface_width = 0;
     int surface_height = 0;
+    // whether report_show_failure() told that a frame cannot be shown
+    bool show_failure_told = false;
     // Phase G: the surface over Guarded::gl
     gfx::extension::SurfaceRef gpu_surface;
     // the frame shown last, for read_shown_frame() and to show it again

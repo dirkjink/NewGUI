@@ -14,12 +14,13 @@
 #include <libngui/gfx/private/display_list_builder.hpp>
 #include <libngui/gfx/region.hpp>
 #include <libngui/gfx/rrect.hpp>
+#include <libngui/private/foundation/report_diagnostic.hpp>
 
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <format>
 #include <functional>
 #include <memory>
@@ -241,9 +242,8 @@ void Canvas::fill_convex_polygon(std::span<const Point> points,
   }
 #ifndef NDEBUG
   if (!is_convex(scratch_points_)) {
-    std::fputs(
-        "ngui::gfx::Canvas: FillConvexPolygon with a non-convex polygon\n",
-        stderr);
+    ngui::details::report_diagnostic(
+        "gfx::Canvas: FillConvexPolygon with a non-convex polygon");
   }
 #endif
   builder_->fill_convex_polygon(clip(), scratch_points_, moved_paint);
@@ -443,11 +443,8 @@ bool Canvas::accept(bool valid, const char* operation) {
   }
   discarded_++;
 #ifndef NDEBUG
-  std::fputs(
-      std::format("ngui::gfx::Canvas: {} with invalid arguments dropped\n",
-                  operation)
-          .c_str(),
-      stderr);
+  ngui::details::report_diagnostic(
+      std::format("gfx::Canvas: {} with invalid arguments dropped", operation));
 #else
   (void)operation;
 #endif

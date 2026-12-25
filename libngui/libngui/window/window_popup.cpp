@@ -301,6 +301,7 @@ void Window::update_popup(details::PopupSurface& popup,
     popup.surface = backend_->create_window_surface(
         native, gfx::extension::SurfaceKind::cpu_raster);
     if (popup.surface == nullptr) {
+      report_no_surface(native.size);
       return;
     }
     popup.dirty.clear();
@@ -357,8 +358,8 @@ void Window::update_popup(details::PopupSurface& popup,
   backend_->end_frame(*popup.surface);
 
   if (popup.platform_window != nullptr) {
-    details::present(*popup.platform_window, *popup.surface, areas,
-                     popup.scale);
+    report_present(details::present(*popup.platform_window, *popup.surface,
+                                    areas, popup.scale));
   }
 }
 

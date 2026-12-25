@@ -13,6 +13,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <string_view>
 #include <vector>
 
 namespace ngui::platform::details {
@@ -26,5 +27,9 @@ SDL_HitTestResult SDLCALL frame_hit_test(SDL_Window* window,
 SDL_FunctionPointer gl_proc_address(const char* name);
 void apply_input_shape(SDL_Window* window, const std::vector<gfx::Rect>& input);
 void show_frame(WindowState& state);
+
+// Reports once per window that its frames cannot be shown, and \a reason; on
+// the main thread, without WindowState::lock.
+void report_show_failure(WindowState& state, std::string_view reason);
 
 }  // namespace ngui::platform::details

@@ -5,11 +5,11 @@
 #include <libngui/private/foundation/environment.hpp>
 
 #include <libngui/details/platform_config.hpp>
+#include <libngui/private/foundation/report_diagnostic.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <cstdio>
 #include <cstdlib>
 #include <format>
 #include <functional>
@@ -59,10 +59,8 @@ void warn_unknown_value(const char* name, std::string_view value,
       return;
     }
   }
-  std::fputs(std::format("ngui: {} = \"{}\": unknown, not {}; ignored\n", name,
-                         value, expected)
-                 .c_str(),
-             stderr);
+  report_diagnostic(std::format("{} = \"{}\": unknown, not {}; ignored", name,
+                                value, expected));
 }
 
 namespace {

@@ -131,7 +131,7 @@ All of them are read through `ngui::details::environment_variable()` ([`libngui/
 One rule for the values (since finding 76), in `environment.cpp`:
 - **Words** (`light`, `gpu`, …) are compared without regard to case (`environment_choice()`).
 - **Switches** are on for `1`, `true`, `yes` and `on`, off for `0`, `false`, `no`, `off` and the empty value (`environment_switch()`).
-- **An unknown value** is warned about once per variable on stderr, as `ngui: NGUI_COLOR_SCHEME = "purple": unknown, not light, dark or system; ignored`, and changes nothing.
+- **An unknown value** is warned about once per variable, by default on stderr (`set_diagnostic_handler()`), as `ngui: NGUI_COLOR_SCHEME = "purple": unknown, not light, dark or system; ignored`, and changes nothing.
 - Names (of a look, a backend, a platform) are compared exactly.
 
 Except where noted, the code is in `libngui/libngui/application.cpp`.

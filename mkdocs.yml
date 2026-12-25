@@ -91,6 +91,7 @@ nav:
           - "ADR-018: New names describe the effect": adr/018-names-describe-the-effect.md
           - "ADR-137: [[nodiscard]] on results that report failure or hand over ownership": adr/137-nodiscard-on-results.md
           - "ADR-138: Failure contract: bad input, indices out of range, batches and ownership": adr/138-failure-contract.md
+          - "ADR-160: Errors that no function can return are reported": adr/160-errors-without-a-caller.md
           - "ADR-139: Indices stay std::int32_t, -1 says none": adr/139-index-type-and-none.md
           - "ADR-140: What setters notify": adr/140-notification-by-setters.md
           - "ADR-141: One name and one rule for ranges": adr/141-ranges.md

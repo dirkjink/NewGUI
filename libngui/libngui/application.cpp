@@ -33,6 +33,7 @@
 #include <libngui/private/cursor_state.hpp>
 #include <libngui/private/foundation/environment.hpp>
 #include <libngui/private/foundation/process_info.hpp>
+#include <libngui/private/foundation/report_diagnostic.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/remote_services.hpp>
 #include <libngui/private/scripting_support.hpp>
@@ -48,7 +49,6 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <expected>
 #include <filesystem>
 #include <format>
@@ -217,8 +217,7 @@ void load_look_plugins_from_environment() {
             look::LookRegistry::get_default().load_plugins(
                 std::filesystem::path(path->substr(start, end - start)));
         for (const std::string& warning : report.warnings) {
-          std::fputs(std::format("ngui: look plugin: {}\n", warning).c_str(),
-                     stderr);
+          details::report_diagnostic(std::format("look plugin: {}", warning));
         }
       }
       start = end + 1;
@@ -237,7 +236,7 @@ void select_look_from_environment() {
     const auto selection =
         look::LookRegistry::get_default().select_at_start(*look);
     if (selection.has_value() && !selection->warning.empty()) {
-      std::fputs(std::format("ngui: {}\n", selection->warning).c_str(), stderr);
+      details::report_diagnostic(selection->warning);
     }
   }
 }
@@ -394,9 +393,8 @@ Application::Application(std::string_view signature, int argc, char** argv)
   // Remote control only when asked (rule T4): here by the environment.
   if (details::environment_switch("NGUI_REMOTE_CONTROL")) {
     if (const auto path = enable_remote_control(); !path.has_value()) {
-      std::fputs(std::format("ngui: remote control: {}\n", path.error().message)
-                     .c_str(),
-                 stderr);
+      details::report_diagnostic(
+          std::format("remote control: {}", path.error().message));
     }
   }
   // Recording only when asked (rule T5): here by the environment, which
@@ -405,9 +403,8 @@ Application::Application(std::string_view signature, int argc, char** argv)
           details::environment_variable("NGUI_RECORD");
       file.has_value() && !file->empty()) {
     if (const auto started = start_recording(*file); !started.has_value()) {
-      std::fputs(
-          std::format("ngui: recording: {}\n", started.error().message).c_str(),
-          stderr);
+      details::report_diagnostic(
+          std::format("recording: {}", started.error().message));
     }
   }
 }
@@ -416,9 +413,8 @@ Application::~Application() {
   // no requests any more, before the looper goes
   remote_.reset();
   if (const auto stopped = end_recording(); !stopped.has_value()) {
-    std::fputs(
-        std::format("ngui: recording: {}\n", stopped.error().message).c_str(),
-        stderr);
+    details::report_diagnostic(
+        std::format("recording: {}", stopped.error().message));
   }
   pulse_runner_.reset();
   const std::scoped_lock lock(application_lock());
@@ -582,11 +578,9 @@ int Application::run() {
     for (const std::string& name : left) {
       names += (names.empty() ? "\"" : ", \"") + name + "\"";
     }
-    std::fputs(std::format("ngui: the application ends while {} looper threads "
-                           "still run ({})\n",
-                           left.size(), names)
-                   .c_str(),
-               stderr);
+    details::report_diagnostic(std::format(
+        "the application ends while {} looper threads still run ({})",
+        left.size(), names));
   }
   {
     // NewGUI: no new calls of other threads get the platform; those
@@ -598,11 +592,12 @@ int Application::run() {
     const auto released = [] { return platform_uses() == 0; };
     if (!details::wait_serving_work(platform_released(), lock, patience,
                                     released)) {
-      std::fputs(std::format("ngui: the application waits for {} platform "
-                             "calls of other threads\n",
-                             platform_uses())
-                     .c_str(),
-                 stderr);
+      const auto uses = platform_uses();
+      lock.unlock();  // the handler is the application's
+      details::report_diagnostic(std::format(
+          "the application waits for {} platform calls of other threads",
+          uses));
+      lock.lock();
       (void)details::wait_serving_work(platform_released(), lock,
                                        infinite_timeout, released);
     }
