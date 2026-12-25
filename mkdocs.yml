@@ -63,6 +63,7 @@ nav:
           - Help system: concepts/help-system-concept.md
           - Remote control outside the core: concepts/remote-control-and-core-boundaries.md
           - Typed message fields as templates: concepts/typed-message-fields-concept.md
+          - Coroutines: concepts/coroutines-concept.md
       - Contributing: project/CONTRIBUTING.md
       - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
