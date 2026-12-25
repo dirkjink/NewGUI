@@ -53,6 +53,50 @@ TEST(PaletteTest, DefaultsAreHaikus) {
   EXPECT_FALSE(changed == palette);
 }
 
+TEST(PaletteTest, InvertedBrightnessTurnsLightColorsDark) {
+  // What is tested: with_inverted_brightness() of Haiku's light palette:
+  //   grays, the yellow window tab, the alpha of a half-transparent color,
+  //   and the roles that keep their color.
+  // Success criteria: The result is dark. The panel background 216 becomes
+  //   39, the document's white black and its text white. The tab
+  //   (255, 203, 0), of the perceived brightness 209, becomes the same hue
+  //   with the brightness 46, about (56, 45, 0); the alpha stays. Shine,
+  //   shadow, desktop, success, failure and the four roles of the accent are
+  //   the light palette's.
+  // Why it matters: DarkColors::inverted shows these colors. A tab that
+  //   stayed bright under a text that turned white could not be read, and
+  //   with shine and shadow swapped every raised edge would look sunken.
+  //
+  // Given
+  Palette light = Palette::light();
+  light.set(ColorRole::link_text, Color::from_rgba8(216, 216, 216, 128));
+
+  // When
+  const Palette inverted = light.with_inverted_brightness();
+
+  // Then
+  EXPECT_TRUE(inverted.is_dark());
+  EXPECT_EQ(inverted.get(ColorRole::panel_background),
+            Color::from_rgba8(39, 39, 39));
+  EXPECT_EQ(inverted.get(ColorRole::document_background),
+            Color::from_rgba8(0, 0, 0));
+  EXPECT_EQ(inverted.get(ColorRole::document_text),
+            Color::from_rgba8(255, 255, 255));
+  EXPECT_EQ(inverted.get(ColorRole::link_text),
+            Color::from_rgba8(39, 39, 39, 128));
+  const Color tab = inverted.get(ColorRole::window_tab);
+  EXPECT_NEAR(byte(tab.r), 56, 2);
+  EXPECT_NEAR(byte(tab.g), 45, 2);
+  EXPECT_EQ(byte(tab.b), 0);
+  for (const ColorRole kept :
+       {ColorRole::shine, ColorRole::shadow, ColorRole::desktop,
+        ColorRole::success, ColorRole::failure, ColorRole::status_bar,
+        ColorRole::control_highlight, ColorRole::control_mark,
+        ColorRole::keyboard_navigation}) {
+    EXPECT_EQ(inverted.get(kept), light.get(kept)) << static_cast<int>(kept);
+  }
+}
+
 TEST(PaletteTest, AnUnknownRoleThrowsNothing) {
   // What is tested: get() and set() of a palette with a ColorRole cast from
   // a value beyond the enum.

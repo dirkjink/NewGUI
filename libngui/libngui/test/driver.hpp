@@ -52,10 +52,11 @@ class LIBNGUI_TESTKIT_EXPORT TestEnvironment {
   TestEnvironment();
   /// Sets the defaults, whatever held before the environment was made: the
   /// system clock, the user's languages, the system's color scheme
-  /// (ColorScheme::system) and the system's accent color
+  /// (ColorScheme::system), the designed dark colors
+  /// (DarkColors::designed) and the system's accent color
   /// (AccentColor::system), which the constructor did not touch. A catalog,
-  /// color scheme or accent color that a test program set before it made the
-  /// environment is not brought back.
+  /// color scheme, choice of dark colors or accent color that a test program
+  /// set before it made the environment is not brought back.
   ~TestEnvironment();
 
   TestEnvironment(const TestEnvironment&) = delete;

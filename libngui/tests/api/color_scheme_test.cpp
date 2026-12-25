@@ -464,6 +464,70 @@ TEST(ColorSchemeTest, ALookWithColorsOfItsOwnBringsThem) {
   EXPECT_EQ(haiku, look::Palette::light().with_accent(rgb(53, 132, 228)));
 }
 
+TEST(ColorSchemeTest, TheDarkColorsCanBeComputedFromTheLightOnes) {
+  // What is tested: An application on a headless system set to dark with
+  //   GNOME's blue accent, following the system;
+  //   set_dark_colors(DarkColors::inverted) with the look "be", then with
+  //   the look "colored", which has colors of its own; the system switches
+  //   to light and back; then the look "be" and DarkColors::designed again.
+  // Success criteria: With "be" the application shows Haiku's light colors
+  //   inverted, with the accent, and the window heard msg_colors_updated;
+  //   with "colored" that look's light colors inverted, not its dark ones,
+  //   with the accent as it is. In the light scheme the look's light colors
+  //   stay as they are. With DarkColors::designed Haiku's dark colors come
+  //   back.
+  // Why it matters: The choice is the application's, whatever the look, and
+  //   must outlast each change of look and scheme; Palette::set_current()
+  //   does not.
+  //
+  // Given
+  static const bool registered =
+      look::LookRegistry::get_default()
+          .add("colored", [] { return std::make_shared<const ColoredLook>(); })
+          .has_value();
+  (void)registered;
+  const gfx::Color blue = rgb(53, 132, 228);
+  ColorApp app(extension::SystemColorScheme::dark);
+  app.platform().set_accent_color(blue);
+  Application::set_color_scheme(ColorScheme::system);
+  (void)app.drive().wait_for_idle();
+  const int before = app.updates();
+
+  // When
+  Application::set_dark_colors(DarkColors::inverted);
+  const DarkColors chosen = Application::dark_colors();
+  const look::Palette haiku = look::Palette::current();
+  (void)app.drive().wait_for_idle();
+  const int after = app.updates();
+  ASSERT_TRUE(
+      look::LookRegistry::get_default().set_current("colored").has_value());
+  const look::Palette own = look::Palette::current();
+  app.platform().set_color_scheme(extension::SystemColorScheme::light);
+  (void)app.drive().wait_for_idle();
+  const look::Palette light = look::Palette::current();
+  app.platform().set_color_scheme(extension::SystemColorScheme::dark);
+  (void)app.drive().wait_for_idle();
+  const look::Palette again = look::Palette::current();
+  ASSERT_TRUE(look::LookRegistry::get_default().set_current("be").has_value());
+  Application::set_dark_colors(DarkColors::designed);
+  const look::Palette designed = look::Palette::current();
+
+  // Then
+  const look::Palette own_light =
+      ColoredLook().colors(false, blue).value_or(look::Palette());
+  EXPECT_EQ(chosen, DarkColors::inverted);
+  EXPECT_EQ(
+      haiku,
+      look::Palette::light().with_accent(blue).with_inverted_brightness());
+  EXPECT_EQ(haiku.get(look::ColorRole::status_bar), blue);
+  EXPECT_EQ(after, before + 1);
+  EXPECT_EQ(own, own_light.with_inverted_brightness());
+  EXPECT_EQ(own.get(look::ColorRole::status_bar), blue);
+  EXPECT_EQ(light, own_light);
+  EXPECT_EQ(again, own);
+  EXPECT_EQ(designed, look::Palette::dark().with_accent(blue));
+}
+
 TEST(ColorSchemeTest, TheApplicationCanKeepTheLooksAccent) {
   // What is tested: An application on a headless system set to dark with
   // GNOME's blue accent, with the colors of the system's choice;

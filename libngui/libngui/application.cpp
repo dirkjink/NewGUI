@@ -148,6 +148,10 @@ std::atomic<ColorScheme>& color_scheme_setting() {
   static std::atomic<ColorScheme> value = ColorScheme::system;
   return value;
 }
+std::atomic<DarkColors>& dark_colors_setting() {
+  static std::atomic<DarkColors> value = DarkColors::designed;
+  return value;
+}
 std::atomic<AccentColor>& accent_color_setting() {
   static std::atomic<AccentColor> value = AccentColor::system;
   return value;
@@ -280,6 +284,18 @@ void color_scheme_from_environment() {
   }
 }
 
+// Takes the origin of the dark colors from NGUI_DARK_COLORS.
+void dark_colors_from_environment() {
+  // where the dark colors come from (DarkColors)
+  static constexpr std::array<std::string_view, 2> names = {"designed",
+                                                            "inverted"};
+  if (const std::optional<std::size_t> colors =
+          details::environment_choice("NGUI_DARK_COLORS", names)) {
+    dark_colors_setting() =
+        *colors == 0 ? DarkColors::designed : DarkColors::inverted;
+  }
+}
+
 // Takes the accent color from NGUI_ACCENT_COLOR.
 void accent_color_from_environment() {
   // whose accent color (AccentColor)
@@ -388,6 +404,7 @@ Application::Application(std::string_view signature, int argc, char** argv)
   select_look_from_environment();
   window_frames_from_environment();
   color_scheme_from_environment();
+  dark_colors_from_environment();
   accent_color_from_environment();
   blending_from_environment();
   command_key_from_environment();
@@ -770,6 +787,15 @@ void Application::set_color_scheme(ColorScheme scheme) {
 
 ColorScheme Application::color_scheme() { return color_scheme_setting(); }
 
+void Application::set_dark_colors(DarkColors colors) {
+  if (dark_colors_setting().exchange(colors) == colors) {
+    return;
+  }
+  details::apply_color_scheme();
+}
+
+DarkColors Application::dark_colors() { return dark_colors_setting(); }
+
 void Application::set_accent_color(AccentColor accent) {
   if (accent_color_setting().exchange(accent) == accent) {
     return;
@@ -845,16 +871,24 @@ void details::apply_color_scheme() {
   if (accent_color_setting() == AccentColor::custom) {
     accent = Application::custom_accent_color();
   }
+  // NewGUI: inverted dark colors are computed from the light ones, whoever
+  // brings those
+  const bool inverted = dark && dark_colors_setting() == DarkColors::inverted;
+  const bool from_dark = dark && !inverted;
   // NewGUI: the current look's colors, if it has its own (18.10)
   std::optional<look::Palette> colors;
   if (const std::shared_ptr<const look::ControlLook> look =
           look::LookRegistry::get_default().current()) {
-    colors = look->colors(dark, accent);
+    colors = look->colors(from_dark, accent);
   }
   if (!colors.has_value()) {
     const look::Palette& base =
-        dark ? look::Palette::dark() : look::Palette::light();
+        from_dark ? look::Palette::dark() : look::Palette::light();
     colors = accent.has_value() ? base.with_accent(*accent) : base;
+  }
+  if (inverted) {
+    // keeps the accent's roles, so the accent holds
+    colors = colors->with_inverted_brightness();
   }
   const std::scoped_lock lock(colors_set_lock());
   if (number < colors_set()) {

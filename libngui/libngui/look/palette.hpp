@@ -122,6 +122,15 @@ class LIBNGUI_EXPORT Palette {
   /// or a plain copy if a component of \a accent is not a number; this
   /// palette is unchanged.
   [[nodiscard]] Palette with_accent(const gfx::Color& accent) const;
+  /// NewGUI: dark colors computed from light ones, or light from dark: each
+  /// color gets the opposite perceived brightness (255 minus its own) and
+  /// keeps its hue, so that text stays as readable on its background as it
+  /// was. Unchanged are the roles whose meaning is not their brightness: shine
+  /// and shadow (swapped, raised edges would look sunken), the desktop, success
+  /// and failure, and the accent's roles, those that with_accent() sets.
+  /// \return A copy of this palette with inverted brightness; this palette is
+  /// unchanged.
+  [[nodiscard]] Palette with_inverted_brightness() const;
 
  private:
   std::array<gfx::Color, color_role_count> colors_ = {};
