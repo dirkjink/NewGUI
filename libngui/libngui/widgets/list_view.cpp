@@ -804,7 +804,14 @@ bool ListView::remove_items(std::int32_t index, std::int32_t count) {
   return true;
 }
 
-ListItem* ListView::item_at(std::int32_t index) const {
+ListItem* ListView::item_at(std::int32_t index) {
+  if (index < 0 || index >= count_items()) {
+    return nullptr;
+  }
+  return list_[static_cast<std::size_t>(index)];
+}
+
+const ListItem* ListView::item_at(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }

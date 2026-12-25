@@ -482,7 +482,10 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
 
   /// The row the keys work on, or nullptr.
   /// \return The focus row, owned by the list; nullptr if none.
-  [[nodiscard]] Row* focus_row() const;
+  [[nodiscard]] Row* focus_row();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The focus row, owned by the list; nullptr if none.
+  [[nodiscard]] const Row* focus_row() const;
   /// Makes top level row \a index the focus row.
   /// \param index The top level row's index, from 0; out of range clears the
   /// focus row.
@@ -527,7 +530,13 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// row.
   /// \return The next selected row; nullptr if there is none, or if \a after
   /// is not shown.
-  [[nodiscard]] Row* next_selected(Row* after = nullptr) const;
+  [[nodiscard]] Row* next_selected(const Row* after = nullptr);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param after The row to continue after; nullptr to start at the first
+  /// row.
+  /// \return The next selected row; nullptr if there is none, or if \a after
+  /// is not shown.
+  [[nodiscard]] const Row* next_selected(const Row* after = nullptr) const;
   /// Hook: the selection changed. Does nothing; the selection message is
   /// sent after it, whether an override calls it or not (NewGUI: it sent the
   /// message). The hook must not destroy the list, which sends that message
@@ -567,7 +576,11 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// The \a index-th column it sorts by, or nullptr.
   /// \param index The place among the sort columns, from 0.
   /// \return The column, owned by the list; nullptr for an index out of range.
-  [[nodiscard]] Column* sort_column_at(std::int32_t index) const;
+  [[nodiscard]] Column* sort_column_at(std::int32_t index);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param index The place among the sort columns, from 0.
+  /// \return The column, owned by the list; nullptr for an index out of range.
+  [[nodiscard]] const Column* sort_column_at(std::int32_t index) const;
   /// Whether \a column sorts ascending.
   /// \param column The column; may be nullptr.
   /// \return true if it sorts ascending; false for descending or nullptr.
@@ -614,12 +627,21 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// The column at place \a index, or nullptr.
   /// \param index The place, from 0.
   /// \return The column, owned by the list; nullptr for an index out of range.
-  [[nodiscard]] Column* column_at(std::int32_t index) const;
+  [[nodiscard]] Column* column_at(std::int32_t index);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param index The place, from 0.
+  /// \return The column, owned by the list; nullptr for an index out of range.
+  [[nodiscard]] const Column* column_at(std::int32_t index) const;
   /// The visible column at \a point, or nullptr.
   /// \param point The position, in the coordinates of the rows.
   /// \return The column, owned by the list; nullptr if no visible column is
   /// there.
-  [[nodiscard]] Column* column_at(gfx::Point point) const;
+  [[nodiscard]] Column* column_at(gfx::Point point);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param point The position, in the coordinates of the rows.
+  /// \return The column, owned by the list; nullptr if no visible column is
+  /// there.
+  [[nodiscard]] const Column* column_at(gfx::Point point) const;
   /// Shows or hides \a column.
   /// \param column The column; nullptr and a column of another list are
   /// ignored (the other list would not update its rows). A column in no list
@@ -655,11 +677,22 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param parent A row of the list; nullptr for the top level.
   /// \return The row, owned by the list; nullptr for an index out of range or a
   /// \a parent not in the list.
-  [[nodiscard]] Row* row_at(std::int32_t index, Row* parent = nullptr) const;
+  [[nodiscard]] Row* row_at(std::int32_t index, const Row* parent = nullptr);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param index The subrow's index, from 0.
+  /// \param parent A row of the list; nullptr for the top level.
+  /// \return The row, owned by the list; nullptr for an index out of range or a
+  /// \a parent not in the list.
+  [[nodiscard]] const Row* row_at(std::int32_t index,
+                                  const Row* parent = nullptr) const;
   /// The visible row at \a point, or nullptr.
   /// \param point The position, in the coordinates of the rows.
   /// \return The row, owned by the list; nullptr if no visible row is there.
-  [[nodiscard]] Row* row_at(gfx::Point point) const;
+  [[nodiscard]] Row* row_at(gfx::Point point);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param point The position, in the coordinates of the rows.
+  /// \return The row, owned by the list; nullptr if no visible row is there.
+  [[nodiscard]] const Row* row_at(gfx::Point point) const;
   /// Where \a row is, if it is visible.
   /// \param row The row.
   /// \param rect Receives its rectangle, in the coordinates of the rows, across
@@ -672,7 +705,13 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \param parent Receives its parent; may be nullptr.
   /// \param is_visible Receives whether the parent is shown; may be nullptr.
   /// \return true if \a row has a parent in the list, false otherwise.
-  bool find_parent(const Row* row, Row** parent, bool* is_visible) const;
+  bool find_parent(const Row* row, Row** parent, bool* is_visible);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param row The row.
+  /// \param parent Receives its parent; may be nullptr.
+  /// \param is_visible Receives whether the parent is shown; may be nullptr.
+  /// \return true if \a row has a parent in the list, false otherwise.
+  bool find_parent(const Row* row, const Row** parent, bool* is_visible) const;
   /// The index of \a row among its parent's subrows, or -1.
   /// \param row The row.
   /// \return Its index among its siblings, from 0; -1 if it is not in the list.
@@ -680,7 +719,7 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// The number of subrows of \a parent (nullptr: of the top level).
   /// \param parent A row of the list; nullptr for the top level.
   /// \return The number of its subrows; 0 for a \a parent not in the list.
-  [[nodiscard]] std::int32_t count_rows(Row* parent = nullptr) const;
+  [[nodiscard]] std::int32_t count_rows(const Row* parent = nullptr) const;
   /// Appends \a row, with its subrows, to \a parent (nullptr: the top level),
   /// sorted in when sorting.
   /// \param row The row, taken over.
@@ -855,7 +894,12 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   /// \return The view of the rows, owned by the list; like the titles and the
   /// scroll bars a part of the list that must stay its child
   /// (View::remove_child()).
-  [[nodiscard]] View* scroll_view() const;
+  [[nodiscard]] View* scroll_view();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The view of the rows, owned by the list; like the titles and the
+  /// scroll bars a part of the list that must stay its child
+  /// (View::remove_child()).
+  [[nodiscard]] const View* scroll_view() const;
   /// Sorts all rows anew and redraws.
   void refresh();
 
@@ -957,6 +1001,11 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   [[nodiscard]] float content_height() const;
   [[nodiscard]] float column_left(const Column* column) const;
   [[nodiscard]] Column* first_visible_column() const;
+  // the place of the visible column at \a point, or -1
+  [[nodiscard]] std::int32_t column_index_at(gfx::Point point) const;
+  // among the visible rows the first selected one after \a after, or nullptr
+  [[nodiscard]] const VisibleRow* visible_selected_after(
+      const Row* after) const;
   [[nodiscard]] gfx::Rect latch_rect(const VisibleRow& row) const;
   [[nodiscard]] gfx::Rect field_rect(const VisibleRow& row,
                                      const Column* column) const;

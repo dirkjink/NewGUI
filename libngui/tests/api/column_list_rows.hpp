@@ -66,7 +66,7 @@ inline std::string name_of(const widgets::Row* row, std::int32_t field = 0) {
 
 // The names of the top level rows (and with \a parent its subrows).
 inline std::vector<std::string> names(const widgets::ColumnListView& list,
-                                      widgets::Row* parent = nullptr) {
+                                      const widgets::Row* parent = nullptr) {
   std::vector<std::string> names;
   names.reserve(static_cast<std::size_t>(list.count_rows(parent)));
   for (std::int32_t i = 0; i < list.count_rows(parent); i++) {
@@ -77,7 +77,7 @@ inline std::vector<std::string> names(const widgets::ColumnListView& list,
 
 inline std::string selected_names(const widgets::ColumnListView& list) {
   std::string names;
-  for (widgets::Row* row = list.next_selected(); row != nullptr;
+  for (const widgets::Row* row = list.next_selected(); row != nullptr;
        row = list.next_selected(row)) {
     names += (names.empty() ? "" : ",") + name_of(row);
   }

@@ -160,7 +160,13 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param full_list_index The item's index in the full list, from 0.
   /// \return The item, owned by the outline view; nullptr if \a full_list_index
   /// is out of range.
-  [[nodiscard]] ListItem* full_list_item_at(std::int32_t full_list_index) const;
+  [[nodiscard]] ListItem* full_list_item_at(std::int32_t full_list_index);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param full_list_index The item's index in the full list, from 0.
+  /// \return The item, owned by the outline view; nullptr if \a full_list_index
+  /// is out of range.
+  [[nodiscard]] const ListItem* full_list_item_at(
+      std::int32_t full_list_index) const;
   /// The full list index of the item at \a where.
   /// \param where A point in the list view's coordinates; only its y counts.
   /// \return The full list index of the visible item at \a where; -1 if there
@@ -174,11 +180,19 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// The first item, or nullptr.
   /// \return The first item of the full list, owned by the outline view;
   /// nullptr if it has no items.
-  [[nodiscard]] ListItem* full_list_first_item() const;
+  [[nodiscard]] ListItem* full_list_first_item();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The first item of the full list, owned by the outline view;
+  /// nullptr if it has no items.
+  [[nodiscard]] const ListItem* full_list_first_item() const;
   /// The last item, or nullptr.
   /// \return The last item of the full list, owned by the outline view; nullptr
   /// if it has no items.
-  [[nodiscard]] ListItem* full_list_last_item() const;
+  [[nodiscard]] ListItem* full_list_last_item();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The last item of the full list, owned by the outline view; nullptr
+  /// if it has no items.
+  [[nodiscard]] const ListItem* full_list_last_item() const;
   /// Whether \a item is in the outline.
   /// \param item The item to look for; may be nullptr.
   /// \return true if \a item is in the outline, visible or hidden; false
@@ -206,14 +220,26 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// the outline view; returns true to stop. An empty one is a programming
   /// error: it asserts and nothing happens (ADR-138).
   void full_list_do_for_each(
-      const std::function<bool(ListItem* item)>& function) const;
+      const std::function<bool(ListItem* item)>& function);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param function Called with each item of the full list in order, owned by
+  /// the outline view; returns true to stop. An empty one is a programming
+  /// error: it asserts and nothing happens (ADR-138).
+  void full_list_do_for_each(
+      const std::function<bool(const ListItem* item)>& function) const;
 
   /// The item \a item is a subitem of, or nullptr.
   /// \param item The item whose superitem is wanted.
   /// \return The nearest item before it with a smaller outline level, owned by
   /// the outline view; nullptr for an item at the top level or not in the
   /// outline.
-  [[nodiscard]] ListItem* superitem(const ListItem* item) const;
+  [[nodiscard]] ListItem* superitem(const ListItem* item);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param item The item whose superitem is wanted.
+  /// \return The nearest item before it with a smaller outline level, owned by
+  /// the outline view; nullptr for an item at the top level or not in the
+  /// outline.
+  [[nodiscard]] const ListItem* superitem(const ListItem* item) const;
   /// Shows the subitems of \a item.
   /// \param item The item to expand; nullptr, an expanded item or one not in
   /// the outline does nothing. A hidden item is marked expanded, its subitems
@@ -270,7 +296,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param one_level_only true to count only the direct subitems (the top
   /// level for nullptr), false to count all.
   /// \return The number of subitems; 0 if \a super_item is not in the outline.
-  [[nodiscard]] std::int32_t count_items_under(ListItem* super_item,
+  [[nodiscard]] std::int32_t count_items_under(const ListItem* super_item,
                                                bool one_level_only) const;
   /// Calls \a function with each subitem until it returns an item, and returns
   /// that.
@@ -294,9 +320,20 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \param index Which subitem, from 0, in full list order.
   /// \return The subitem, owned by the outline view; nullptr if there are fewer
   /// or \a super_item is not in the outline.
-  [[nodiscard]] ListItem* item_under_at(ListItem* super_item,
+  [[nodiscard]] ListItem* item_under_at(const ListItem* super_item,
                                         bool one_level_only,
-                                        std::int32_t index) const;
+                                        std::int32_t index);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param super_item The item whose subitems are counted; nullptr for the
+  /// whole outline.
+  /// \param one_level_only true to count only the direct subitems (the top
+  /// level for nullptr), false to count all.
+  /// \param index Which subitem, from 0, in full list order.
+  /// \return The subitem, owned by the outline view; nullptr if there are fewer
+  /// or \a super_item is not in the outline.
+  [[nodiscard]] const ListItem* item_under_at(const ListItem* super_item,
+                                              bool one_level_only,
+                                              std::int32_t index) const;
 
   // Accessibility
 
@@ -400,7 +437,10 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
       std::int32_t* super_index = nullptr) const;
   [[nodiscard]] std::int32_t find_previous_visible_index(
       std::int32_t full_list_index) const;
-  bool items_under_setup(ListItem* super_item, std::int32_t& start_index,
+  [[nodiscard]] std::int32_t index_under(const ListItem* super_item,
+                                         bool one_level_only,
+                                         std::int32_t index) const;
+  bool items_under_setup(const ListItem* super_item, std::int32_t& start_index,
                          std::uint32_t& base_level) const;
   void on_right_arrow(std::int32_t current_sel);
   void on_left_arrow(std::int32_t current_sel);

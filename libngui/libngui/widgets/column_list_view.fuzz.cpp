@@ -45,9 +45,8 @@ struct Shown {
 };
 
 // All rows depth first, with their parents and whether they are shown.
-void collect(const ngui::widgets::ColumnListView& list,
-             ngui::widgets::Row* parent, bool visible,
-             std::vector<Shown>* rows) {
+void collect(ngui::widgets::ColumnListView& list, ngui::widgets::Row* parent,
+             bool visible, std::vector<Shown>* rows) {
   for (std::int32_t i = 0; i < list.count_rows(parent); i++) {
     ngui::widgets::Row* row = list.row_at(i, parent);
     rows->push_back({row, parent, visible});
@@ -189,7 +188,7 @@ std::vector<ngui::widgets::Row*> check_rows(
   for (const Shown& shown : rows) {
     ngui::gfx::Rect rect{};
     LIBNGUI_FUZZ_CHECK(list.get_row_rect(shown.row, &rect) == shown.visible);
-    ngui::widgets::Row* parent = nullptr;
+    const ngui::widgets::Row* parent = nullptr;
     const bool has_parent = list.find_parent(shown.row, &parent, nullptr);
     LIBNGUI_FUZZ_CHECK(has_parent == (shown.parent != nullptr));
     LIBNGUI_FUZZ_CHECK(parent == shown.parent);
