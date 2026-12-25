@@ -106,9 +106,9 @@ inline constexpr Clock::Time infinite_timeout = (Clock::Time::max)();
 /// run on a thread of the clock.
 class LIBNGUI_EXPORT SystemClock final : public Clock {
  public:
-  /// Starts the timer thread.
+  /// A clock without a thread: the first schedule() starts it.
   SystemClock();
-  /// Drops pending actions and joins the thread.
+  /// Drops pending actions and joins the thread, if there is one.
   ~SystemClock() override;
   SystemClock(const SystemClock&) = delete;
   SystemClock& operator=(const SystemClock&) = delete;
@@ -124,7 +124,9 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   /// Microseconds since the steady clock's epoch.
   /// \return The current time, in microseconds since the steady clock's epoch.
   [[nodiscard]] Time now() const override;
-  /// See Clock.
+  /// See Clock. The first call starts the clock's thread. If the system refuses
+  /// one, the diagnostic handler hears of it (set_diagnostic_handler()), and
+  /// the action waits until a later call gets the thread.
   /// \param when When to run it, in microseconds since the clock's epoch.
   /// \param action What to run; it runs once, without a lock of the clock held.
   /// \return The id of the scheduled action, for cancel(); never 0.
@@ -147,6 +149,7 @@ class LIBNGUI_EXPORT SystemClock final : public Clock {
   std::multimap<Time, std::pair<TimerId, std::function<void()>>> timers_;
   TimerId next_id_ = 1;
   bool stopping_ = false;
+  // started by the first schedule(), under lock_
   std::thread thread_;
 };
 

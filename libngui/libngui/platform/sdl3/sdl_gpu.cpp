@@ -24,6 +24,7 @@
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/private/foundation/function_symbol.hpp>
+#include <libngui/private/foundation/report_diagnostic.hpp>
 #include <libngui/text/text_system.hpp>
 
 #include <SDL3/SDL.h>
@@ -32,7 +33,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <expected>
 #include <format>
 #include <mutex>
@@ -57,7 +57,13 @@ gfx::extension::Backend* GpuRenderer::backend() {
 void GpuRenderer::add_fonts() {
   for (const text::FontFile& font : text::TextSystem::get_default().fonts()) {
     if (fonts_.insert(font.id).second) {
-      (void)backend_->add_font(font.id, font.data, font.face_index);
+      // each font is added once, so each failure is told once
+      if (const auto added =
+              backend_->add_font(font.id, font.data, font.face_index);
+          !added.has_value()) {
+        ngui::details::report_diagnostic(std::format(
+            "a font cannot be drawn on the GPU: {}", added.error().message));
+      }
     }
   }
 }
@@ -67,24 +73,26 @@ void GpuRenderer::warn_once(std::string_view reason) {
     return;
   }
   warned_ = true;
-  std::fputs(
-      std::format("ngui: no GPU rendering ({}), drawing on the CPU\n", reason)
-          .c_str(),
-      stderr);
+  ngui::details::report_diagnostic(
+      std::format("no GPU rendering ({}), drawing on the CPU", reason));
 }
 
 namespace {
 
 // Phase G: draws \a frame on \a clear into the back buffer of a GPU
 // window, its OpenGL context made current, the surface fitted to the
-// window's size; on the main thread. False if it cannot.
-bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
-                    const gfx::DisplayList& frame, const gfx::Color& clear) {
+// window's size; on the main thread. not_found for a window that is closed.
+std::expected<void, Error> draw_gpu_frame(details::PlatformState& platform,
+                                          WindowState& state,
+                                          const gfx::DisplayList& frame,
+                                          const gfx::Color& clear) {
   gfx::extension::Backend* backend = platform.gpu.backend();
   if (backend == nullptr || state.guarded.window == nullptr ||
-      state.guarded.gl == nullptr || state.main.gpu_surface == nullptr ||
-      !SDL_GL_MakeCurrent(state.guarded.window, state.guarded.gl)) {
-    return false;
+      state.guarded.gl == nullptr || state.main.gpu_surface == nullptr) {
+    return failure(ErrorCode::not_found, "the window is closed");
+  }
+  if (!SDL_GL_MakeCurrent(state.guarded.window, state.guarded.gl)) {
+    return failure(ErrorCode::io_error, std::string("SDL: ") + SDL_GetError());
   }
   int width = 0;
   int height = 0;
@@ -106,7 +114,19 @@ bool draw_gpu_frame(details::PlatformState& platform, WindowState& state,
   backend->begin_frame(*state.main.gpu_surface, clear);
   backend->render(frame, {0, 0});
   backend->end_frame(*state.main.gpu_surface);
-  return true;
+  return {};
+}
+
+// A frame that could not be shown waits for the next try, when the window
+// system asks for the window's pixels (show_gpu_frame_again()), unless the
+// window has handed over a newer one meanwhile.
+void keep_gpu_frame(WindowState& state, gfx::DisplayListRef frame,
+                    const gfx::Color& clear) {
+  const std::scoped_lock lock(state.lock);
+  if (state.guarded.pending_frame == nullptr) {
+    state.guarded.pending_frame = std::move(frame);
+    state.guarded.pending_clear = clear;
+  }
 }
 
 }  // namespace
@@ -122,10 +142,20 @@ void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
     frame = std::move(state.guarded.pending_frame);
     clear = state.guarded.pending_clear;
   }
-  if (frame == nullptr || !draw_gpu_frame(platform, state, *frame, clear)) {
+  if (frame == nullptr) {
     return;
   }
-  SDL_GL_SwapWindow(state.guarded.window);
+  auto drawn = draw_gpu_frame(platform, state, *frame, clear);
+  if (drawn.has_value() && !SDL_GL_SwapWindow(state.guarded.window)) {
+    drawn = failure(ErrorCode::io_error, std::string("SDL: ") + SDL_GetError());
+  }
+  if (!drawn.has_value()) {
+    if (drawn.error().code != ErrorCode::not_found) {
+      keep_gpu_frame(state, std::move(frame), clear);
+      report_show_failure(state, drawn.error().message);
+    }
+    return;
+  }
   state.main.shown_frame = std::move(frame);
   state.main.shown_clear = clear;
 }
@@ -136,15 +166,24 @@ void show_gpu_frame(details::PlatformState& platform, WindowState& state) {
 // way. On the main thread.
 void show_gpu_frame_again(details::PlatformState& platform,
                           WindowState& state) {
+  bool kept = false;
   {
     const std::scoped_lock lock(state.lock);
     if (state.guarded.render_queued) {
       return;
     }
+    kept = state.guarded.pending_frame != nullptr;
+  }
+  if (kept) {
+    // one that could not be shown (keep_gpu_frame()), newer than the last
+    // shown
+    show_gpu_frame(platform, state);
+    return;
   }
   if (state.main.shown_frame != nullptr &&
       draw_gpu_frame(platform, state, *state.main.shown_frame,
-                     state.main.shown_clear)) {
+                     state.main.shown_clear)
+          .has_value()) {
     SDL_GL_SwapWindow(state.guarded.window);
   }
 }
@@ -157,10 +196,12 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
   if (state.main.shown_frame == nullptr) {
     return failure(ErrorCode::not_found, "no frame shown yet");
   }
-  if (!draw_gpu_frame(platform, state, *state.main.shown_frame,
-                      state.main.shown_clear)) {
-    return failure(ErrorCode::not_supported,
-                   "the window cannot draw on the GPU");
+  if (const auto drawn = draw_gpu_frame(
+          platform, state, *state.main.shown_frame, state.main.shown_clear);
+      !drawn.has_value()) {
+    return failure(
+        ErrorCode::not_supported,
+        "the window cannot draw on the GPU: " + drawn.error().message);
   }
 
   using ReadPixels = void (*)(int, int, int, int, unsigned, unsigned, void*);

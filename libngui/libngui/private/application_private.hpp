@@ -26,7 +26,7 @@ namespace ngui::details {
 [[nodiscard]] bool app_is_active();
 
 /// How long the end of Application::run() waits for the looper threads, and
-/// then for the platform's callers, before it names on stderr what is left
+/// then for the platform's callers, before it reports what is left
 /// (ADR-004).
 inline constexpr std::chrono::microseconds default_ending_patience =
     std::chrono::seconds(10);

@@ -29,7 +29,7 @@ class GpuRenderer {
   // Hands the fonts of the text system to the backend, those it does not
   // have yet; with a backend.
   void add_fonts();
-  // Says once on stderr that windows are drawn on the CPU, and \a reason.
+  // Reports once that windows are drawn on the CPU, and \a reason.
   void warn_once(std::string_view reason);
 
  private:

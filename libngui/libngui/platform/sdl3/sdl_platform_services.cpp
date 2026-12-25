@@ -112,7 +112,9 @@ struct FileDialogRequest {
     const std::unique_ptr<FileDialogRequest> request(
         static_cast<FileDialogRequest*>(userdata));
     if (files == nullptr) {
-      request->done(failure(ErrorCode::io_error, SDL_GetError()));
+      request->done(failure(
+          ErrorCode::io_error,
+          std::string("the file dialog failed: SDL: ") + SDL_GetError()));
       return;
     }
     std::vector<std::string> paths;
@@ -346,7 +348,9 @@ std::expected<void, Error> SdlPlatform::set_clipboard(
                                   mime_types.data(), mime_types.size());
     }
     if (!done) {
-      return failure(ErrorCode::io_error, SDL_GetError());
+      return failure(
+          ErrorCode::io_error,
+          std::string("the clipboard cannot be set: SDL: ") + SDL_GetError());
     }
     return {};
   });

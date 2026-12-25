@@ -47,6 +47,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -425,7 +426,15 @@ Driver::Driver(Application& app) : app_(app) {
                    .message = "the application has another platform"};
     return;
   }
-  runner_ = std::thread([this] { (void)app_.run(); });
+  // The system may refuse a thread: init_check() says so.
+  try {
+    runner_ = std::thread([this] { (void)app_.run(); });
+  } catch (const std::system_error& error) {
+    error_ = Error{.code = ErrorCode::out_of_memory,
+                   .message = std::string("no thread for the application: ") +
+                              error.what()};
+    return;
+  }
   const auto deadline = std::chrono::steady_clock::now() + default_timeout;
   while (platform::extension::current() != platform_ &&
          std::chrono::steady_clock::now() < deadline) {

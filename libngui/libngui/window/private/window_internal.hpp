@@ -25,6 +25,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/foundation/report_diagnostic.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -34,7 +35,7 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
+#include <expected>
 #include <format>
 #include <limits>
 #include <memory>
@@ -140,13 +141,15 @@ inline View* view_at(View* view, gfx::Point point) {
 }
 
 // Shows the \a dirty areas of \a surface in \a window, in device pixels
-// rounded outwards.
-inline void present(platform::extension::PlatformWindow& window,
-                    gfx::extension::Surface& surface,
-                    const std::vector<gfx::Rect>& dirty, float scale) {
+// rounded outwards. A surface without pixels (the text dump's) shows nothing,
+// which is no error.
+[[nodiscard]] inline std::expected<void, Error> present(
+    platform::extension::PlatformWindow& window,
+    gfx::extension::Surface& surface, const std::vector<gfx::Rect>& dirty,
+    float scale) {
   const std::optional<gfx::extension::CpuPixels> pixels = surface.pixels();
   if (!pixels.has_value()) {
-    return;
+    return {};
   }
   // a huge content size stays in the range of the device pixels
   const auto device = [](double value) {
@@ -164,7 +167,7 @@ inline void present(platform::extension::PlatformWindow& window,
                      device(std::ceil(static_cast<double>(rect.x1) * scale)),
                      device(std::ceil(static_cast<double>(rect.y1) * scale))});
   }
-  (void)window.present(*pixels, areas);
+  return window.present(*pixels, areas);
 }
 
 // The views of a subtree, depth first.
@@ -190,17 +193,15 @@ inline gfx::DisplayListRef popup_list(const gfx::DisplayListRef& root,
   return canvas.finish();
 }
 
-// Tells on stderr why the platform made no window. A constructor and
+// Reports why the platform made no window. A constructor and
 // open_popup() cannot return the error, and the window goes on without a
 // platform window, as it does without a platform: it still records and
-// renders, but nobody sees it, and without this line nobody learns why.
+// renders, but nobody sees it, and without this message nobody learns why.
 inline void report_no_platform_window(std::string_view title,
                                       std::string_view what,
                                       const Error& error) {
-  std::fputs(std::format("ngui: window \"{}\": no platform window{}: {}\n",
-                         title, what, error.message)
-                 .c_str(),
-             stderr);
+  report_diagnostic(std::format("window \"{}\": no platform window{}: {}",
+                                title, what, error.message));
 }
 
 }  // namespace ngui::details

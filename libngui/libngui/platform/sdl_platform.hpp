@@ -177,11 +177,11 @@ class SdlPlatform final : public extension::Platform {
   /// Whether windows made from now on render on the GPU (phase G): the main
   /// thread draws their lists through an OpenGL context of each window with the
   /// backend of the BackendRegistry that has GPU surfaces; without OpenGL, such
-  /// a backend or a context they draw on the CPU (said once on stderr). Popups
-  /// always draw on the CPU, and so does a window made with
-  /// WindowSpec::transparent (one with the frame its Window draws), without a
-  /// word on stderr; PlatformWindow::draws_lists() tells how a window draws.
-  /// Off by default; NGUI_RENDERER=gpu turns it on at create().
+  /// a backend or a context they draw on the CPU (reported once,
+  /// set_diagnostic_handler()). Popups always draw on the CPU, and so does a
+  /// window made with WindowSpec::transparent (one with the frame its Window
+  /// draws), without a diagnostic; PlatformWindow::draws_lists() tells how a
+  /// window draws. Off by default; NGUI_RENDERER=gpu turns it on at create().
   /// \param gpu Whether windows made from now on render on the GPU.
   void set_gpu_rendering(bool gpu);
   /// Whether new windows render on the GPU.

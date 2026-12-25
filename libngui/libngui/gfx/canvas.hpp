@@ -45,10 +45,10 @@ namespace ngui::gfx {
 /// - **Invalid input** (NaN or infinity, negative widths, invalid paints,
 ///   too few points for a polygon, an image handle 0 …) drops the
 ///   operation, deterministically on every backend (specification 6.2); in
-///   debug builds with a warning on stderr. Empty input (an empty rectangle,
-///   an empty Path, no lines) has no effect and is dropped as well, without
-///   counting as invalid (specification 4.1). After finish(), every call does
-///   nothing and counts nothing.
+///   debug builds with a diagnostic (set_diagnostic_handler()). Empty input (an
+///   empty rectangle, an empty Path, no lines) has no effect and is dropped as
+///   well, without counting as invalid (specification 4.1). After finish(),
+///   every call does nothing and counts nothing.
 /// - **Recording:** coordinates are stored translated, gradients included;
 ///   rounded rectangles are stored normalized (RRect::normalized()), so that
 ///   every backend draws the same radii.

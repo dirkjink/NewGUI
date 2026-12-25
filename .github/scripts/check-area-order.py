@@ -31,7 +31,7 @@ INCLUDE = re.compile(r'^\s*#\s*(?:include|import)\s*[<"]libngui/([^>"]+)[>"]', r
 # name of a file directly in libngui/ or in private/ without its suffix; a
 # trailing * stands for any rest. The longest match counts.
 AREAS = (
-    ("foundation", ("clock", "details/", "error", "export*", "flags", "foundation/",
+    ("foundation", ("clock", "details/", "diagnostics", "error", "export*", "flags", "foundation/",
                     "interface_defs", "standard_cursor", "version", "window_defs")),
     ("gfx", ("gfx/", "mime_type")),
     ("messaging", ("app_defs", "autolock", "handler", "invocation", "invoker", "locker", "looper", "looper_port",

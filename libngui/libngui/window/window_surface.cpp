@@ -26,6 +26,7 @@
 #include <libngui/look/palette.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
+#include <libngui/private/foundation/report_diagnostic.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_list.hpp>
@@ -42,8 +43,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <expected>
+#include <format>
 #include <functional>
 #include <future>
 #include <memory>
@@ -189,6 +190,33 @@ std::expected<std::unique_ptr<gfx::extension::Backend>, Error> backend_for(
 
 }  // namespace
 
+// Reports once per window and \a what that it is not drawn as it should be:
+// update() has nobody to return the error to, and without a word the window
+// just stays empty.
+void Window::report_drawing_failure(std::string_view what) {
+  if (drawing_failures_.emplace(what).second) {
+    details::report_diagnostic(std::format("window \"{}\": {}", title_, what));
+  }
+}
+
+// Reports a frame that did not reach the screen. A window that is closed
+// meanwhile (not_found) is no failure.
+void Window::report_present(const std::expected<void, Error>& presented) {
+  if (!presented.has_value() &&
+      presented.error().code != ErrorCode::not_found) {
+    report_drawing_failure(
+        std::format("a frame cannot be shown: {}", presented.error().message));
+  }
+}
+
+// Reports that the backend made no surface of \a size; none is needed for an
+// empty one.
+void Window::report_no_surface(gfx::Size size) {
+  if (!size.is_empty()) {
+    report_drawing_failure("the backend made no surface to draw into");
+  }
+}
+
 // The platform renders the frame (phase G): the content's list goes to it,
 // with NewGUI's frame around it.
 void Window::present_main_list(const gfx::extension::Caps& caps,
@@ -202,13 +230,13 @@ void Window::present_main_list(const gfx::extension::Caps& caps,
   frame_count_++;
   if (look_frame_->decorator() != nullptr) {
     // NewGUI's frame around the content, on a transparent window
-    (void)platform_window_->present_list(
+    report_present(platform_window_->present_list(
         look_frame_->draw(last_frame_, {frame_.width(), frame_.height()},
                           environment),
-        gfx::Color{0, 0, 0, 0});
+        gfx::Color{0, 0, 0, 0}));
   } else {
-    (void)platform_window_->present_list(
-        last_frame_, palette_.get(look::ColorRole::panel_background));
+    report_present(platform_window_->present_list(
+        last_frame_, palette_.get(look::ColorRole::panel_background)));
   }
 }
 
@@ -225,6 +253,7 @@ bool Window::create_main_surface() {
   surface_ = backend_->create_window_surface(
       native, gfx::extension::SurfaceKind::cpu_raster);
   if (surface_ == nullptr) {
+    report_no_surface(native.size);
     return false;
   }
   look_frame_->set_dirty(look_frame_->decorator() != nullptr);
@@ -298,7 +327,8 @@ bool Window::draw_main_surface(const gfx::extension::Caps& caps,
   backend_->end_frame(*surface_);
 
   if (platform_window_ != nullptr) {
-    details::present(*platform_window_, *surface_, areas, scale_);
+    report_present(
+        details::present(*platform_window_, *surface_, areas, scale_));
   }
   return true;
 }
@@ -340,6 +370,8 @@ void Window::update() {
   if (backend_ == nullptr) {
     auto backend = gfx::BackendRegistry::get_default().create_preferred({});
     if (!backend.has_value()) {
+      report_drawing_failure(
+          std::format("no drawing backend: {}", backend.error().message));
       return;
     }
     backend_ = std::move(*backend);
@@ -380,7 +412,14 @@ void Window::add_fonts(const text::TextSystem& text) {
   }
   const std::vector<text::FontFile> fonts = text.fonts();
   for (std::size_t i = fonts_added_; i < fonts.size(); i++) {
-    (void)backend_->add_font(fonts[i].id, fonts[i].data, fonts[i].face_index);
+    const auto added =
+        backend_->add_font(fonts[i].id, fonts[i].data, fonts[i].face_index);
+    // a backend that draws no text says not_supported
+    if (!added.has_value() && added.error().code != ErrorCode::not_supported &&
+        added.error().code != ErrorCode::already_exists) {
+      report_drawing_failure(
+          std::format("a font cannot be drawn: {}", added.error().message));
+    }
   }
   fonts_added_ = fonts.size();
 }

@@ -217,6 +217,7 @@ target_sources(libngui
         libngui/look/control_look.cpp
         libngui/cursor.cpp
         libngui/widgets/decimal_spinner.cpp
+        libngui/diagnostics.cpp
         libngui/platform/private/drag_data.cpp
         libngui/private/foundation/environment.cpp
         libngui/error.cpp
@@ -429,6 +430,7 @@ target_sources(libngui
         libngui/cursor.hpp
         libngui/locale/date_format.hpp
         libngui/widgets/decimal_spinner.hpp
+        libngui/diagnostics.hpp
         libngui/error.hpp
         libngui/widgets/file_panel.hpp
         libngui/flags.hpp
@@ -565,6 +567,7 @@ target_sources(libngui
         libngui/gfx/private/embedded_icons.hpp
         libngui/private/foundation/decimal_text.hpp
         libngui/private/foundation/environment.hpp
+        libngui/private/foundation/report_diagnostic.hpp
         libngui/widgets/private/field_layout_item.hpp
         libngui/text/private/font_text_system_font.hpp
         libngui/private/foundation/frame_trace.hpp

@@ -20,6 +20,7 @@
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/window_input_shape.hpp>
 #include <libngui/private/foundation/frame_trace.hpp>
+#include <libngui/private/foundation/report_diagnostic.hpp>
 
 #include <SDL3/SDL.h>
 
@@ -29,12 +30,14 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <expected>
 #include <format>
 #include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -244,16 +247,17 @@ void apply_input_shape(SDL_Window* window,
   SDL_DestroySurface(shape);
 }
 
-// Copies the dirty areas of the last frame into the window; main thread.
-void show_frame(WindowState& state) {
-  const std::scoped_lock lock(state.lock);
+namespace {
+
+// show_frame() with WindowState::lock held; the error if SDL cannot show it.
+std::expected<void, std::string> show_frame_locked(WindowState& state) {
   state.guarded.show_queued = false;
   if (state.guarded.window == nullptr || state.guarded.dirty.empty()) {
-    return;
+    return {};
   }
   SDL_Surface* surface = SDL_GetWindowSurface(state.guarded.window);
   if (surface == nullptr) {
-    return;
+    return std::unexpected(std::string("SDL: ") + SDL_GetError());
   }
   // Workaround (SDL 3.4.20 of the vcpkg baseline, GNOME 46):
   // SDL may keep a surface of the size before (GNOME's Mutter under
@@ -271,7 +275,7 @@ void show_frame(WindowState& state) {
     (void)SDL_DestroyWindowSurface(state.guarded.window);
     surface = SDL_GetWindowSurface(state.guarded.window);
     if (surface == nullptr) {
-      return;
+      return std::unexpected(std::string("SDL: ") + SDL_GetError());
     }
   }
 
@@ -328,9 +332,38 @@ void show_frame(WindowState& state) {
   for (const gfx::IntRect& area : state.guarded.dirty) {
     rects.push_back({area.x0, area.y0, area.width(), area.height()});
   }
-  SDL_UpdateWindowSurfaceRects(state.guarded.window, rects.data(),
-                               static_cast<int>(rects.size()));
+  if (!SDL_UpdateWindowSurfaceRects(state.guarded.window, rects.data(),
+                                    static_cast<int>(rects.size()))) {
+    // the areas stay, for the next frame
+    return std::unexpected(std::string("SDL: ") + SDL_GetError());
+  }
   state.guarded.dirty.clear();
+  return {};
+}
+
+}  // namespace
+
+// Copies the dirty areas of the last frame into the window; main thread.
+void show_frame(WindowState& state) {
+  std::expected<void, std::string> shown;
+  {
+    const std::scoped_lock lock(state.lock);
+    shown = show_frame_locked(state);
+  }
+  if (!shown.has_value()) {
+    report_show_failure(state, shown.error());
+  }
+}
+
+void report_show_failure(WindowState& state, std::string_view reason) {
+  if (state.main.show_failure_told || state.guarded.window == nullptr) {
+    return;
+  }
+  state.main.show_failure_told = true;
+  const char* const title = SDL_GetWindowTitle(state.guarded.window);
+  ngui::details::report_diagnostic(
+      std::format("window \"{}\": a frame cannot be shown: {}",
+                  title != nullptr ? title : "", reason));
 }
 
 }  // namespace ngui::platform::details

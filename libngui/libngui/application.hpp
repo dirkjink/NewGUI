@@ -217,12 +217,12 @@ class LIBNGUI_EXPORT Application : public Looper {
   ///
   /// Steps 1 and 2 share one limit: 10 s from the end of the loop. A looper
   /// thread that has not ended by then, a window's as any other's, blocked in
-  /// a hook say, is named on stderr, and run() goes on and returns while that
-  /// thread still runs; what the thread uses must then outlive it, which is
-  /// the program's business. A window that takes all of the time leaves none
-  /// for the threads after it: they are quit, and named too unless they
-  /// ended at once. Step 3 has no limit; after 10 s it is reported on stderr
-  /// and the wait goes on.
+  /// a hook say, is reported (set_diagnostic_handler()), and run() goes on and
+  /// returns while that thread still runs; what the thread uses must then
+  /// outlive it, which is the program's business. A window that takes all of
+  /// the time leaves none for the threads after it: they are quit, and named
+  /// too unless they ended at once. Step 3 has no limit; after 10 s it is
+  /// reported there and the wait goes on.
   ///
   /// During all three waits the main thread goes on with the platform's work
   /// (platform::extension::Platform::run_queued_work()), which a looper may
@@ -540,9 +540,9 @@ class LIBNGUI_EXPORT Application : public Looper {
   [[nodiscard]] std::expected<void, Error> start_recording(
       const std::filesystem::path& file);
   /// Ends the recording and closes its file (also when the application goes,
-  /// which writes the error to stderr). io_error if writing the file failed:
-  /// the recording ends with the last event written whole before it. Nothing to
-  /// do without a recording.
+  /// which reports the error, set_diagnostic_handler()). io_error if writing
+  /// the file failed: the recording ends with the last event written whole
+  /// before it. Nothing to do without a recording.
   /// \return Nothing on success or without a recording; ErrorCode::io_error if
   /// writing the file failed.
   [[nodiscard]] std::expected<void, Error> stop_recording();

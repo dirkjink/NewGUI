@@ -4,13 +4,19 @@
 
 #include <libngui/clock.hpp>
 
+#include <libngui/private/foundation/report_diagnostic.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <chrono>
+#include <format>
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <string>
+#include <system_error>
+#include <thread>
 #include <utility>
 
 namespace ngui {
@@ -51,7 +57,7 @@ Clock& Clock::get_default() {
 
 void Clock::set_default(Clock* clock) { default_clock().store(clock); }
 
-SystemClock::SystemClock() : thread_([this] { run(); }) {}
+SystemClock::SystemClock() = default;
 
 SystemClock::~SystemClock() {
   // the pending actions end without the lock, as everywhere (take())
@@ -62,7 +68,9 @@ SystemClock::~SystemClock() {
     dropped.swap(timers_);
   }
   changed_.notify_all();
-  thread_.join();
+  if (thread_.joinable()) {
+    thread_.join();
+  }
 }
 
 SystemClock& SystemClock::instance() {
@@ -77,12 +85,26 @@ Clock::Time SystemClock::now() const {
 
 Clock::TimerId SystemClock::schedule(Time when, std::function<void()> action) {
   TimerId id = 0;
+  std::optional<std::string> refused;
   {
     const std::scoped_lock lock(lock_);
     id = next_id_++;
     timers_.emplace(when, std::make_pair(id, std::move(action)));
+    if (!thread_.joinable()) {
+      // The system may refuse a thread. No exception crosses the API
+      // (ADR-015): the action waits, and the next one tries again.
+      try {
+        thread_ = std::thread([this] { run(); });
+      } catch (const std::system_error& error) {
+        refused = error.what();
+      }
+    }
   }
   changed_.notify_all();
+  if (refused.has_value()) {
+    details::report_diagnostic(std::format(
+        "no thread for the system clock, its timers wait: {}", *refused));
+  }
   return id;
 }
 

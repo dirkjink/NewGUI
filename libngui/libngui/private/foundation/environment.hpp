@@ -24,14 +24,14 @@ std::optional<std::string> environment_variable(const char* name);
 /// 2026-12-16T15-02-14, finding 76): an enumerated value is compared without
 /// regard to case; a switch is on for 1, true, yes and on, off for 0, false,
 /// no, off and the empty value; anything else is unknown and warned about once
-/// per variable on stderr, as `ngui: NGUI_X = "value": unknown, not a, b or c;
-/// ignored`.
+/// per variable (report_diagnostic()), as `NGUI_X = "value": unknown, not a, b
+/// or c; ignored`.
 
 /// Whether \a a and \a b are the same but for the case of ASCII letters.
 LIBNGUI_EXPORT
 bool equals_ignoring_case(std::string_view a, std::string_view b);
 
-/// Warns once per \a name, on stderr, that \a value is not one of
+/// Warns once per \a name (report_diagnostic()) that \a value is not one of
 /// \a expected (a description such as "light, dark or system").
 LIBNGUI_EXPORT
 void warn_unknown_value(const char* name, std::string_view value,
