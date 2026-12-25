@@ -5,6 +5,8 @@
 #include <ngui_showcase/commands.hpp>
 
 #include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/color.hpp>
 #include <libngui/locale/catalog.hpp>
 #include <libngui/message.hpp>
 
@@ -95,12 +97,17 @@ constexpr auto command_names =
         // the showcase's commands
         {msg_open_topic, "open topic"},
         {msg_plugin_loaded, "plugin loaded"},
+        {msg_colors_chosen, "colors chosen"},
         {msg_app_status, "application status"},
         {msg_notification_clicked, "notification clicked"},
         {msg_activate, "activate"},
         {msg_looks_registered, "looks registered"},
+        {msg_mark_colors, "mark colors"},
         {msg_switch_look, "switch look"},
         {msg_color_scheme, "color scheme"},
+        {msg_dark_colors, "dark colors"},
+        {msg_accent, "accent"},
+        {msg_fixed_accent, "fixed accent"},
         {msg_choose_plugin, "choose plugin"},
         {msg_plugin_chosen, "plugin chosen"},
         {msg_ping, "ping"},
@@ -110,6 +117,20 @@ constexpr auto command_names =
     });
 
 }  // namespace
+
+std::int32_t current_fixed_accent() {
+  if (ngui::Application::accent_color() != ngui::AccentColor::custom) {
+    return -1;
+  }
+  const ngui::gfx::Color own = ngui::Application::custom_accent_color();
+  for (std::int32_t index = 0; const FixedAccent& fixed : fixed_accents) {
+    if (fixed.color == own) {
+      return index;
+    }
+    index++;
+  }
+  return -1;
+}
 
 const char* topic_title(Topic topic) {
   switch (topic) {

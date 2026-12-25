@@ -35,6 +35,7 @@
 #include <libngui/window.hpp>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -73,6 +74,28 @@ std::unique_ptr<Message> topic_message(Topic topic) {
 std::unique_ptr<Message> scheme_message(ColorScheme scheme) {
   auto message = std::make_unique<Message>(msg_color_scheme);
   (void)message->add_int32("scheme", static_cast<std::int32_t>(scheme));
+  return message;
+}
+
+// The message of the menu item for \a dark_colors.
+std::unique_ptr<Message> dark_colors_message(DarkColors dark_colors) {
+  auto message = std::make_unique<Message>(msg_dark_colors);
+  (void)message->add_int32("dark_colors",
+                           static_cast<std::int32_t>(dark_colors));
+  return message;
+}
+
+// The message of the menu item for \a accent, the system's or the look's.
+std::unique_ptr<Message> accent_message(AccentColor accent) {
+  auto message = std::make_unique<Message>(msg_accent);
+  (void)message->add_int32("accent", static_cast<std::int32_t>(accent));
+  return message;
+}
+
+// The message of the menu item for the fixed accent color at \a index.
+std::unique_ptr<Message> fixed_accent_message(std::int32_t index) {
+  auto message = std::make_unique<Message>(msg_fixed_accent);
+  (void)message->add_int32("index", index);
   return message;
 }
 
@@ -143,15 +166,42 @@ void ShowcaseWindow::set_content(std::string_view intro,
   look_menu_ = looks.get();
   menus.add_menu(std::move(looks)).end();
   fill_look_menu();
-  // light or dark, independent of the look
+  // the accent color: the system's, the look's, an own one chosen in the
+  // window "Looks and colors", or a fixed one
+  auto accents = std::make_unique<widgets::Menu>(LIBNGUI_TRANSLATE("Accent"));
+  accent_menu_ = accents.get();
+  layout::builder::Menu<> accent_items(accents.get());
+  accent_items
+      .add_item(LIBNGUI_TRANSLATE("The system's"),
+                accent_message(AccentColor::system))
+      .add_item(LIBNGUI_TRANSLATE("The look's"),
+                accent_message(AccentColor::look))
+      .add_item(LIBNGUI_TRANSLATE("Own color\u2026"),
+                topic_message(Topic::looks))
+      .add_separator();
+  for (std::int32_t index = 0; const FixedAccent& fixed : fixed_accents) {
+    accent_items.add_item(LIBNGUI_TRANSLATE_NOCOLLECT(fixed.name),
+                          fixed_accent_message(index++));
+  }
+  // light or dark, and where dark colors come from, independent of the look
   menus.add_menu(LIBNGUI_TRANSLATE("Colors"))
       .get_menu(colors_menu_)
       .add_item(LIBNGUI_TRANSLATE("Light"), scheme_message(ColorScheme::light))
       .add_item(LIBNGUI_TRANSLATE("Dark"), scheme_message(ColorScheme::dark))
       .add_item(LIBNGUI_TRANSLATE("As the system"),
                 scheme_message(ColorScheme::system))
+      .add_separator()
+      .add_item(LIBNGUI_TRANSLATE("Designed dark colors"),
+                dark_colors_message(DarkColors::designed))
+      .add_item(LIBNGUI_TRANSLATE("Inverted dark colors"),
+                dark_colors_message(DarkColors::inverted))
+      .add_separator()
+      .add_menu(std::move(accents))
+      .end()
       .end();
-  mark_scheme();
+  // its name after it is in the menu: its item has taken the title
+  accent_menu_->set_name("accent_menu");
+  mark_colors();
   // A menu's name is its instance name, its label is on the item that opens
   // it (ADR-146, S4).
   std::vector<std::string> names = {"showcase_menu", "topics_menu"};
@@ -256,13 +306,38 @@ void ShowcaseWindow::mark_look() {
   }
 }
 
-void ShowcaseWindow::mark_scheme() {
+void ShowcaseWindow::mark_colors() {
   const auto scheme = static_cast<std::int32_t>(Application::color_scheme());
+  const auto dark_colors =
+      static_cast<std::int32_t>(Application::dark_colors());
   for (std::int32_t index = 0; index < colors_menu_->count_items(); index++) {
     widgets::MenuItem* item = colors_menu_->item_at(index);
     const Message* message = item->message();
     item->set_marked(message != nullptr &&
-                     message->get_int32("scheme", -1) == scheme);
+                     ((message->what == msg_color_scheme &&
+                       message->get_int32("scheme", -1) == scheme) ||
+                      (message->what == msg_dark_colors &&
+                       message->get_int32("dark_colors", -1) == dark_colors)));
+  }
+  // the system's, the look's, a fixed color, or an own color that is none
+  const AccentColor accent = Application::accent_color();
+  const std::int32_t fixed = current_fixed_accent();
+  for (std::int32_t index = 0; index < accent_menu_->count_items(); index++) {
+    widgets::MenuItem* item = accent_menu_->item_at(index);
+    const Message* message = item->message();
+    bool marked = false;
+    if (message == nullptr) {
+      marked = false;
+    } else if (message->what == msg_accent) {
+      marked =
+          accent != AccentColor::custom &&
+          message->get_int32("accent", -1) == static_cast<std::int32_t>(accent);
+    } else if (message->what == msg_open_topic) {
+      marked = accent == AccentColor::custom && fixed < 0;
+    } else if (message->what == msg_fixed_accent) {
+      marked = fixed >= 0 && message->get_int32("index", -1) == fixed;
+    }
+    item->set_marked(marked);
   }
 }
 
@@ -323,7 +398,7 @@ void ShowcaseWindow::dispatch_message(Message* message, Handler* handler) {
     mark_look();
     appearance_changed();
   } else if (message->what == msg_colors_updated) {
-    mark_scheme();
+    mark_colors();
     appearance_changed();
   }
 }
@@ -344,10 +419,32 @@ void ShowcaseWindow::message_received(Message* message) {
       switch_look(*message);
       return;
     case msg_color_scheme:
-      // every window hears msg_colors_updated and marks the scheme
       Application::set_color_scheme(
           static_cast<ColorScheme>(message->get_int32("scheme", 0)));
+      (void)app_messenger().send_message(msg_colors_chosen);
       return;
+    case msg_dark_colors:
+      // changes the colors only while they are dark: every window marks the
+      // choice on msg_mark_colors
+      Application::set_dark_colors(
+          static_cast<DarkColors>(message->get_int32("dark_colors", 0)));
+      (void)app_messenger().send_message(msg_colors_chosen);
+      return;
+    case msg_accent:
+      Application::set_accent_color(
+          static_cast<AccentColor>(message->get_int32("accent", 0)));
+      (void)app_messenger().send_message(msg_colors_chosen);
+      return;
+    case msg_fixed_accent: {
+      const std::int32_t index = message->get_int32("index", -1);
+      if (index >= 0 &&
+          static_cast<std::size_t>(index) < fixed_accents.size()) {
+        Application::set_accent_color(
+            fixed_accents.at(static_cast<std::size_t>(index)).color);
+        (void)app_messenger().send_message(msg_colors_chosen);
+      }
+      return;
+    }
     case msg_choose_plugin:
       choose_plugin();
       return;
@@ -358,6 +455,10 @@ void ShowcaseWindow::message_received(Message* message) {
       return;
     case msg_looks_registered:
       fill_look_menu();
+      return;
+    case msg_mark_colors:
+      mark_colors();
+      appearance_changed();
       return;
     case msg_grow_to_fit:
       // Measured anew: the first layout after a look change still has

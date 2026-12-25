@@ -21,10 +21,10 @@
 #include <vector>
 
 namespace ngui::widgets {
+class ColorWell;
 class ColumnListView;
 class Label;
 class OptionPopUp;
-class Switch;
 }  // namespace ngui::widgets
 
 namespace ngui_gallery_app {
@@ -75,7 +75,9 @@ class GalleryWindow : public ngui::Window {
 
   std::vector<std::string> looks_;
   ngui::widgets::OptionPopUp* look_popup_ = nullptr;
-  ngui::widgets::Switch* dark_switch_ = nullptr;
+  ngui::widgets::OptionPopUp* colors_popup_ = nullptr;
+  ngui::widgets::OptionPopUp* accent_popup_ = nullptr;
+  ngui::widgets::ColorWell* accent_well_ = nullptr;
   ngui::widgets::ColumnListView* files_ = nullptr;
   InfoHeader* header_ = nullptr;
   ngui::widgets::Label* status_ = nullptr;

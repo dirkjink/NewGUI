@@ -4,9 +4,11 @@
 
 // Looks and colors: the registered looks, for all windows or for this window
 // only (Window::set_control_look()); a look plugin loaded from a file
-// (LookRegistry::load_plugin()); light, dark or the system's colors and the
-// accent color (Application::set_color_scheme(), set_accent_color()), which
-// are independent of the look; and the palette the window draws with now.
+// (LookRegistry::load_plugin()); light, dark or the system's colors, dark
+// colors designed or inverted, and the accent color
+// (Application::set_color_scheme(), set_dark_colors(), set_accent_color()),
+// which are independent of the look; and the palette the window draws with
+// now.
 
 #include <ngui_showcase/commands.hpp>
 #include <ngui_showcase/showcase_window.hpp>
@@ -36,6 +38,8 @@
 #include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/label.hpp>
 #include <libngui/widgets/list_view.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/option_pop_up.hpp>
 #include <libngui/widgets/radio_button.hpp>
 #include <libngui/widgets/scroll_view.hpp>
 #include <libngui/widgets/string_item.hpp>
@@ -73,6 +77,8 @@ constexpr std::uint32_t msg_accent_system = four_char_code("KAST");
 constexpr std::uint32_t msg_accent_look = four_char_code("KALK");
 constexpr std::uint32_t msg_accent_own = four_char_code("KAOW");
 constexpr std::uint32_t msg_accent_color = four_char_code("KACC");
+constexpr std::uint32_t msg_accent_fixed = four_char_code("KAFX");
+constexpr std::uint32_t msg_fixed_color = four_char_code("KFXC");
 
 // The level a look needs, as the list shows it.
 const char* level_text(look::ConformanceLevel level) {
@@ -143,7 +149,7 @@ class LooksWindow : public ShowcaseWindow {
             "updated): watch the monitors of the other windows."),
         std::move(content));
     fill_looks();
-    mark_scheme_radio();
+    mark_color_radios();
   }
 
   void message_received(Message* message) override {
@@ -179,16 +185,29 @@ class LooksWindow : public ShowcaseWindow {
         return;
       case msg_accent_system:
         Application::set_accent_color(AccentColor::system);
-        set_status(LIBNGUI_TRANSLATE("The system's accent color."));
+        colors_chosen();
+        set_status(LIBNGUI_TRANSLATE(
+            "The system's accent color, while the colors follow the system."));
         return;
       case msg_accent_look:
         Application::set_accent_color(AccentColor::look);
+        colors_chosen();
         set_status(LIBNGUI_TRANSLATE("The look's accent color."));
+        return;
+      case msg_accent_fixed:
+      case msg_fixed_color:
+        fixed_accent_->set_value(widgets::control_on);
+        Application::set_accent_color(fixed_accents.at(fixed_index()).color);
+        colors_chosen();
+        set_status(
+            std::string(LIBNGUI_TRANSLATE("A fixed accent color: ")) +
+            LIBNGUI_TRANSLATE_NOCOLLECT(fixed_accents.at(fixed_index()).name));
         return;
       case msg_accent_own:
       case msg_accent_color:
         own_accent_->set_value(widgets::control_on);
         Application::set_accent_color(accent_well_->color());
+        colors_chosen();
         set_status(
             LIBNGUI_TRANSLATE("An accent color of the application's own."));
         return;
@@ -203,7 +222,7 @@ class LooksWindow : public ShowcaseWindow {
 
  protected:
   void appearance_changed() override {
-    mark_scheme_radio();
+    mark_color_radios();
     describe_look();
   }
 
@@ -281,7 +300,8 @@ class LooksWindow : public ShowcaseWindow {
     return box;
   }
 
-  // Light, dark or the system's colors, and the accent color.
+  // Light, dark or the system's colors, dark colors designed or inverted, and
+  // the accent color.
   std::unique_ptr<View> make_colors() {
     auto schemes =
         std::make_unique<layout::GroupView>(layout::Orientation::horizontal);
@@ -312,12 +332,58 @@ class LooksWindow : public ShowcaseWindow {
     }
     scheme_builder.add_glue();
 
+    auto darks =
+        std::make_unique<layout::GroupView>(layout::Orientation::horizontal);
+    layout::builder::Group<> dark_builder(darks.get());
+    dark_builder.add(std::make_unique<widgets::Label>(
+        "", LIBNGUI_TRANSLATE("Dark colors:")));
+    struct DarkChoice {
+      const char* name;
+      const char* label;
+      DarkColors dark_colors;
+    };
+    const auto dark_choices = std::to_array<DarkChoice>(
+        {{.name = "designed_radio",
+          .label = LIBNGUI_TRANSLATE("Designed"),
+          .dark_colors = DarkColors::designed},
+         {.name = "inverted_radio",
+          .label = LIBNGUI_TRANSLATE("Inverted from light"),
+          .dark_colors = DarkColors::inverted}});
+    for (const auto& [name, label, dark_colors] : dark_choices) {
+      // handled by every window: msg_dark_colors
+      auto message = std::make_unique<Message>(msg_dark_colors);
+      (void)message->add_int32("dark_colors",
+                               static_cast<std::int32_t>(dark_colors));
+      auto radio = std::make_unique<widgets::RadioButton>(name, label,
+                                                          std::move(message));
+      dark_radios_.push_back(radio.get());
+      dark_builder.add(std::move(radio));
+    }
+    dark_builder.add_glue();
+
     auto accents =
         std::make_unique<layout::GroupView>(layout::Orientation::horizontal);
     auto system = std::make_unique<widgets::RadioButton>(
         "system_accent", LIBNGUI_TRANSLATE("The system's"),
         std::make_unique<Message>(msg_accent_system));
-    system->set_value(widgets::control_on);
+    system_accent_ = system.get();
+    auto look = std::make_unique<widgets::RadioButton>(
+        "look_accent", LIBNGUI_TRANSLATE("The look's"),
+        std::make_unique<Message>(msg_accent_look));
+    look_accent_ = look.get();
+    auto fixed = std::make_unique<widgets::RadioButton>(
+        "fixed_accent", LIBNGUI_TRANSLATE("Fixed:"),
+        std::make_unique<Message>(msg_accent_fixed));
+    fixed_accent_ = fixed.get();
+    auto colors = std::make_unique<widgets::OptionPopUp>(
+        "fixed_color", "", std::make_unique<Message>(msg_fixed_color));
+    for (std::int32_t index = 0; const FixedAccent& each : fixed_accents) {
+      (void)colors->add_option(LIBNGUI_TRANSLATE_NOCOLLECT(each.name), index++);
+    }
+    // without a label its menu field needs the name for screen readers
+    colors->menu_field()->set_accessible_name(
+        LIBNGUI_TRANSLATE("Fixed accent color"));
+    fixed_color_ = colors.get();
     auto own = std::make_unique<widgets::RadioButton>(
         "own_accent", LIBNGUI_TRANSLATE("Own:"),
         std::make_unique<Message>(msg_accent_own));
@@ -330,9 +396,9 @@ class LooksWindow : public ShowcaseWindow {
     accent_well_ = well.get();
     layout::builder::Group<>(accents.get())
         .add(std::move(system))
-        .add(std::make_unique<widgets::RadioButton>(
-            "look_accent", LIBNGUI_TRANSLATE("The look's"),
-            std::make_unique<Message>(msg_accent_look)))
+        .add(std::move(look))
+        .add(std::move(fixed))
+        .add(std::move(colors))
         .add(std::move(own))
         .add(std::move(well))
         .add_glue();
@@ -342,6 +408,7 @@ class LooksWindow : public ShowcaseWindow {
     layout::builder::Group<>(group.get())
         .set_insets(layout::use_item_insets)
         .add(std::move(schemes))
+        .add(std::move(darks))
         .add(std::make_unique<widgets::Label>(
             "", LIBNGUI_TRANSLATE("Accent color:")))
         .add(std::move(accents));
@@ -486,26 +553,66 @@ class LooksWindow : public ShowcaseWindow {
     }
   }
 
-  // The radio button of the application's color scheme on.
-  void mark_scheme_radio() {
-    const ColorScheme scheme = Application::color_scheme();
-    for (widgets::RadioButton* radio : scheme_radios_) {
-      const Message* message = radio->message();
-      const bool on =
-          message != nullptr &&
-          message->get_int32("scheme", -1) == static_cast<std::int32_t>(scheme);
-      if (on) {
-        radio->set_value(widgets::control_on);
+  // The index into fixed_accents of the pop-up's choice.
+  [[nodiscard]] std::size_t fixed_index() const {
+    const std::int32_t value = fixed_color_->value();
+    return value >= 0 && static_cast<std::size_t>(value) < fixed_accents.size()
+               ? static_cast<std::size_t>(value)
+               : 0;
+  }
+
+  // Tells every window that a color setting changed, which may leave the
+  // colors as they are (msg_colors_chosen).
+  static void colors_chosen() {
+    (void)app_messenger().send_message(msg_colors_chosen);
+  }
+
+  // The radio buttons of the application's color scheme, dark colors and
+  // accent on, and the fixed color or the own one shown.
+  void mark_color_radios() {
+    const auto mark = [](const std::vector<widgets::RadioButton*>& radios,
+                         const char* field, std::int32_t value) {
+      for (widgets::RadioButton* radio : radios) {
+        const Message* message = radio->message();
+        if (message != nullptr && message->get_int32(field, -1) == value) {
+          radio->set_value(widgets::control_on);
+        }
       }
+    };
+    mark(scheme_radios_, "scheme",
+         static_cast<std::int32_t>(Application::color_scheme()));
+    mark(dark_radios_, "dark_colors",
+         static_cast<std::int32_t>(Application::dark_colors()));
+    switch (Application::accent_color()) {
+      case AccentColor::system:
+        system_accent_->set_value(widgets::control_on);
+        break;
+      case AccentColor::look:
+        look_accent_->set_value(widgets::control_on);
+        break;
+      case AccentColor::custom:
+        if (const std::int32_t fixed = current_fixed_accent(); fixed >= 0) {
+          fixed_color_->set_value(fixed);
+          fixed_accent_->set_value(widgets::control_on);
+        } else {
+          accent_well_->set_color(Application::custom_accent_color());
+          own_accent_->set_value(widgets::control_on);
+        }
+        break;
     }
   }
 
   widgets::ListView* looks_ = nullptr;
   widgets::Label* look_info_ = nullptr;
   widgets::TextField* plugin_file_ = nullptr;
+  widgets::RadioButton* system_accent_ = nullptr;
+  widgets::RadioButton* look_accent_ = nullptr;
+  widgets::RadioButton* fixed_accent_ = nullptr;
+  widgets::OptionPopUp* fixed_color_ = nullptr;
   widgets::RadioButton* own_accent_ = nullptr;
   widgets::ColorWell* accent_well_ = nullptr;
   std::vector<widgets::RadioButton*> scheme_radios_;
+  std::vector<widgets::RadioButton*> dark_radios_;
   std::vector<std::string> ids_;
   std::unique_ptr<widgets::FilePanel> panel_;
 };

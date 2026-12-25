@@ -73,8 +73,8 @@ component OverviewContent : VGroup {
     VGroup {
       insets: item;
 
-      // "Look: Haiku (haiku)   Colors: light": C++ writes it, and anew when
-      // the look or the colors change
+      // "Look: Haiku (haiku)   Colors: dark, inverted   Accent: Blue": C++
+      // writes it, and anew when the look or the color settings change
       Label appearance {}
       Label plugin_hint {
         text: _("Look \u{25B8} Load look plugin\u{2026} loads a look from a shared library made with\nLIBNGUI_LOOK_PLUGIN() and built like this program.");
