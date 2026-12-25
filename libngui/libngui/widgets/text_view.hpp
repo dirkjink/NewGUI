@@ -212,7 +212,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param message The dropped or dragged message; may be nullptr.
   /// \return true if the view is editable and \a message has "text/plain",
   /// false otherwise (also for nullptr).
-  [[nodiscard]] virtual bool accepts_drop(const Message* message);
+  [[nodiscard]] virtual bool accepts_drop(const Message* message) const;
   /// What dragging the selection drags (Haiku's GetDragParameters()): adds
   /// "be:originator" (this view), the text as "text/plain" and its runs as
   /// "application/x-vnd.Be-text_run_array" (both TypeCode::mime) to \a drag; no
@@ -613,7 +613,7 @@ class LIBNGUI_EXPORT TextView : public View {
   /// \param offset The byte offset.
   /// \return true if a line may begin there, false otherwise (also outside the
   /// text).
-  [[nodiscard]] virtual bool can_end_line(std::int32_t offset);
+  [[nodiscard]] virtual bool can_end_line(std::int32_t offset) const;
   /// With \a resize, \a resize_view (usually a parent of this view, laid out so
   /// that the view follows it) grows and shrinks to the width of the text,
   /// moved for a centered or right alignment, as Tracker's rename field; this

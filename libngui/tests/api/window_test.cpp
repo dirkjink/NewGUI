@@ -49,6 +49,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -905,6 +906,51 @@ TEST(WindowTest, AShortcutGoesWithItsTargetView) {
   ASSERT_NE(removed, nullptr);
   EXPECT_FALSE(window.has_shortcut('S', Modifier::command));
   EXPECT_TRUE(window.has_shortcut('D', Modifier::command));
+}
+
+TEST(WindowTest, AConstWindowGivesConstViews) {
+  // What is tested: child_at(), both find_view(), current_focus(),
+  // last_mouse_moved_view() and root_view() of a window and of the same window
+  // through a const reference.
+  // Success criteria: Through the const reference each gives a const View*,
+  // otherwise a View*; the views found are the same.
+  // Why it matters: A function that takes a const Window& promises to change
+  // nothing in its views, which the lookups used to hand out changeable
+  // (ADR-162).
+  //
+  // Given
+  const FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  Window window({0, 0, 100, 100}, "window");
+  View* child =
+      window.add_child(std::make_unique<View>(gfx::Rect{10, 10, 30, 30}, "a"));
+  const Window& read = window;
+  const gfx::Point inside{20, 20};
+
+  // Then
+  static_assert(std::is_same_v<decltype(window.child_at(0)), View*>);
+  static_assert(std::is_same_v<decltype(window.find_view("")), View*>);
+  static_assert(std::is_same_v<decltype(window.find_view(inside)), View*>);
+  static_assert(std::is_same_v<decltype(window.current_focus()), View*>);
+  static_assert(
+      std::is_same_v<decltype(window.last_mouse_moved_view()), View*>);
+  static_assert(std::is_same_v<decltype(window.root_view()), View*>);
+  static_assert(std::is_same_v<decltype(read.child_at(0)), const View*>);
+  static_assert(std::is_same_v<decltype(read.find_view("")), const View*>);
+  static_assert(std::is_same_v<decltype(read.find_view(inside)), const View*>);
+  static_assert(std::is_same_v<decltype(read.current_focus()), const View*>);
+  static_assert(
+      std::is_same_v<decltype(read.last_mouse_moved_view()), const View*>);
+  static_assert(std::is_same_v<decltype(read.root_view()), const View*>);
+  EXPECT_EQ(read.root_view(), window.root_view());
+  EXPECT_EQ(read.child_at(0), child);
+  EXPECT_EQ(read.child_at(1), nullptr);
+  EXPECT_EQ(read.find_view("a"), child);
+  EXPECT_EQ(read.find_view(inside), child);
+  EXPECT_EQ(read.find_view(gfx::Point{50, 50}), window.root_view());
+  EXPECT_EQ(read.find_view(gfx::Point{200, 50}), nullptr);
+  EXPECT_EQ(read.current_focus(), window.current_focus());
+  EXPECT_EQ(read.last_mouse_moved_view(), nullptr);
 }
 
 TEST(WindowTest, OnlyAButtonOfTheWindowBecomesItsDefaultButton) {

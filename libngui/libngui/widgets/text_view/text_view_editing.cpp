@@ -187,7 +187,7 @@ void TextView::copy(Clipboard* clipboard) {
       !details::put_on_clipboard(clipboard, text, stylable_ ? &runs : nullptr);
 }
 
-bool TextView::accepts_drop(const Message* message) {
+bool TextView::accepts_drop(const Message* message) const {
   return editable_ && message != nullptr &&
          message->has_data("text/plain", TypeCode::mime);
 }

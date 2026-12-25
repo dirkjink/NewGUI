@@ -213,7 +213,7 @@ class LIBNGUI_EXPORT OutlineListView : public ListView {
   /// \return The nearest item before it with a smaller outline level, owned by
   /// the outline view; nullptr for an item at the top level or not in the
   /// outline.
-  [[nodiscard]] ListItem* superitem(const ListItem* item);
+  [[nodiscard]] ListItem* superitem(const ListItem* item) const;
   /// Shows the subitems of \a item.
   /// \param item The item to expand; nullptr, an expanded item or one not in
   /// the outline does nothing. A hidden item is marked expanded, its subitems

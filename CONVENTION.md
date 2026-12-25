@@ -336,6 +336,10 @@ later. They apply to all code, ported code included.
     sends the selection message once, as the last step. Settings notify on
     change only (ADR-140). Ranges are `set_range()`/`range()`; a
     constructor swaps a reversed pair, a setter refuses it (ADR-141).
+12. **`const`** reaches what an object owns: a lookup of a child, an item or a
+    message is a pair, `T* f()` and `const T* f() const`, without a
+    `const_cast`. A reference to something else (`View::window()`) stays
+    `T* f() const` (ADR-162; menus, lists and layouts follow).
 
 ### N3. Code ported from Haiku
 

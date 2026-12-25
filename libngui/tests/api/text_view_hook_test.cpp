@@ -207,7 +207,7 @@ TEST(TextViewHookTest, AContainerMayEndWhenItFollowsTheText) {
   // Given
   const FixedText fixed;
   // only a view in a window resizes its container
-  const Window window({0, 0, 400, 100}, "container");
+  Window window({0, 0, 400, 100}, "container");
   View* parent = window.root_view();
   bool ended = false;
   auto* container = dynamic_cast<EndingContainer*>(
@@ -239,7 +239,7 @@ TEST(TextViewHookTest, AContainerMayEndAsACompositionEnds) {
   //
   // Given
   const FixedText fixed;
-  const Window window({0, 0, 400, 100}, "container");
+  Window window({0, 0, 400, 100}, "container");
   View* parent = window.root_view();
   bool ended = false;
   auto* container = dynamic_cast<EndingContainer*>(

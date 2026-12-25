@@ -1008,7 +1008,7 @@ std::function<bool(std::size_t, bool)> TextView::line_breaks() {
   };
 }
 
-bool TextView::can_end_line(std::int32_t offset) {
+bool TextView::can_end_line(std::int32_t offset) const {
   // during the layout UAX #14's answer; otherwise the laid-out lines'
   if (offset < 0 || static_cast<std::size_t>(offset) > text_.size()) {
     return false;

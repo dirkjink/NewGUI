@@ -33,6 +33,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -261,6 +262,53 @@ TEST(ViewTest, GeometryKeepsItsValueForOneThatIsNoNumber) {
   EXPECT_EQ(view.events,
             (std::vector<std::string>{"resized 100x60", "moved 10,25",
                                       "moved 1,2", "resized 30x40"}));
+}
+
+TEST(ViewTest, AConstViewGivesConstViews) {
+  // What is tested: parent(), child_at(), next_sibling(), previous_sibling()
+  // and find_view() of a view and of the same view through a const reference.
+  // Success criteria: Through the const reference each gives a const View*,
+  // otherwise a View*; both find the same views, the view itself included.
+  // Why it matters: A function that takes a const View& promises to change
+  // nothing in it. The lookups used to hand out changeable views, and
+  // find_view() even the const view itself (ADR-162).
+  //
+  // Given
+  View root({0, 0, 100, 100}, "root");
+  View* first =
+      root.add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "first"));
+  View* second =
+      root.add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "second"));
+  const View& read_root = root;
+  const View& read_first = *first;
+  const View& read_second = *second;
+
+  // Then
+  static_assert(std::is_same_v<decltype(root.parent()), View*>);
+  static_assert(std::is_same_v<decltype(root.child_at(0)), View*>);
+  static_assert(std::is_same_v<decltype(root.next_sibling()), View*>);
+  static_assert(std::is_same_v<decltype(root.previous_sibling()), View*>);
+  static_assert(std::is_same_v<decltype(root.find_view("")), View*>);
+  static_assert(std::is_same_v<decltype(read_root.parent()), const View*>);
+  static_assert(std::is_same_v<decltype(read_root.child_at(0)), const View*>);
+  static_assert(
+      std::is_same_v<decltype(read_root.next_sibling()), const View*>);
+  static_assert(
+      std::is_same_v<decltype(read_root.previous_sibling()), const View*>);
+  static_assert(std::is_same_v<decltype(read_root.find_view("")), const View*>);
+  EXPECT_EQ(read_first.parent(), &root);
+  EXPECT_EQ(read_root.parent(), nullptr);
+  EXPECT_EQ(read_root.child_at(1), second);
+  EXPECT_EQ(read_root.child_at(-1), nullptr);
+  EXPECT_EQ(read_root.child_at(2), nullptr);
+  EXPECT_EQ(read_first.next_sibling(), second);
+  EXPECT_EQ(read_second.next_sibling(), nullptr);
+  EXPECT_EQ(read_second.previous_sibling(), first);
+  EXPECT_EQ(read_first.previous_sibling(), nullptr);
+  EXPECT_EQ(read_root.next_sibling(), nullptr);
+  EXPECT_EQ(read_root.find_view("root"), &root);
+  EXPECT_EQ(read_root.find_view("second"), second);
+  EXPECT_EQ(read_root.find_view("none"), nullptr);
 }
 
 TEST(ViewTest, ChildrenFollowTheirResizingModes) {

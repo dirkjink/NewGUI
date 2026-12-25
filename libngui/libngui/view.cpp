@@ -62,6 +62,47 @@ details::ViewWatch*& innermost_view_watch() {
   return value;
 }
 
+// Child \a index of \a children; nullptr outside.
+View* child_in(const std::vector<std::unique_ptr<View>>& children,
+               std::int32_t index) {
+  if (index < 0 || static_cast<std::size_t>(index) >= children.size()) {
+    return nullptr;
+  }
+  return children[static_cast<std::size_t>(index)].get();
+}
+
+// The two below are written once for View and const View: what they find is as
+// const as the view they start at (ADR-162).
+
+// The sibling \a step after \a view, before it if negative; nullptr if none.
+template <typename ViewType>
+ViewType* sibling_of(ViewType& view, std::int32_t step) {
+  ViewType* parent = view.parent();
+  if (parent == nullptr) {
+    return nullptr;
+  }
+  for (std::int32_t i = 0; i < parent->count_children(); i++) {
+    if (parent->child_at(i) == &view) {
+      return parent->child_at(i + step);
+    }
+  }
+  return nullptr;
+}
+
+// The first view called \a name in \a view and below, depth first.
+template <typename ViewType>
+ViewType* find_named(ViewType& view, std::string_view name) {
+  if (view.name() == name) {
+    return &view;
+  }
+  for (std::int32_t i = 0; i < view.count_children(); i++) {
+    if (ViewType* found = find_named(*view.child_at(i), name)) {
+      return found;
+    }
+  }
+  return nullptr;
+}
+
 }  // namespace
 
 details::ViewWatch::ViewWatch(const View* view)
@@ -262,58 +303,32 @@ std::unique_ptr<View> View::remove_self() {
   return parent_ != nullptr ? parent_->remove_child(this) : nullptr;
 }
 
-View* View::parent() const { return parent_; }
+View* View::parent() { return parent_; }
+
+const View* View::parent() const { return parent_; }
 
 std::int32_t View::count_children() const {
   return static_cast<std::int32_t>(children_.size());
 }
 
-View* View::child_at(std::int32_t index) const {
-  if (index < 0 || static_cast<std::size_t>(index) >= children_.size()) {
-    return nullptr;
-  }
-  return children_[static_cast<std::size_t>(index)].get();
+View* View::child_at(std::int32_t index) { return child_in(children_, index); }
+
+const View* View::child_at(std::int32_t index) const {
+  return child_in(children_, index);
 }
 
-View* View::next_sibling() const {
-  if (parent_ == nullptr) {
-    return nullptr;
-  }
-  const std::vector<std::unique_ptr<View>>& siblings = parent_->children_;
-  for (std::size_t i = 0; i + 1 < siblings.size(); i++) {
-    if (siblings[i].get() == this) {
-      return siblings[i + 1].get();
-    }
-  }
-  return nullptr;
-}
+View* View::next_sibling() { return sibling_of(*this, 1); }
 
-View* View::previous_sibling() const {
-  if (parent_ == nullptr) {
-    return nullptr;
-  }
-  const std::vector<std::unique_ptr<View>>& siblings = parent_->children_;
-  for (std::size_t i = 1; i < siblings.size(); i++) {
-    if (siblings[i].get() == this) {
-      return siblings[i - 1].get();
-    }
-  }
-  return nullptr;
-}
+const View* View::next_sibling() const { return sibling_of(*this, 1); }
 
-View* View::find_view(std::string_view name) const {
-  if (this->name() == name) {
-    // const like Haiku's FindView(): the views it finds are the caller's to
-    // change, as its children are.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
-    return const_cast<View*>(this);
-  }
-  for (const std::unique_ptr<View>& child : children_) {
-    if (View* found = child->find_view(name)) {
-      return found;
-    }
-  }
-  return nullptr;
+View* View::previous_sibling() { return sibling_of(*this, -1); }
+
+const View* View::previous_sibling() const { return sibling_of(*this, -1); }
+
+View* View::find_view(std::string_view name) { return find_named(*this, name); }
+
+const View* View::find_view(std::string_view name) const {
+  return find_named(*this, name);
 }
 
 Window* View::window() const { return window_; }

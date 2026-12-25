@@ -144,7 +144,11 @@ std::expected<void, Error> Clipboard::revert() {
   return {};
 }
 
-Message* Clipboard::data() const { return is_locked() ? &data_ : nullptr; }
+Message* Clipboard::data() { return is_locked() ? &data_ : nullptr; }
+
+const Message* Clipboard::data() const {
+  return is_locked() ? &data_ : nullptr;
+}
 
 Clipboard& Clipboard::system() {
   static Clipboard system(system_name);

@@ -394,7 +394,7 @@ void OutlineListView::full_list_do_for_each(
   }
 }
 
-ListItem* OutlineListView::superitem(const ListItem* item) {
+ListItem* OutlineListView::superitem(const ListItem* item) const {
   const std::int32_t index = full_list_index_of(item);
   if (index == -1) {
     return nullptr;
