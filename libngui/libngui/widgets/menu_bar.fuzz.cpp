@@ -50,8 +50,8 @@ void check_owners(const MenuBar& bar) {
     std::abort();
   }
   for (std::int32_t i = 0; i < count; i++) {
-    MenuItem* item = bar.item_at(i);
-    Menu* submenu = item->submenu();
+    const MenuItem* item = bar.item_at(i);
+    const Menu* submenu = item->submenu();
     if (i < count - hidden) {
       if (submenu != nullptr && submenu->superitem() != item) {
         std::abort();

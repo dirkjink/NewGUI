@@ -345,7 +345,7 @@ void Menu::select_item(MenuItem* item, bool show_submenu,
   }
 }
 
-MenuItem* Menu::hit_test_items(gfx::Point where) const {
+MenuItem* Menu::hit_test_items(gfx::Point where) {
   // if the point doesn't lie within the menu's
   // bounds, bail out immediately
   if (!bounds().contains(where)) {

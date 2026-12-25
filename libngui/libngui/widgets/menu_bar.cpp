@@ -82,13 +82,13 @@ std::vector<platform::extension::SystemMenuItem> system_items_of(
 }
 
 // The item of \a menu or its submenus with the address \a id.
-MenuItem* find_system_item(const Menu& menu, std::uint64_t id) {
+MenuItem* find_system_item(Menu& menu, std::uint64_t id) {
   for (std::int32_t index = 0; index < menu.count_items(); index++) {
     MenuItem* item = menu.item_at(index);
     if (std::bit_cast<std::uintptr_t>(item) == id) {
       return item;
     }
-    if (const Menu* submenu = item != nullptr ? item->submenu() : nullptr) {
+    if (Menu* submenu = item != nullptr ? item->submenu() : nullptr) {
       if (MenuItem* found = find_system_item(*submenu, id)) {
         return found;
       }
@@ -255,7 +255,11 @@ look::BorderFlags MenuBar::borders() const { return borders_; }
 
 bool MenuBar::is_tracking() const { return tracker_->is_tracking(); }
 
-MenuItem* MenuBar::overflow_item() const {
+MenuItem* MenuBar::overflow_item() {
+  return has_overflow() ? overflow_item_.get() : nullptr;
+}
+
+const MenuItem* MenuBar::overflow_item() const {
   return has_overflow() ? overflow_item_.get() : nullptr;
 }
 
@@ -450,7 +454,9 @@ void MenuBar::items_laid_out() {
 
 std::int32_t MenuBar::shown_item_count() const { return visible_count(); }
 
-MenuItem* MenuBar::trailing_item() const { return overflow_item(); }
+const MenuItem* MenuBar::trailing_item() const { return overflow_item(); }
+
+MenuItem* MenuBar::trailing_item() { return overflow_item(); }
 
 // NewGUI: the overflow menu as the bar's items are now
 void MenuBar::submenu_opening(MenuItem* item) {

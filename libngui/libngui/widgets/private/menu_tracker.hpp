@@ -105,7 +105,7 @@ class MenuTracker : public ngui::details::MenuTracking {
   void choose_by_trigger(widgets::Menu* menu, std::string_view bytes);
   bool select_next_item(widgets::Menu* menu, widgets::MenuItem* item,
                         bool forward);
-  [[nodiscard]] widgets::MenuItem* next_item(const widgets::Menu* menu,
+  [[nodiscard]] widgets::MenuItem* next_item(widgets::Menu* menu,
                                              widgets::MenuItem* item,
                                              bool forward) const;
   bool open_or_choose(widgets::Menu* menu, widgets::MenuItem* item);
@@ -117,7 +117,8 @@ class MenuTracker : public ngui::details::MenuTracking {
                                  bool select_first_item = false);
   [[nodiscard]] widgets::Menu* deepest_shown_menu() const;
   // the supermenu of \a menu, none for the root
-  [[nodiscard]] widgets::Menu* outer(const widgets::Menu* menu) const;
+  [[nodiscard]] widgets::Menu* outer(widgets::Menu* menu) const;
+  [[nodiscard]] const widgets::Menu* outer(const widgets::Menu* menu) const;
   [[nodiscard]] bool has_open(const widgets::Menu* menu) const;
   static bool on_screen(const widgets::Menu* menu, gfx::Point screen);
   void update_state_open_select(widgets::Menu* menu, widgets::MenuItem* item,

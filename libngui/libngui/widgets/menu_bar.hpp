@@ -144,7 +144,10 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   /// stand-ins for its items, lends them their submenus and takes them back;
   /// adding, removing or moving its items is not supported.
   /// \return The item "»", owned by the bar; nullptr while all items fit.
-  [[nodiscard]] MenuItem* overflow_item() const;
+  [[nodiscard]] MenuItem* overflow_item();
+  /// As above, for a menu bar that is only read (ADR-162).
+  /// \return The item "»", owned by the bar; nullptr while all items fit.
+  [[nodiscard]] const MenuItem* overflow_item() const;
 
   /// Whether, as the key menu bar, it goes into the system's menu bar where
   /// there is one (macOS) and hides in the window; true by default.
@@ -198,7 +201,8 @@ class LIBNGUI_EXPORT MenuBar : public Menu {
   [[nodiscard]] bool items_leaving() override;
   void items_laid_out() override;
   [[nodiscard]] std::int32_t shown_item_count() const override;
-  [[nodiscard]] MenuItem* trailing_item() const override;
+  [[nodiscard]] const MenuItem* trailing_item() const override;
+  [[nodiscard]] MenuItem* trailing_item() override;
   void submenu_opening(MenuItem* item) override;
 
   MenuBarBorder border_ = MenuBarBorder::frame;

@@ -238,9 +238,13 @@ std::uint32_t MenuItem::shortcut(ModifierFlags* modifiers) const {
   return shortcut_;
 }
 
-Menu* MenuItem::submenu() const { return submenu_; }
+Menu* MenuItem::submenu() { return submenu_; }
 
-Menu* MenuItem::menu() const { return super_; }
+const Menu* MenuItem::submenu() const { return submenu_; }
+
+Menu* MenuItem::menu() { return super_; }
+
+const Menu* MenuItem::menu() const { return super_; }
 
 gfx::Rect MenuItem::frame() const {
   return {bounds_.x0, bounds_.y0, bounds_.x1 + 1, bounds_.y1 + 1};

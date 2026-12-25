@@ -691,8 +691,8 @@ TEST(MenuItemTest, ModesAndStatesReachTheirOwners) {
   widgets::PopUpMenu radio("radio");
   auto choices = std::make_unique<widgets::PopUpMenu>("choices");
   choices->add_item(item("A", 1));
-  const widgets::MenuField field({0, 0, 200, 20}, "field",
-                                 "Field:", std::move(choices));
+  widgets::MenuField field({0, 0, 200, 20}, "field",
+                           "Field:", std::move(choices));
 
   // When
   const bool from_marked = radio.is_label_from_marked();

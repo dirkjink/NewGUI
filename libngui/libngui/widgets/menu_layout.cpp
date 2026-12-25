@@ -396,7 +396,7 @@ void Menu::compute_row_layout(bool best_fit, bool move_items,
 void Menu::compute_matrix_layout(gfx::Rect& frame) const {
   frame = {0, 0, 0, 0};
   for (std::int32_t i = 0; i < count_items(); i++) {
-    MenuItem* item = item_at(i);
+    const MenuItem* item = item_at(i);
     if (item != nullptr) {
       frame.x0 = std::min(frame.x0, item->bounds_.x0);
       frame.x1 = std::max(frame.x1, item->bounds_.x1);
@@ -406,7 +406,7 @@ void Menu::compute_matrix_layout(gfx::Rect& frame) const {
   }
 }
 
-void Menu::calc_triggers() const {
+void Menu::calc_triggers() {
   TriggerList trigger_list;
 
   // Gathers the existing triggers set by the user

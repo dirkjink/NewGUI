@@ -285,11 +285,17 @@ void MenuField::frame_resized(float new_width, float new_height) {
   layout_data_.previous_height = new_height;
 }
 
-Menu* MenuField::menu() const { return menu_; }
+Menu* MenuField::menu() { return menu_; }
 
-MenuBar* MenuField::menu_bar() const { return menu_bar_; }
+const Menu* MenuField::menu() const { return menu_; }
 
-MenuItem* MenuField::menu_item() const { return menu_bar_->item_at(0); }
+MenuBar* MenuField::menu_bar() { return menu_bar_; }
+
+const MenuBar* MenuField::menu_bar() const { return menu_bar_; }
+
+MenuItem* MenuField::menu_item() { return menu_bar_->item_at(0); }
+
+const MenuItem* MenuField::menu_item() const { return menu_bar_->item_at(0); }
 
 void MenuField::set_label(std::string_view label) {
   if (label_ == label) {
