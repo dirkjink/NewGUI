@@ -191,7 +191,11 @@ std::expected<void, Error> Notification::set_icon(const gfx::Bitmap* icon) {
     return failure(ErrorCode::invalid_argument,
                    "an icon of more than 4096 x 4096 pixels");
   }
-  icon_ = std::make_unique<gfx::Bitmap>(*icon);
+  auto copy = std::make_unique<gfx::Bitmap>(*icon);
+  if (auto copied = copy->init_check(); !copied.has_value()) {
+    return copied;
+  }
+  icon_ = std::move(copy);
   return {};
 }
 

@@ -309,7 +309,10 @@ std::expected<gfx::Bitmap, Error> SkiaPrintService::render_page_locked(
                    "the page is too large at this resolution");
   }
   gfx::Bitmap bitmap({0, 0, width, height}, gfx::ColorSpace::rgba32);
-  if (!bitmap.is_valid()) {
+  if (auto made = bitmap.init_check(); !made.has_value()) {
+    if (made.error().code == ErrorCode::out_of_memory) {
+      return std::unexpected(made.error());
+    }
     return failure(ErrorCode::out_of_range,
                    "the page is too large at this resolution");
   }

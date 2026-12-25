@@ -7,6 +7,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
+#include <libngui/gfx/private/pixel_memory.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -22,8 +23,13 @@ std::expected<RgbaPixels, Error> rgba_pixels(const Bitmap& bitmap) {
   RgbaPixels pixels{.width = bitmap.pixel_width(),
                     .height = bitmap.pixel_height()};
   const std::int32_t stride = pixels.width * 4;
-  pixels.bytes.resize(static_cast<std::size_t>(stride) *
-                      static_cast<std::size_t>(pixels.height));
+  if (auto allocated = try_allocate_pixels([&] {
+        pixels.bytes.resize(static_cast<std::size_t>(stride) *
+                            static_cast<std::size_t>(pixels.height));
+      });
+      !allocated.has_value()) {
+    return std::unexpected(allocated.error());
+  }
   if (auto converted =
           convert_bits(bitmap.bits(), pixels.bytes, bitmap.bytes_per_row(),
                        stride, bitmap.color_space(), ColorSpace::rgba32, 0, 0,

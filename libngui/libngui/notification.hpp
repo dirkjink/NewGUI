@@ -136,7 +136,8 @@ class LIBNGUI_EXPORT Notification {
   /// Linux, kept everywhere so that a program behaves alike.
   /// \param icon The icon to copy; not taken over; nullptr removes the icon.
   /// \return Nothing on success; ErrorCode::invalid_argument for an invalid
-  /// bitmap or one with too many pixels, which leaves the icon unchanged.
+  /// bitmap or one with too many pixels, ErrorCode::out_of_memory if it cannot
+  /// be copied; an error leaves the icon unchanged.
   [[nodiscard]] std::expected<void, Error> set_icon(const gfx::Bitmap* icon);
 
   /// Hands it to the system's notifications, to show for \a timeout

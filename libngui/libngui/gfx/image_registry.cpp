@@ -7,6 +7,7 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/private/pixel_memory.hpp>
 #include <libngui/gfx/size.hpp>
 
 #include <algorithm>
@@ -45,7 +46,12 @@ std::expected<ImageHandle, Error> ImageRegistry::add(
       .references = 1,
       .resources = {}};
   const std::size_t row = static_cast<std::size_t>(pixels.width) * 4;
-  image.rgba.reserve(row * static_cast<std::size_t>(pixels.height));
+  if (auto allocated = details::try_allocate_pixels([&] {
+        image.rgba.reserve(row * static_cast<std::size_t>(pixels.height));
+      });
+      !allocated.has_value()) {
+    return std::unexpected(allocated.error());
+  }
   for (std::int32_t y = 0; y < pixels.height; y++) {
     const auto source =
         pixels.bytes.subspan(static_cast<std::size_t>(y) * pixels.stride, row);

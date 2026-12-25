@@ -40,7 +40,11 @@ std::expected<std::unique_ptr<gfx::Bitmap>, Error> to_rgba32(
     return failure(ErrorCode::invalid_argument, "the bitmap is not valid");
   }
   if (bitmap.color_space() == gfx::ColorSpace::rgba32) {
-    return std::make_unique<gfx::Bitmap>(bitmap);
+    auto copy = std::make_unique<gfx::Bitmap>(bitmap);
+    if (!copy->is_valid()) {
+      return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
+    }
+    return copy;
   }
   auto converted =
       std::make_unique<gfx::Bitmap>(bitmap.bounds(), gfx::ColorSpace::rgba32);
@@ -364,11 +368,18 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
 
   // make the partially-on bitmaps a copy of the on bitmaps
   if (flags.has(IconFlag::create_partially_active)) {
-    slot(IconState::partially_active, false) =
-        std::make_unique<gfx::Bitmap>(*clicked);
-    if (disabled_clicked != nullptr) {
-      slot(IconState::partially_active, true) =
-          std::make_unique<gfx::Bitmap>(*disabled_clicked);
+    auto partial = std::make_unique<gfx::Bitmap>(*clicked);
+    auto disabled_partial =
+        disabled_clicked != nullptr
+            ? std::make_unique<gfx::Bitmap>(*disabled_clicked)
+            : nullptr;
+    if (!partial->is_valid() ||
+        (disabled_partial != nullptr && !disabled_partial->is_valid())) {
+      return failure(ErrorCode::out_of_memory, "no bitmap for the icon");
+    }
+    slot(IconState::partially_active, false) = std::move(partial);
+    if (disabled_partial != nullptr) {
+      slot(IconState::partially_active, true) = std::move(disabled_partial);
     }
   }
   slot(IconState::inactive, false) = std::move(normal);

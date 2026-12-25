@@ -72,7 +72,8 @@ class LIBNGUI_EXPORT Bitmap {
  public:
   /// A bitmap of the size of \a bounds (rounded up to whole pixels);
   /// init_check() tells whether it could be made (a valid, not too large size,
-  /// a supported color space, \a bytes_per_row at least what a row needs).
+  /// a supported color space, \a bytes_per_row at least what a row needs, and
+  /// enough memory).
   /// \param bounds The rectangle it covers, in pixels; its size is rounded up
   /// to whole pixels.
   /// \param color_space The pixel layout; not every one is supported.
@@ -81,10 +82,11 @@ class LIBNGUI_EXPORT Bitmap {
   /// Another negative value makes no bitmap (NewGUI: as in import_bits()).
   Bitmap(gfx::Rect bounds, ColorSpace color_space,
          std::int32_t bytes_per_row = any_bytes_per_row);
-  /// A copy of the pixels.
+  /// A copy of the pixels; init_check() tells whether there was memory for it.
   /// \param source The bitmap to copy.
   Bitmap(const Bitmap& source);
-  /// Becomes a copy of \a source.
+  /// Becomes a copy of \a source; invalid if there is no memory for it
+  /// (init_check()).
   /// \param source The bitmap to copy.
   /// \return This bitmap.
   Bitmap& operator=(const Bitmap& source);
@@ -98,9 +100,9 @@ class LIBNGUI_EXPORT Bitmap {
   /// Gives its image back to the registry.
   ~Bitmap();
 
-  /// Whether the bitmap was made; invalid_argument otherwise.
-  /// \return Nothing if the bitmap was made; ErrorCode::invalid_argument
-  /// otherwise.
+  /// Whether the bitmap was made.
+  /// \return Nothing if the bitmap was made; ErrorCode::out_of_memory if there
+  /// was no memory for its pixels, ErrorCode::invalid_argument otherwise.
   [[nodiscard]] std::expected<void, Error> init_check() const;
   /// init_check() succeeded.
   /// \return Whether init_check() succeeded.
@@ -164,7 +166,8 @@ class LIBNGUI_EXPORT Bitmap {
   /// \param color_space The pixel layout of \a data.
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a offset is out of range, \a bytes_per_row is otherwise not
-  /// positive or \a color_space is not supported.
+  /// positive or \a color_space is not supported; ErrorCode::out_of_memory if
+  /// \a data is this bitmap's own and cannot be copied.
   [[nodiscard]] std::expected<void, Error> import_bits(
       std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
       std::int32_t offset, ColorSpace color_space);
@@ -183,7 +186,8 @@ class LIBNGUI_EXPORT Bitmap {
   /// up to whole pixels.
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
   /// invalid, \a size is negative or too large, \a bytes_per_row is otherwise
-  /// not positive or \a color_space is not supported.
+  /// not positive or \a color_space is not supported; ErrorCode::out_of_memory
+  /// if \a data is this bitmap's own and cannot be copied.
   [[nodiscard]] std::expected<void, Error> import_bits(
       std::span<const std::uint8_t> data, std::int32_t bytes_per_row,
       ColorSpace color_space, gfx::Point from, gfx::Point to, gfx::Size size);
@@ -203,7 +207,8 @@ class LIBNGUI_EXPORT Bitmap {
   /// \param size The part's width and height, in pixels; not negative, rounded
   /// up to whole pixels.
   /// \return Nothing on success; ErrorCode::invalid_argument if this bitmap is
-  /// invalid, \a bitmap is invalid, or \a size is negative or too large.
+  /// invalid, \a bitmap is invalid, or \a size is negative or too large;
+  /// ErrorCode::out_of_memory if \a bitmap is this bitmap and cannot be copied.
   [[nodiscard]] std::expected<void, Error> import_bits(const Bitmap& bitmap,
                                                        gfx::Point from,
                                                        gfx::Point to,
@@ -222,6 +227,8 @@ class LIBNGUI_EXPORT Bitmap {
 
  private:
   void changed();
+  // The members of \a source but its image; invalid if there is no memory.
+  void copy_from(const Bitmap& source);
 
   std::vector<std::uint8_t> bits_;
   gfx::Rect bounds_{};
@@ -229,6 +236,8 @@ class LIBNGUI_EXPORT Bitmap {
   std::int32_t height_ = 0;
   std::int32_t bytes_per_row_ = 0;
   ColorSpace color_space_ = ColorSpace::no_color_space;
+  // why there is no bitmap: no memory, not a wrong argument
+  bool out_of_memory_ = false;
   // nullopt: a logical pixel per pixel
   std::optional<gfx::Size> logical_size_;
   // registered from the current pixels, or 0
@@ -242,7 +251,8 @@ class LIBNGUI_EXPORT Bitmap {
 /// \param backend The name of the backend whose encoder is used; empty for the
 /// preferred one.
 /// \return The bytes of the PNG file; ErrorCode::invalid_argument for an
-/// invalid bitmap, ErrorCode::not_supported if the backend has no encoder, or
+/// invalid bitmap, ErrorCode::not_supported if the backend has no encoder,
+/// ErrorCode::out_of_memory if there is no memory for the converted pixels, or
 /// the error of creating the backend.
 [[nodiscard]] LIBNGUI_EXPORT std::expected<std::vector<std::byte>, Error>
 encode_png(const Bitmap& bitmap, std::string_view backend = {});

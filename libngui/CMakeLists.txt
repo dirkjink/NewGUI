@@ -554,6 +554,7 @@ target_sources(libngui
         libngui/look/private/brightness.hpp
         libngui/private/foundation/byte_view.hpp
         libngui/gfx/private/color_conversion.hpp
+        libngui/gfx/private/pixel_memory.hpp
         libngui/gfx/private/rgba_pixels.hpp
         libngui/gfx/private/device_box.hpp
         libngui/widgets/private/column_list_view_private.hpp
