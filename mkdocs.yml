@@ -55,6 +55,7 @@ nav:
       - Project structure at a glance: project-structure.md
       - The 20 largest code files: largest-code-files.md
       - Threading model: threading-model.md
+      - Error handling: error-handling.md
       - When an error ends the program: fatal-errors.md
       - "Rendering guide: SDL3, Skia and Blend2D": rendering-guide.md
       - "Feature toggles: build options and environment variables": feature-toggles.md
