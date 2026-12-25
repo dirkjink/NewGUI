@@ -72,6 +72,9 @@ class LIBNGUI_EXPORT OptionPopUp : public OptionControl {
   /// Its menu field.
   /// \return The menu field, a child owned by the control.
   [[nodiscard]] MenuField* menu_field();
+  /// As above, for a control that is only read (ADR-162).
+  /// \return The menu field, a child owned by the control.
+  [[nodiscard]] const MenuField* menu_field() const;
 
   /// The item at \a index: its label and value.
   /// \param index The item's index, from 0.

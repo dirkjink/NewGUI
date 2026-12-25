@@ -82,6 +82,8 @@ OptionPopUp::OptionPopUp(std::string_view name, std::string_view label,
 
 MenuField* OptionPopUp::menu_field() { return menu_field_; }
 
+const MenuField* OptionPopUp::menu_field() const { return menu_field_; }
+
 std::optional<OptionControl::Option> OptionPopUp::option_at(
     std::int32_t index) const {
   Menu* menu = menu_field_->menu();

@@ -242,28 +242,52 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param index The position among the root view's children, from 0.
   /// \return The child, owned by the root view; nullptr if \a index is out of
   /// range.
-  [[nodiscard]] View* child_at(std::int32_t index) const;
+  [[nodiscard]] View* child_at(std::int32_t index);
+  /// As above, for a window that is only read (ADR-162).
+  /// \param index The position among the root view's children, from 0.
+  /// \return The child, owned by the root view; nullptr if \a index is out of
+  /// range.
+  [[nodiscard]] const View* child_at(std::int32_t index) const;
   /// The first view called \a name.
   /// \param name The name to look for (Handler::name()), compared exactly.
   /// \return The view found, depth first from the root view, owned by its
   /// parent; nullptr if none.
-  [[nodiscard]] View* find_view(std::string_view name) const;
+  [[nodiscard]] View* find_view(std::string_view name);
+  /// As above, for a window that is only read (ADR-162).
+  /// \param name The name to look for (Handler::name()), compared exactly.
+  /// \return The view found, depth first from the root view, owned by its
+  /// parent; nullptr if none.
+  [[nodiscard]] const View* find_view(std::string_view name) const;
   /// The visible view deepest in the tree at \a where (content-area
   /// coordinates), the root view if no other; nullptr outside.
   /// \param where The point, in content-area coordinates.
   /// \return The view, owned by its parent; nullptr if \a where is outside
   /// the content area.
-  [[nodiscard]] View* find_view(gfx::Point where) const;
+  [[nodiscard]] View* find_view(gfx::Point where);
+  /// As above, for a window that is only read (ADR-162).
+  /// \param where The point, in content-area coordinates.
+  /// \return The view, owned by its parent; nullptr if \a where is outside
+  /// the content area.
+  [[nodiscard]] const View* find_view(gfx::Point where) const;
   /// The view with the focus, nullptr if none.
   /// \return The focus view, owned by its parent; nullptr if none.
-  [[nodiscard]] View* current_focus() const;
+  [[nodiscard]] View* current_focus();
+  /// As above, for a window that is only read (ADR-162).
+  /// \return The focus view, owned by its parent; nullptr if none.
+  [[nodiscard]] const View* current_focus() const;
   /// The view the mouse was last over in the content area (the one that got
   /// mouse_moved()), nullptr if none or it was removed. On the window's thread.
   /// \return The view, owned by its parent; nullptr if none.
-  [[nodiscard]] View* last_mouse_moved_view() const;
+  [[nodiscard]] View* last_mouse_moved_view();
+  /// As above, for a window that is only read (ADR-162).
+  /// \return The view, owned by its parent; nullptr if none.
+  [[nodiscard]] const View* last_mouse_moved_view() const;
   /// The view that covers the content area.
   /// \return The root view, owned by the window; never nullptr.
-  [[nodiscard]] View* root_view() const;
+  [[nodiscard]] View* root_view();
+  /// As above, for a window that is only read (ADR-162).
+  /// \return The root view, owned by the window; never nullptr.
+  [[nodiscard]] const View* root_view() const;
 
   // Look and default button
 

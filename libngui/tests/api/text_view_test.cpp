@@ -234,7 +234,7 @@ class OneBreakTextView : public widgets::TextView {
       : widgets::TextView({0, 0, 120, 50}, "view", {0, 0, 120, 50}),
         only_(only) {}
 
-  [[nodiscard]] bool can_end_line(std::int32_t offset) override {
+  [[nodiscard]] bool can_end_line(std::int32_t offset) const override {
     return offset == only_;
   }
 

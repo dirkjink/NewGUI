@@ -304,21 +304,35 @@ std::unique_ptr<View> Window::remove_child(View* child) {
 
 std::int32_t Window::count_children() const { return root_->count_children(); }
 
-View* Window::child_at(std::int32_t index) const {
-  return root_->child_at(index);
+View* Window::child_at(std::int32_t index) { return root_->child_at(index); }
+
+const View* Window::child_at(std::int32_t index) const {
+  return root_view()->child_at(index);
 }
 
-View* Window::find_view(std::string_view name) const {
+View* Window::find_view(std::string_view name) {
   return root_->find_view(name);
 }
 
-View* Window::find_view(gfx::Point where) const {
+const View* Window::find_view(std::string_view name) const {
+  return root_view()->find_view(name);
+}
+
+View* Window::find_view(gfx::Point where) {
   return details::view_at(root_.get(), where);
 }
 
-View* Window::current_focus() const { return focus_; }
+const View* Window::find_view(gfx::Point where) const {
+  return details::view_at(root_view(), where);
+}
 
-View* Window::root_view() const { return root_.get(); }
+View* Window::current_focus() { return focus_; }
+
+const View* Window::current_focus() const { return focus_; }
+
+View* Window::root_view() { return root_.get(); }
+
+const View* Window::root_view() const { return root_.get(); }
 
 const look::ControlLook& Window::look() const { return *look_; }
 

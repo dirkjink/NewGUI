@@ -359,7 +359,10 @@ class LIBNGUI_EXPORT View : public Handler {
   [[nodiscard]] std::unique_ptr<View> remove_self();
   /// The parent, nullptr for a root.
   /// \return The parent, not owned by the caller; nullptr for a root.
-  [[nodiscard]] View* parent() const;
+  [[nodiscard]] View* parent();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The parent, not owned by the caller; nullptr for a root.
+  [[nodiscard]] const View* parent() const;
   /// The direct children.
   /// \return The number of direct children.
   [[nodiscard]] std::int32_t count_children() const;
@@ -367,20 +370,37 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param index The position among the direct children, from 0.
   /// \return The child, still owned by this view; nullptr if \a index is
   /// negative or not less than count_children().
-  [[nodiscard]] View* child_at(std::int32_t index) const;
+  [[nodiscard]] View* child_at(std::int32_t index);
+  /// As above, for a view that is only read (ADR-162).
+  /// \param index The position among the direct children, from 0.
+  /// \return The child, still owned by this view; nullptr if \a index is
+  /// negative or not less than count_children().
+  [[nodiscard]] const View* child_at(std::int32_t index) const;
   /// The next child of the parent, nullptr if none.
   /// \return The sibling after this view; nullptr for the last child or
   /// without a parent.
-  [[nodiscard]] View* next_sibling() const;
+  [[nodiscard]] View* next_sibling();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The sibling after this view; nullptr for the last child or
+  /// without a parent.
+  [[nodiscard]] const View* next_sibling() const;
   /// The previous child of the parent, nullptr if none.
   /// \return The sibling before this view; nullptr for the first child or
   /// without a parent.
-  [[nodiscard]] View* previous_sibling() const;
+  [[nodiscard]] View* previous_sibling();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The sibling before this view; nullptr for the first child or
+  /// without a parent.
+  [[nodiscard]] const View* previous_sibling() const;
   /// The first view called \a name in the subtree, this view included, depth
   /// first.
   /// \param name The name to look for (Handler::name()), compared exactly.
   /// \return The view found, not owned by the caller; nullptr if none.
-  [[nodiscard]] View* find_view(std::string_view name) const;
+  [[nodiscard]] View* find_view(std::string_view name);
+  /// As above, for a view that is only read (ADR-162).
+  /// \param name The name to look for (Handler::name()), compared exactly.
+  /// \return The view found, not owned by the caller; nullptr if none.
+  [[nodiscard]] const View* find_view(std::string_view name) const;
   /// The window it is in, nullptr if none.
   /// \return The window, not owned by the view; nullptr if it is in none.
   [[nodiscard]] Window* window() const;

@@ -117,17 +117,19 @@ inline WindowRegistry& window_registry() {
 // window under the mouse, with the drag_track_* fields of the drag code.
 inline constexpr std::uint32_t msg_drag_track = four_char_code("_DTK");
 
-// The deepest visible view at \a point, given in \a view's coordinates.
-inline View* view_at(View* view, gfx::Point point) {
+// The deepest visible view at \a point, given in \a view's coordinates; as
+// const as \a view (ADR-162).
+template <typename ViewType>
+ViewType* view_at(ViewType* view, gfx::Point point) {
   if (!view->bounds().contains(point)) {
     return nullptr;
   }
   for (std::int32_t i = view->count_children() - 1; i >= 0; i--) {
-    View* child = view->child_at(i);
+    ViewType* child = view->child_at(i);
     if (child->is_hidden()) {
       continue;
     }
-    if (View* found = view_at(child, child->convert_from_parent(point))) {
+    if (ViewType* found = view_at(child, child->convert_from_parent(point))) {
       return found;
     }
   }

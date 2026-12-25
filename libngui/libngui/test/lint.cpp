@@ -256,7 +256,7 @@ std::set<const View*> check_truncated(const Window& window, WindowLint& lint) {
 
 // The children of \a parent in child order, or the window's top views when
 // it is null.
-std::vector<View*> children_of(Window& window, const View* parent) {
+std::vector<View*> children_of(Window& window, View* parent) {
   std::vector<View*> list;
   if (parent == nullptr) {
     for (std::int32_t i = 0; i < window.count_children(); i++) {

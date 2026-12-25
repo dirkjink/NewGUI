@@ -184,7 +184,7 @@ class LIBNGUI_EXPORT GroupBox : public View {
   void draw_fancy(look::DrawContext& context, gfx::Rect label_box);
   [[nodiscard]] std::unique_ptr<View> clear_label();
 
-  [[nodiscard]] View* content_child() const;
+  [[nodiscard]] View* content_child();
   void validate_layout_data();
   [[nodiscard]] std::optional<gfx::Color> child_surface(
       const View& child, const look::Palette& palette) const override;

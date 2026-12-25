@@ -102,7 +102,11 @@ class LIBNGUI_EXPORT Clipboard {
   /// The content; nullptr unless locked.
   /// \return The clipboard's message, owned by the clipboard; nullptr unless
   /// the calling thread holds the lock.
-  [[nodiscard]] Message* data() const;
+  [[nodiscard]] Message* data();
+  /// As above, for a clipboard that is only read (ADR-162).
+  /// \return The clipboard's message, owned by the clipboard; nullptr unless
+  /// the calling thread holds the lock.
+  [[nodiscard]] const Message* data() const;
 
   /// The system clipboard (Haiku's be_clipboard).
   /// \return The process-wide clipboard named "system"; it lives until the
@@ -117,7 +121,7 @@ class LIBNGUI_EXPORT Clipboard {
 
   std::string name_;
   std::shared_ptr<Store> store_;
-  mutable Message data_;
+  Message data_;
   Locker lock_;
   std::uint32_t count_ = 0;
 };

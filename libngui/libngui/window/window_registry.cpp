@@ -244,7 +244,9 @@ bool Window::is_floating() const {
          feel_ == WindowFeel::floating_subset;
 }
 
-View* Window::last_mouse_moved_view() const { return mouse_view_; }
+View* Window::last_mouse_moved_view() { return mouse_view_; }
+
+const View* Window::last_mouse_moved_view() const { return mouse_view_; }
 
 void Window::update_modal() {
   // registered while shown with a modal feel

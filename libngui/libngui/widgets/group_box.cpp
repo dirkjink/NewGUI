@@ -462,7 +462,7 @@ std::unique_ptr<View> GroupBox::clear_label() {
   return removed;
 }
 
-View* GroupBox::content_child() const {
+View* GroupBox::content_child() {
   for (std::int32_t i = 0; i < count_children(); i++) {
     View* view = child_at(i);
     if (view != label_view_) {
