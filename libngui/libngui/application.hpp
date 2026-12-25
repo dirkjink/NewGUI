@@ -39,7 +39,17 @@ class RemoteListener;
 enum class ColorScheme : std::uint8_t {
   system,  ///< As the user chose for the system (light without a choice).
   light,   ///< Haiku's light colors (Palette::light()).
-  dark     ///< Haiku's dark colors (Palette::dark()).
+  dark     ///< Haiku's dark colors (Palette::dark()), or as DarkColors says.
+};
+
+/// NewGUI: where the dark colors come from when the application shows them.
+enum class DarkColors : std::uint8_t {
+  /// The dark colors made by hand: the look's own (ControlLook::colors()), or
+  /// Haiku's (Palette::dark()).
+  designed,
+  /// Computed from the light colors, the look's own or Haiku's
+  /// (Palette::with_inverted_brightness()).
+  inverted
 };
 
 /// NewGUI: whose accent color the application shows.
@@ -344,6 +354,19 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// Which colors the application shows.
   /// \return The color scheme last set; ColorScheme::system by default.
   [[nodiscard]] static ColorScheme color_scheme();
+  /// NewGUI: where the dark colors come from, in every look:
+  /// DarkColors::designed by default, or as the environment variable
+  /// NGUI_DARK_COLORS=designed or inverted says. Dark colors that are shown
+  /// change at once; the light ones stay as they are. From any thread, at any
+  /// time; setting the value it has changes nothing. While the colors follow
+  /// the system (ColorScheme::system) and an application runs, a change asks
+  /// the platform, which may wait for the main thread, as set_color_scheme()
+  /// says.
+  /// \param colors Made by hand, or computed from the light colors.
+  static void set_dark_colors(DarkColors colors);
+  /// Where the dark colors come from.
+  /// \return The value last set; DarkColors::designed by default.
+  [[nodiscard]] static DarkColors dark_colors();
   /// NewGUI: whose accent color the application shows while it follows the
   /// system's colors: AccentColor::system by default, or as the environment
   /// variable NGUI_ACCENT_COLOR=system or look says; AccentColor::custom with

@@ -341,6 +341,42 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
   }
 }
 
+TEST(SnapshotSkiaTest, TheFormInInvertedColors) {
+  // What is tested: The form of SnapshotsAreWhatTheWindowShows in the looks
+  //   "be", "haiku" and "flat", in the dark colors computed from the light
+  //   ones (ColorScheme::dark with DarkColors::inverted), against its
+  //   reference snapshots.
+  // Success criteria: Each matches SnapshotSkiaTest_InvertedForm.<look>.dark
+  //   .skia.{1,2}x.png within the text tolerance: light text on dark areas,
+  //   and raised edges still lit from the top left.
+  // Why it matters: The looks derive their edges and disabled colors from
+  //   the palette; computed colors must give readable controls in each.
+  //
+  // Given
+  for (const LookVariant& variant : look_variants) {
+    if (!variant.dark()) {
+      continue;
+    }
+    const CurrentLook current(variant.look);
+    FormApp app;
+
+    // When
+    Application::set_dark_colors(DarkColors::inverted);
+    Application::set_color_scheme(ColorScheme::dark);
+    ASSERT_TRUE(app.drive().wait_for_idle().has_value());
+    const WindowRef window = app.window();
+
+    // Then
+    for (const float scale : {1.0F, 2.0F}) {
+      LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
+          window, "InvertedForm",
+          variant_options(variant, scale, Tolerance::text()));
+    }
+    Application::set_color_scheme(ColorScheme::light);
+    Application::set_dark_colors(DarkColors::designed);
+  }
+}
+
 TEST(SnapshotSkiaTest, TheFormInLinearLight) {
   // What is tested: The form of SnapshotsAreWhatTheWindowShows in each
   //   look ("be", "haiku", "flat") in the light and in the dark colors,

@@ -4,6 +4,7 @@
 
 #include <libngui/gfx/color.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
 
 #include <gtest/gtest.h>
 
@@ -51,6 +52,50 @@ TEST(PaletteTest, DefaultsAreHaikus) {
   EXPECT_EQ(changed.get(ColorRole::menu_background),
             palette.get(ColorRole::menu_background));
   EXPECT_FALSE(changed == palette);
+}
+
+TEST(PaletteTest, InvertedBrightnessTurnsLightColorsDark) {
+  // What is tested: with_inverted_brightness() of Haiku's light palette:
+  //   grays, the yellow window tab, the alpha of a half-transparent color,
+  //   and the roles that keep their color.
+  // Success criteria: The result is dark. The panel background 216 becomes
+  //   39, the document's white black and its text white. The tab's
+  //   perceived brightness 209 becomes 46 within one step, still without
+  //   blue and with more red than green; the alpha stays. Shine, shadow,
+  //   desktop, success, failure and the four roles of the accent are the
+  //   light palette's.
+  // Why it matters: DarkColors::inverted shows these colors. A tab that
+  //   stayed bright under a text that turned white could not be read, and
+  //   with shine and shadow swapped every raised edge would look sunken.
+  //
+  // Given
+  Palette light = Palette::light();
+  light.set(ColorRole::link_text, Color::from_rgba8(216, 216, 216, 128));
+
+  // When
+  const Palette inverted = light.with_inverted_brightness();
+
+  // Then
+  EXPECT_TRUE(inverted.is_dark());
+  EXPECT_EQ(inverted.get(ColorRole::panel_background),
+            Color::from_rgba8(39, 39, 39));
+  EXPECT_EQ(inverted.get(ColorRole::document_background),
+            Color::from_rgba8(0, 0, 0));
+  EXPECT_EQ(inverted.get(ColorRole::document_text),
+            Color::from_rgba8(255, 255, 255));
+  EXPECT_EQ(inverted.get(ColorRole::link_text),
+            Color::from_rgba8(39, 39, 39, 128));
+  const Color tab = inverted.get(ColorRole::window_tab);
+  EXPECT_NEAR(ngui::look::details::perceived_brightness(tab), 46, 1);
+  EXPECT_EQ(byte(tab.b), 0);
+  EXPECT_GT(tab.r, tab.g);
+  for (const ColorRole kept :
+       {ColorRole::shine, ColorRole::shadow, ColorRole::desktop,
+        ColorRole::success, ColorRole::failure, ColorRole::status_bar,
+        ColorRole::control_highlight, ColorRole::control_mark,
+        ColorRole::keyboard_navigation}) {
+    EXPECT_EQ(inverted.get(kept), light.get(kept)) << static_cast<int>(kept);
+  }
 }
 
 TEST(PaletteTest, AnUnknownRoleThrowsNothing) {

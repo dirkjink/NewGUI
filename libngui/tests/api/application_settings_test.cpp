@@ -90,18 +90,18 @@ Message drop_message(std::uint32_t what, std::string_view path = {}) {
 TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   // What is tested: Applications made with NGUI_WINDOW_FRAMES (look,
   // look:haiku, "look:", system, unknown), NGUI_COLOR_SCHEME (light, dark,
-  // system, unknown), NGUI_ACCENT_COLOR=system, NGUI_BLENDING (linear,
-  // encoded, unknown) and NGUI_COMMAND_KEY (alt, unknown);
-  // window_frames(), window_frames_look(), color_scheme(), accent_color(),
-  // blending() and command_key() after each.
-  // Success criteria: Each known value sets its setting, "look:<id>" also
-  // the frame look; "look:" without an id and unknown values leave the
-  // setting as it was. Values differ only in case are the same ("Dark",
-  // "LOOK:flat", "Linear"; API consistency analysis 2026-12-16T15-02-14,
-  // finding 76).
-  // Why it matters: These variables let a user choose the frames, colors,
-  // blending and the Command key of any NewGUI program without a change to
-  // it (specifications 18.9, 24.1); a typo must not change anything.
+  // system, unknown), NGUI_DARK_COLORS (inverted, unknown, designed),
+  // NGUI_ACCENT_COLOR=system, NGUI_BLENDING (linear, encoded, unknown) and
+  // NGUI_COMMAND_KEY (alt, unknown); window_frames(), window_frames_look(),
+  // color_scheme(), dark_colors(), accent_color(), blending() and command_key()
+  // after each. Success criteria: Each known value sets its setting,
+  // "look:<id>" also the frame look; "look:" without an id and unknown values
+  // leave the setting as it was. Values differ only in case are the same
+  // ("Dark", "LOOK:flat", "Linear"; API consistency analysis
+  // 2026-12-16T15-02-14, finding 76). Why it matters: These variables let a
+  // user choose the frames, colors, blending and the Command key of any NewGUI
+  // program without a change to it (specifications 18.9, 24.1); a typo must not
+  // change anything.
   //
   // Given
   const auto with = [](const char* name, const char* value) {
@@ -145,6 +145,12 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   EXPECT_EQ(Application::color_scheme(), ColorScheme::dark);
   with("NGUI_COLOR_SCHEME", "SYSTEM");
   EXPECT_EQ(Application::color_scheme(), ColorScheme::system);
+  with("NGUI_DARK_COLORS", "Inverted");
+  EXPECT_EQ(Application::dark_colors(), DarkColors::inverted);
+  with("NGUI_DARK_COLORS", "negative");
+  EXPECT_EQ(Application::dark_colors(), DarkColors::inverted);
+  with("NGUI_DARK_COLORS", "designed");
+  EXPECT_EQ(Application::dark_colors(), DarkColors::designed);
   with("NGUI_ACCENT_COLOR", "system");
   EXPECT_EQ(Application::accent_color(), AccentColor::system);
 

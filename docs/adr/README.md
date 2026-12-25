@@ -118,6 +118,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 
 - [ADR-054](054-system-colours.md) — System colours: Haiku palettes following the system (Accepted)
 - [ADR-107](107-look-colours.md) — System colours supplied by the look (Accepted)
+- [ADR-159](159-dark-colors-from-light-ones.md) — Dark colors can be computed from the light ones (Accepted)
 - [ADR-128](128-materials.md) — Materials behind menus (Accepted)
 
 #### Controls drawn and measured by the look

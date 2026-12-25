@@ -131,6 +131,7 @@ TestEnvironment::~TestEnvironment() {
   Clock::set_default(nullptr);
   locale::LocaleRoster::get_default().set_preferred_languages({});
   Application::set_color_scheme(ColorScheme::system);
+  Application::set_dark_colors(DarkColors::designed);
   Application::set_accent_color(AccentColor::system);
 }
 

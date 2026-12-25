@@ -145,6 +145,7 @@ Except where noted, the code is in `libngui/libngui/application.cpp`.
 | `NGUI_CONTROL_LOOK` | id of a look (`be`, `haiku`, `flat`, a plugin's) | `Application` constructor | `LookRegistry::set_current(id)` | a warning on stderr, then `be` | `:220-232`, `look/look_registry.cpp:187` |
 | `NGUI_WINDOW_FRAMES` | `look`, `look:<id>`, `system` | `Application` constructor | `Application::set_window_frames()` | a warning, ignored | `window_frames_from_environment()` |
 | `NGUI_COLOR_SCHEME` | `light`, `dark`, `system` | `Application` constructor | `Application::set_color_scheme()` | a warning, ignored | `color_scheme_from_environment()` |
+| `NGUI_DARK_COLORS` | `designed`, `inverted` | `Application` constructor | `Application::set_dark_colors()` | a warning, ignored | `dark_colors_from_environment()` |
 | `NGUI_ACCENT_COLOR` | `system`, `look`, `#rrggbb` | `Application` constructor | `Application::set_accent_color()` | a warning, ignored | `accent_color_from_environment()` |
 | `NGUI_BLENDING` | `linear`, `encoded` | `Application` constructor | `Application::set_blending()` | a warning, ignored | `blending_from_environment()` |
 | `NGUI_COMMAND_KEY` | `ctrl`, `alt` | `Application` constructor | `Application::set_command_key()` | a warning, ignored | `command_key_from_environment()` |

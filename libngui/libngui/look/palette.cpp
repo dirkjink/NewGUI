@@ -124,6 +124,53 @@ std::optional<Palette>& current_palette() {
 
 using details::to_byte;
 
+// Whether with_inverted_brightness() leaves the color of \a role as it is.
+bool keeps_brightness(ColorRole role) {
+  switch (role) {
+    // the edges' light comes from the top left in dark colors, too
+    case ColorRole::shine:
+    case ColorRole::shadow:
+    // colors with a meaning of their own
+    case ColorRole::desktop:
+    case ColorRole::success:
+    case ColorRole::failure:
+    // the accent's (with_accent())
+    case ColorRole::status_bar:
+    case ColorRole::control_highlight:
+    case ColorRole::control_mark:
+    case ColorRole::keyboard_navigation:
+      return true;
+    default:
+      return false;
+  }
+}
+
+// \a color with the opposite perceived brightness, its hue and alpha kept.
+gfx::Color inverted_brightness(const gfx::Color& color) {
+  const auto wanted =
+      static_cast<std::uint8_t>(255 - details::perceived_brightness(color));
+  details::HslColor hsl = details::HslColor::from_rgb(color);
+  // The perceived brightness grows with the lightness, but not evenly, and
+  // differently for each hue: the lightness is searched for. The lightness of
+  // HSL alone does not do: Haiku's yellow tab has 0.5 and would stay as bright
+  // under a text that turned white.
+  float below = 0.0F;
+  float reached = 1.0F;
+  constexpr int steps = 16;  // far finer than the 256 values of a component
+  for (int step = 0; step < steps; step++) {
+    hsl.lightness = (below + reached) / 2;
+    if (details::perceived_brightness(hsl.to_rgb()) < wanted) {
+      below = hsl.lightness;
+    } else {
+      reached = hsl.lightness;
+    }
+  }
+  hsl.lightness = reached;
+  gfx::Color result = hsl.to_rgb();
+  result.a = color.a;
+  return result;
+}
+
 }  // namespace
 
 const Palette& Palette::light() {
@@ -212,6 +259,17 @@ Palette Palette::with_accent(const gfx::Color& accent) const {
   } else {
     result.set(ColorRole::keyboard_navigation,
                gfx::Color::from_rgba8(0, green, 0, 255));
+  }
+  return result;
+}
+
+Palette Palette::with_inverted_brightness() const {
+  Palette result = *this;
+  for (std::size_t i = 0; i < color_role_count; i++) {
+    const auto role = static_cast<ColorRole>(i);
+    if (!keeps_brightness(role)) {
+      result.set(role, inverted_brightness(get(role)));
+    }
   }
   return result;
 }

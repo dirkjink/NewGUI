@@ -745,6 +745,8 @@ NewGUI ships Haiku's light and dark palettes and by default follows the operatin
 
 Instead of Haiku's palettes, a look can bring **its own colors** (`ControlLook::colors()`), light and dark, just as it names its fonts. If it is the application's look, its colors apply; if the application switches the look, the colors switch along. Light and dark and the system's accent color still follow the operating system; the look factors in the accent color by its own rules. If the application should keep the look's accent color instead of the system's, for example so that the macOS look shows its blue on Linux and Windows too, it turns this off (`Application::set_accent_color(AccentColor::look)`, `NGUI_ACCENT_COLOR=look`). It sets its own accent color, which applies in every color scheme and survives every change in the system, with `Application::set_accent_color(color)` or `NGUI_ACCENT_COLOR=#rrggbb`.
 
+The dark colors are made by hand by default (`DarkColors::designed`). A program can have them computed from the light ones instead, in every look (`Application::set_dark_colors(DarkColors::inverted)`, `NGUI_DARK_COLORS=inverted`): each color gets the opposite perceived brightness and keeps its hue (`Palette::with_inverted_brightness()`). Shine and shadow, the desktop, success and failure and the accent's colors stay as they are.
+
 ### 12.3 Accent color
 
 Many systems let the user choose an **accent color** that is used for highlights. NewGUI takes it over: on Linux from the desktop settings, on Windows and macOS from the system settings. From it, using the formulas from Haiku's Appearance preferences, it derives the colors for progress bars, selections and the focus frame. Changes to the accent color also arrive immediately.
@@ -1358,6 +1360,7 @@ Many settings can be set via environment variables when a program starts, withou
 | `NGUI_LOOK_PATH` | directories with look plugins, separated as in `PATH` |
 | `NGUI_WINDOW_FRAMES` | `look`: window frames in the style of the look; `look:id`: in the style of the look `id` |
 | `NGUI_COLOR_SCHEME` | `light`, `dark` or `system` |
+| `NGUI_DARK_COLORS` | `inverted`: dark colors computed from the light ones instead of the `designed` ones |
 | `NGUI_ACCENT_COLOR` | `look`: the look's accent color instead of the system's; `#rrggbb`: a custom one |
 | `NGUI_BLENDING` | `linear`: blend colors in linear light |
 | `NGUI_COMMAND_KEY` | `ctrl`: Ctrl instead of Alt as the command key for shortcuts (Windows, Linux) |
