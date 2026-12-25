@@ -18,6 +18,7 @@ A cross-platform UI toolkit in C++23. Its architecture follows the Interface Kit
 | [Concept: help system](concepts/help-system-concept.md) | draft: context-sensitive in-application help, modeled on JavaHelp 2.0 |
 | [Concept: remote control outside the core](concepts/remote-control-and-core-boundaries.md) | decided and done: why the message loop pulled in the whole toolkit, and what to do about it, the compatibility layer and the dependencies between the areas |
 | [Concept: typed message fields as templates](concepts/typed-message-fields-concept.md) | decided for 0.2.0, not implemented: `add<T>()` instead of one function per item type in `Message`, options and measurements |
+| [Concept: coroutines](concepts/coroutines-concept.md) | draft: how flows of several steps are written today, and three stages of using coroutines, with their advantages and disadvantages |
 | [Project structure at a glance](project-structure.md) | layout of the packages and their rules on one page |
 | [Feature toggles](feature-toggles.md) | every build option and environment variable that turns a part on or off, and where it is implemented |
 | [Conventions](project/CONVENTION.md) | the code: the template's conventions with NewGUI's deviations and API rules |
