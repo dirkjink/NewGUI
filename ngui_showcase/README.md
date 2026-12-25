@@ -1,7 +1,8 @@
 # ngui-showcase
 
 NewGUI's functions, one topic per window. Every window has the menus **Look** and **Colors**, which switch the look
-and the light or dark colors of the whole application independently of each other, and beside its topic a **message
+and the colors of the whole application independently of each other (light or dark, dark colors designed or inverted,
+the accent color), and beside its topic a **message
 monitor**: the messages the window's looper dispatches, as they come, with their command, the handler they go to and
 their fields. A look also loads as a **plugin** from a file, and when the loader refuses one, the showcase says why.
 
@@ -54,7 +55,7 @@ bring them to the front. Closing it quits the showcase.
 | Text | A name field, a password field, a stylable text view whose selection buttons style, the menu **Edit** for the clipboard, numbers and dates in the user's formats |
 | Lists and tables | A list whose items are dragged to another place, with items to add and remove; an outline list marked as a sidebar; a column list view to sort, with folders to expand |
 | Layout | A tab view with a page each for groups (glue and weights), a grid (a form), split views and a card layout |
-| Looks and colors | The registered looks, for all windows or only this one (`Window::set_control_look()`); a look plugin loaded from a file; light, dark or the system's colors; the system's, the look's or an own accent color; the palette the window draws with |
+| Looks and colors | The registered looks, for all windows or only this one (`Window::set_control_look()`); a look plugin loaded from a file; light, dark or the system's colors; dark colors designed or inverted from the light ones; the system's, the look's, a fixed or an own accent color; the palette the window draws with |
 | Messaging | A message with a command and a field of your own, posted to the window; a ping to every window, whose replies come back; a synchronous question to the application; a message runner; an alert whose answer comes as a message; a notification of the system |
 | Drawing | A view that draws itself with its canvas, in the palette's colors: rounded rects with a gradient, ellipses, a ring, a path, arcs, line caps, lines of their own colors and Haiku's icons; clicks put marks on it |
 | Drag and drop | Three sources to drag: a color that stays in the application, a text and a file that also go to other programs; a drop zone that shows what was dropped, from this application or another, and answers the drag; a text view and a color control that take a text and a color by themselves |
@@ -67,10 +68,13 @@ bring them to the front. Closing it quits the showcase.
 | Topics | a window per topic (Command+1 to Command+9) |
 | Edit | only in "Text": Undo, Cut, Copy, Paste, Select all, for the text view with the focus |
 | Look | every look the backend can draw, then **Load look plugin…** (Command+L), the system's file dialog |
-| Colors | Light, Dark, As the system (`Application::set_color_scheme()`) |
+| Colors | Light, Dark, As the system (`Application::set_color_scheme()`); Designed or Inverted dark colors (`Application::set_dark_colors()`); **Accent** ▸ The system's, The look's, Own color… (opens "Looks and colors", whose color well chooses it), and eight fixed colors (`Application::set_accent_color()`) |
 
 A choice in **Look** or **Colors** reaches every window as a message (`_LKC` look changed, `_CLU` colors updated):
-each window marks the new choice in its menus, and its monitor shows the message. After a look change a window grows
+each window marks the new choice in its menus, and its monitor shows the message. A choice that leaves the colors as
+they are sends no `_CLU`: inverted dark colors while the colors are light, or the system's accent color, which shows
+only while the colors follow the system. The window tells the application (`CLCH` colors chosen), which tells every
+window (`MKCL` mark colors), so that the menus mark it all the same. After a look change a window grows
 if its views report that they need more room. A loaded plugin goes into the menu **Look** of every window: the window
 that loaded it tells the application, which tells every window.
 
@@ -100,6 +104,7 @@ Like every NewGUI application, the showcase reads the environment variables of t
 | `NGUI_CONTROL_LOOK` | `haiku`, `flat` | starts with another look than `be`, also a plugin's from `NGUI_LOOK_PATH` |
 | `NGUI_LOOK_PATH` | `build/skia/libngui/tests/lookplugins` | loads the look plugins in these directories at start |
 | `NGUI_COLOR_SCHEME` | `dark` | dark colors |
+| `NGUI_DARK_COLORS` | `inverted` | dark colors computed from the light ones |
 | `NGUI_ACCENT_COLOR` | `#e86e14` | another accent color |
 | `NGUI_WINDOW_FRAMES` | `look` | the look draws the window frames |
 | `NGUI_BACKEND` | `blend2d` | draws with Blend2D, where the build has both backends |

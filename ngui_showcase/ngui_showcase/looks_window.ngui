@@ -17,7 +17,7 @@ namespace ngui_showcase_app::ui;
 translation_context "Showcase";
 
 /// The registered looks and a look plugin on the left; light and dark, the
-/// accent color and the palette of the window on the right.
+/// dark colors, the accent color and the palette of the window on the right.
 component LooksContent : HGroup {
   VGroup {
     layout { weight: 1.0; }
@@ -93,10 +93,26 @@ component LooksContent : HGroup {
           RadioButton system_radio { label: _("As the system"); }
           Glue {}
         }
-        Label { text: _("Accent color:"); }
+        // The same for the int32 "dark_colors": C++ gives each its message
+        // and marks where the application's dark colors come from.
         HGroup {
-          RadioButton system_accent { label: _("The system's"); message: 'KAST'; value: control_on; }
+          Label { text: _("Dark colors:"); }
+          RadioButton designed_radio { label: _("Designed"); }
+          RadioButton inverted_radio { label: _("Inverted from light"); }
+          Glue {}
+        }
+        Label { text: _("Accent color:"); }
+        // C++ turns on the radio button of the application's accent, sets
+        // the fixed color or shows the own one in the well.
+        HGroup {
+          RadioButton system_accent { label: _("The system's"); message: 'KAST'; }
           RadioButton look_accent { label: _("The look's"); message: 'KALK'; }
+          RadioButton fixed_accent { label: _("Fixed:"); message: 'KAFX'; }
+          // The fixed colors are options that C++ adds after setup()
+          // (OptionPopUp::add_option()). Without a label, its menu field has
+          // no name for screen readers; C++ gives it one, since no property
+          // reaches a part (finding 7 of docs/ui-description.md).
+          OptionPopUp fixed_color { message: 'KFXC'; }
           RadioButton own_accent { label: _("Own:"); message: 'KAOW'; }
           // An orange at first: C++ sets it, since version 1 has no color
           // literals (S8).

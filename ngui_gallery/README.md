@@ -48,10 +48,14 @@ Without them the configuration warns, and the window and its screenshots show on
 ## The window
 
 Without options, the gallery opens its window. The toolbar's **Look** pop-up switches the look of the application
-(`LookRegistry::set_current()`), the **Dark** switch its light or dark colors (`Application::set_color_scheme()`), both
-at once for every view. Choosing a file in the table shows it in the inspector's head and the status line. **Help ›
-About NewGUI Gallery** opens an alert; **File › Close window** (Command+W) quits. The other menu items and controls
-only show themselves.
+(`LookRegistry::set_current()`), at once for every view. **Colors** chooses light or dark colors, or those of the
+system (`Application::set_color_scheme()`), and for dark colors whether they are the look's own, designed ones or
+computed from its light ones: **Dark, inverted** and **System, inverted** (`Application::set_dark_colors()`,
+`DarkColors::inverted`). **Accent** chooses the accent color (`Application::set_accent_color()`): **System**, which
+shows only while the colors follow the system; **Look**; one of eight fixed colors; or **Own**, the color of the well
+beside it, which the well's color picker sets. Choosing a file in the table shows it in the inspector's head and the
+status line. **Help › About NewGUI Gallery** opens an alert; **File › Close window** (Command+W) quits. The other menu
+items and controls only show themselves.
 
 The look draws the frame of the window too (`Application::set_window_frames(WindowFrames::look)`), such as the yellow
 tab of the look `be`; it changes with the look. `NGUI_WINDOW_FRAMES=system` gives the window the frame of the window
@@ -105,7 +109,7 @@ views by the names of the file.
 | File | Contents |
 |---|---|
 | `ngui_gallery/ngui_gallery.cpp` | `main()`, the options, the application and the screenshots: the snapshot loop and the difference matting |
-| `ngui_gallery/gallery_window.hpp`, `.cpp` | the window: menu bar, toolbar, sidebar, table, inspector with its three pages, the look and colors switches |
+| `ngui_gallery/gallery_window.hpp`, `.cpp` | the window: menu bar, toolbar, sidebar, table, inspector with its three pages, the look, colors and accent choices |
 | `ngui_gallery/gallery_window.ngui` | the window's content in the language of ADR-146; not built |
 | `ngui_gallery/gallery_views.hpp`, `.cpp` | what the gallery adds: a toolbar button of a fixed size, the inspector's head, and `DesktopFrame` |
 

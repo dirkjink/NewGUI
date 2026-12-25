@@ -86,6 +86,12 @@ class ShowcaseApp : public Application {
           (void)window.send_message(msg_looks_registered);
         }
         return;
+      case msg_colors_chosen:
+        // every window marks the color settings anew
+        for (const Messenger& window : windows()) {
+          (void)window.send_message(msg_mark_colors);
+        }
+        return;
       case msg_app_status:
         reply_status(*message);
         return;

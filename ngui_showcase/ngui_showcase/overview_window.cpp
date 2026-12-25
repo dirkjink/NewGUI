@@ -25,6 +25,7 @@
 #include <libngui/widgets/group_box.hpp>
 #include <libngui/widgets/label.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -50,6 +51,24 @@ const char* scheme_text(ColorScheme scheme) {
       return LIBNGUI_TRANSLATE("as the system");
   }
   return "";
+}
+
+// The application's accent color, as the overview names it.
+std::string accent_text() {
+  switch (Application::accent_color()) {
+    case AccentColor::system:
+      return LIBNGUI_TRANSLATE("the system's");
+    case AccentColor::look:
+      return LIBNGUI_TRANSLATE("the look's");
+    case AccentColor::custom:
+      break;
+  }
+  const std::int32_t fixed = current_fixed_accent();
+  if (fixed < 0) {
+    return LIBNGUI_TRANSLATE("own");
+  }
+  return LIBNGUI_TRANSLATE_NOCOLLECT(
+      fixed_accents.at(static_cast<std::size_t>(fixed)).name);
 }
 
 // The name of \a topic's button in overview_window.ngui.
@@ -150,9 +169,15 @@ class OverviewWindow : public ShowcaseWindow {
         look != nullptr ? std::string(look->info().display_name) + " (" +
                               std::string(look->info().id) + ")"
                         : std::string("-");
+    // inverted dark colors are named where they can show: not for light ones
+    std::string colors = scheme_text(Application::color_scheme());
+    if (Application::color_scheme() != ColorScheme::light &&
+        Application::dark_colors() == DarkColors::inverted) {
+      colors += LIBNGUI_TRANSLATE(", inverted");
+    }
     appearance_->set_text(LIBNGUI_TRANSLATE("Look: ") + look_name + "   " +
-                          LIBNGUI_TRANSLATE("Colors: ") +
-                          scheme_text(Application::color_scheme()));
+                          LIBNGUI_TRANSLATE("Colors: ") + colors + "   " +
+                          LIBNGUI_TRANSLATE("Accent: ") + accent_text());
   }
 
   widgets::Label* appearance_ = nullptr;
