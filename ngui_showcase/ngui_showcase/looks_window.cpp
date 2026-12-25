@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Looks and colors: the registered looks, for all windows or for this window
 // only (Window::set_control_look()); a look plugin loaded from a file

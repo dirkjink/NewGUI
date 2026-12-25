@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // The application's menu bar on macOS: with SDL's Cocoa driver,
 // the window's key menu bar goes into NSApp's main menu. Cocoa wants the

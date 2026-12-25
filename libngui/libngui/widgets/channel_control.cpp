@@ -1,16 +1,12 @@
-/*
- * Copyright 2005-2015, Haiku Inc. All Rights Reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ChannelControl.cpp (commit
- * b1d497bb69), without archiving. NewGUI: vectors instead of arrays;
- * errors as std::expected; the listed scripting properties answered.
- *
- * Authors (Haiku):
- *      Stefano Ceccherini (stefano.ceccherini@gmail.com)
- */
+// SPDX-FileCopyrightText: 2005-2015 Haiku Inc. All Rights Reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ChannelControl.cpp (commit
+// b1d497bb69), without archiving. NewGUI: vectors instead of arrays;
+// errors as std::expected; the listed scripting properties answered.
 
 #include <libngui/widgets/channel_control.hpp>
 

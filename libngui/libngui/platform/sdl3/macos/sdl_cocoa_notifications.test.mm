@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // The system's notifications on macOS: what a notification
 // becomes for UNUserNotificationCenter, the refusal outside an application

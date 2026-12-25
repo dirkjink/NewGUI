@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # The package's own headers for the include order of rule CODE-10
 # (rule CODE-38): the list of the workspace root's .clang-format, with
 # <ngui_hey/...> as the group after the file's own header.

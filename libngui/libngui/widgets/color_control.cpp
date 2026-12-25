@@ -1,26 +1,22 @@
-/*
- * Copyright 2001-2015, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ColorControl.cpp (commit
- * b1d497bb69), without archiving and the offscreen bitmap; the system
- * palette from headers/private/interface/Palette.h and its nearest-color
- * search from src/servers/app/SystemPalette.cpp. NewGUI: half-open
- * rectangles and pixel counts (Haiku's inclusive right and bottom edges
- * are one less); the palette mode is a choice (set_palette_mode()), not the
- * screen's color space; labels in English (the kit ships no catalog of its
- * own texts).
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      Alexandre Deckner, alex@zappotek.com
- *      Jérôme Duval
- *      Stephan Aßmus <superstippi@gmx.de>
- *      DarkWyrm <bpmagic@columbus.rr.com>
- *      Stefano Ceccherini (burton666@libero.it)
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Alexandre Deckner <alex@zappotek.com>
+// SPDX-FileContributor: Jérôme Duval
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ColorControl.cpp (commit
+// b1d497bb69), without archiving and the offscreen bitmap; the system
+// palette from headers/private/interface/Palette.h and its nearest-color
+// search from src/servers/app/SystemPalette.cpp. NewGUI: half-open
+// rectangles and pixel counts (Haiku's inclusive right and bottom edges
+// are one less); the palette mode is a choice (set_palette_mode()), not the
+// screen's color space; labels in English (the kit ships no catalog of its
+// own texts).
 
 #include <libngui/widgets/color_control.hpp>
 

@@ -1,33 +1,31 @@
-/*
- * Copyright 2001-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * The line breaking, positions and hit testing of Haiku's BTextView
- * (src/kits/interface/TextView.cpp, commit b1d497bb69:
- * _RecalculateLineBreaks(), _FindLineBreak(), PointAt(), OffsetAt(),
- * LineWidth(), TextHeight(), _ActualTabWidth()), as a layout of its own.
- * NewGUI:
- * - Line break opportunities, graphemes and words come from
- *   TextSystem::boundaries() instead of CanEndLine() and the character
- *   classes; a line also ends at any mandatory break, and a word broken
- *   between graphemes does not run past one.
- * - Widths are carets of the shaped pieces of a line (TextSystem::
- *   caret_positions()), tab stops count from the line's start.
- * - Text ending with a line break has an empty last line of its own
- *   (Haiku: _IsOnEmptyLastLine()).
- * - The text width is a pixel count; Haiku compared with its width, one
- *   less.
- *
- * Authors (Haiku):
- *      Hiroshi Lockheimer (BTextView is based on his STEngine)
- *      Marc Flerackers, mflerackers@androme.be
- *      Stefano Ceccherini, stefano.ceccherini@gmail.com
- *      Stephan Aßmus, superstippi@gmx.de
- *      Oliver Tappe, zooey@hirschkaefer.de
- *      Axel Dörfler, axeld@pinc-software.de
- */
+// SPDX-FileCopyrightText: 2001-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Hiroshi Lockheimer
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Oliver Tappe <zooey@hirschkaefer.de>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+//
+// SPDX-License-Identifier: MIT
+
+// The line breaking, positions and hit testing of Haiku's BTextView
+// (src/kits/interface/TextView.cpp, commit b1d497bb69:
+// _RecalculateLineBreaks(), _FindLineBreak(), PointAt(), OffsetAt(),
+// LineWidth(), TextHeight(), _ActualTabWidth()), as a layout of its own.
+// NewGUI:
+// - Line break opportunities, graphemes and words come from
+//   TextSystem::boundaries() instead of CanEndLine() and the character
+//   classes; a line also ends at any mandatory break, and a word broken
+//   between graphemes does not run past one.
+// - Widths are carets of the shaped pieces of a line (TextSystem::
+//   caret_positions()), tab stops count from the line's start.
+// - Text ending with a line break has an empty last line of its own
+//   (Haiku: _IsOnEmptyLastLine()).
+// - The text width is a pixel count; Haiku compared with its width, one
+//   less.
+//
+// Hiroshi Lockheimer: BTextView is based on his STEngine.
 
 #include <libngui/text/text_layout.hpp>
 

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Editor settings for every file in the repository. For C and C++,
 # .clang-format decides (the template's rule CODE-12); this only sets the editor
 # up the same way before the formatter runs.

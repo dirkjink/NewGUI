@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # LF in the repository and in every checkout, on Windows too, as
 # .editorconfig asks for. A shell script checked out with CRLF fails to run
 # ("$'\r': command not found"), and the files stay byte-identical across

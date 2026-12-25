@@ -1,13 +1,11 @@
-/*
- * Copyright 2010, Haiku, Inc.
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ViewLayoutItem.cpp (commit
- * b1d497bb69), without archiving.
- */
+// SPDX-FileCopyrightText: 2010 Haiku, Inc.
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ViewLayoutItem.cpp (commit
+// b1d497bb69), without archiving.
 
 #include <libngui/layout/private/view_layout_item.hpp>
 

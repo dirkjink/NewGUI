@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Copy the project documents into docs/ for the site.
 
 The conventions and the security policy live in the repository root, where
@@ -27,6 +28,7 @@ from pathlib import Path
 OUTPUT = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/project")
 REPO_URL = "https://github.com/dirkjink/NewGUI"
 DOCUMENTS = [
+    "CONTRIBUTING.md",
     "CONVENTION.md",
     "SECURITY.md",
 ]

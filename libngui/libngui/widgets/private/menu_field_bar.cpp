@@ -1,23 +1,19 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/BMCPrivate.cpp (commit
- * b1d497bb69), _BMCMenuBar_, without archiving. NewGUI:
- * - _BMCFilter_ (a mouse down on the bar goes to the menu field) is
- *   mouse_down().
- * - draw() does not resize the bar (Haiku corrected its width there in
- *   frame mode); MenuField::frame_resized() keeps a fixed bar's width.
- * - frame_resized() invalidates the whole menu field instead of its edges.
- * - No 'TICK' message (no MessageRunner sends it).
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Marc Flerackers, mflerackers@androme.be
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/BMCPrivate.cpp (commit
+// b1d497bb69), _BMCMenuBar_, without archiving. NewGUI:
+// - _BMCFilter_ (a mouse down on the bar goes to the menu field) is
+//   mouse_down().
+// - draw() does not resize the bar (Haiku corrected its width there in
+//   frame mode); MenuField::frame_resized() keeps a fixed bar's width.
+// - frame_resized() invalidates the whole menu field instead of its edges.
+// - No 'TICK' message (no MessageRunner sends it).
 
 #include <libngui/widgets/private/menu_field_bar.hpp>
 

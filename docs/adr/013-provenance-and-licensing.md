@@ -2,10 +2,11 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-23  
+**Last updated:** 2026-12-24  
 **Deciders:** Maintainer  
 **Related:** ADR-012 (deviations marked in the same ported files), ADR-044 (the bundled fonts),
-ADR-066 (a component rewritten to stay under MIT), ADR-068 (the bundled icons)
+ADR-066 (a component rewritten to stay under MIT), ADR-068 (the bundled icons),
+ADR-158 (the form of the headers since 2026-12-24)
 
 ## Context
 
@@ -17,7 +18,7 @@ notices must be kept", `CONVENTIONS.md` 4.4). The sources record no alternatives
 
 ## Decision
 
-**File headers** (`CONVENTIONS.md` 4.4):
+**File headers** (`CONVENTIONS.md` 4.4). What is kept stands; since 2026-12-24 the form is SPDX lines (ADR-158):
 
 - A new file carries `Copyright 2026, The NewGUI Authors`, the MIT sentence and `SPDX-License-Identifier: MIT`.
 - A file ported from Haiku **keeps Haiku's notice and author list**, adds the NewGUI copyright, the MIT sentence,
@@ -53,8 +54,8 @@ GPL-2.0-or-later) concerns only headers at build time (PR #84).
 **Negative:**
 
 - `RegionSupport.*` is the only source file not under MIT; whoever changes it works under the X11 notices.
-- License review is per file and per asset; no CI step checks the file headers (the SBOM covers only the
-  vcpkg dependencies, ADR-099).
+- License review is per file and per asset; until 2026-12-24 no CI step checked the file headers
+  (`reuse lint` since then, ADR-158); the SBOM covers only the vcpkg dependencies (ADR-099).
 
 **Neutral:**
 

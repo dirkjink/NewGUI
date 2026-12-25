@@ -1,35 +1,31 @@
-/*
- * Copyright 2003-2023 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/add-ons/control_look/BeControlLook/BeControlLook.cpp
- * (commit b1d497bb69), BControlLook resembling BeOS R5.
- *
- * Changes to the original:
- * - It draws on the canvas: rectangles are half-open, lines name their first
- *   and last pixel.
- * - The halo of labels on Haiku's desktop (glow, outline) comes with
- *   ControlState::label_halo (B_LABEL_HALO), which the caller sets (Haiku:
- *   views in its desktop window); it is always drawn then, without Haiku's
- *   mutable cache of the workspace's background settings (specification 18.3,
- *   L4).
- * - Flags(BControl*) comes with the controls (L8).
- * - B_OP_INVERT for the pressed button is replaced by a darkened, half
- *   transparent rectangle (specification 16).
- * - The slider bar in two colors, the splitter and the font of labels are
- *   shared with the other looks (shared_parts.hpp).
- * - The number of hash marks is limited to the pixels they are drawn on.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      DarkWyrm, bpmagic@columbus.rr.com
- *      Marc Flerackers, mflerackers@androme.be
- *      François Revol, revol@free.fr
- *      John Scipione, jscipione@gmail.com
- *      Clemens Zeidler, haiku@clemens-zeidler.de
- */
+// SPDX-FileCopyrightText: 2003-2023 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: François Revol <revol@free.fr>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Clemens Zeidler <haiku@clemens-zeidler.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/add-ons/control_look/BeControlLook/BeControlLook.cpp
+// (commit b1d497bb69), BControlLook resembling BeOS R5.
+//
+// Changes to the original:
+// - It draws on the canvas: rectangles are half-open, lines name their first
+//   and last pixel.
+// - The halo of labels on Haiku's desktop (glow, outline) comes with
+//   ControlState::label_halo (B_LABEL_HALO), which the caller sets (Haiku:
+//   views in its desktop window); it is always drawn then, without Haiku's
+//   mutable cache of the workspace's background settings (specification 18.3,
+//   L4).
+// - Flags(BControl*) comes with the controls (L8).
+// - B_OP_INVERT for the pressed button is replaced by a darkened, half
+//   transparent rectangle (specification 16).
+// - The slider bar in two colors, the splitter and the font of labels are
+//   shared with the other looks (shared_parts.hpp).
+// - The number of hash marks is limited to the pixels they are drawn on.
 
 #include <libngui/look/be/private/be_control_look.hpp>
 

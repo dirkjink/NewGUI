@@ -1,5 +1,5 @@
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
 
 # ngui-gallery: one window that shows how NewGUI looks, for the README and the
@@ -15,6 +15,8 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_CURRENT_BINARY_DIR)
         "and CMakeFiles/, then configure with -B <dir> or a preset.")
 endif()
 project(ngui_gallery VERSION 0.1.0 LANGUAGES CXX)
+
+include(GNUInstallDirs)
 
 # In a workspace build the targets come from the sibling package; standalone
 # they are found as an installed package. Same names in both cases.
@@ -77,5 +79,8 @@ else()
     message(WARNING "ngui_gallery: NGUI_GALLERY_ICON_DIR names no directory, so Haiku's icons "
         "are not copied beside the gallery and its window and screenshots lack most icons")
 endif()
-# Not installed: it reads its icons from beside the executable, which a bin/
-# directory shared with other programs does not offer.
+# The program is not installed: it reads its icons from beside the executable,
+# which a bin/ directory shared with other programs does not offer. Its
+# license is, as that of every package (the template's rule LIC-4).
+install(FILES LICENSE
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/ngui_gallery)

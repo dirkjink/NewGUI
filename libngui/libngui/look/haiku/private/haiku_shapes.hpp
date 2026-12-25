@@ -1,14 +1,13 @@
-/*
- * Copyright 2009, Stephan Aßmus <superstippi@gmx.de>
- * Copyright 2012-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), the frames, round corners, gradients and colors that the looks
- * Haiku and Flat draw their controls with.
- */
+// SPDX-FileCopyrightText: 2009 Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileCopyrightText: 2012-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
+// b1d497bb69), the frames, round corners, gradients and colors that the looks
+// Haiku and Flat draw their controls with.
+
 #pragma once
 
 #include <libngui/gfx/canvas.hpp>

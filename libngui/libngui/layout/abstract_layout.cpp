@@ -1,15 +1,13 @@
-/*
- * Copyright 2010, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/AbstractLayout.cpp (commit
- * b1d497bb69), without archiving. owner_changed() goes back to the layout's
- * own data when the owner is removed; Haiku kept a proxy to no view. The
- * explicit sizes and alignment set before the first owner go to it; Haiku
- * dropped them.
- */
+// SPDX-FileCopyrightText: 2010 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/AbstractLayout.cpp (commit
+// b1d497bb69), without archiving. owner_changed() goes back to the layout's
+// own data when the owner is removed; Haiku kept a proxy to no view. The
+// explicit sizes and alignment set before the first owner go to it; Haiku
+// dropped them.
 
 #include <libngui/layout/abstract_layout.hpp>
 

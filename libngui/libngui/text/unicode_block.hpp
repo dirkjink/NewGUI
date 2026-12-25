@@ -1,12 +1,11 @@
-/*
- * Copyright 2001-2016, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: headers/os/interface/Font.h and UnicodeBlockObjects.h
- * (commit b1d497bb69)
- */
+// SPDX-FileCopyrightText: 2001-2016 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: headers/os/interface/Font.h and UnicodeBlockObjects.h
+// (commit b1d497bb69)
+
 #pragma once
 
 /// \file

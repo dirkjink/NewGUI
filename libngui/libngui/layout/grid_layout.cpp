@@ -1,22 +1,20 @@
-/*
- * Copyright 2010-2011 Haiku, Inc. All rights reserved.
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/GridLayout.cpp (commit b1d497bb69),
- * without archiving. NewGUI:
- * - The grid is a std::vector of columns; every cell an item covers holds
- *   the item (Haiku: the first one, the others a placeholder 0x1), so that
- *   ItemAt(column, row) never gives a pointer that is no item.
- * - The cells of the items and the infos of columns and rows are kept in
- *   std::vector (Haiku: layout data per item, BList).
- * - Items must cover at least one cell and stay within 1024 columns and
- *   rows (Haiku limited only the infos, and grew the grid to any size).
- * - Setting a weight or limit of a column or row invalidates the layout.
- * - The spacings are resolved when they are used.
- */
+// SPDX-FileCopyrightText: 2010-2011 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/GridLayout.cpp (commit b1d497bb69),
+// without archiving. NewGUI:
+// - The grid is a std::vector of columns; every cell an item covers holds
+//   the item (Haiku: the first one, the others a placeholder 0x1), so that
+//   ItemAt(column, row) never gives a pointer that is no item.
+// - The cells of the items and the infos of columns and rows are kept in
+//   std::vector (Haiku: layout data per item, BList).
+// - Items must cover at least one cell and stay within 1024 columns and
+//   rows (Haiku limited only the infos, and grew the grid to any size).
+// - Setting a weight or limit of a column or row invalidates the layout.
+// - The spacings are resolved when they are used.
 
 #include <libngui/layout/grid_layout.hpp>
 

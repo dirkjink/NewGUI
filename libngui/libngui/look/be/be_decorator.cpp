@@ -1,18 +1,14 @@
-/*
- * Copyright 2001-2014 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/add-ons/decorators/BeDecorator/BeDecorator.cpp
- * (commit b1d497bb69)
- *
- * Authors (of Haiku's BeDecorator):
- *      Stephan Aßmus, superstippi@gmx.de
- *      DarkWyrm, bpmagic@columbus.rr.com
- *      John Scipione, jscipione@gmail.com
- *      Clemens Zeidler, haiku@clemens-zeidler.de
- */
+// SPDX-FileCopyrightText: 2001-2014 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+// SPDX-FileContributor: Clemens Zeidler <haiku@clemens-zeidler.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/add-ons/decorators/BeDecorator/BeDecorator.cpp
+// (commit b1d497bb69)
 
 #include <libngui/look/be/private/be_decorator.hpp>
 

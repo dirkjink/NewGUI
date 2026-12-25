@@ -1,6 +1,7 @@
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Assemble the cursor deliverable: hotspots from Haiku's CursorManager.cpp,
 22 px cursor crops and a gallery page."""
 import html, json, os, re, sys, urllib.parse

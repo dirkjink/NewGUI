@@ -1,21 +1,23 @@
-/*
- * Copyright 2026, The NewGUI Authors.
- * SPDX-License-Identifier: MIT-open-group AND HPND
- *
- * Ported from Haiku: src/kits/interface/RegionSupport.cpp (commit b1d497bb69),
- * which takes it from X11. The original notices follow and also cover
- * NewGUI's changes. A comparison with Haiku's file shows three kinds:
- * - names: types, functions, members and variables follow NewGUI's
- *   conventions, and the includes are NewGUI's;
- * - structure: the macros that add a rectangle are functions (append_rect(),
- *   merge_rect()); the loops of the generic operator, of coalescing, of
- *   subtraction and of the rectangle test are split into helper functions;
- *   the function banners are reduced to their descriptions; XOffsetRegion
- *   and the code Haiku had disabled are left out;
- * - memory: the rectangles of a result are collected in a std::vector, the set
- *   operations return the region, and the assertions are the standard assert,
- *   active in debug builds.
- */
+// SPDX-FileCopyrightText: 1987, 1988, 1998 The Open Group
+// SPDX-FileCopyrightText: 1987, 1988 Digital Equipment Corporation, Maynard, Massachusetts. All Rights Reserved
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT-open-group AND HPND
+
+// Ported from Haiku: src/kits/interface/RegionSupport.cpp (commit b1d497bb69),
+// which takes it from X11. The original notices follow and also cover
+// NewGUI's changes. A comparison with Haiku's file shows three kinds:
+// - names: types, functions, members and variables follow NewGUI's
+//   conventions, and the includes are NewGUI's;
+// - structure: the macros that add a rectangle are functions (append_rect(),
+//   merge_rect()); the loops of the generic operator, of coalescing, of
+//   subtraction and of the rectangle test are split into helper functions;
+//   the function banners are reduced to their descriptions; XOffsetRegion
+//   and the code Haiku had disabled are left out;
+// - memory: the rectangles of a result are collected in a std::vector, the set
+//   operations return the region, and the assertions are the standard assert,
+//   active in debug builds.
+
 /* $Xorg: Region.c,v 1.6 2001/02/09 02:03:35 xorgcvs Exp $ */
 /************************************************************************
 

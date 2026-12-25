@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
+
 """Run clang-tidy on what a pull request changes, not on the whole build.
 
 The preset "tidy" runs clang-tidy on every compiled file, which takes long.
@@ -10,8 +11,8 @@ change can affect:
 
 - every changed source file that compile_commands.json compiles, except
   foreign code in third_party/ and external/, which the build compiles
-  without clang-tidy (CMAKE_CXX_CLANG_TIDY "" in its block(), rule 7 of
-  the CMake structure guide);
+  without clang-tidy (CMAKE_C_CLANG_TIDY and CMAKE_CXX_CLANG_TIDY "" in
+  its block(), rule 7 of the CMake structure guide);
 - every source file that includes a changed header, directly or through
   other headers (the project's own #include lines, matched by path suffix,
   so a few more files than needed may be analyzed, never fewer);
@@ -27,8 +28,8 @@ of the real build.
 
 A change to the build or to clang-tidy's configuration can change the
 findings of every file; then the script builds the whole preset as before
-(cmake --build <build dir>, with CMAKE_CXX_CLANG_TIDY set at configure
-time). These are .clang-tidy, CMakePresets.json, the vcpkg manifest and
+(cmake --build <build dir>, with CMAKE_C_CLANG_TIDY and
+CMAKE_CXX_CLANG_TIDY set at configure time). These are .clang-tidy, CMakePresets.json, the vcpkg manifest and
 configuration, overlay ports, this script and the layout discovery it
 uses (layout.py), and the build files of the root or of a library package
 (below).

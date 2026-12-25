@@ -1,12 +1,11 @@
-/*
- * Copyright 2006-2010, Haiku Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: headers/private/interface/SplitLayout.h (commit
- * b1d497bb69). Internal, as in Haiku: SplitView is its interface.
- */
+// SPDX-FileCopyrightText: 2006-2010 Haiku Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: headers/private/interface/SplitLayout.h (commit
+// b1d497bb69). Internal, as in Haiku: SplitView is its interface.
+
 #pragma once
 
 #include <libngui/gfx/insets.hpp>

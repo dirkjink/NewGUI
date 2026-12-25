@@ -1,25 +1,21 @@
-/*
- * Copyright 2001-2025 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/MenuItem.cpp and SeparatorItem.cpp
- * (commit b1d497bb69), without archiving and BeOS compatibility. NewGUI:
- * - bounds_ is Haiku's inclusive rectangle; frame() gives it half-open.
- * - Drawing goes to the DrawContext; the colors Haiku set as the menu's low
- *   and high color are low_color() and high_color().
- * - The trigger index is a byte offset into the UTF-8 label (Haiku: a
- *   character index from set_trigger(), a byte offset from the menu's
- *   automatic triggers); the underline is measured by the text system.
- *
- * Authors (Haiku):
- *      Stefano Ceccherini, stefano.ceccherini@gmail.com
- *      Marc Flerackers, mflerackers@androme.be
- *      Bill Hayden, haydentech@users.sourceforge.net
- *      Olivier Milla
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Bill Hayden <haydentech@users.sourceforge.net>
+// SPDX-FileContributor: Olivier Milla
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/MenuItem.cpp and SeparatorItem.cpp
+// (commit b1d497bb69), without archiving and BeOS compatibility. NewGUI:
+// - bounds_ is Haiku's inclusive rectangle; frame() gives it half-open.
+// - Drawing goes to the DrawContext; the colors Haiku set as the menu's low
+//   and high color are low_color() and high_color().
+// - The trigger index is a byte offset into the UTF-8 label (Haiku: a
+//   character index from set_trigger(), a byte offset from the menu's
+//   automatic triggers); the underline is measured by the text system.
 
 #include <libngui/widgets/menu_item.hpp>
 

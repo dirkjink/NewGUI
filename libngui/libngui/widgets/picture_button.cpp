@@ -1,14 +1,11 @@
-/*
- * Copyright 2001-2013, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/PictureButton.cpp (commit b1d497bb69)
- *
- * Authors (Haiku):
- *      Graham MacDonald (macdonag@btopenworld.com)
- */
+// SPDX-FileCopyrightText: 2001-2013 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Graham MacDonald <macdonag@btopenworld.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/PictureButton.cpp (commit b1d497bb69)
+
 #include <libngui/widgets/picture_button.hpp>
 
 #include <libngui/accessibility/accessibility.hpp>

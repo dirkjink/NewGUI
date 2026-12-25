@@ -1,38 +1,34 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/TabView.cpp (commit b1d497bb69),
- * without archiving, scripting and BeOS compatibility. NewGUI:
- * - Ownership: the tab view owns its tabs; a tab owns its view while the
- *   view is not in the container view (Haiku: the tab owned it always).
- * - The geometry is Haiku's in half-open rectangles: tab_frame() covers the
- * same pixels, neighboring tabs share one. Sizes are pixel counts.
- * - fTabOffset is not ported: Haiku computes it in Select() but never
- *   uses it.
- * - remove_tab() of the last tab also clears the selection; Haiku kept it,
- *   so that the next tab added was never selected.
- * - Tab::set_view() of a tab in a tab view with a layout puts the new view
- *   into the card layout (Haiku left it out, so the page stayed empty).
- * - The views of the tabs lie on the surface the look fills a fancy border
- *   with (ControlLook::group_background(), specification 18.11).
- * - The look may set the height of the tabs (ControlLook::control_height(),
- *   specification 18.13) unless set_tab_height() set one; the pages are placed
- *   anew when the window or its look changes. A fancy box is the look's
- *   draw_tab_content_frame().
- * - A look may center the tabs and run the box through their middle
- *   (ControlLook::tab_bar(), specification 18.12); the label of the selected
- *   tab is drawn activated.
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      Jérôme Duval (korli@users.berlios.de)
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Artur Wyszynski
- *      Rene Gollent (rene@gollent.com)
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Jérôme Duval <korli@users.berlios.de>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Artur Wyszynski
+// SPDX-FileContributor: Rene Gollent <rene@gollent.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/TabView.cpp (commit b1d497bb69),
+// without archiving, scripting and BeOS compatibility. NewGUI:
+// - Ownership: the tab view owns its tabs; a tab owns its view while the
+//   view is not in the container view (Haiku: the tab owned it always).
+// - The geometry is Haiku's in half-open rectangles: tab_frame() covers the
+// same pixels, neighboring tabs share one. Sizes are pixel counts.
+// - fTabOffset is not ported: Haiku computes it in Select() but never
+//   uses it.
+// - remove_tab() of the last tab also clears the selection; Haiku kept it,
+//   so that the next tab added was never selected.
+// - Tab::set_view() of a tab in a tab view with a layout puts the new view
+//   into the card layout (Haiku left it out, so the page stayed empty).
+// - The views of the tabs lie on the surface the look fills a fancy border
+//   with (ControlLook::group_background(), specification 18.11).
+// - The look may set the height of the tabs (ControlLook::control_height(),
+//   specification 18.13) unless set_tab_height() set one; the pages are placed
+//   anew when the window or its look changes. A fancy box is the look's
+//   draw_tab_content_frame().
+// - A look may center the tabs and run the box through their middle
+//   (ControlLook::tab_bar(), specification 18.12); the label of the selected
+//   tab is drawn activated.
 
 #include <libngui/widgets/tab_view.hpp>
 

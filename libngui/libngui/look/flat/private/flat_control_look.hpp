@@ -1,13 +1,12 @@
-/*
- * Copyright 2021-2025 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/add-ons/control_look/FlatControlLook/FlatControlLook.h
- * (commit b1d497bb69), the look "flat". flat_control_look.cpp lists the changes
- * to the original.
- */
+// SPDX-FileCopyrightText: 2021-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/add-ons/control_look/FlatControlLook/FlatControlLook.h
+// (commit b1d497bb69), the look "flat". flat_control_look.cpp lists the changes
+// to the original.
+
 #pragma once
 
 #include <libngui/gfx/color.hpp>

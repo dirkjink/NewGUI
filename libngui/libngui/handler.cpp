@@ -1,16 +1,12 @@
-/*
- * Copyright 2001-2014, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/app/Handler.cpp (commit
- * b1d497bb69), in parts, which the comments below name.
- *
- * Authors (Haiku):
- *      Axel Dörfler, axeld@pinc-software.de
- *      Erik Jaesler, erik@cgsoftware.com
- */
+// SPDX-FileCopyrightText: 2001-2014 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Erik Jaesler <erik@cgsoftware.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/app/Handler.cpp (commit
+// b1d497bb69), in parts, which the comments below name.
 
 #include <libngui/handler.hpp>
 

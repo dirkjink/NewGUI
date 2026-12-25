@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Look plugins for LookPluginTest, one source for every kind of plugin the
 // loader must handle; LIBNGUI_TEST_PLUGIN_VARIANT chooses:

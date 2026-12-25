@@ -1,0 +1,3 @@
+base: valid-flat
+expect: TEST-8
+A fuzz target in C, but no preset fuzz that builds it for fuzzing.

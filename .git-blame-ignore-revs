@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Commits that only reformat; git blame skips them (GitHub by itself,
 # locally after: git config blame.ignoreRevsFile .git-blame-ignore-revs).
 
@@ -51,3 +55,8 @@ e82631b04f0c06c2ec0da0d7578659c116ef1c38
 fd2abe4725fa4f2c221d140ab447c405e59721b5
 535f510536e50df6ea92d933247e4a1f34725f93
 91c1246d86b9f4cc77acea1d66e1d9cc5cf86efa
+
+# Copyright and license in SPDX lines (ADR-158): file headers only, no
+# statement changed apart from the copyright texts that
+# generate-mime-table.py and vcpkg-sbom.py write.
+a5a2cd0f8f15be043c018718a04761bfa36e0f0e

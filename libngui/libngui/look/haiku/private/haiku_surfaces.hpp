@@ -1,14 +1,13 @@
-/*
- * Copyright 2009, Stephan Aßmus <superstippi@gmx.de>
- * Copyright 2012-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), what the buttons and the menu fields of the look Haiku have in
- * common.
- */
+// SPDX-FileCopyrightText: 2009 Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileCopyrightText: 2012-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
+// b1d497bb69), what the buttons and the menu fields of the look Haiku have in
+// common.
+
 #pragma once
 
 #include <libngui/gfx/color.hpp>

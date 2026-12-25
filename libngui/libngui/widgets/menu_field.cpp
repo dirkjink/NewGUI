@@ -1,29 +1,25 @@
-/*
- * Copyright 2001-2015 Haiku Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/MenuField.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI:
- * - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
- *   ones with the same edges.
- * - The tracking runs on the window's thread (MenuTracker), which redraws
- *   the field when it starts and ends (Haiku: _MenuTask() polled it); no
- *   MouseDownFilter, since the tracking gets all mouse events anyway.
- * - The special rectangle given to start_menu_bar() is on the screen.
- * - all_attached() fits the height only without layout.
- * - Colors from the palette: the label on the panel background (or the
- *   view color), the bar on the control background.
- * - The layout items are owned by their layout; an item and the field
- *   forget each other when either goes. The label item's width is a pixel
- *   count, one more than Haiku's.
- *
- * Authors (Haiku):
- *      Marc Flerackers, mflerackers@androme.be
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/MenuField.cpp (commit b1d497bb69),
+// without archiving and scripting. NewGUI:
+// - Sizes are pixel counts; Haiku's inclusive rectangles become half-open
+//   ones with the same edges.
+// - The tracking runs on the window's thread (MenuTracker), which redraws
+//   the field when it starts and ends (Haiku: _MenuTask() polled it); no
+//   MouseDownFilter, since the tracking gets all mouse events anyway.
+// - The special rectangle given to start_menu_bar() is on the screen.
+// - all_attached() fits the height only without layout.
+// - Colors from the palette: the label on the panel background (or the
+//   view color), the bar on the control background.
+// - The layout items are owned by their layout; an item and the field
+//   forget each other when either goes. The label item's width is a pixel
+//   count, one more than Haiku's.
 
 #include <libngui/widgets/menu_field.hpp>
 

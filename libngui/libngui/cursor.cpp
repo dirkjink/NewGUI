@@ -1,9 +1,7 @@
-/*
- * Copyright 2006-2009, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2006-2009 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Ported from Haiku: src/kits/app/Cursor.cpp (commit b1d497bb69), without
 // the app_server: a cursor is a platform::extension::CursorSpec. The R5 cursor

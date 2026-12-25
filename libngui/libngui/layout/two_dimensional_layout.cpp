@@ -1,24 +1,22 @@
-/*
- * Copyright 2006-2010, Ingo Weinhold <ingo_weinhold@gmx.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/TwoDimensionalLayout.cpp (commit
- * b1d497bb69), without archiving and debug output. NewGUI:
- * - Sizes are pixel counts: the "- 1" with the insets is gone.
- * - Insets and spacings are kept as given and resolved by
- *   LayoutUtils::compose_spacing() when they are used.
- * - The compound layouters are shared with std::shared_ptr (Haiku:
- *   BReferenceable); layouters and layout infos are owned by unique_ptr;
- *   the local and vertical compound layouters leave the layout contexts
- *   they listen to when they are destroyed.
- * - A column or row constraint with only one of minimum and maximum set
- *   has no limit on the other side; Haiku passed the unset maximum (-2) on,
- *   which made it the minimum.
- * - do_layout() lays out anew when a frame hook of an item added or
- *   removed items, or invalidated a layout this one is aligned with.
- */
+// SPDX-FileCopyrightText: 2006-2010 Ingo Weinhold <ingo_weinhold@gmx.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/TwoDimensionalLayout.cpp (commit
+// b1d497bb69), without archiving and debug output. NewGUI:
+// - Sizes are pixel counts: the "- 1" with the insets is gone.
+// - Insets and spacings are kept as given and resolved by
+//   LayoutUtils::compose_spacing() when they are used.
+// - The compound layouters are shared with std::shared_ptr (Haiku:
+//   BReferenceable); layouters and layout infos are owned by unique_ptr;
+//   the local and vertical compound layouters leave the layout contexts
+//   they listen to when they are destroyed.
+// - A column or row constraint with only one of minimum and maximum set
+//   has no limit on the other side; Haiku passed the unset maximum (-2) on,
+//   which made it the minimum.
+// - do_layout() lays out anew when a frame hook of an item added or
+//   removed items, or invalidated a layout this one is aligned with.
 
 #include <libngui/layout/two_dimensional_layout.hpp>
 

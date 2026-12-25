@@ -1,22 +1,18 @@
-/*
- * Copyright 2001-2008, Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/RadioButton.cpp (commit b1d497bb69).
- * NewGUI: asynchronous tracking only; vertically centered in a layout; no
- * archiving; set_value() looks for the other radio buttons among the
- * siblings only (Haiku's cases for a parent BBox are not ported). The icon is
- * Control's (set_icon()), drawn beside the label and counted in the preferred
- * size; scripting is Control's.
- * Sizes are pixel counts (Haiku's plus 1); the knob frame is Haiku's
- * inclusive one as a half-open rectangle, on the same pixels.
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      Stephan Aßmus <superstippi@gmx.de>
- */
+// SPDX-FileCopyrightText: 2001-2008 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/RadioButton.cpp (commit b1d497bb69).
+// NewGUI: asynchronous tracking only; vertically centered in a layout; no
+// archiving; set_value() looks for the other radio buttons among the
+// siblings only (Haiku's cases for a parent BBox are not ported). The icon is
+// Control's (set_icon()), drawn beside the label and counted in the preferred
+// size; scripting is Control's.
+// Sizes are pixel counts (Haiku's plus 1); the knob frame is Haiku's
+// inclusive one as a half-open rectangle, on the same pixels.
 
 #include <libngui/widgets/radio_button.hpp>
 

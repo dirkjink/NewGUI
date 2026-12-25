@@ -40,6 +40,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-009](009-no-haiku-compatibility.md) — No source or binary compatibility with Haiku (Accepted)
 - [ADR-012](012-marked-deviations.md) — Ported code fixes Haiku's bugs and marks every deviation (Accepted)
 - [ADR-013](013-provenance-and-licensing.md) — Provenance and licensing of ported and bundled material (Accepted)
+- [ADR-158](158-licensing-statements-follow-reuse.md) — Copyright and license statements follow REUSE (Accepted)
 - [ADR-014](014-language-and-toolchain.md) — C++23, compilers and namespace (Accepted)
 - [ADR-015](015-api-style.md) — API style: std::expected errors, unique_ptr ownership, standard types (Accepted)
 - [ADR-016](016-no-global-objects.md) — No global objects; process-wide replaceable defaults (Accepted)

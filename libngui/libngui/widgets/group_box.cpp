@@ -1,32 +1,28 @@
-/*
- * Copyright 2001-2022 Haiku, Inc. All Rights Reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Box.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI:
- * - Sizes and the layout data are pixel counts (Haiku's plus 1); the label
- *   box and the border are drawn on Haiku's pixels.
- * - The label view is added outside the layout (View::attach_child()), and
- *   set_layout() keeps it out; do_layout() therefore does not take it out and
- *   put it back.
- * - draw() clips the label out with Canvas::clip_out_rect(); the label is
- *   bold (Haiku sets be_bold_font), measured with TextSystem::get_default().
- * - The view color is the panel background, or the parent's when attached
- *   (adopt_parent_colors()).
- * - A look that fills groups (ControlLook::group_background(), specification
- *   18.11) gets a fancy box with its label above the surface, the child
- *   spaced by the look's group frame insets; the children but the label
- *   view lie on the surface (child_surface()).
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      DarkWyrm, bpmagic@columbus.rr.com
- *      Axel Dörfler, axeld@pinc-software.de
- *      Marc Flerackers, mflerackers@androme.be
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2001-2022 Haiku, Inc. All Rights Reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: DarkWyrm <bpmagic@columbus.rr.com>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Box.cpp (commit b1d497bb69),
+// without archiving and scripting. NewGUI:
+// - Sizes and the layout data are pixel counts (Haiku's plus 1); the label
+//   box and the border are drawn on Haiku's pixels.
+// - The label view is added outside the layout (View::attach_child()), and
+//   set_layout() keeps it out; do_layout() therefore does not take it out and
+//   put it back.
+// - draw() clips the label out with Canvas::clip_out_rect(); the label is
+//   bold (Haiku sets be_bold_font), measured with TextSystem::get_default().
+// - The view color is the panel background, or the parent's when attached
+//   (adopt_parent_colors()).
+// - A look that fills groups (ControlLook::group_background(), specification
+//   18.11) gets a fancy box with its label above the surface, the child
+//   spaced by the look's group frame insets; the children but the label
+//   view lie on the surface (child_surface()).
 
 #include <libngui/widgets/group_box.hpp>
 

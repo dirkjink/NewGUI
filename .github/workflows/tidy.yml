@@ -1,5 +1,5 @@
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
 
 # clang-tidy over every file a Linux build compiles (preset "tidy"), for main
@@ -65,7 +65,7 @@ jobs:
       - name: Configure and analyze
         run: |
           cmake --version
-          cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+          cmake --preset tidy -DCMAKE_C_CLANG_TIDY=clang-tidy-20 -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
           cmake --build --preset tidy
 
       # vcpkg's new packages for later runs, also when the step failed

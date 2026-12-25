@@ -1,17 +1,15 @@
-/*
- * Copyright 2010 Haiku, Inc. All rights reserved.
- * Copyright 2006, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/GroupLayout.cpp (commit b1d497bb69),
- * without archiving. NewGUI: the weights are kept in a list of the layout
- * instead of layout data allocated per item; the spacing is resolved when it
- * is used; the column and row constraints start with defaults, so that a
- * group whose items are all hidden reports defined values (Haiku left them
- * uninitialized); the minimum of a cell is 0 pixels (Haiku: -1).
- */
+// SPDX-FileCopyrightText: 2010 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2006 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/GroupLayout.cpp (commit b1d497bb69),
+// without archiving. NewGUI: the weights are kept in a list of the layout
+// instead of layout data allocated per item; the spacing is resolved when it
+// is used; the column and row constraints start with defaults, so that a
+// group whose items are all hidden reports defined values (Haiku left them
+// uninitialized); the minimum of a cell is 0 pixels (Haiku: -1).
 
 #include <libngui/layout/group_layout.hpp>
 

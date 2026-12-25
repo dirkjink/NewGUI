@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // libFuzzer's entry point LLVMFuzzerTestOneInput for one fuzz target, built
 // from the target file and this file (../cmake/libngui-fuzz-targets.cmake,

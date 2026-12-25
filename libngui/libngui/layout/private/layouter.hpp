@@ -1,16 +1,15 @@
-/*
- * Copyright 2006, Haiku Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/layouter/Layouter.h (commit
- * b1d497bb69). Internal to the layout engine.
- *
- * NewGUI: sizes are pixel counts (layout::LayoutUtils); the layouters
- * return unique_ptr instead of raw pointers and take the layout info by
- * reference.
- */
+// SPDX-FileCopyrightText: 2006 Haiku Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/layouter/Layouter.h (commit
+// b1d497bb69). Internal to the layout engine.
+//
+// NewGUI: sizes are pixel counts (layout::LayoutUtils); the layouters
+// return unique_ptr instead of raw pointers and take the layout info by
+// reference.
+
 #pragma once
 
 #include <cstdint>

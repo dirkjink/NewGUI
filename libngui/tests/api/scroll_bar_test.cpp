@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // ScrollBar (Haiku's BScrollBar): its settings, value, range, steps and
 // proportion, its target, its sizes, the mouse on its arrows, thumb and empty

@@ -1,26 +1,22 @@
-/*
- * Copyright 2001-2015, Haiku, Inc. All Rights Reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/StatusBar.cpp (commit b1d497bb69),
- * without archiving and scripting. NewGUI:
- * - The geometry is Haiku's in half-open rectangles; sizes are pixel counts,
- *   Haiku's plus 1.
- * - The bar color follows the palette until set_bar_color(); the background
- *   is the parent's view color (Haiku: AdoptParentColors(), low color), and
- *   the view fills nothing itself.
- * - Text is measured with TextSystem::get_default() and drawn with the
- *   DrawContext's text system, in the view's font (the plain role until
- *   View::set_font()).
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      Axel Dörfler, axeld@pinc-software.de
- *      Stephan Aßmus <superstippi@gmx.de>
- *      Joseph Groover <looncraz@looncraz.net>
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All Rights Reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Axel Dörfler <axeld@pinc-software.de>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Joseph Groover <looncraz@looncraz.net>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/StatusBar.cpp (commit b1d497bb69),
+// without archiving and scripting. NewGUI:
+// - The geometry is Haiku's in half-open rectangles; sizes are pixel counts,
+//   Haiku's plus 1.
+// - The bar color follows the palette until set_bar_color(); the background
+//   is the parent's view color (Haiku: AdoptParentColors(), low color), and
+//   the view fills nothing itself.
+// - Text is measured with TextSystem::get_default() and drawn with the
+//   DrawContext's text system, in the view's font (the plain role until
+//   View::set_font()).
 
 #include <libngui/widgets/status_bar.hpp>
 

@@ -1,14 +1,13 @@
-/*
- * Copyright 2007, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/layouter/ComplexLayouter.h (commit
- * b1d497bb69).
- *
- * Layouter implementation that can handle complex constraints.
- */
+// SPDX-FileCopyrightText: 2007 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/layouter/ComplexLayouter.h (commit
+// b1d497bb69).
+//
+// Layouter implementation that can handle complex constraints.
+
 #pragma once
 
 #include <libngui/layout/private/layouter.hpp>

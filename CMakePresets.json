@@ -17,6 +17,7 @@
       "installDir": "${sourceDir}/build/${presetName}-install",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CMAKE_C_EXTENSIONS": "OFF",
         "CMAKE_CXX_EXTENSIONS": "OFF",
         "LIBNGUI_SNAPSHOT_REPORT_DIR": "${sourceDir}/build/${presetName}/snapshot-report",
         "LIBNGUI_WITH_TEXT": "ON",
@@ -33,8 +34,13 @@
     {
       "name": "flags",
       "hidden": true,
+      "description": "The warning flags of every GCC and Clang preset, once: WARNING_FLAGS, which the presets that set their own CMAKE_C_FLAGS and CMAKE_CXX_FLAGS begin with (a preset cannot append to a cache variable). The workspace enables both languages, although no package is in C: CMake would warn that the flags of a language it does not enable are unused.",
+      "environment": {
+        "WARNING_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -Wvla"
+      },
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time"
+        "CMAKE_C_FLAGS": "$env{WARNING_FLAGS}",
+        "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS}"
       }
     },
     {
@@ -69,7 +75,8 @@
         "flags"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -ffile-prefix-map=${sourceDir}/=",
+        "CMAKE_C_FLAGS": "$env{WARNING_FLAGS} -ffile-prefix-map=${sourceDir}/=",
+        "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} -ffile-prefix-map=${sourceDir}/=",
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_SHARED_LIBS": "OFF",
         "CMAKE_COMPILE_WARNING_AS_ERROR": "ON"
@@ -82,6 +89,7 @@
         "base"
       ],
       "cacheVariables": {
+        "CMAKE_C_FLAGS": "/DWIN32 /D_WINDOWS /utf-8 /W4",
         "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /utf-8 /Zc:__cplusplus /permissive- /W4",
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_SHARED_LIBS": "OFF",
@@ -96,6 +104,7 @@
         "base"
       ],
       "cacheVariables": {
+        "CMAKE_C_FLAGS": "/DWIN32 /D_WINDOWS /utf-8 /W4",
         "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /utf-8 /Zc:__cplusplus /permissive- /W4 /wd4251",
         "CMAKE_BUILD_TYPE": "Release",
         "BUILD_SHARED_LIBS": "ON",
@@ -123,6 +132,7 @@
         "dev"
       ],
       "cacheVariables": {
+        "CMAKE_C_CLANG_TIDY": "clang-tidy",
         "CMAKE_CXX_CLANG_TIDY": "clang-tidy",
         "LIBNGUI_WITH_SKIA": "ON",
         "LIBNGUI_WITH_BLEND2D": "ON",
@@ -142,7 +152,8 @@
         "dev"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+        "CMAKE_C_FLAGS": "$env{WARNING_FLAGS} -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+        "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
         "CMAKE_MODULE_LINKER_FLAGS": "-fsanitize=address,undefined"
@@ -155,7 +166,8 @@
         "dev"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=thread -fno-omit-frame-pointer",
+        "CMAKE_C_FLAGS": "$env{WARNING_FLAGS} -fsanitize=thread -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} -fsanitize=thread -fno-omit-frame-pointer",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=thread",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=thread",
         "CMAKE_MODULE_LINKER_FLAGS": "-fsanitize=thread"
@@ -168,7 +180,8 @@
         "dev"
       ],
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time --coverage -fprofile-update=atomic",
+        "CMAKE_C_FLAGS": "$env{WARNING_FLAGS} --coverage -fprofile-update=atomic",
+        "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} --coverage -fprofile-update=atomic",
         "CMAKE_EXE_LINKER_FLAGS": "--coverage",
         "CMAKE_SHARED_LINKER_FLAGS": "--coverage",
         "CMAKE_MODULE_LINKER_FLAGS": "--coverage",
@@ -186,8 +199,24 @@
       "inherits": [
         "dev"
       ],
+      "condition": {
+        "type": "allOf",
+        "conditions": [
+          {
+            "type": "matches",
+            "string": "$env{CC}",
+            "regex": "clang"
+          },
+          {
+            "type": "matches",
+            "string": "$env{CXX}",
+            "regex": "clang"
+          }
+        ]
+      },
       "cacheVariables": {
-        "CMAKE_CXX_FLAGS": "-Wall -Wextra -Wpedantic -Wconversion -Wdate-time -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+        "CMAKE_C_FLAGS": "$env{WARNING_FLAGS} -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
+        "CMAKE_CXX_FLAGS": "$env{WARNING_FLAGS} -fsanitize=address,undefined,fuzzer-no-link -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
         "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=address,undefined",
         "CMAKE_MODULE_LINKER_FLAGS": "-fsanitize=address,undefined",
@@ -235,6 +264,7 @@
         "base"
       ],
       "cacheVariables": {
+        "CMAKE_C_FLAGS": "/DWIN32 /D_WINDOWS /utf-8 /W4",
         "CMAKE_CXX_FLAGS": "/DWIN32 /D_WINDOWS /GR /EHsc /utf-8 /Zc:__cplusplus /permissive- /W4",
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "BUILD_SHARED_LIBS": "OFF",

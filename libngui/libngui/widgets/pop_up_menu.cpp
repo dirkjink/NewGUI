@@ -1,19 +1,15 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/PopUpMenu.cpp (commit
- * b1d497bb69), without archiving and scripting. NewGUI:
- * go() starts the tracking on the window's thread and returns at once
- * (Haiku: a tracking thread, and _WaitMenu() unless asynchronous); the
- * tracking is MenuTracker's (_StartTrack()).
- *
- * Authors (Haiku):
- *      Marc Flerackers, mflerackers@androme.be
- *      Stefano Ceccherini, burton666@libero.it
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/PopUpMenu.cpp (commit
+// b1d497bb69), without archiving and scripting. NewGUI:
+// go() starts the tracking on the window's thread and returns at once
+// (Haiku: a tracking thread, and _WaitMenu() unless asynchronous); the
+// tracking is MenuTracker's (_StartTrack()).
 
 #include <libngui/widgets/pop_up_menu.hpp>
 

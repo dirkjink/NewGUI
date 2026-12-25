@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # Everything transient lives below build/: one directory per preset
 # (binaryDir) plus its install staging area (installDir).
 /build/

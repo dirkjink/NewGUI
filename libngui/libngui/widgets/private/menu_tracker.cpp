@@ -1,53 +1,49 @@
-/*
- * Copyright 2001-2025 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/MenuBar.cpp (_Track(),
- * _StealFocus(), _RestoreFocus()) and Menu.cpp (_Track(),
- * _UpdateStateOpenSelect(), _UpdateNavigationArea(), _UpdateStateClose(),
- * KeyDown(), _SelectNextItem(), _NextItem()), commit b1d497bb69. NewGUI:
- * - One object follows the mouse for the bar and all its open menus, on
- *   the window's thread: each mouse event (in screen coordinates) is
- *   evaluated as Haiku's polling loops would evaluate it, at the level of
- *   the deepest open menu under the mouse, else at the bar's.
- * - The close rules (sticky mode, choosing on release) are applied when
- *   the buttons change, as Haiku's loops did after waiting for a change.
- * - Submenus open at once (Haiku's kOpenSubmenuDelay is 0); while the
- *   mouse rests in a navigation area, a tick re-evaluates it after Haiku's
- *   timeout of one second (on Clock::get_default()).
- * - The keys go to the deepest open menu, else to the bar (Haiku's
- *   app_server gave them to the frontmost menu window): BMenu::KeyDown()
- *   is evaluated here. While the keyboard navigates (Haiku's
- *   MENU_STATE_KEY_TO_SUBMENU), the mouse outside the menus does not
- *   deselect; the mouse over an item takes over again.
- * - Enter, Space and a trigger open the submenu of an item that has one,
- *   with its first item selected, instead of invoking the item and
- *   closing (Haiku); a disabled item's trigger does nothing; triggers
- *   ignore the case of ASCII letters.
- * - next_item() also reaches the last item when none is selected.
- * - Page Up and Page Down scroll a menu that has scrollers by a page
- *   (scroll_page()); no obscure_cursor().
- * - A stand-alone pop-up menu (Haiku's BPopUpMenu::_StartTrack() and
- *   BMenu::Track()) is the root instead of a bar: outside all menus the
- *   root's rules of BMenu::_Track() apply. Released within the click time
- *   it stays open (Haiku tracked it a second time, sticky); its window's
- *   menus_beginning() and menus_ended() are not called, as in Haiku.
- * - A pop-up menu that has a supermenu (a MenuField's menu opened with
- *   go()) is tracked as the root: the tracking does not climb into its
- *   supermenu nor select there (Haiku's BMenu::_Track() gave the tracking
- *   back to the supermenu as soon as the mouse left the menu, which ended
- *   such a go() at once).
- * - A MenuField's bar always tracks its one item, wherever the mouse is
- *   (Haiku's _BMCMenuBar_ case of BMenuBar::_Track()); the field is
- *   redrawn when tracking starts and ends (Haiku: BMenuField::_MenuTask()).
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      Stefano Ceccherini, stefano.ceccherini@gmail.com
- *      Marc Flerackers, mflerackers@androme.be
- */
+// SPDX-FileCopyrightText: 2001-2025 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileContributor: Stefano Ceccherini <stefano.ceccherini@gmail.com>
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/MenuBar.cpp (_Track(),
+// _StealFocus(), _RestoreFocus()) and Menu.cpp (_Track(),
+// _UpdateStateOpenSelect(), _UpdateNavigationArea(), _UpdateStateClose(),
+// KeyDown(), _SelectNextItem(), _NextItem()), commit b1d497bb69. NewGUI:
+// - One object follows the mouse for the bar and all its open menus, on
+//   the window's thread: each mouse event (in screen coordinates) is
+//   evaluated as Haiku's polling loops would evaluate it, at the level of
+//   the deepest open menu under the mouse, else at the bar's.
+// - The close rules (sticky mode, choosing on release) are applied when
+//   the buttons change, as Haiku's loops did after waiting for a change.
+// - Submenus open at once (Haiku's kOpenSubmenuDelay is 0); while the
+//   mouse rests in a navigation area, a tick re-evaluates it after Haiku's
+//   timeout of one second (on Clock::get_default()).
+// - The keys go to the deepest open menu, else to the bar (Haiku's
+//   app_server gave them to the frontmost menu window): BMenu::KeyDown()
+//   is evaluated here. While the keyboard navigates (Haiku's
+//   MENU_STATE_KEY_TO_SUBMENU), the mouse outside the menus does not
+//   deselect; the mouse over an item takes over again.
+// - Enter, Space and a trigger open the submenu of an item that has one,
+//   with its first item selected, instead of invoking the item and
+//   closing (Haiku); a disabled item's trigger does nothing; triggers
+//   ignore the case of ASCII letters.
+// - next_item() also reaches the last item when none is selected.
+// - Page Up and Page Down scroll a menu that has scrollers by a page
+//   (scroll_page()); no obscure_cursor().
+// - A stand-alone pop-up menu (Haiku's BPopUpMenu::_StartTrack() and
+//   BMenu::Track()) is the root instead of a bar: outside all menus the
+//   root's rules of BMenu::_Track() apply. Released within the click time
+//   it stays open (Haiku tracked it a second time, sticky); its window's
+//   menus_beginning() and menus_ended() are not called, as in Haiku.
+// - A pop-up menu that has a supermenu (a MenuField's menu opened with
+//   go()) is tracked as the root: the tracking does not climb into its
+//   supermenu nor select there (Haiku's BMenu::_Track() gave the tracking
+//   back to the supermenu as soon as the mouse left the menu, which ended
+//   such a go() at once).
+// - A MenuField's bar always tracks its one item, wherever the mouse is
+//   (Haiku's _BMCMenuBar_ case of BMenuBar::_Track()); the field is
+//   redrawn when tracking starts and ends (Haiku: BMenuField::_MenuTask()).
 
 #include <libngui/widgets/private/menu_tracker.hpp>
 

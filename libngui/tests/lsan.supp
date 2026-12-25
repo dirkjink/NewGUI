@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
+# SPDX-License-Identifier: MIT
+
 # LeakSanitizer suppressions for the tests (LSAN_OPTIONS, tests/CMakeLists.txt).
 #
 # fontconfig keeps global state for the life of the process (interned

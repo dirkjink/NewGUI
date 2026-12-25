@@ -1,19 +1,15 @@
-/*
- * Copyright 2005-2009, Haiku Inc. All Rights Reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/ChannelSlider.cpp (commit
- * b1d497bb69), without archiving, the knob bitmaps and the backing
- * bitmap. NewGUI: the channels' area computed once (channel_area()), the
- * grooves from half a thumb to half a thumb, the mouse mapped along the
- * groove and clamped; half-open rectangles and pixel counts.
- *
- * Authors (Haiku):
- *      Stefano Ceccherini (burton666@libero.it)
- *      Stephan Aßmus <superstippi@gmx.de>
- */
+// SPDX-FileCopyrightText: 2005-2009 Haiku Inc. All Rights Reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/ChannelSlider.cpp (commit
+// b1d497bb69), without archiving, the knob bitmaps and the backing
+// bitmap. NewGUI: the channels' area computed once (channel_area()), the
+// grooves from half a thumb to half a thumb, the mouse mapped along the
+// groove and clamped; half-open rectangles and pixel counts.
 
 #include <libngui/widgets/channel_slider.hpp>
 

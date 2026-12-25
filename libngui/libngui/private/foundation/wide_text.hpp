@@ -1,8 +1,7 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
 #pragma once
 
 // UTF-8 to UTF-16 and back for the Win32 API, which takes and gives text as

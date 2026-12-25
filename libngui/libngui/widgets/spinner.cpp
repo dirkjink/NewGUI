@@ -1,15 +1,11 @@
-/*
- * Copyright 2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/Spinner.cpp (commit b1d497bb69),
- * without archiving. NewGUI: the listed scripting properties are answered.
- *
- * Authors (Haiku):
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/Spinner.cpp (commit b1d497bb69),
+// without archiving. NewGUI: the listed scripting properties are answered.
 
 #include <libngui/widgets/spinner.hpp>
 

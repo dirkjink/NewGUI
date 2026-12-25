@@ -1,21 +1,16 @@
-/*
- * Copyright 2009, Stephan Aßmus <superstippi@gmx.de>
- * Copyright 2012-2020 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
- * b1d497bb69), the part of HaikuControlLook that draws the menus,
- * their items, the menu bar and the menu fields.
- *
- * The rest of the class is in haiku_control_look.cpp, whose header lists the
- * changes to the original.
- *
- * Authors (Haiku):
- *      Stephan Aßmus, superstippi@gmx.de
- *      John Scipione, jscipione@gmail.com
- */
+// SPDX-FileCopyrightText: 2009 Stephan Aßmus <superstippi@gmx.de>
+// SPDX-FileCopyrightText: 2012-2020 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: John Scipione <jscipione@gmail.com>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/HaikuControlLook.cpp (commit
+// b1d497bb69), the part of HaikuControlLook that draws the menus,
+// their items, the menu bar and the menu fields.
+//
+// The rest of the class is in haiku_control_look.cpp, whose header lists the
+// changes to the original.
 
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>

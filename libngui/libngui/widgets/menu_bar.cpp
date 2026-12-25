@@ -1,18 +1,14 @@
-/*
- * Copyright 2001-2015, Haiku Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/MenuBar.cpp (commit b1d497bb69),
- * without archiving and scripting; the tracking is MenuTracker, which also
- * steals and restores the focus.
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      Stefano Ceccherini (burton666@libero.it)
- *      Stephan Aßmus <superstippi@gmx.de>
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stefano Ceccherini <burton666@libero.it>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/MenuBar.cpp (commit b1d497bb69),
+// without archiving and scripting; the tracking is MenuTracker, which also
+// steals and restores the focus.
 
 #include <libngui/widgets/menu_bar.hpp>
 

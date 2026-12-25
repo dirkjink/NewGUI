@@ -1,39 +1,37 @@
-/*
- * Copyright 2007, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/layouter/ComplexLayouter.cpp (commit
- * b1d497bb69). NewGUI: sizes are pixel counts, so the "+ 1" and "- 1" at
- * the interface are gone (Haiku counts pixels internally as well); arrays
- * became std::vector, the constraints are owned by constraint_storage_; the
- * tracing is gone; preferred_size() validates first, as min_size() does.
- *
- * Corrections, all found by fuzzing (layouter.fuzz.cpp beside this file)
- * and explained where they are:
- * - validate_layout() is new. Haiku computes the bounds of the sums
- *   c[i] = x_1 + ... + x_i by propagating them back and forth and relaxes
- *   conflicting maximums on the way; that lost bounds (an element covered
- *   only by spans lost the minimums before it), kept bounds of relaxed
- *   constraints, and could end inconsistent, so that layouts had elements
- *   of negative size. The constraints are differences of sums, so their
- *   exact bounds are shortest paths; NewGUI computes them incrementally
- *   and relaxes conflicting maximums as Haiku means to: in Haiku's order,
- *   each as little as needed. Where Haiku's propagation is right, the
- *   bounds are the same.
- * - Every element starts with the constraint 0 <= x_i <= unlimited, which
- *   Haiku has only implicitly.
- * - Constraint() raises its maximum to its minimum, and is_satisfied()
- *   checks the right elements against the relaxed maximum.
- * - add_optimizer_constraints() gives the optimizer all constraints.
- * - layout_elements() rounds sums just below an integer up for the size as
- * well.
- * - clone_layouter() copies the relaxed maximums and the bounds.
- * - add_constraints() limits a minimum as it limits a maximum, to
- *   size_unlimited / element count, and the spacing is multiplied in 64
- *   bits: sums of minimums left the 32 bits the layout counts in.
- */
+// SPDX-FileCopyrightText: 2007 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/layouter/ComplexLayouter.cpp (commit
+// b1d497bb69). NewGUI: sizes are pixel counts, so the "+ 1" and "- 1" at
+// the interface are gone (Haiku counts pixels internally as well); arrays
+// became std::vector, the constraints are owned by constraint_storage_; the
+// tracing is gone; preferred_size() validates first, as min_size() does.
+//
+// Corrections, all found by fuzzing (layouter.fuzz.cpp beside this file)
+// and explained where they are:
+// - validate_layout() is new. Haiku computes the bounds of the sums
+//   c[i] = x_1 + ... + x_i by propagating them back and forth and relaxes
+//   conflicting maximums on the way; that lost bounds (an element covered
+//   only by spans lost the minimums before it), kept bounds of relaxed
+//   constraints, and could end inconsistent, so that layouts had elements
+//   of negative size. The constraints are differences of sums, so their
+//   exact bounds are shortest paths; NewGUI computes them incrementally
+//   and relaxes conflicting maximums as Haiku means to: in Haiku's order,
+//   each as little as needed. Where Haiku's propagation is right, the
+//   bounds are the same.
+// - Every element starts with the constraint 0 <= x_i <= unlimited, which
+//   Haiku has only implicitly.
+// - Constraint() raises its maximum to its minimum, and is_satisfied()
+//   checks the right elements against the relaxed maximum.
+// - add_optimizer_constraints() gives the optimizer all constraints.
+// - layout_elements() rounds sums just below an integer up for the size as
+// well.
+// - clone_layouter() copies the relaxed maximums and the bounds.
+// - add_constraints() limits a minimum as it limits a maximum, to
+//   size_unlimited / element count, and the spacing is multiplied in 64
+//   bits: sums of minimums left the 32 bits the layout counts in.
 
 #include <libngui/layout/private/complex_layouter.hpp>
 

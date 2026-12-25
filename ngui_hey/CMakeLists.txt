@@ -1,5 +1,5 @@
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
+#
 # SPDX-License-Identifier: MIT
 
 # ngui-hey: scripting from the command line (specification 20.7), as
@@ -43,3 +43,5 @@ set_target_properties(ngui_hey PROPERTIES
     INSTALL_RPATH ${rpath_origin}/${bin_to_lib})
 
 install(TARGETS ngui_hey)
+install(FILES LICENSE
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/ngui_hey)

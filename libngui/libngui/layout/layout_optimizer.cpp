@@ -1,21 +1,19 @@
-/*
- * Copyright 2007, Ingo Weinhold <bonefish@cs.tu-berlin.de>.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/layouter/LayoutOptimizer.cpp (commit
- * b1d497bb69). NewGUI: the active set method is Haiku's, the solution of its
- * subproblems is not. Haiku treats the constraints as any matrix (QR
- * decomposition, elimination of dependent rows, dense products), which costs
- * the cube of the variables in every iteration: a grid of 512 columns with
- * spans did not finish within a minute. Here the solver uses that every
- * constraint bounds the difference of two variables. add_constraints_from()
- * copies the constraints of the other optimizer: Haiku counted its own (none,
- * when it is called on a fresh clone) and so copied nothing. The active-set
- * loop gives up after a number of iterations that grows with the constraints;
- * Haiku's ran until it found the optimum.
- */
+// SPDX-FileCopyrightText: 2007 Ingo Weinhold <bonefish@cs.tu-berlin.de>
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/layouter/LayoutOptimizer.cpp (commit
+// b1d497bb69). NewGUI: the active set method is Haiku's, the solution of its
+// subproblems is not. Haiku treats the constraints as any matrix (QR
+// decomposition, elimination of dependent rows, dense products), which costs
+// the cube of the variables in every iteration: a grid of 512 columns with
+// spans did not finish within a minute. Here the solver uses that every
+// constraint bounds the difference of two variables. add_constraints_from()
+// copies the constraints of the other optimizer: Haiku counted its own (none,
+// when it is called on a fresh clone) and so copied nothing. The active-set
+// loop gives up after a number of iterations that grows with the constraints;
+// Haiku's ran until it found the optimum.
 
 #include <libngui/layout/private/layout_optimizer.hpp>
 

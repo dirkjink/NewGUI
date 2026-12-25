@@ -1,9 +1,7 @@
-/*
- * Copyright 2001-2015, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // Haiku's BFilePanel (headers/os/storage/FilePanel.h, the Tracker's
 // TFilePanel, commit b1d497bb69) over the system's file dialog

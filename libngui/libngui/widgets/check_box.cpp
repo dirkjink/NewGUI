@@ -1,22 +1,18 @@
-/*
- * Copyright 2001-2015 Haiku, Inc. All rights reserved.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/CheckBox.cpp (commit b1d497bb69).
- * NewGUI: asynchronous tracking only; no archiving. The icon is Control's
- * (set_icon()), drawn beside the label and counted in the preferred size;
- * scripting is Control's. Sizes are pixel counts (Haiku's plus 1); the box
- * frame is
- * Haiku's inclusive one as a half-open rectangle, on the same pixels.
- * Measured with TextSystem::get_default() in the view's font (View::set_font();
- * the plain role without one).
- *
- * Authors (Haiku):
- *      Marc Flerackers (mflerackers@androme.be)
- *      Stephan Aßmus <superstippi@gmx.de>
- */
+// SPDX-FileCopyrightText: 2001-2015 Haiku, Inc. All rights reserved.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+// SPDX-FileContributor: Marc Flerackers <mflerackers@androme.be>
+// SPDX-FileContributor: Stephan Aßmus <superstippi@gmx.de>
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/CheckBox.cpp (commit b1d497bb69).
+// NewGUI: asynchronous tracking only; no archiving. The icon is Control's
+// (set_icon()), drawn beside the label and counted in the preferred size;
+// scripting is Control's. Sizes are pixel counts (Haiku's plus 1); the box
+// frame is
+// Haiku's inclusive one as a half-open rectangle, on the same pixels.
+// Measured with TextSystem::get_default() in the view's font (View::set_font();
+// the plain role without one).
 
 #include <libngui/widgets/check_box.hpp>
 

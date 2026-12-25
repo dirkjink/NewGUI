@@ -1,19 +1,17 @@
-/*
- * Copyright 2011, Haiku, Inc.
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- *
- * Ported from Haiku: src/kits/interface/layouter/CollapsingLayouter.cpp
- * (commit b1d497bb69). NewGUI: BObjectList and raw pointers became
- * std::vector and unique_ptr. set_to() copies the constraints in their
- * order; Haiku reversed it, and add_constraints() reverses it once more,
- * so a clone of a clone added them in a different order than its original.
- * Elements without a position get no weight; Haiku passed position -1,
- * which the layouters ignore. A constraint added to an existing layouter
- * goes to the element's collapsed position; Haiku passed the element's own
- * index, which is another element once one before it has collapsed.
- */
+// SPDX-FileCopyrightText: 2011 Haiku, Inc.
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// Ported from Haiku: src/kits/interface/layouter/CollapsingLayouter.cpp
+// (commit b1d497bb69). NewGUI: BObjectList and raw pointers became
+// std::vector and unique_ptr. set_to() copies the constraints in their
+// order; Haiku reversed it, and add_constraints() reverses it once more,
+// so a clone of a clone added them in a different order than its original.
+// Elements without a position get no weight; Haiku passed position -1,
+// which the layouters ignore. A constraint added to an existing layouter
+// goes to the element's collapsed position; Haiku passed the element's own
+// index, which is another element once one before it has collapsed.
 
 #include <libngui/layout/private/collapsing_layouter.hpp>
 

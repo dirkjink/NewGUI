@@ -1,8 +1,6 @@
-/*
- * Copyright 2026, The NewGUI Authors. All rights reserved.
- * Distributed under the terms of the MIT License.
- * SPDX-License-Identifier: MIT
- */
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
 
 // A program that must not link (SdlHiddenTest): it uses ngui::sdl3 and calls
 // SDL itself, declared by hand as no SDL header reaches it. Not built with

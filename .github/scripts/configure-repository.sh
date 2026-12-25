@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Copyright 2026, The NewGUI Authors. All rights reserved.
-# Distributed under the terms of the MIT License.
-# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: 2026 The NewGUI Authors
 #
+# SPDX-License-Identifier: MIT
+
 # Applies the repository settings this project relies on, through the
 # GitHub API (gh, logged in with admin rights on the repository). Safe to
 # run again: every step sets the state, none adds to it.
@@ -24,6 +24,9 @@
 #     (.github/workflows/scorecard.yml);
 #   - GitHub Pages from the Docs workflow, deployable from "main" only.
 #
+# Stops before the first change if the default branch is not "main": the
+# workflows, the settings below and the links name that branch.
+#
 # Usage: .github/scripts/configure-repository.sh [<owner>/<repo>]
 #        (default: the repository of the current checkout)
 
@@ -33,6 +36,17 @@ repo="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 owner="${repo%%/*}"
 name="${repo#*/}"
 api() { gh api -H "Accept: application/vnd.github+json" "$@"; }
+
+default_branch=$(api "repos/$repo" --jq .default_branch)
+if [ "$default_branch" != main ]; then
+  {
+    echo "error: the default branch of $repo is '$default_branch', not 'main';" \
+      "nothing was changed."
+    echo "The workflows and these settings name 'main'. Rename the branch, then run this again:"
+    echo "  gh api -X POST 'repos/$repo/branches/$default_branch/rename' -f new_name=main"
+  } >&2
+  exit 1
+fi
 echo "configuring $repo"
 
 description=$(jq -r '.description // empty' vcpkg.json)
