@@ -4,6 +4,8 @@
 
 #include <libngui/platform/sdl3/windows/private/win_accent.hpp>
 
+#include <libngui/private/foundation/start_thread.hpp>
+
 #include <cstdint>
 #include <mutex>
 #include <optional>
@@ -38,7 +40,7 @@ class WinAccent final : public SystemAccent {
     // its changes are not heard. Nothing is thrown out of the constructor,
     // whose callers return no error (Platform::accent_color()).
     try {
-      thread_ = std::thread([this] { run(); });
+      thread_ = ngui::details::start_thread([this] { run(); });
     } catch (const std::system_error&) {
       thread_ = std::thread();
     }

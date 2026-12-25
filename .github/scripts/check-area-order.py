@@ -36,7 +36,7 @@ AREAS = (
     ("gfx", ("gfx/", "mime_type")),
     ("messaging", ("app_defs", "autolock", "handler", "invocation", "invoker", "locker", "looper", "looper_port",
                    "message", "message_*", "messenger", "platform_event", "property_info",
-                   "scripting_support")),
+                   "scripting_support", "thread_activity")),
     ("locale", ("locale/",)),
     ("text", ("text/",)),
     ("svg", ("svg/",)),

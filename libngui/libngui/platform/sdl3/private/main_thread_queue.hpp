@@ -11,7 +11,6 @@
 #include <atomic>
 #include <cstddef>
 #include <deque>
-#include <exception>
 #include <functional>
 #include <future>
 #include <memory>
@@ -79,7 +78,9 @@ class MainThreadQueue {
   }
 
   // Runs \a task on the main thread and returns its result; from the
-  // main thread directly. An exception of \a task reaches the caller.
+  // main thread directly. An exception of \a task is not caught and handed
+  // to the caller: it ends the program on the main thread, where the stack
+  // still shows what threw (ADR-161).
   // A queued task is never dropped unrun, so the caller sees no
   // std::future_error: the queue lives in the platform's state, which the
   // caller holds, and ~SdlPlatform runs what is queued before it shuts SDL
@@ -108,15 +109,11 @@ class MainThreadQueue {
     auto call = std::make_shared<Call>(std::move(task), std::promise<Result>{});
     auto result = call->promise.get_future();
     queue([call] {
-      try {
-        if constexpr (std::is_void_v<Result>) {
-          call->task();
-          call->promise.set_value();
-        } else {
-          call->promise.set_value(call->task());
-        }
-      } catch (...) {
-        call->promise.set_exception(std::current_exception());
+      if constexpr (std::is_void_v<Result>) {
+        call->task();
+        call->promise.set_value();
+      } else {
+        call->promise.set_value(call->task());
       }
     });
     return result.get();

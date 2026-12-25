@@ -11,6 +11,7 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/foundation/environment.hpp>
+#include <libngui/private/foundation/start_thread.hpp>
 #include <libngui/private/foundation/utf8_path.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/property_info.hpp>
@@ -456,7 +457,8 @@ std::expected<std::unique_ptr<RemoteServer>, Error> RemoteServer::start(
   // (Looper::run()), and the server, which never ran, takes its socket and
   // token away again as it goes.
   try {
-    server->thread_ = std::thread([raw = server.get()] { raw->run(); });
+    server->thread_ =
+        ngui::details::start_thread([raw = server.get()] { raw->run(); });
   } catch (const std::system_error& error) {
     return failure(
         ErrorCode::out_of_memory,
