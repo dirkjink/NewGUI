@@ -150,7 +150,10 @@ class LIBNGUI_EXPORT ColorControl : public Control {
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
   /// \return The message, owned by the control; nullptr if none is set.
-  [[nodiscard]] Message* modification_message() const;
+  [[nodiscard]] Message* modification_message();
+  /// As above, for a control that is only read (ADR-162).
+  /// \return The message, owned by the control; nullptr if none is set.
+  [[nodiscard]] const Message* modification_message() const;
   /// Chooses and steps a ramp (not in palette mode, and only while enabled).
   /// \param bytes The typed text, UTF-8; arrow keys as their key codes.
   void key_down(std::string_view bytes) override;

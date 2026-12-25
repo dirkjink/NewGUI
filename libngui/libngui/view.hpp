@@ -455,7 +455,12 @@ class LIBNGUI_EXPORT View : public Handler {
   /// \param direction Which bar: the horizontal or the vertical one.
   /// \return The scroll bar, not owned by the view; nullptr if none targets
   /// it.
-  [[nodiscard]] widgets::ScrollBar* scroll_bar(
+  [[nodiscard]] widgets::ScrollBar* scroll_bar(layout::Orientation direction);
+  /// As above, for a view that is only read (ADR-162).
+  /// \param direction Which bar: the horizontal or the vertical one.
+  /// \return The scroll bar, not owned by the view; nullptr if none targets
+  /// it.
+  [[nodiscard]] const widgets::ScrollBar* scroll_bar(
       layout::Orientation direction) const;
   /// Hook: it became the target of \a scroll_view (nullptr: no longer).
   /// \param scroll_view The scroll view it is now the target of, not owned;

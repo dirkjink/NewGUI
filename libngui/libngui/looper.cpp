@@ -410,8 +410,17 @@ std::unique_ptr<MessageFilter> Looper::remove_common_filter(
   return removed;
 }
 
-std::vector<MessageFilter*> Looper::common_filter_list() const {
+std::vector<MessageFilter*> Looper::common_filter_list() {
   std::vector<MessageFilter*> filters;
+  filters.reserve(common_filters_.size());
+  for (const std::unique_ptr<MessageFilter>& filter : common_filters_) {
+    filters.push_back(filter.get());
+  }
+  return filters;
+}
+
+std::vector<const MessageFilter*> Looper::common_filter_list() const {
+  std::vector<const MessageFilter*> filters;
   filters.reserve(common_filters_.size());
   for (const std::unique_ptr<MessageFilter>& filter : common_filters_) {
     filters.push_back(filter.get());
@@ -639,7 +648,9 @@ void Looper::set_preferred_handler(Handler* handler) {
   preferred_ = handler;
 }
 
-Message* Looper::current_message() const { return current_.get(); }
+Message* Looper::current_message() { return current_.get(); }
+
+const Message* Looper::current_message() const { return current_.get(); }
 
 std::unique_ptr<Message> Looper::detach_current_message() {
   assert(on_own_thread() &&

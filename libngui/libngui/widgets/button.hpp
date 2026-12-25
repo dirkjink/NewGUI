@@ -119,7 +119,10 @@ class LIBNGUI_EXPORT Button : public Control {
 
   /// The message of the pop-up part, or nullptr.
   /// \return The message, owned by the button; nullptr if none is set.
-  [[nodiscard]] Message* pop_up_message() const;
+  [[nodiscard]] Message* pop_up_message();
+  /// As above, for a button that is only read (ADR-162).
+  /// \return The message, owned by the button; nullptr if none is set.
+  [[nodiscard]] const Message* pop_up_message() const;
   /// Sets the message of the pop-up part.
   /// \param message The message sent when the pop-up part is clicked, taken
   /// over by the button. nullptr for none.

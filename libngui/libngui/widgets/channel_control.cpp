@@ -175,7 +175,11 @@ void ChannelControl::set_modification_message(
   modification_msg_ = std::move(message);
 }
 
-Message* ChannelControl::modification_message() const {
+Message* ChannelControl::modification_message() {
+  return modification_msg_.get();
+}
+
+const Message* ChannelControl::modification_message() const {
   return modification_msg_.get();
 }
 

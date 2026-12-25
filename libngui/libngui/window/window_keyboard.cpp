@@ -272,7 +272,9 @@ bool Window::has_shortcut(std::uint32_t key, ModifierFlags modifiers) const {
 
 void Window::set_key_menu_bar(widgets::MenuBar* bar) { key_menu_bar_ = bar; }
 
-widgets::MenuBar* Window::key_menu_bar() const { return key_menu_bar_; }
+widgets::MenuBar* Window::key_menu_bar() { return key_menu_bar_; }
+
+const widgets::MenuBar* Window::key_menu_bar() const { return key_menu_bar_; }
 
 // Passes the key menu bar on to the system's menu bar when it changed, and
 // hides it in the window.

@@ -202,8 +202,17 @@ std::unique_ptr<MessageFilter> Handler::remove_filter(MessageFilter* filter) {
   return removed;
 }
 
-std::vector<MessageFilter*> Handler::filter_list() const {
+std::vector<MessageFilter*> Handler::filter_list() {
   std::vector<MessageFilter*> filters;
+  filters.reserve(filters_.size());
+  for (const std::unique_ptr<MessageFilter>& filter : filters_) {
+    filters.push_back(filter.get());
+  }
+  return filters;
+}
+
+std::vector<const MessageFilter*> Handler::filter_list() const {
+  std::vector<const MessageFilter*> filters;
   filters.reserve(filters_.size());
   for (const std::unique_ptr<MessageFilter>& filter : filters_) {
     filters.push_back(filter.get());

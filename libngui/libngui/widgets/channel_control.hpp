@@ -104,7 +104,10 @@ class LIBNGUI_EXPORT ChannelControl : public Control {
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
   /// \return The message, owned by the control; nullptr if none is set.
-  [[nodiscard]] Message* modification_message() const;
+  [[nodiscard]] Message* modification_message();
+  /// As above, for a control that is only read (ADR-162).
+  /// \return The message, owned by the control; nullptr if none is set.
+  [[nodiscard]] const Message* modification_message() const;
 
   /// As Control's, with "be:current_channel".
   /// \param message The message to send a copy of, which stays the caller's;

@@ -447,7 +447,9 @@ AbstractSpinner::create_text_view_layout_item() {
   return item;
 }
 
-TextView* AbstractSpinner::text_view() const { return text_view_; }
+TextView* AbstractSpinner::text_view() { return text_view_; }
+
+const TextView* AbstractSpinner::text_view() const { return text_view_; }
 
 void AbstractSpinner::get_accessible_info(
     accessibility::AccessibleInfo* info) const {

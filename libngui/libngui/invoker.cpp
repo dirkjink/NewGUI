@@ -26,7 +26,9 @@ void Invoker::set_message(std::unique_ptr<Message> message) {
   message_ = std::move(message);
 }
 
-Message* Invoker::message() const { return message_.get(); }
+Message* Invoker::message() { return message_.get(); }
+
+const Message* Invoker::message() const { return message_.get(); }
 
 std::uint32_t Invoker::command() const {
   return message_ != nullptr ? message_->what : 0;

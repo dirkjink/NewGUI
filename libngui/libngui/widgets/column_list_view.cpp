@@ -131,7 +131,9 @@ void ColumnListView::set_invocation_message(std::unique_ptr<Message> message) {
   set_message(std::move(message));
 }
 
-Message* ColumnListView::invocation_message() const { return message(); }
+Message* ColumnListView::invocation_message() { return message(); }
+
+const Message* ColumnListView::invocation_message() const { return message(); }
 
 std::uint32_t ColumnListView::invocation_command() const { return command(); }
 
@@ -236,7 +238,11 @@ void ColumnListView::set_selection_message(std::unique_ptr<Message> message) {
   selection_message_ = std::move(message);
 }
 
-Message* ColumnListView::selection_message() const {
+Message* ColumnListView::selection_message() {
+  return selection_message_.get();
+}
+
+const Message* ColumnListView::selection_message() const {
   return selection_message_.get();
 }
 

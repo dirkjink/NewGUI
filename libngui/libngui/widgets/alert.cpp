@@ -265,8 +265,12 @@ std::unique_ptr<gfx::Bitmap> Alert::set_icon(
       ->set_bitmap(std::move(bitmap));
 }
 
-gfx::Bitmap* Alert::icon() const {
+gfx::Bitmap* Alert::icon() {
   return dynamic_cast<AlertIconView*>(icon_view_)->bitmap();
+}
+
+const gfx::Bitmap* Alert::icon() const {
+  return dynamic_cast<const AlertIconView*>(icon_view_)->bitmap();
 }
 
 void Alert::create_type_icon() {
@@ -376,7 +380,7 @@ std::int32_t Alert::count_buttons() const {
   return static_cast<std::int32_t>(buttons_.size());
 }
 
-Button* Alert::button_at(std::int32_t index) const {
+Button* Alert::button_at(std::int32_t index) {
   if (index >= 0 && static_cast<std::size_t>(index) < buttons_.size()) {
     return buttons_[static_cast<std::size_t>(index)];
   }
@@ -384,7 +388,17 @@ Button* Alert::button_at(std::int32_t index) const {
   return nullptr;
 }
 
-TextView* Alert::text_view() const { return text_view_; }
+const Button* Alert::button_at(std::int32_t index) const {
+  if (index >= 0 && static_cast<std::size_t>(index) < buttons_.size()) {
+    return buttons_[static_cast<std::size_t>(index)];
+  }
+
+  return nullptr;
+}
+
+TextView* Alert::text_view() { return text_view_; }
+
+const TextView* Alert::text_view() const { return text_view_; }
 
 gfx::Point Alert::alert_position(float width, float height) {
   // Haiku's static AlertPosition(): on the screen of the calling window

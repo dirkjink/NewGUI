@@ -259,7 +259,9 @@ std::unique_ptr<View> Tab::set_view(std::unique_ptr<View> view) {
   return old;
 }
 
-View* Tab::view() const { return view_; }
+View* Tab::view() { return view_; }
+
+const View* Tab::view() const { return view_; }
 
 void Tab::draw_focus_mark(look::DrawContext& context, gfx::Rect half_open) {
   if (tab_view_ == nullptr) {
@@ -942,7 +944,14 @@ std::unique_ptr<Tab> TabView::remove_tab(std::int32_t index) {
   return tab;
 }
 
-Tab* TabView::tab_at(std::int32_t index) const {
+Tab* TabView::tab_at(std::int32_t index) {
+  if (index < 0 || index >= count_tabs()) {
+    return nullptr;
+  }
+  return tab_list_[static_cast<std::size_t>(index)].get();
+}
+
+const Tab* TabView::tab_at(std::int32_t index) const {
   if (index < 0 || index >= count_tabs()) {
     return nullptr;
   }
@@ -1017,14 +1026,25 @@ void TabView::set_tab_side(TabSide tab_side) {
 
 TabSide TabView::tab_side() const { return tab_side_; }
 
-View* TabView::container_view() const { return container_view_; }
+View* TabView::container_view() { return container_view_; }
+
+const View* TabView::container_view() const { return container_view_; }
 
 std::int32_t TabView::count_tabs() const {
   return static_cast<std::int32_t>(tab_list_.size());
 }
 
-View* TabView::view_for_tab(std::int32_t tab_index) const {
+View* TabView::view_for_tab(std::int32_t tab_index) {
   Tab* tab = tab_at(tab_index);
+  if (tab != nullptr) {
+    return tab->view();
+  }
+
+  return nullptr;
+}
+
+const View* TabView::view_for_tab(std::int32_t tab_index) const {
+  const Tab* tab = tab_at(tab_index);
   if (tab != nullptr) {
     return tab->view();
   }

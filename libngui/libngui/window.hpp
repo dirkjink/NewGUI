@@ -312,7 +312,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// The button Enter invokes, or nullptr; while the focus is in a popup, Enter
   /// goes to the focus.
   /// \return The default button, owned by its parent; nullptr if none.
-  [[nodiscard]] widgets::Button* default_button() const;
+  [[nodiscard]] widgets::Button* default_button();
+  /// As above, for a window that is only read (ADR-162).
+  /// \return The default button, owned by its parent; nullptr if none.
+  [[nodiscard]] const widgets::Button* default_button() const;
   /// Makes \a button (a view of this window) the default button, the old one an
   /// ordinary one; nullptr for none. A button that is in no window or in
   /// another one is a programming error: asserted, then ignored (ADR-138).
@@ -748,7 +751,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   void set_key_menu_bar(widgets::MenuBar* bar);
   /// The menu bar Command+Escape opens, or nullptr.
   /// \return The menu bar, owned by its parent; nullptr if none.
-  [[nodiscard]] widgets::MenuBar* key_menu_bar() const;
+  [[nodiscard]] widgets::MenuBar* key_menu_bar();
+  /// As above, for a window that is only read (ADR-162).
+  /// \return The menu bar, owned by its parent; nullptr if none.
+  [[nodiscard]] const widgets::MenuBar* key_menu_bar() const;
 
   // Popups (NewGUI): menus and tooltips of the window
 
@@ -776,7 +782,12 @@ class LIBNGUI_EXPORT Window : public Looper {
   /// \param index The popup's position, from 0.
   /// \return The view, owned by the popup; nullptr if \a index is out of
   /// range.
-  [[nodiscard]] View* popup_at(std::int32_t index) const;
+  [[nodiscard]] View* popup_at(std::int32_t index);
+  /// As above, for a window that is only read (ADR-162).
+  /// \param index The popup's position, from 0.
+  /// \return The view, owned by the popup; nullptr if \a index is out of
+  /// range.
+  [[nodiscard]] const View* popup_at(std::int32_t index) const;
 
   // Hooks
 

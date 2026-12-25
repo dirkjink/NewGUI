@@ -59,13 +59,21 @@ void ListView::set_invocation_message(std::unique_ptr<Message> message) {
   Invoker::set_message(std::move(message));
 }
 
-Message* ListView::invocation_message() const { return Invoker::message(); }
+Message* ListView::invocation_message() { return Invoker::message(); }
+
+const Message* ListView::invocation_message() const {
+  return Invoker::message();
+}
 
 std::uint32_t ListView::invocation_command() const {
   return Invoker::command();
 }
 
-Message* ListView::selection_message() const { return select_message_.get(); }
+Message* ListView::selection_message() { return select_message_.get(); }
+
+const Message* ListView::selection_message() const {
+  return select_message_.get();
+}
 
 std::uint32_t ListView::selection_command() const {
   if (select_message_ != nullptr) {

@@ -232,7 +232,10 @@ class LIBNGUI_EXPORT Slider : public Control {
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
   /// \return The message, owned by the slider; nullptr if none is set.
-  [[nodiscard]] Message* modification_message() const;
+  [[nodiscard]] Message* modification_message();
+  /// As above, for a control that is only read (ADR-162).
+  /// \return The message, owned by the slider; nullptr if none is set.
+  [[nodiscard]] const Message* modification_message() const;
 
   /// Kept for ported code (10 ms to 1 s); the mouse is followed by events.
   /// \param snooze_time The amount in microseconds; clamped to 10000 to

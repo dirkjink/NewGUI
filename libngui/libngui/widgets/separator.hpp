@@ -155,7 +155,11 @@ class LIBNGUI_EXPORT Separator : public View {
   /// view.
   /// \return The label view, owned by the separator, valid until set_label()
   /// replaces it or it is taken out as a child; nullptr if there is none.
-  [[nodiscard]] View* label_view() const;
+  [[nodiscard]] View* label_view();
+  /// As above, for a separator that is only read (ADR-162).
+  /// \return The label view, owned by the separator, valid until set_label()
+  /// replaces it or it is taken out as a child; nullptr if there is none.
+  [[nodiscard]] const View* label_view() const;
 
   /// As View's; a label view that left through remove_child() or
   /// remove_self() is noticed here and is the label view no longer.

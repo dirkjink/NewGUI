@@ -294,7 +294,15 @@ gfx::Size ScrollView::preferred_size() {
   return layout::LayoutUtils::compose_size(explicit_preferred_size(), size);
 }
 
-widgets::ScrollBar* ScrollView::scroll_bar(
+widgets::ScrollBar* ScrollView::scroll_bar(layout::Orientation direction) {
+  if (direction == layout::Orientation::horizontal) {
+    return horizontal_scroll_bar_;
+  }
+
+  return vertical_scroll_bar_;
+}
+
+const widgets::ScrollBar* ScrollView::scroll_bar(
     layout::Orientation direction) const {
   if (direction == layout::Orientation::horizontal) {
     return horizontal_scroll_bar_;
@@ -450,7 +458,9 @@ std::unique_ptr<View> ScrollView::set_target(std::unique_ptr<View> target) {
   return old;
 }
 
-View* ScrollView::target() const { return target_; }
+View* ScrollView::target() { return target_; }
+
+const View* ScrollView::target() const { return target_; }
 
 void ScrollView::invalidate_layout(bool descendants) {
   // A target that a program took out through the child interface is no

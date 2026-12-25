@@ -103,7 +103,11 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// with remove_child() or remove_self(): the box then has no label.
   /// \return The label view, owned by the box, valid until set_label()
   /// replaces it or it is taken out as a child; nullptr if there is none.
-  [[nodiscard]] View* label_view() const;
+  [[nodiscard]] View* label_view();
+  /// As above, for a box that is only read (ADR-162).
+  /// \return The label view, owned by the box, valid until set_label()
+  /// replaces it or it is taken out as a child; nullptr if there is none.
+  [[nodiscard]] const View* label_view() const;
 
   /// The border, interrupted by the label.
   /// \param context The canvas, look and environment to draw with, valid for

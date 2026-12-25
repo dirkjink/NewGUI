@@ -110,7 +110,12 @@ class LIBNGUI_EXPORT ScrollView : public View {
   /// \param direction horizontal or vertical: which of the bars.
   /// \return The scroll bar, a child owned by the scroll view, which must stay
   /// one (View::remove_child()); nullptr if it has no bar in that direction.
-  [[nodiscard]] widgets::ScrollBar* scroll_bar(
+  [[nodiscard]] widgets::ScrollBar* scroll_bar(layout::Orientation direction);
+  /// As above, for a view that is only read (ADR-162).
+  /// \param direction horizontal or vertical: which of the bars.
+  /// \return The scroll bar, a child owned by the scroll view, which must stay
+  /// one (View::remove_child()); nullptr if it has no bar in that direction.
+  [[nodiscard]] const widgets::ScrollBar* scroll_bar(
       layout::Orientation direction) const;
 
   /// Fancy, plain or no border.
@@ -149,7 +154,12 @@ class LIBNGUI_EXPORT ScrollView : public View {
   /// \return The target, a child owned by the scroll view, valid until
   /// set_target() replaces it or it is taken out as a child; nullptr if there
   /// is none.
-  [[nodiscard]] View* target() const;
+  [[nodiscard]] View* target();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The target, a child owned by the scroll view, valid until
+  /// set_target() replaces it or it is taken out as a child; nullptr if there
+  /// is none.
+  [[nodiscard]] const View* target() const;
 
   /// As View's; a target that left through remove_child() or remove_self()
   /// is noticed here and is the target no longer.

@@ -200,14 +200,22 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// The selection message, or nullptr.
   /// \return The selection message, owned by the list; nullptr if there is
   /// none.
-  [[nodiscard]] Message* selection_message() const;
+  [[nodiscard]] Message* selection_message();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The selection message, owned by the list; nullptr if there is
+  /// none.
+  [[nodiscard]] const Message* selection_message() const;
   /// Its what, or 0.
   /// \return The what of the selection message; 0 if there is none.
   [[nodiscard]] std::uint32_t selection_command() const;
   /// The invocation message, or nullptr.
   /// \return The invocation message, owned by the list; nullptr if there is
   /// none.
-  [[nodiscard]] Message* invocation_message() const;
+  [[nodiscard]] Message* invocation_message();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The invocation message, owned by the list; nullptr if there is
+  /// none.
+  [[nodiscard]] const Message* invocation_message() const;
   /// Its what, or 0.
   /// \return The what of the invocation message; 0 if there is none.
   [[nodiscard]] std::uint32_t invocation_command() const;

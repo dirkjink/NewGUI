@@ -208,7 +208,10 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
 
   /// The text field.
   /// \return The text field, owned by the spinner.
-  [[nodiscard]] TextView* text_view() const;
+  [[nodiscard]] TextView* text_view();
+  /// As above, for a spinner that is only read (ADR-162).
+  /// \return The text field, owned by the spinner.
+  [[nodiscard]] const TextView* text_view() const;
 
   // Accessibility
   /// Role spin_button, its label as name, its text as value; increment,

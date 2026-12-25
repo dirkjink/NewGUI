@@ -820,7 +820,11 @@ void ColorControl::set_modification_message(std::unique_ptr<Message> message) {
   modification_message_ = std::move(message);
 }
 
-Message* ColorControl::modification_message() const {
+Message* ColorControl::modification_message() {
+  return modification_message_.get();
+}
+
+const Message* ColorControl::modification_message() const {
   return modification_message_.get();
 }
 

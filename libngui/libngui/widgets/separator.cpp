@@ -262,7 +262,9 @@ std::unique_ptr<View> Separator::set_label(std::unique_ptr<View> label_view) {
 
 const std::string& Separator::label() const { return label_; }
 
-View* Separator::label_view() const { return label_view_; }
+View* Separator::label_view() { return label_view_; }
+
+const View* Separator::label_view() const { return label_view_; }
 
 void Separator::invalidate_layout(bool descendants) {
   // A label view that a program took out through the child interface is no

@@ -86,7 +86,10 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
   /// \return The message, owned by the well; nullptr if none is set.
-  [[nodiscard]] Message* modification_message() const;
+  [[nodiscard]] Message* modification_message();
+  /// As above, for a control that is only read (ADR-162).
+  /// \return The message, owned by the well; nullptr if none is set.
+  [[nodiscard]] const Message* modification_message() const;
 
   /// Opens the picker below the well, if it is enabled and in a window; from
   /// the window's thread.
@@ -99,7 +102,11 @@ class LIBNGUI_EXPORT ColorWell : public Control {
   /// The open picker's color control, or nullptr.
   /// \return The picker's color control, owned by the picker and valid while it
   /// is open; nullptr if the picker is closed.
-  [[nodiscard]] ColorControl* picker() const;
+  [[nodiscard]] ColorControl* picker();
+  /// As above, for a control that is only read (ADR-162).
+  /// \return The picker's color control, owned by the picker and valid while it
+  /// is open; nullptr if the picker is closed.
+  [[nodiscard]] const ColorControl* picker() const;
 
   /// The well by the look; ControlState::activated while the picker is open,
   /// ControlState::clicked while pressed.

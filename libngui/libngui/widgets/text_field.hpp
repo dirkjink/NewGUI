@@ -104,14 +104,20 @@ class LIBNGUI_EXPORT TextField : public Control {
 
   /// The text view of the field.
   /// \return The text view, owned by the control.
-  [[nodiscard]] TextView* text_view() const;
+  [[nodiscard]] TextView* text_view();
+  /// As above, for a field that is only read (ADR-162).
+  /// \return The text view, owned by the control.
+  [[nodiscard]] const TextView* text_view() const;
 
   /// Sent on every change of the text.
   /// \param message The message; the control owns it. nullptr for none.
   virtual void set_modification_message(std::unique_ptr<Message> message);
   /// The modification message, or nullptr.
   /// \return The message, owned by the control; nullptr if none is set.
-  [[nodiscard]] Message* modification_message() const;
+  [[nodiscard]] Message* modification_message();
+  /// As above, for a control that is only read (ADR-162).
+  /// \return The message, owned by the control; nullptr if none is set.
+  [[nodiscard]] const Message* modification_message() const;
 
   /// How the label and the text are aligned.
   /// \param label How the label is aligned.

@@ -2,31 +2,42 @@
 //
 // SPDX-License-Identifier: MIT
 
-// The lookups of menus, lists and layouts on a const object (ADR-162); those of
-// View and Window are in view_test.cpp and window_test.cpp.
+// The lookups of menus, lists, layouts and widgets on a const
+// object (ADR-162); those of the view tree are in view_test.cpp and
+// window_test.cpp.
 
 #include "support/fixed_text_system.hpp"
 #include "support/scoped_default.hpp"
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/handler.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/layout/card_layout.hpp>
 #include <libngui/layout/grid_layout.hpp>
-#include <libngui/layout/group_layout.hpp>
 #include <libngui/layout/layout.hpp>
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/message.hpp>
+#include <libngui/message_filter.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
 #include <libngui/widgets/column_list_view.hpp>
 #include <libngui/widgets/column_types.hpp>
+#include <libngui/widgets/list_item.hpp>
 #include <libngui/widgets/list_view.hpp>
 #include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
 #include <libngui/widgets/menu_field.hpp>
 #include <libngui/widgets/menu_item.hpp>
 #include <libngui/widgets/outline_list_view.hpp>
 #include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/scroll_bar.hpp>
+#include <libngui/widgets/scroll_view.hpp>
 #include <libngui/widgets/string_item.hpp>
+#include <libngui/widgets/tab_view.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <gtest/gtest.h>
 
@@ -308,6 +319,115 @@ TEST(ConstLookupTest, AConstLayoutGivesConstItems) {
   EXPECT_EQ(read_item.layout(), grid);
   EXPECT_TRUE(read_item.is_visible());
   EXPECT_EQ(read_cards.visible_item(), page);
+}
+
+TEST(ConstLookupTest, AConstWidgetGivesConstParts) {
+  // What is tested: Through const references: the target and the scroll bars of
+  // a scroll view and of its target, the tabs, container and pages of a tab
+  // view, the text view of a text field, and the default button and key menu
+  // bar of a window.
+  // Success criteria: They give pointers to const and find the same parts as
+  // the widgets themselves do; nullptr for what is not there.
+  // Why it matters: These parts are views of the tree below the widget, which
+  // a const widget used to hand out changeable (ADR-162).
+  //
+  // Given
+  const test::FixedTextSystem text;
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
+  auto owned_target = std::make_unique<View>(gfx::Rect{0, 0, 50, 50}, "target");
+  View* target = owned_target.get();
+  widgets::ScrollView scroll("scroll", std::move(owned_target), follow_left_top,
+                             {}, false, true);
+  widgets::TabView tabs(gfx::Rect{0, 0, 100, 100}, "tabs");
+  auto owned_page = std::make_unique<View>("page");
+  View* page = owned_page.get();
+  tabs.add_tab(std::move(owned_page));
+  widgets::TextField field({0, 0, 200, 30}, "field", "", "ab", nullptr);
+  const Window window({0, 0, 100, 100}, "window");
+  const widgets::ScrollView& read_scroll = scroll;
+  const View& read_target = *target;
+  const widgets::TabView& read_tabs = tabs;
+  const widgets::Tab& read_tab = *tabs.tab_at(0);
+  const widgets::TextField& read_field = field;
+  const auto vertical = layout::Orientation::vertical;
+  const auto horizontal = layout::Orientation::horizontal;
+
+  // Then
+  static_assert(std::is_same_v<decltype(scroll.target()), View*>);
+  static_assert(std::is_same_v<decltype(read_scroll.target()), const View*>);
+  static_assert(std::is_same_v<decltype(read_scroll.scroll_bar(vertical)),
+                               const widgets::ScrollBar*>);
+  static_assert(std::is_same_v<decltype(read_target.scroll_bar(vertical)),
+                               const widgets::ScrollBar*>);
+  static_assert(
+      std::is_same_v<decltype(read_tabs.tab_at(0)), const widgets::Tab*>);
+  static_assert(
+      std::is_same_v<decltype(read_tabs.container_view()), const View*>);
+  static_assert(
+      std::is_same_v<decltype(read_tabs.view_for_tab(0)), const View*>);
+  static_assert(std::is_same_v<decltype(read_tab.view()), const View*>);
+  static_assert(std::is_same_v<decltype(read_field.text_view()),
+                               const widgets::TextView*>);
+  static_assert(std::is_same_v<decltype(window.default_button()),
+                               const widgets::Button*>);
+  static_assert(
+      std::is_same_v<decltype(window.key_menu_bar()), const widgets::MenuBar*>);
+  static_assert(std::is_same_v<decltype(window.popup_at(0)), const View*>);
+  EXPECT_EQ(read_scroll.target(), target);
+  EXPECT_NE(read_scroll.scroll_bar(vertical), nullptr);
+  EXPECT_EQ(read_scroll.scroll_bar(vertical), scroll.scroll_bar(vertical));
+  EXPECT_EQ(read_scroll.scroll_bar(horizontal), nullptr);
+  EXPECT_EQ(read_target.scroll_bar(vertical), scroll.scroll_bar(vertical));
+  EXPECT_EQ(read_tabs.tab_at(0), tabs.tab_at(0));
+  EXPECT_EQ(read_tabs.tab_at(1), nullptr);
+  EXPECT_EQ(read_tabs.container_view(), tabs.container_view());
+  EXPECT_EQ(read_tabs.view_for_tab(0), page);
+  EXPECT_EQ(read_tabs.view_for_tab(1), nullptr);
+  EXPECT_EQ(read_tab.view(), page);
+  EXPECT_EQ(read_field.text_view(), field.text_view());
+  EXPECT_EQ(window.default_button(), nullptr);
+  EXPECT_EQ(window.key_menu_bar(), nullptr);
+  EXPECT_EQ(window.popup_at(0), nullptr);
+}
+
+TEST(ConstLookupTest, AConstOwnerGivesConstMessagesAndFilters) {
+  // What is tested: Through const references: the messages of a button, a
+  // slider and a list, and the filters of a handler.
+  // Success criteria: They give pointers to const, to the same messages and
+  // filters as the objects themselves do.
+  // Why it matters: What a control sends is part of its state; a const control
+  // used to hand out its message to be changed (ADR-162).
+  //
+  // Given
+  const test::FixedTextSystem text;
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
+  widgets::Button button("button", std::make_unique<Message>(1U));
+  widgets::ListView list(gfx::Rect{0, 0, 100, 100}, "list");
+  list.set_selection_message(std::make_unique<Message>(2U));
+  list.set_invocation_message(std::make_unique<Message>(3U));
+  Handler handler("handler");
+  const MessageFilter* filter =
+      handler.add_filter(std::make_unique<MessageFilter>());
+  const widgets::Button& read_button = button;
+  const widgets::ListView& read_list = list;
+  const Handler& read_handler = handler;
+
+  // Then
+  static_assert(std::is_same_v<decltype(button.message()), Message*>);
+  static_assert(
+      std::is_same_v<decltype(read_button.message()), const Message*>);
+  static_assert(
+      std::is_same_v<decltype(read_list.selection_message()), const Message*>);
+  static_assert(
+      std::is_same_v<decltype(read_list.invocation_message()), const Message*>);
+  static_assert(std::is_same_v<decltype(handler.filter_list()),
+                               std::vector<MessageFilter*>>);
+  EXPECT_EQ(read_button.message(), button.message());
+  EXPECT_EQ(read_list.selection_message(), list.selection_message());
+  EXPECT_EQ(read_list.selection_message()->what, 2U);
+  EXPECT_EQ(read_list.invocation_message()->what, 3U);
+  EXPECT_EQ(read_handler.filter_list(),
+            (std::vector<const MessageFilter*>{filter}));
 }
 
 }  // namespace

@@ -217,12 +217,20 @@ class LIBNGUI_EXPORT Looper : public Handler {
   /// The common filters, in order.
   /// \return The common filters in the order they run, owned by the looper;
   /// empty for none.
-  [[nodiscard]] std::vector<MessageFilter*> common_filter_list() const;
+  [[nodiscard]] std::vector<MessageFilter*> common_filter_list();
+  /// As above, for a looper that is only read (ADR-162).
+  /// \return The common filters in the order they run, owned by the looper;
+  /// empty for none.
+  [[nodiscard]] std::vector<const MessageFilter*> common_filter_list() const;
 
   /// The message being dispatched, nullptr between them.
   /// \return The message being dispatched, owned by the looper and valid during
   /// its dispatch; nullptr between messages or after detach_current_message().
-  [[nodiscard]] Message* current_message() const;
+  [[nodiscard]] Message* current_message();
+  /// As above, for a looper that is only read (ADR-162).
+  /// \return The message being dispatched, owned by the looper and valid during
+  /// its dispatch; nullptr between messages or after detach_current_message().
+  [[nodiscard]] const Message* current_message() const;
   /// Takes the current message, e.g. to reply later. On the looper's thread;
   /// from another thread a programming error: asserted, then ignored
   /// (ADR-138).

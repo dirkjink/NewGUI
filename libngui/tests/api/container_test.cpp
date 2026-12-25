@@ -500,8 +500,8 @@ TEST(ScrollViewTest, AtAFrameItSurroundsTheTarget) {
   View* target = owned.get();
 
   // When
-  const widgets::ScrollView scroll_view("scroll", std::move(owned),
-                                        follow_left_top, {}, true, true);
+  widgets::ScrollView scroll_view("scroll", std::move(owned), follow_left_top,
+                                  {}, true, true);
 
   // Then
   EXPECT_EQ(scroll_view.frame(), (gfx::Rect{-2, -2, 216, 116}));

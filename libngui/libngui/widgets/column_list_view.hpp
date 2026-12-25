@@ -475,7 +475,10 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   virtual void message_dropped(Message* message, gfx::Point where);
   /// The invocation message, or nullptr.
   /// \return The message, owned by the list; nullptr if none is set.
-  [[nodiscard]] Message* invocation_message() const;
+  [[nodiscard]] Message* invocation_message();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The message, owned by the list; nullptr if none is set.
+  [[nodiscard]] const Message* invocation_message() const;
   /// Its what, or 0.
   /// \return The invocation message's what; 0 if there is none.
   [[nodiscard]] std::uint32_t invocation_command() const;
@@ -548,7 +551,10 @@ class LIBNGUI_EXPORT ColumnListView : public View, public Invoker {
   virtual void set_selection_message(std::unique_ptr<Message> message);
   /// The selection message, or nullptr.
   /// \return The message, owned by the list; nullptr if none is set.
-  [[nodiscard]] Message* selection_message() const;
+  [[nodiscard]] Message* selection_message();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The message, owned by the list; nullptr if none is set.
+  [[nodiscard]] const Message* selection_message() const;
   /// Its what, or 0.
   /// \return The selection message's what; 0 if there is none.
   [[nodiscard]] std::uint32_t selection_command() const;

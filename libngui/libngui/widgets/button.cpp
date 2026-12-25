@@ -290,7 +290,9 @@ void Button::set_behavior(Behavior behavior) {
   }
 }
 
-Message* Button::pop_up_message() const { return pop_up_message_.get(); }
+Message* Button::pop_up_message() { return pop_up_message_.get(); }
+
+const Message* Button::pop_up_message() const { return pop_up_message_.get(); }
 
 void Button::set_pop_up_message(std::unique_ptr<Message> message) {
   pop_up_message_ = std::move(message);

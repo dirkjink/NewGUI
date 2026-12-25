@@ -109,7 +109,10 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// The icon, once shown: set_icon()'s or the type's; nullptr if none (no type
   /// icon without a VectorIconRenderer).
   /// \return The icon, owned by the alert; nullptr if there is none.
-  [[nodiscard]] gfx::Bitmap* icon() const;
+  [[nodiscard]] gfx::Bitmap* icon();
+  /// As above, for a alert that is only read (ADR-162).
+  /// \return The icon, owned by the alert; nullptr if there is none.
+  [[nodiscard]] const gfx::Bitmap* icon() const;
   /// Its text (NewGUI: not const, as Haiku's is: it changes the alert).
   /// \param text The text it shows.
   void set_text(std::string_view text);
@@ -173,10 +176,18 @@ class LIBNGUI_EXPORT Alert : public Window {
   /// \param index The button's index, from 0.
   /// \return The button, owned by the alert's layout; nullptr if there is no
   /// button \a index.
-  [[nodiscard]] Button* button_at(std::int32_t index) const;
+  [[nodiscard]] Button* button_at(std::int32_t index);
+  /// As above, for a alert that is only read (ADR-162).
+  /// \param index The button's index, from 0.
+  /// \return The button, owned by the alert's layout; nullptr if there is no
+  /// button \a index.
+  [[nodiscard]] const Button* button_at(std::int32_t index) const;
   /// The view that shows the text.
   /// \return The text view, owned by the alert.
-  [[nodiscard]] TextView* text_view() const;
+  [[nodiscard]] TextView* text_view();
+  /// As above, for a alert that is only read (ADR-162).
+  /// \return The text view, owned by the alert.
+  [[nodiscard]] const TextView* text_view() const;
 
   /// Where an alert of that size goes on the screen: centered, a quarter down.
   /// \param width The alert's width, in logical pixels.
