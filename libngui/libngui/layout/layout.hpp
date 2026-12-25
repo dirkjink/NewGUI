@@ -48,11 +48,19 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// The view whose layout this is, or nullptr.
   /// \return The owning view; nullptr for a nested layout or one not set on a
   /// view yet.
-  [[nodiscard]] View* owner() const;
+  [[nodiscard]] View* owner();
+  /// As above, for a layout that is only read (ADR-162).
+  /// \return The owning view; nullptr for a nested layout or one not set on a
+  /// view yet.
+  [[nodiscard]] const View* owner() const;
   /// The view the items' views are children of.
   /// \return The target view; nullptr while the layout is neither owned nor
   /// nested in a layout with a target.
-  [[nodiscard]] View* target_view() const;
+  [[nodiscard]] View* target_view();
+  /// As above, for a layout that is only read (ADR-162).
+  /// \return The target view; nullptr while the layout is neither owned nor
+  /// nested in a layout with a target.
+  [[nodiscard]] const View* target_view() const;
   /// The owner.
   /// \return The owner; nullptr if it has none.
   View* view() override;
@@ -127,7 +135,12 @@ class LIBNGUI_EXPORT Layout : public LayoutItem {
   /// \param index The index of the item, from 0.
   /// \return The item, owned by the layout; nullptr if \a index is out of
   /// range.
-  [[nodiscard]] LayoutItem* item_at(std::int32_t index) const;
+  [[nodiscard]] LayoutItem* item_at(std::int32_t index);
+  /// As above, for a layout that is only read (ADR-162).
+  /// \param index The index of the item, from 0.
+  /// \return The item, owned by the layout; nullptr if \a index is out of
+  /// range.
+  [[nodiscard]] const LayoutItem* item_at(std::int32_t index) const;
   /// The number of items.
   /// \return The number of items; 0 if there are none.
   [[nodiscard]] std::int32_t count_items() const;

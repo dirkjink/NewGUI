@@ -50,7 +50,10 @@ class LIBNGUI_EXPORT GridView : public View {
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
   /// \return The grid layout, owned by the view; nullptr if it has none.
-  [[nodiscard]] GridLayout* grid_layout() const;
+  [[nodiscard]] GridLayout* grid_layout();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The grid layout, owned by the view; nullptr if it has none.
+  [[nodiscard]] const GridLayout* grid_layout() const;
 };
 
 }  // namespace ngui::layout

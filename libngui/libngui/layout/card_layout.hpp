@@ -25,7 +25,10 @@ class LIBNGUI_EXPORT CardLayout : public AbstractLayout {
 
   /// The item shown, or nullptr.
   /// \return The visible item, owned by the layout; nullptr if none is shown.
-  [[nodiscard]] LayoutItem* visible_item() const;
+  [[nodiscard]] LayoutItem* visible_item();
+  /// As above, for a layout that is only read (ADR-162).
+  /// \return The visible item, owned by the layout; nullptr if none is shown.
+  [[nodiscard]] const LayoutItem* visible_item() const;
   /// Its index, or -1.
   /// \return The index of the visible item, from 0; -1 if none is shown.
   [[nodiscard]] std::int32_t visible_index() const;

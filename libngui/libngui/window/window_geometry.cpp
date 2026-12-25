@@ -57,7 +57,11 @@ layout::Layout* Window::set_layout(std::unique_ptr<layout::Layout> layout) {
   return root_->set_layout(std::move(layout));
 }
 
-layout::Layout* Window::get_layout() const { return root_->get_layout(); }
+layout::Layout* Window::get_layout() { return root_->get_layout(); }
+
+const layout::Layout* Window::get_layout() const {
+  return root_view()->get_layout();
+}
 
 layout::LayoutItem* Window::add_child(
     std::unique_ptr<layout::LayoutItem> child) {

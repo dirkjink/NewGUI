@@ -50,7 +50,10 @@ class LIBNGUI_EXPORT GroupView : public View {
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout) override;
   /// Its layout.
   /// \return The view's GroupLayout, owned by the view; nullptr if it has none.
-  [[nodiscard]] GroupLayout* group_layout() const;
+  [[nodiscard]] GroupLayout* group_layout();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The view's GroupLayout, owned by the view; nullptr if it has none.
+  [[nodiscard]] const GroupLayout* group_layout() const;
 };
 
 }  // namespace ngui::layout

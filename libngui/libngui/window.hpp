@@ -329,7 +329,10 @@ class LIBNGUI_EXPORT Window : public Looper {
   layout::Layout* set_layout(std::unique_ptr<layout::Layout> layout);
   /// The root view's layout, or nullptr.
   /// \return The layout, owned by the root view; nullptr if it has none.
-  [[nodiscard]] layout::Layout* get_layout() const;
+  [[nodiscard]] layout::Layout* get_layout();
+  /// As above, for a window that is only read (ADR-162).
+  /// \return The layout, owned by the root view; nullptr if it has none.
+  [[nodiscard]] const layout::Layout* get_layout() const;
   /// Adds \a child to the root view's layout (View::add_child()).
   /// \param child The layout item to add, taken over by the layout; destroyed
   /// without a layout or when the layout refuses it.

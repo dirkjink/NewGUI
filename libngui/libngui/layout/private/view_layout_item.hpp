@@ -26,7 +26,7 @@ class ViewLayoutItem : public LayoutItem {
   void set_explicit_preferred_size(gfx::Size size) override;
   void set_explicit_alignment(layout::Alignment alignment) override;
 
-  bool is_visible() override;
+  [[nodiscard]] bool is_visible() const override;
   void set_visible(bool visible) override;
 
   gfx::Rect frame() override;

@@ -77,7 +77,9 @@ layout::Layout* View::set_layout(std::unique_ptr<layout::Layout> layout) {
   return layout_.get();
 }
 
-layout::Layout* View::get_layout() const { return layout_.get(); }
+layout::Layout* View::get_layout() { return layout_.get(); }
+
+const layout::Layout* View::get_layout() const { return layout_.get(); }
 
 gfx::Size View::min_size() {
   float width = 0.0F;

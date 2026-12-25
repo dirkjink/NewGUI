@@ -939,7 +939,11 @@ class LIBNGUI_EXPORT View : public Handler {
   /// Its layout, or nullptr.
   /// \return The layout, owned by the view and valid until the next
   /// set_layout(), which destroys it; nullptr if it has none.
-  [[nodiscard]] layout::Layout* get_layout() const;
+  [[nodiscard]] layout::Layout* get_layout();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The layout, owned by the view and valid until the next
+  /// set_layout(), which destroys it; nullptr if it has none.
+  [[nodiscard]] const layout::Layout* get_layout() const;
 
   /// The explicit minimum where set, else the layout's, else
   /// get_preferred_size().

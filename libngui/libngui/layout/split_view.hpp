@@ -109,7 +109,7 @@ class LIBNGUI_EXPORT SplitView : public View {
   /// The weight of \a item.
   /// \param item An item of this view.
   /// \return The weight; 0 for an item that is not in this view.
-  [[nodiscard]] float item_weight(LayoutItem* item) const;
+  [[nodiscard]] float item_weight(const LayoutItem* item) const;
   /// Sets the weight of item \a index.
   /// \param index The item's index, from 0; out of range is ignored.
   /// \param weight The item's share of the extra space.

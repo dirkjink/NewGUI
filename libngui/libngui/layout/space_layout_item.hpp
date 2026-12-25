@@ -89,7 +89,7 @@ class LIBNGUI_EXPORT SpaceLayoutItem : public LayoutItem {
 
   /// Whether it takes space.
   /// \return true if it takes space (the default), false if it was hidden.
-  bool is_visible() override;
+  [[nodiscard]] bool is_visible() const override;
   /// Makes it take space or not, and invalidates the layout if that changed.
   /// \param visible Whether it takes space.
   void set_visible(bool visible) override;

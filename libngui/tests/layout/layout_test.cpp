@@ -52,7 +52,7 @@ class BoxItem : public layout::AbstractLayoutItem {
 
   gfx::Size base_preferred_size() override { return {50, 50}; }
 
-  bool is_visible() override { return true; }
+  [[nodiscard]] bool is_visible() const override { return true; }
 
   void set_visible(bool /*visible*/) override {}
 

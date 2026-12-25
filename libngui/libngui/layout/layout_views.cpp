@@ -43,8 +43,12 @@ layout::Layout* GroupView::set_layout(std::unique_ptr<layout::Layout> layout) {
   return View::set_layout(std::move(layout));
 }
 
-GroupLayout* GroupView::group_layout() const {
+GroupLayout* GroupView::group_layout() {
   return dynamic_cast<GroupLayout*>(get_layout());
+}
+
+const GroupLayout* GroupView::group_layout() const {
+  return dynamic_cast<const GroupLayout*>(get_layout());
 }
 
 GridView::GridView(float horizontal_spacing, float vertical_spacing)
@@ -67,8 +71,12 @@ layout::Layout* GridView::set_layout(std::unique_ptr<layout::Layout> layout) {
   return View::set_layout(std::move(layout));
 }
 
-GridLayout* GridView::grid_layout() const {
+GridLayout* GridView::grid_layout() {
   return dynamic_cast<GridLayout*>(get_layout());
+}
+
+const GridLayout* GridView::grid_layout() const {
+  return dynamic_cast<const GridLayout*>(get_layout());
 }
 
 CardView::CardView(std::string_view name) : View(name, ViewFlags()) {
@@ -84,8 +92,12 @@ layout::Layout* CardView::set_layout(std::unique_ptr<layout::Layout> layout) {
   return View::set_layout(std::move(layout));
 }
 
-CardLayout* CardView::card_layout() const {
+CardLayout* CardView::card_layout() {
   return dynamic_cast<CardLayout*>(get_layout());
+}
+
+const CardLayout* CardView::card_layout() const {
+  return dynamic_cast<const CardLayout*>(get_layout());
 }
 
 }  // namespace ngui::layout
