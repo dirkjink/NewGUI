@@ -18,6 +18,7 @@
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/private/foundation/start_thread.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/platform_event.hpp>
 #include <libngui/private/scripting_support.hpp>
@@ -138,7 +139,7 @@ std::expected<Messenger, Error> Looper::run(std::unique_ptr<Looper> looper) {
   const std::uint64_t serial = looper->port_->serial();
   details::LooperThreads::starting(serial, messenger, looper->name());
   try {
-    std::thread([hand_over, serial] {
+    details::start_thread([hand_over, serial] {
       details::LooperThreads::entered(serial);
       std::unique_ptr<Looper> owned(hand_over);
       owned->thread_ = std::this_thread::get_id();

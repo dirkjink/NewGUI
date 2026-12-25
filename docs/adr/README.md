@@ -50,6 +50,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 - [ADR-137](137-nodiscard-on-results.md) — `[[nodiscard]]` on results that report failure or hand over ownership (Accepted)
 - [ADR-138](138-failure-contract.md) — Failure contract: bad input, indices out of range, batches and ownership (Accepted)
 - [ADR-160](160-errors-without-a-caller.md) — Errors that no function can return are reported (Accepted)
+- [ADR-161](161-the-program-reports-its-own-end.md) — The program reports its own end (Accepted)
 - [ADR-139](139-index-type-and-none.md) — Indices stay `std::int32_t`, -1 says "none" (Accepted)
 - [ADR-140](140-notification-by-setters.md) — What setters notify (Accepted)
 - [ADR-141](141-ranges.md) — One name and one rule for ranges (Accepted)

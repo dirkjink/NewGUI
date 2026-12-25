@@ -5,6 +5,7 @@
 #include <libngui/clock.hpp>
 
 #include <libngui/private/foundation/report_diagnostic.hpp>
+#include <libngui/private/foundation/start_thread.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -94,7 +95,7 @@ Clock::TimerId SystemClock::schedule(Time when, std::function<void()> action) {
       // The system may refuse a thread. No exception crosses the API
       // (ADR-015): the action waits, and the next one tries again.
       try {
-        thread_ = std::thread([this] { run(); });
+        thread_ = details::start_thread([this] { run(); });
       } catch (const std::system_error& error) {
         refused = error.what();
       }

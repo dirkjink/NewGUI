@@ -309,6 +309,7 @@ target_sources(libngui
         libngui/widgets/text_view/text_view_settings.cpp
         libngui/widgets/tool_tip.cpp
         libngui/text/truncate_string.cpp
+        libngui/thread_activity.cpp
         libngui/layout/two_dimensional_layout.cpp
         libngui/version.cpp
         libngui/view.cpp
@@ -504,6 +505,7 @@ target_sources(libngui
         libngui/widgets/tool_tip.hpp
         libngui/layout/two_dimensional_layout.hpp
         libngui/text/unicode_block.hpp
+        libngui/thread_activity.hpp
         libngui/view.hpp
         libngui/window.hpp
         libngui/window_defs.hpp
@@ -610,6 +612,7 @@ target_sources(libngui
         libngui/text/private/named_instances.hpp
         libngui/text/private/role_fonts.hpp
         libngui/text/private/truncate_string.hpp
+        libngui/private/foundation/start_thread.hpp
         libngui/private/foundation/utf8_path.hpp
         libngui/private/foundation/utf8_text.hpp
         libngui/private/foundation/wide_text.hpp

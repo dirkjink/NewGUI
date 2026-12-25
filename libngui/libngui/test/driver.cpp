@@ -24,6 +24,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/private/foundation/start_thread.hpp>
 #include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/private/looper_port.hpp>
 #include <libngui/private/platform_event.hpp>
@@ -428,7 +429,7 @@ Driver::Driver(Application& app) : app_(app) {
   }
   // The system may refuse a thread: init_check() says so.
   try {
-    runner_ = std::thread([this] { (void)app_.run(); });
+    runner_ = details::start_thread([this] { (void)app_.run(); });
   } catch (const std::system_error& error) {
     error_ = Error{.code = ErrorCode::out_of_memory,
                    .message = std::string("no thread for the application: ") +

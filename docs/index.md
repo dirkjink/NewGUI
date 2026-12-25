@@ -14,6 +14,7 @@ A cross-platform UI toolkit in C++23. Its architecture follows the Interface Kit
 | [Feature overview](feature-overview.md) | what the library can do, explained for readers without prior knowledge |
 | [Canvas layer specification](canvas-core-profile-specification.md) | canvas layer, backends, looks, export, screenshots and test kit |
 | [Rendering guide](rendering-guide.md) | what SDL3, Skia and Blend2D each do, how to choose a renderer, and why SDL3 does not draw |
+| [When an error ends the program](fatal-errors.md) | what ends a program at once, and how it can report that itself, with the window and a backtrace |
 | [Concept: browser platform](concepts/browser-platform-concept.md) | draft: using an application from a browser on the LAN through pixel streaming |
 | [Concept: help system](concepts/help-system-concept.md) | draft: context-sensitive in-application help, modeled on JavaHelp 2.0 |
 | [Concept: remote control outside the core](concepts/remote-control-and-core-boundaries.md) | decided and done: why the message loop pulled in the whole toolkit, and what to do about it, the compatibility layer and the dependencies between the areas |

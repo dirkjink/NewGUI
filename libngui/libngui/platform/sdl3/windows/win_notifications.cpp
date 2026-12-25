@@ -8,6 +8,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/notification_parts.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
+#include <libngui/private/foundation/start_thread.hpp>
 #include <libngui/private/foundation/wide_text.hpp>
 
 #include <algorithm>
@@ -334,7 +335,8 @@ WinNotifications::create() {
   // The system may refuse a thread: an error like the looper's
   // (Looper::run()).
   try {
-    impl->thread = std::thread([running, &started] { running->run(started); });
+    impl->thread = ngui::details::start_thread(
+        [running, &started] { running->run(started); });
   } catch (const std::system_error& error) {
     return failure(
         ErrorCode::out_of_memory,

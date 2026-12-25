@@ -33,6 +33,9 @@ using DiagnosticHandler = std::function<void(std::string_view message)>;
 /// once too, and maybe while a window draws. It takes the message and returns:
 /// it does not change windows or views, and like every callback it does not
 /// throw (ADR-151). The library holds none of its locks meanwhile.
+///
+/// It does not hear of an error that ends the program: that is for the
+/// program's own std::terminate_handler, which current_activity() helps.
 /// \param handler Who hears the messages; an empty one brings stderr back.
 LIBNGUI_EXPORT void set_diagnostic_handler(DiagnosticHandler handler);
 

@@ -17,7 +17,7 @@ This page shows how NewGUI uses threads: which threads a running program has, wh
 |---|---|---|---|
 | Main thread | the program (`main()`) | `Application::run()`: the application's messages, the platform's events, the work other threads queue for the window system | when `run()` returns and `main()` ends |
 | Looper thread, one per looper | `Looper::run()`, for every `Window`, `widgets::Alert`, print panel and every looper of the program | the looper's messages: events, drawing, the program's handlers; the window's popups, menus and tooltip | by itself, when the loop ends; `Application::run()` waits for it |
-| Timer thread of `SystemClock` | the first use of `SystemClock::instance()` | the actions scheduled on the clock: `MessageRunner`s, the pulse, cursor blinking, tooltips, key repeat | at the destruction of static objects, after `main()` returned |
+| Timer thread of `SystemClock` | the first timer on `SystemClock::instance()` | the actions scheduled on the clock: `MessageRunner`s, the pulse, cursor blinking, tooltips, key repeat | at the destruction of static objects, after `main()` returned |
 | Remote-control server | `enable_remote_control()` (ADR-083) | the local socket: accepts a client, forwards its requests to the application | joined by the server's destructor |
 | D-Bus accent listener (Linux) | the SDL platform, if a session bus is there | the portal's `SettingChanged` signal for the accent color | joined by its destructor |
 | D-Bus notifications (Linux) | the first notification (ADR-079) | `ActionInvoked` of `org.freedesktop.Notifications`, sent on as a message | joined by its destructor |
@@ -26,7 +26,7 @@ This page shows how NewGUI uses threads: which threads a running program has, wh
 | Wait for a window's picture | `Window::snapshot()`, `capture_frame()` and `record()` with a `Messenger`, called from a thread that has no work of its own to serve while it waits (ADR-002, ADR-090) | `std::async`: waits for the window's reply and hands the result to the returned `std::future` | with the reply; the future's destructor waits for it |
 | Test-driver runner (tests only) | `test::Driver` | `Application::run()` on the headless platform; for that application it is the main thread | joined by the driver's destructor |
 
-NewGUI starts no other threads. There is no thread pool. SDL and the system libraries may run threads of their own inside, which NewGUI does not see.
+On Windows each of these threads, except that of `std::async`, takes over the `std::terminate_handler` of the thread that starts it, because Microsoft's C++ library keeps it per thread (ADR-161). NewGUI starts no other threads. There is no thread pool. SDL and the system libraries may run threads of their own inside, which NewGUI does not see.
 
 ## Ownership: the thread owns its looper
 
