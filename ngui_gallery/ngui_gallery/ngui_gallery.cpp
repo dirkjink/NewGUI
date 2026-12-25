@@ -175,6 +175,9 @@ std::expected<gfx::Bitmap, Error> cut_out(const gfx::Bitmap& on_black,
                    "the two pictures do not match");
   }
   gfx::Bitmap result(on_black.bounds(), gfx::ColorSpace::rgba32);
+  if (auto made = result.init_check(); !made.has_value()) {
+    return std::unexpected(made.error());
+  }
   const std::span<const std::uint8_t> black = on_black.bits();
   const std::span<const std::uint8_t> white = on_white.bits();
   const std::span<std::uint8_t> out = result.bits();

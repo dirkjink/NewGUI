@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include "support/address_space_limit.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/glyph_run.hpp>
@@ -12,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <expected>
 #include <limits>
 #include <optional>
@@ -602,6 +604,85 @@ TEST(BitmapTest, InvalidBitmapsImportNothing) {
   EXPECT_EQ(no_png.error().code, ErrorCode::invalid_argument);
   ASSERT_FALSE(no_backend.has_value());
   EXPECT_EQ(no_backend.error().code, ErrorCode::not_found);
+}
+
+// Makes, copies and converts bitmaps of 64 MiB with room for less than one
+// more; 0 if each fails with out_of_memory and leaves what it should, else the
+// number of the step.
+int use_bitmaps_without_memory() {
+  constexpr gfx::Rect large = {0, 0, 4096, 4096};
+  const auto lacks_memory = [](const gfx::Bitmap& bitmap) {
+    const auto made = bitmap.init_check();
+    return !made.has_value() && made.error().code == ErrorCode::out_of_memory &&
+           bitmap.bits_length() == 0 && bitmap.pixel_width() == 0;
+  };
+  gfx::Bitmap source(large, gfx::ColorSpace::rgba32);
+  gfx::Bitmap target({0, 0, 2, 2}, gfx::ColorSpace::rgba32);
+  if (!source.is_valid() ||
+      !test::limit_address_space(static_cast<std::size_t>(16 * 1024 * 1024))) {
+    return 1;
+  }
+  if (!lacks_memory(gfx::Bitmap(large, gfx::ColorSpace::rgba32))) {
+    return 2;
+  }
+  // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): the subject
+  gfx::Bitmap copy(source);
+  if (!lacks_memory(copy)) {
+    return 3;
+  }
+  target = source;
+  if (!lacks_memory(target)) {
+    return 4;
+  }
+  const auto moved = source.import_bits(source, {0, 0}, {1, 1}, {4095, 4095});
+  if (moved.has_value() || moved.error().code != ErrorCode::out_of_memory) {
+    return 5;
+  }
+  if (!source.is_valid() || source.image() != 0) {
+    return 6;
+  }
+  const auto png = gfx::encode_png(source);
+  if (png.has_value() || png.error().code != ErrorCode::out_of_memory) {
+    return 7;
+  }
+  const auto registered = gfx::ImageRegistry::get_default().add(
+      {.width = 4096,
+       .height = 4096,
+       .stride = std::size_t{4096} * 4,
+       .bytes = std::as_const(source).bits()});
+  if (registered.has_value() ||
+      registered.error().code != ErrorCode::out_of_memory) {
+    return 8;
+  }
+  // a bitmap that got no memory takes a smaller one
+  copy = gfx::Bitmap({0, 0, 2, 2}, gfx::ColorSpace::rgba32);
+  target = copy;
+  return copy.is_valid() && target.is_valid() ? 0 : 9;
+}
+
+TEST(BitmapTest, WithoutMemoryForThePixelsThereIsAnError) {
+  // What is tested: A bitmap of 4096 x 4096 pixels (64 MiB) made, copied,
+  // assigned, moved within itself, drawn as an image, encoded as PNG and
+  // registered, in a death test's child whose address space has 16 MiB to
+  // spare.
+  // Success criteria: Nothing throws. The new bitmap, the copy and the
+  // assigned one are invalid, init_check() says out_of_memory and they have
+  // no pixels; import_bits(), encode_png() and add() return out_of_memory,
+  // image() 0; the source stays valid, and the invalid ones can be assigned a
+  // small bitmap.
+  // Why it matters: The size of a bitmap often comes from a file or a user.
+  // init_check() tells whether the bitmap could be made, but std::bad_alloc
+  // ended the program before anyone could ask.
+  //
+  // Given
+  if (!test::can_limit_address_space()) {
+    GTEST_SKIP() << "the address space cannot be limited here";
+  }
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+
+  // When / Then
+  EXPECT_EXIT(std::_Exit(use_bitmaps_without_memory()),
+              ::testing::ExitedWithCode(0), "");
 }
 
 TEST(BitmapTest, APictureOfABitmapDrawsItsImage) {

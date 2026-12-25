@@ -62,12 +62,14 @@ class LIBNGUI_EXPORT ImageRegistry {
   /// A new handle for a copy of \a pixels, with one reference;
   /// ErrorCode::invalid_argument if \a pixels is not valid,
   /// ErrorCode::out_of_range once the 2^32 - 1 handles of the process are
-  /// spent (handles are not reused).
+  /// spent (handles are not reused), ErrorCode::out_of_memory if there is no
+  /// memory for the copy.
   /// \param pixels The pixels to copy; the registry keeps no reference to them.
   /// \param logical_size logical_size() of the image; std::nullopt for as many
   /// logical pixels as it has pixels.
   /// \return The new handle, whose one reference belongs to the caller;
-  /// ErrorCode::invalid_argument or ErrorCode::out_of_range as above.
+  /// ErrorCode::invalid_argument, ErrorCode::out_of_range or
+  /// ErrorCode::out_of_memory as above.
   [[nodiscard]] std::expected<ImageHandle, Error> add(
       const extension::PixelData& pixels,
       std::optional<Size> logical_size = std::nullopt);

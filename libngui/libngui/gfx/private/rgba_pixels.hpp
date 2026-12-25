@@ -29,8 +29,9 @@ struct RgbaPixels {
 };
 
 // The pixels of \a bitmap, whatever its color space. invalid_argument for an
-// invalid bitmap. The size is that of its pixels: bounds().width() can lose
-// one away from 0, 0. Exported for the test kit.
+// invalid bitmap, out_of_memory without memory for them. The size is that of
+// its pixels: bounds().width() can lose one away from 0, 0. Exported for the
+// test kit.
 [[nodiscard]] LIBNGUI_EXPORT std::expected<RgbaPixels, Error> rgba_pixels(
     const Bitmap& bitmap);
 

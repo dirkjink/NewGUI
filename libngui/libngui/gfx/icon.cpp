@@ -76,6 +76,9 @@ std::expected<const Bitmap*, Error> Icon::bitmap(float scale) const {
   auto bitmap = std::make_unique<Bitmap>(
       Rect{0, 0, std::ceil(size.w * scale), std::ceil(size.h * scale)},
       ColorSpace::rgba32);
+  if (auto made = bitmap->init_check(); !made.has_value()) {
+    return std::unexpected(made.error());
+  }
   const auto drawn = state_->name.empty()
                          ? IconUtils::get_vector_icon(state_->svg, *bitmap)
                          : IconUtils::get_system_icon(state_->name, *bitmap);

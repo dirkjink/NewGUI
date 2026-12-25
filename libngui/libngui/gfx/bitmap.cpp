@@ -19,6 +19,7 @@
 #include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/color_conversion.hpp>
+#include <libngui/gfx/private/pixel_memory.hpp>
 #include <libngui/gfx/private/rgba_pixels.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -87,9 +88,14 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
     return;
   }
 
-  bits_.assign(static_cast<std::size_t>(bytes_per_row) *
-                   static_cast<std::size_t>(height),
-               0);
+  if (!details::try_allocate_pixels([&] {
+         bits_.assign(static_cast<std::size_t>(bytes_per_row) *
+                          static_cast<std::size_t>(height),
+                      0);
+       }).has_value()) {
+    out_of_memory_ = true;
+    return;
+  }
   bounds_ = {bounds.x0, bounds.y0, bounds.x0 + width_f, bounds.y0 + height_f};
   width_ = width;
   height_ = height;
@@ -97,28 +103,33 @@ Bitmap::Bitmap(gfx::Rect bounds, ColorSpace color_space,
   color_space_ = color_space;
 }
 
-Bitmap::Bitmap(const Bitmap& source)
-    : bits_(source.bits_),
-      bounds_(source.bounds_),
-      width_(source.width_),
-      height_(source.height_),
-      bytes_per_row_(source.bytes_per_row_),
-      color_space_(source.color_space_),
-      logical_size_(source.logical_size_) {}
+Bitmap::Bitmap(const Bitmap& source) { copy_from(source); }
 
 Bitmap& Bitmap::operator=(const Bitmap& source) {
   if (this == &source) {
     return *this;
   }
   changed();
-  bits_ = source.bits_;
+  copy_from(source);
+  return *this;
+}
+
+void Bitmap::copy_from(const Bitmap& source) {
+  if (!details::try_allocate_pixels([&] {
+         bits_ = source.bits_;
+       }).has_value()) {
+    // neither the old pixels nor half a copy: an invalid bitmap
+    *this = Bitmap({}, ColorSpace::no_color_space);
+    out_of_memory_ = true;
+    return;
+  }
   bounds_ = source.bounds_;
   width_ = source.width_;
   height_ = source.height_;
   bytes_per_row_ = source.bytes_per_row_;
   color_space_ = source.color_space_;
+  out_of_memory_ = source.out_of_memory_;
   logical_size_ = source.logical_size_;
-  return *this;
 }
 
 Bitmap::Bitmap(Bitmap&& source) noexcept
@@ -129,6 +140,7 @@ Bitmap::Bitmap(Bitmap&& source) noexcept
       bytes_per_row_(std::exchange(source.bytes_per_row_, 0)),
       color_space_(
           std::exchange(source.color_space_, ColorSpace::no_color_space)),
+      out_of_memory_(std::exchange(source.out_of_memory_, false)),
       logical_size_(std::exchange(source.logical_size_, std::nullopt)),
       image_(std::exchange(source.image_, 0)) {
   source.bits_.clear();
@@ -146,6 +158,7 @@ Bitmap& Bitmap::operator=(Bitmap&& source) noexcept {
   height_ = std::exchange(source.height_, 0);
   bytes_per_row_ = std::exchange(source.bytes_per_row_, 0);
   color_space_ = std::exchange(source.color_space_, ColorSpace::no_color_space);
+  out_of_memory_ = std::exchange(source.out_of_memory_, false);
   logical_size_ = std::exchange(source.logical_size_, std::nullopt);
   image_ = std::exchange(source.image_, 0);
   return *this;
@@ -154,6 +167,9 @@ Bitmap& Bitmap::operator=(Bitmap&& source) noexcept {
 Bitmap::~Bitmap() { changed(); }
 
 std::expected<void, Error> Bitmap::init_check() const {
+  if (out_of_memory_) {
+    return failure(ErrorCode::out_of_memory, "no memory for the pixels");
+  }
   if (color_space_ == ColorSpace::no_color_space) {
     return failure(ErrorCode::invalid_argument,
                    "bad bounds, color space or bytes per row");
@@ -192,7 +208,12 @@ std::expected<void, Error> Bitmap::import_bits(
   // conversion goes row by row and would read rows it has written, and
   // memcpy() does not take a row onto itself: such a source is copied first.
   if (shares_bytes(data, bits_)) {
-    const std::vector<std::uint8_t> copy(data.begin(), data.end());
+    std::vector<std::uint8_t> copy;
+    if (auto copied = details::try_allocate_pixels(
+            [&] { copy.assign(data.begin(), data.end()); });
+        !copied.has_value()) {
+      return copied;
+    }
     return import_bits(copy, bytes_per_row, offset, color_space);
   }
   if (offset < 0 || static_cast<std::size_t>(offset) > bits_.size()) {
@@ -225,7 +246,12 @@ std::expected<void, Error> Bitmap::import_bits(
   // conversion goes row by row and would read rows it has written, and
   // memcpy() does not take a row onto itself: such a source is copied first.
   if (shares_bytes(data, bits_)) {
-    const std::vector<std::uint8_t> copy(data.begin(), data.end());
+    std::vector<std::uint8_t> copy;
+    if (auto copied = details::try_allocate_pixels(
+            [&] { copy.assign(data.begin(), data.end()); });
+        !copied.has_value()) {
+      return copied;
+    }
     return import_bits(copy, bytes_per_row, color_space, from, to, size);
   }
   // float(INT_MAX) is 2^31, which does not fit an int32 any more
