@@ -55,7 +55,7 @@ struct Clipboard::Store {
     static std::mutex lock;
     static std::map<std::string, std::weak_ptr<Store>, std::less<>> stores;
     const std::scoped_lock guard(lock);
-    auto found = stores.find(name);
+    const auto found = stores.find(name);
     if (found != stores.end()) {
       if (std::shared_ptr<Store> store = found->second.lock()) {
         return store;
@@ -158,7 +158,7 @@ Clipboard& Clipboard::system() {
 void Clipboard::download_from_system() {
   // The system clipboard comes from the platform, if it has one.
   const details::PlatformUse use;
-  platform::extension::Platform* platform =
+  const platform::extension::Platform* platform =
       name_ == system_name ? use.get() : nullptr;
   // NewGUI: the content and its count are taken as one state. The platform
   // is asked without the store's lock (it may answer on the main thread,

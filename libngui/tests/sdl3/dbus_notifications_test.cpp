@@ -464,7 +464,7 @@ TEST(DbusNotificationsTest, NotificationsGoToTheDesktop) {
   }
   const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
   const Messenger& looper = *started;
@@ -733,7 +733,7 @@ TEST(DbusNotificationsTest, ClosedOrRefusedNotificationsAreForgotten) {
   }
   const RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const auto started = Looper::run(std::make_unique<RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
   const Messenger& looper = *started;

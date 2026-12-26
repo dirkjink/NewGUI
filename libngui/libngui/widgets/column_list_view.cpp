@@ -932,7 +932,7 @@ void ColumnListView::save_state(Message* state) const {
 }
 
 void ColumnListView::load_state(const Message& state) {
-  auto find = [this](std::int32_t id, std::size_t from) -> std::size_t {
+  const auto find = [this](std::int32_t id, std::size_t from) -> std::size_t {
     for (std::size_t i = from; i < columns_.size(); i++) {
       if (columns_[i]->field_id_ == id) {
         return i;

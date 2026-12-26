@@ -442,7 +442,7 @@ TEST(FilePanelTest, SettingsChangedAfterConstructionReachTheNextDialog) {
   //
   // Given
   RunningPanels app;
-  auto other_inbox = std::make_shared<Inbox>();
+  const auto other_inbox = std::make_shared<Inbox>();
   const Messenger other =
       *Looper::run(std::make_unique<InboxLooper>(other_inbox));
   constexpr std::uint32_t mine = four_char_code("MINE");

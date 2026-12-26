@@ -255,12 +255,12 @@ platform::HeadlessWindow* WindowRef::platform_window() const {
 bool WindowRef::is_valid() const { return platform_window() != nullptr; }
 
 std::string WindowRef::title() const {
-  platform::HeadlessWindow* window = platform_window();
+  const platform::HeadlessWindow* window = platform_window();
   return window != nullptr ? window->title() : std::string();
 }
 
 gfx::Rect WindowRef::frame() const {
-  platform::HeadlessWindow* window = platform_window();
+  const platform::HeadlessWindow* window = platform_window();
   if (window == nullptr) {
     return {0, 0, 0, 0};
   }
@@ -600,7 +600,7 @@ std::vector<WindowRef> Driver::windows() {
   if (platform_ == nullptr) {
     return windows;
   }
-  for (platform::HeadlessWindow* window : platform_->windows()) {
+  for (const platform::HeadlessWindow* window : platform_->windows()) {
     windows.push_back(WindowRef(this, window->target()));
   }
   return windows;
@@ -682,7 +682,7 @@ std::expected<void, Error> Driver::drag(const WindowRef& window_ref,
     const float t = static_cast<float>(i) / static_cast<float>(steps);
     const gfx::Point at{from.x + ((to.x - from.x) * t),
                         from.y + ((to.y - from.y) * t)};
-    if (auto moved =
+    if (const auto moved =
             mouse(target, msg_mouse_moved, at, MouseButton::primary, 0);
         !moved.has_value()) {
       return after_press(moved);
@@ -697,7 +697,7 @@ std::expected<void, Error> Driver::scroll(const ViewRef& view, float dx,
     return idle;
   }
   const std::optional<gfx::Rect> frame = view.frame();
-  platform::HeadlessWindow* window = platform_window(view.window_);
+  const platform::HeadlessWindow* window = platform_window(view.window_);
   if (!frame.has_value() || window == nullptr) {
     return failure(ErrorCode::not_found, "the view is gone");
   }
@@ -724,7 +724,7 @@ std::expected<void, Error> Driver::type(const ViewRef& view,
 }
 
 std::expected<void, Error> Driver::type(std::string_view text) {
-  platform::HeadlessWindow* window = key_window();
+  const platform::HeadlessWindow* window = key_window();
   if (window == nullptr) {
     return failure(ErrorCode::not_found, "no window to type into");
   }
@@ -747,7 +747,7 @@ std::expected<void, Error> Driver::type(std::string_view text) {
 }
 
 std::expected<void, Error> Driver::key(char key, ModifierFlags modifiers) {
-  platform::HeadlessWindow* window = key_window();
+  const platform::HeadlessWindow* window = key_window();
   if (window == nullptr) {
     return failure(ErrorCode::not_found, "no window for the key");
   }

@@ -855,7 +855,7 @@ void details::apply_color_scheme() {
   std::optional<gfx::Color> accent;
   if (color_scheme_setting() == ColorScheme::system) {
     const details::PlatformUse use;
-    if (platform::extension::Platform* platform = use.get()) {
+    if (const platform::extension::Platform* platform = use.get()) {
       dark = platform->color_scheme() ==
              platform::extension::SystemColorScheme::dark;
       if (accent_color_setting() == AccentColor::system) {

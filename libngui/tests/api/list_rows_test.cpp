@@ -583,10 +583,10 @@ TEST(ListRowsTest, TheLookPlacesAnOutlineRowsLatchAndItem) {
   EdgeItem* a_item = a.get();
   (void)list->add_item(std::move(a));
   auto a1 = std::make_unique<EdgeItem>("a1", 1);
-  EdgeItem* a1_item = a1.get();
+  const EdgeItem* a1_item = a1.get();
   (void)list->add_under(std::move(a1), a_item);
   auto b = std::make_unique<EdgeItem>("b");
-  EdgeItem* b_item = b.get();
+  const EdgeItem* b_item = b.get();
   (void)list->add_item(std::move(b));
   const gfx::Rect a_row = list->item_frame(0);
 
@@ -714,7 +714,7 @@ TEST(ListRowsTest, AColumnListLetsTheLookDrawItsRowsAndLatches) {
   list->add_column(
       std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F),
       0);
-  auto row = [](std::string_view name) {
+  const auto row = [](std::string_view name) {
     auto made = std::make_unique<widgets::Row>();
     (void)made->set_field(std::make_unique<widgets::StringField>(name), 0);
     return made;
@@ -1041,19 +1041,19 @@ TEST(ListRowsTest, AColumnListTakesTheLooksHeightsAndTitles) {
       std::make_unique<FaceColumn>("Name", 100.0F, 20.0F, 400.0F);
   FaceColumn* name = name_column.get();
   auto size_column = std::make_unique<FaceColumn>("Size", 80.0F, 20.0F, 400.0F);
-  FaceColumn* size = size_column.get();
+  const FaceColumn* size = size_column.get();
   list->add_column(std::move(name_column), 0);
   list->add_column(std::move(size_column), 1);
   list->set_sorting_enabled(true);
   list->set_sort_column(name, false, true);
-  auto row = [](std::string_view label) {
+  const auto row = [](std::string_view label) {
     auto made = std::make_unique<widgets::Row>();
     (void)made->set_field(std::make_unique<widgets::StringField>(label), 0);
     return made;
   };
   ASSERT_TRUE(list->add_row(row("a")));
   auto b = row("b");
-  widgets::Row* b_row = b.get();
+  const widgets::Row* b_row = b.get();
   ASSERT_TRUE(list->add_row(std::move(b)));
   View* titles = list->find_view("titles");
   ASSERT_NE(titles, nullptr);

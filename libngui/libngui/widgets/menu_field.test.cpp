@@ -176,7 +176,7 @@ class FieldWindow : public Window {
     (void)reply.add_string("label", field_->menu_item()->label());
     (void)reply.add_bool("tracking", field_->menu_bar()->is_tracking());
     (void)reply.add_bool("barSelected", SelectedItem::of(field_->menu_item()));
-    auto* pop_up = dynamic_cast<widgets::PopUpMenu*>(field_->menu());
+    const auto* pop_up = dynamic_cast<widgets::PopUpMenu*>(field_->menu());
     (void)reply.add_bool("goTracking",
                          pop_up != nullptr && pop_up->is_tracking());
     for (const std::string& done : done_) {

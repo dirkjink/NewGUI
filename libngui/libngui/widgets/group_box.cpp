@@ -344,7 +344,7 @@ void GroupBox::do_layout() {
     return;
   }
 
-  layout::Layout* layout = get_layout();
+  const layout::Layout* layout = get_layout();
 
   // If the user set a layout, let the base class version call its hook.
   // NewGUI: the label view is not in the layout, so it need not be taken

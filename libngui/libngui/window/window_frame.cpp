@@ -111,7 +111,7 @@ void Window::look_changed() {
   // frame of the application's chosen look stays (set_window_frames())
   const std::shared_ptr<const look::ControlLook> frame_look =
       this->frame_look();
-  if (look::WindowDecorator* const decorator = look_frame_->decorator();
+  if (const look::WindowDecorator* const decorator = look_frame_->decorator();
       decorator != nullptr && frame_look != look_frame_->look()) {
     std::unique_ptr<look::WindowDecorator> next = make_decorator(*frame_look);
     if (next != nullptr) {

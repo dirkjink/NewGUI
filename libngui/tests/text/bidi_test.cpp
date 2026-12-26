@@ -652,7 +652,7 @@ TEST(BidiTest, BackspaceAndDeleteRemoveTheGraphemeInTheTextsOrder) {
 // left running, and what it uses must stay alive.
 template <typename Call>
 bool returns_in_time(Call call) {
-  auto returned = std::make_shared<std::promise<void>>();
+  const auto returned = std::make_shared<std::promise<void>>();
   const std::future<void> done = returned->get_future();
   std::thread([returned, call = std::move(call)]() mutable {
     call();
@@ -679,7 +679,7 @@ TEST(BidiTest, WordsAreFoundInRightToLeftText) {
   auto view = std::make_unique<widgets::TextView>(
       gfx::Rect{0, 0, 300, 50}, "view", gfx::Rect{0, 0, 300, 50});
   view->set_text(std::string(shalom) + " abc");
-  auto words =
+  const auto words =
       std::make_shared<std::vector<std::pair<std::int32_t, std::int32_t>>>();
 
   // When

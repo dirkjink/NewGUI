@@ -61,7 +61,7 @@ TEST(LooperTest, MessagesRunInOrderOnTheLoopersThread) {
   // pointer to it (CONVENTION.md, section N2.3; ADR-019).
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const Messenger looper =
       *Looper::run(std::make_unique<RecordingLooper>(record));
 
@@ -100,7 +100,7 @@ TEST(LooperTest, HandlersReceiveTheirMessagesAndPassOnTheRest) {
   // rest.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* looper = owned.get();
   RecordingHandler first("first", record);
@@ -153,7 +153,7 @@ TEST(LooperTest, QuitRequestedMayRefuse) {
   // (e.g. Application when quitting) learns the answer.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   int asked = 0;
   owned->on_quit_requested = [&asked] { return ++asked > 1; };
@@ -190,7 +190,7 @@ TEST(LooperTest, QuitRequestedMayTakeTheMessage) {
   // who takes the message answers it.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* const running = owned.get();
   owned->on_quit_requested = [running, asked = 0]() mutable {
@@ -225,7 +225,7 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
   // valgrind --tool=helgrind), which no preset runs.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const Messenger looper =
       *Looper::run(std::make_unique<RecordingLooper>(record));
 
@@ -268,7 +268,7 @@ TEST(LooperTest, ManyThreadsCanSendAtOnce) {
 // stack fits; 0 if run() failed with out_of_memory, destroyed the looper on
 // this thread and let a messenger made before see it gone.
 int run_without_room_for_a_thread() {
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto looper = std::make_unique<RecordingLooper>(record);
   const Messenger before(looper.get());
   if (!limit_address_space(static_cast<std::size_t>(1024 * 1024))) {
@@ -323,7 +323,7 @@ TEST(LooperTest, QuittingAllLoopersMayWaitWithoutLimit) {
   // deadline in the past, so it gave up at once.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto looper = std::make_unique<RecordingLooper>(record);
   looper->action = [](Message&) { std::this_thread::sleep_for(300ms); };
   const Messenger messenger = *Looper::run(std::move(looper));
@@ -355,8 +355,8 @@ TEST(LooperTest, TheQuitOfTheApplicationsEndPassesNoFilter) {
   // application waited ten seconds and returned with the thread alive.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
-  auto seen = std::make_shared<std::vector<std::uint32_t>>();
+  const auto record = std::make_shared<LooperRecord>();
+  const auto seen = std::make_shared<std::vector<std::uint32_t>>();
   const auto skip_all = [seen](Message* message, Handler**, MessageFilter*) {
     seen->push_back(message->what);
     return FilterResult::skip;
@@ -574,7 +574,7 @@ TEST(LooperTest, AddHandlerMakesTheLooperTheNextHandler) {
   // free); the documentation says that the looper becomes the next handler.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* const running = owned.get();
   RecordingHandler first("first", record);
@@ -703,7 +703,7 @@ TEST(LooperTest, FiltersThatLoseTheTargetAndBadSpecifiersDropTheMessage) {
   // Given
   constexpr std::uint32_t away = four_char_code("AWAY");
   constexpr std::uint32_t lost = four_char_code("NULL");
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   Looper other("other");
   Handler elsewhere("elsewhere");
   other.add_handler(&elsewhere);
@@ -753,7 +753,7 @@ TEST(LooperTest, AMessageThatFiltersHandRoundInACircleIsDropped) {
   //
   // Given
   constexpr std::uint32_t ring = four_char_code("RING");
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler first("first", record);
   RecordingHandler second("second", record);
@@ -801,7 +801,7 @@ TEST(LooperTest, AFilterThatRemovesItsHandlerDropsTheMessage) {
   //
   // Given
   constexpr std::uint32_t gone = four_char_code("GONE");
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* const running = owned.get();
   RecordingHandler handler("handler", record);
@@ -840,7 +840,7 @@ TEST(LooperTest, AFilterThatDestroysItsHandlerDropsTheMessage) {
   //
   // Given
   constexpr std::uint32_t gone = four_char_code("GONE");
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   auto handler = std::make_unique<RecordingHandler>("handler", record);
   owned->add_handler(handler.get());
@@ -886,7 +886,7 @@ TEST(LooperTest, RepliesFindTheirHandler) {
   constexpr std::uint32_t ask = four_char_code("ASK ");
   static constexpr std::uint32_t answer = four_char_code("ANSR");
   constexpr std::uint32_t start = four_char_code("STRT");
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* looper = owned.get();
   RecordingHandler first("first", record);
@@ -1005,7 +1005,7 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   //   everywhere (ADR-138).
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   Looper* const looper = owned.get();
   Handler added("added");
@@ -1017,7 +1017,7 @@ TEST(LooperTest, CallsFromAnotherThreadAreIgnored) {
   added.set_next_handler(nullptr);
   owned->set_next_handler(&added);
   const Messenger messenger = *Looper::run(std::move(owned));
-  Handler* const next = looper->next_handler();
+  const Handler* const next = looper->next_handler();
 
 #ifdef NDEBUG
   Handler handler("handler");
@@ -1091,7 +1091,7 @@ TEST(LooperTest, ANestedDispatchAndADetachFromAnotherThreadAreIgnored) {
   //
   // Given
   constexpr std::uint32_t nested = four_char_code("NEST");
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<NestingLooper>(record);
   NestingLooper* const looper = owned.get();
   std::promise<void> entered;

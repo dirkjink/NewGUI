@@ -428,7 +428,7 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
   FormApp app;
   WindowRef window = app.window();
   const auto shown = [&app]() -> Image {
-    for (platform::HeadlessWindow* platform_window :
+    for (const platform::HeadlessWindow* platform_window :
          app.drive().platform().windows()) {
       const auto frame = platform_window->last_frame();
       if (!platform_window->is_popup() && frame != nullptr) {
@@ -520,7 +520,7 @@ TEST(SnapshotSkiaTest, PopupsAreLaidOverWhenAsked) {
   ASSERT_TRUE(app.drive().wait_for_idle().has_value());
   gfx::Rect menu{0, 0, 0, 0};
   for (WindowRef const& other : app.drive().windows()) {
-    platform::HeadlessWindow* platform_window = other.platform_window();
+    const platform::HeadlessWindow* platform_window = other.platform_window();
     if (platform_window != nullptr && platform_window->is_popup()) {
       menu = platform_window->frame();
     }

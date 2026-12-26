@@ -327,7 +327,7 @@ void TextView::paste(Clipboard* clipboard) {
     return;
   }
   const std::scoped_lock guard(*clipboard);
-  if (Message* clip = clipboard->data()) {
+  if (const Message* clip = clipboard->data()) {
     if (auto data = clip->find_data("text/plain", TypeCode::mime)) {
       paste_text(*clip, std::string_view(
                             ngui::details::byte_pointer<char>(data->data()),

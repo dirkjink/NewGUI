@@ -106,7 +106,8 @@ class MainThreadQueue {
       Task task;
       std::promise<Result> promise;
     };
-    auto call = std::make_shared<Call>(std::move(task), std::promise<Result>{});
+    const auto call =
+        std::make_shared<Call>(std::move(task), std::promise<Result>{});
     auto result = call->promise.get_future();
     queue([call] {
       if constexpr (std::is_void_v<Result>) {

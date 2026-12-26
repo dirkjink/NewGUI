@@ -55,8 +55,9 @@ void collect(ngui::widgets::ColumnListView& list, ngui::widgets::Row* parent,
 }
 
 // Swaps two rows, each under its own parent.
-void swap_rows(ngui::widgets::ColumnListView& list, ngui::widgets::Row* some,
-               ngui::widgets::Row* other) {
+void swap_rows(ngui::widgets::ColumnListView& list,
+               const ngui::widgets::Row* some,
+               const ngui::widgets::Row* other) {
   if (some != nullptr && other != nullptr) {
     ngui::widgets::Row* some_parent = nullptr;
     ngui::widgets::Row* other_parent = nullptr;

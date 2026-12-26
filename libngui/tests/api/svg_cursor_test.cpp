@@ -401,7 +401,7 @@ TEST(SvgCursorTest, UseElementsThatMultiplyAreLimited) {
   const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
 
   // When
-  auto finished = std::make_shared<std::promise<void>>();
+  const auto finished = std::make_shared<std::promise<void>>();
   const std::future<void> done = finished->get_future();
   std::thread([finished, multiplied] {
     (void)Cursor::from_svg(bytes(multiplied));
@@ -454,7 +454,8 @@ TEST(SvgCursorTest, NestedSvgElementsAreLimited) {
   const test::ScopedDefault<gfx::VectorIconRenderer> scoped_renderer(&renderer);
 
   // When
-  auto refused = std::make_shared<std::promise<std::optional<ErrorCode>>>();
+  const auto refused =
+      std::make_shared<std::promise<std::optional<ErrorCode>>>();
   std::future<std::optional<ErrorCode>> deep_result = refused->get_future();
   std::thread([refused, deep] {
     const auto cursor = Cursor::from_svg(bytes(deep));

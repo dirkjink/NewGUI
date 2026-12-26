@@ -62,9 +62,9 @@ TEST(ColumnListViewTest, RowsFormATreeBelowTheColumns) {
   ASSERT_TRUE(list.add_row(make_row({"a1", "1"}), a));
   ASSERT_TRUE(list.add_row(make_row({"a2", "2"}), a));
   ASSERT_TRUE(list.add_row(make_row({"b", "20"})));
-  widgets::Row* a1 = list.row_at(0, a);
+  const widgets::Row* a1 = list.row_at(0, a);
   widgets::Row* a2 = list.row_at(1, a);
-  widgets::Row* b = list.row_at(1);
+  const widgets::Row* b = list.row_at(1);
 
   // When
   gfx::Rect collapsed_b{};
@@ -161,7 +161,7 @@ TEST(ColumnListViewTest, RowsSortByTheSortColumns) {
   // Given
   ListFixture fixture;
   widgets::ColumnListView& list = fixture.list();
-  auto rows = std::to_array<const std::pair<const char*, const char*>>(
+  const auto rows = std::to_array<const std::pair<const char*, const char*>>(
       {{"b", "2"}, {"A", "3"}, {"c", "1"}, {"a", "1"}});
   for (const auto& [name, size] : rows) {
     ASSERT_TRUE(list.add_row(make_row({name, size})));
@@ -355,7 +355,7 @@ TEST(ColumnListViewTest, OnlyRealSelectionChangesAreReported) {
     list.add_row(make_row({name}));
   }
   list.add_row(make_row({"r1a"}), list.row_at(1));
-  widgets::Row* r1a = list.row_at(0, list.row_at(1));
+  const widgets::Row* r1a = list.row_at(0, list.row_at(1));
   CountingList other;
   other.add_row(make_row({"x"}));
   list.set_selection_mode(widgets::ListViewType::multiple_selection);

@@ -285,8 +285,8 @@ class RoundApp {
 
 // A mouse event \a what at \a where in \a window, the button down for
 // msg_mouse_down, as the platform sends it.
-std::expected<void, Error> mouse(HeadlessWindow& window, std::uint32_t what,
-                                 gfx::Point where) {
+std::expected<void, Error> mouse(const HeadlessWindow& window,
+                                 std::uint32_t what, gfx::Point where) {
   Message message(what);
   (void)message.add_point("where", where);
   (void)message.add_int32("buttons", what == msg_mouse_down ? 1 : 0);
@@ -337,7 +337,7 @@ TEST(RoundedFramesTest, TheFrameCutsTheContentAndLetsClicksThroughItsShadow) {
 // returns the popup it opened in, nullptr if none.
 HeadlessWindow* open_file_menu(RoundApp& app) {
   const WindowRef window = app.drive().window("Round");
-  HeadlessWindow* main = window.platform_window();
+  const HeadlessWindow* main = window.platform_window();
   if (main == nullptr) {
     return nullptr;
   }

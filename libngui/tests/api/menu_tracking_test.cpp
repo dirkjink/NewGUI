@@ -242,9 +242,9 @@ class Session {
   // Sends a mouse event at \a screen to the surface under it, the newest
   // popup first; then waits until idle.
   void mouse(std::uint32_t what, gfx::Point screen, std::int32_t buttons) {
-    HeadlessWindow* target = main();
+    const HeadlessWindow* target = main();
     std::vector<HeadlessWindow*> open = popups();
-    for (HeadlessWindow* popup : std::views::reverse(open)) {
+    for (const HeadlessWindow* popup : std::views::reverse(open)) {
       const gfx::Rect frame = popup->frame();
       if (screen.x >= frame.x0 && screen.x < frame.x1 && screen.y >= frame.y0 &&
           screen.y < frame.y1) {
@@ -431,7 +431,8 @@ TEST(MenuTrackingTest, SubmenusMoveWhereTheyFit) {
 }
 
 // Turns the mouse wheel by \a delta_y over \a popup (with Shift).
-void wheel(Session& session, HeadlessWindow* popup, float delta_y, bool shift) {
+void wheel(Session& session, const HeadlessWindow* popup, float delta_y,
+           bool shift) {
   Message message(msg_mouse_wheel_changed);
   (void)message.add_float("be:wheel_delta_y", delta_y);
   (void)add_modifiers(message,
@@ -469,7 +470,7 @@ TEST(MenuTrackingTest, AMenuTallerThanTheScreenScrolls) {
   // When
   session.click(session.middle_of({"Long"}));
   ASSERT_EQ(session.popups().size(), 1U);
-  HeadlessWindow* popup = session.popups()[0];
+  const HeadlessWindow* popup = session.popups()[0];
   const gfx::Rect frame = popup->frame();
   const float opened = marked_y();
   session.key(keys::page_down);

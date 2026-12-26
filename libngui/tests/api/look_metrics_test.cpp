@@ -324,9 +324,9 @@ TEST(LookMetricsTest, ASliderTakesTheBarColorOfItsWindowsLook) {
   colored->set_bar_color(red);
 
   // When
-  auto* added =
+  const auto* added =
       dynamic_cast<widgets::Slider*>(window.add_child(std::move(slider)));
-  auto* added_colored =
+  const auto* added_colored =
       dynamic_cast<widgets::Slider*>(window.add_child(std::move(colored)));
 
   // Then

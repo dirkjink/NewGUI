@@ -59,7 +59,7 @@ TEST(MessengerTest, SynchronousSendWaitsForTheReply) {
   // a waiting sender was not_found, as if the sender had gone.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   bool delivered = false;
   bool waiting = false;
   std::expected<void, Error> second = {};
@@ -104,8 +104,8 @@ TEST(MessengerTest, RepliesCanGoToAnotherLooper) {
   // other without blocking (CONVENTION.md, section N2.4).
   //
   // Given
-  auto record_a = std::make_shared<LooperRecord>();
-  auto record_b = std::make_shared<LooperRecord>();
+  const auto record_a = std::make_shared<LooperRecord>();
+  const auto record_b = std::make_shared<LooperRecord>();
   std::promise<bool> replied;
   const Messenger a = run_looper(record_a, [&](Message& message) {
     if (message.what == msg_answer) {
@@ -153,7 +153,7 @@ TEST(MessengerTest, WaitingEndsOnTimeoutAndDeadlock) {
   // deadline that has run out, which is no programming error (ADR-138).
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   std::promise<void> release;
   std::shared_future<void> released = release.get_future().share();
   ErrorCode self{};
@@ -201,7 +201,7 @@ TEST(MessengerTest, AMessageStillQueuedWhenItsLooperQuitsGetsNoReply) {
   // message would otherwise wait for a reply that never comes.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   // used on the looper's thread only
   RecordingLooper* const self = owned.get();
@@ -308,7 +308,7 @@ TEST(MessengerTest, CopiesCarryNoDelivery) {
   // as Haiku's; keeping it for later goes through detach_current_message().
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   std::unique_ptr<Message> kept;
   bool copy_delivered = true;
   ErrorCode copy_reply{};
@@ -357,7 +357,7 @@ TEST(MessengerTest, MessengersAreValues) {
   // in messages and fields; they must be safe without a target.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("handler", record);
   owned->add_handler(&handler);
@@ -391,7 +391,7 @@ TEST(MessengerTest, SetToRetargetsOrRefuses) {
   // targets; a failed set_to() must not leave it at the old target.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto first = std::make_unique<RecordingLooper>(record);
   auto second = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("handler", record);
@@ -443,7 +443,7 @@ TEST(MessengerTest, RepliesKnowWhatTheyAnswer) {
   // fields (which may be flattened for remote control).
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const Messenger looper = run_looper(record, [&](Message& message) {
     if (message.what == msg_ask) {
       (void)message.send_reply(Message(msg_answer));
@@ -482,7 +482,7 @@ TEST(MessengerTest, MessengersHashAsTheyCompare) {
   // a hash that changed when a target goes away would lose the entry.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("handler", record);
   owned->add_handler(&handler);
@@ -514,7 +514,7 @@ TEST(MessengerTest, AMessengerMovedFromIsAnInvalidOne) {
   // of an unordered container.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const RecordingLooper looper(record);
   const Messenger original(nullptr, &looper);
   Messenger constructed_from(original);
@@ -548,12 +548,12 @@ TEST(MessengerTest, ALooperKnowsWhetherMessagesWait) {
   // messages wait (is_message_waiting()).
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   std::promise<void> entered;
   std::promise<void> release;
   std::shared_future<void> released = release.get_future().share();
   auto owned = std::make_unique<RecordingLooper>(record);
-  Looper* raw = owned.get();
+  const Looper* raw = owned.get();
   owned->action = [&](Message& message) {
     if (message.what == msg_ask) {
       entered.set_value();
@@ -596,7 +596,7 @@ TEST(MessengerTest, ForwardingAndWaitingRefuseWhatTheyCannotDo) {
   // Given
   constexpr std::uint32_t msg_forwarded = four_char_code("FWRD");
   constexpr std::uint32_t msg_sent = four_char_code("SENT");
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const Messenger looper = run_looper(record, {});
 
   // When
@@ -667,7 +667,7 @@ TEST(MessengerTest, AReplyAfterTheSenderGaveUpIsRefused) {
   // gone.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   std::promise<void> release;
   std::shared_future<void> released = release.get_future().share();
   std::promise<std::optional<ErrorCode>> replied;
@@ -706,8 +706,8 @@ TEST(MessengerTest, AReplyThatCouldNotBeSentMayBeSentAgain) {
   // answered; that moment cannot be made here, what the caller sees can.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
-  auto answered = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
+  const auto answered = std::make_shared<LooperRecord>();
   std::promise<void> release;
   std::shared_future<void> released = release.get_future().share();
   std::promise<std::vector<std::optional<ErrorCode>>> replied;

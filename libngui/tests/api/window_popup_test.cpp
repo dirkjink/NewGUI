@@ -531,7 +531,7 @@ TEST(WindowPopupTest, ADrawHookMayOpenAndCloseOtherPopups) {
   // invalidates.
   //
   // Given
-  auto changes = std::make_shared<PopupChanges>();
+  const auto changes = std::make_shared<PopupChanges>();
   changes->closes = "other";
   changes->opens = opened_by_hook;
   Window window({100, 100, 400, 300}, "Hooks");
@@ -571,7 +571,7 @@ TEST(WindowPopupTest, ADrawHookMayCloseItsOwnPopup) {
   // on drawing into the popup that was destroyed meanwhile.
   //
   // Given
-  auto changes = std::make_shared<PopupChanges>();
+  const auto changes = std::make_shared<PopupChanges>();
   changes->closes = "actor";
   changes->opens = opened_by_hook;
   Window window({100, 100, 400, 300}, "Hooks");
@@ -607,7 +607,7 @@ TEST(WindowPopupTest, APopupBehindOneThatClosesItselfIsStillDrawn) {
   // something else made the window draw.
   //
   // Given
-  auto changes = std::make_shared<PopupChanges>();
+  const auto changes = std::make_shared<PopupChanges>();
   changes->closes = "actor";
   Window window({100, 100, 400, 300}, "Hooks");
   ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
@@ -648,7 +648,7 @@ TEST(WindowPopupTest, ALayoutHookMayOpenAndClosePopups) {
   // after the hook that may have closed it.
   //
   // Given
-  auto changes = std::make_shared<PopupChanges>();
+  const auto changes = std::make_shared<PopupChanges>();
   changes->closes = "actor";
   changes->opens = opened_by_hook;
   Window window({100, 100, 400, 300}, "Hooks");
@@ -668,7 +668,7 @@ TEST(WindowPopupTest, ALayoutHookMayOpenAndClosePopups) {
   const bool actor_is_out =
       changes->parked != nullptr && changes->parked->window() == nullptr;
   window.update_if_needed();
-  auto closes_other = std::make_shared<PopupChanges>();
+  const auto closes_other = std::make_shared<PopupChanges>();
   closes_other->closes = "other";
   closes_other->opens = opened_by_hook;
   (void)window.open_popup(std::make_unique<HookView>(
@@ -705,7 +705,7 @@ TEST(WindowPopupTest, ADrawHookMayChangeThePopupsOfASnapshot) {
   // popups with iterators there.
   //
   // Given
-  auto changes = std::make_shared<PopupChanges>();
+  const auto changes = std::make_shared<PopupChanges>();
   changes->closes = "actor";
   changes->opens = opened_by_hook;
   Window window({100, 100, 400, 300}, "Hooks");

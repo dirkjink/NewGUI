@@ -79,7 +79,7 @@ LIBNGUI_FUZZ_TARGET(ToolTip) {
     const float height = size_from(bytes.next16());
     sized.resize(width, height);
   };
-  auto tip = std::make_shared<SizedToolTip>();
+  const auto tip = std::make_shared<SizedToolTip>();
   resize(*tip);
   tip->set_mouse_relative_location({static_cast<float>(bytes.next() % 64),
                                     static_cast<float>(bytes.next() % 64)});

@@ -217,7 +217,8 @@ TEST(LayoutTest, AddViewMakesTheViewAChildOfTheTarget) {
       stack->count_items() + 1, layout::SpaceLayoutItem::create_glue());
   layout::LayoutItem* view_before =
       stack->add_view(-1, std::make_unique<View>("e"));
-  layout::Layout* replaced = parent.set_layout(std::make_unique<StackLayout>());
+  const layout::Layout* replaced =
+      parent.set_layout(std::make_unique<StackLayout>());
 
   // Then
   EXPECT_EQ(a->parent(), &owner);

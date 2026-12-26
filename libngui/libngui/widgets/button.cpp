@@ -237,7 +237,7 @@ bool Button::grow_frame(float grown) {
 }
 
 void Button::make_default(bool flag) {
-  Button* old_default = nullptr;
+  const Button* old_default = nullptr;
   Window* window = this->window();
   if (window != nullptr) {
     old_default = window->default_button();

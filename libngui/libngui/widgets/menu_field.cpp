@@ -185,7 +185,7 @@ void MenuField::fit_without_layout() {
   float width = bounds().width();
   if (!fixed_size_mb_ && menu_bar_width() < min_menu_bar_width) {
     // The menu bar is too narrow, resize it to fit the menu items
-    MenuItem* item = menu_bar_->item_at(0);
+    const MenuItem* item = menu_bar_->item_at(0);
     if (item != nullptr) {
       float right = 0.0F;
       menu_bar_->get_item_margins(nullptr, nullptr, &right, nullptr);

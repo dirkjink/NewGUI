@@ -74,7 +74,7 @@ std::expected<void, Error> Window::send_behind(const Messenger& window) {
   if (own == nullptr) {
     return failure(ErrorCode::invalid_argument, "the window is not registered");
   }
-  details::WindowRecord* const behind =
+  const details::WindowRecord* const behind =
       window.is_valid() ? registry.find(window) : nullptr;
   // NewGUI: a messenger that is no window is not_found, as for snapshot()
   // and record() (ADR-138); itself is a wrong argument

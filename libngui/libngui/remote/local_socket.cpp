@@ -564,7 +564,8 @@ std::expected<Message, Error> decode_frame(std::span<const std::byte> frame) {
   return Message::from_flattened(frame.subspan(4));
 }
 
-std::expected<void, Error> write_frame(Socket& socket, const Message& message,
+std::expected<void, Error> write_frame(const Socket& socket,
+                                       const Message& message,
                                        std::chrono::milliseconds timeout,
                                        const std::atomic<bool>* stop) {
   const auto frame = encode_frame(message);
@@ -574,7 +575,7 @@ std::expected<void, Error> write_frame(Socket& socket, const Message& message,
   return socket.write_all(*frame, timeout, stop);
 }
 
-std::expected<Message, Error> read_frame(Socket& socket,
+std::expected<Message, Error> read_frame(const Socket& socket,
                                          std::chrono::milliseconds timeout,
                                          const std::atomic<bool>* stop,
                                          std::uint32_t limit) {

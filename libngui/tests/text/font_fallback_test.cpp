@@ -153,7 +153,7 @@ TEST(FontFallbackTest, ASourceAddsFontsOfTheSystem) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  auto requests = std::make_shared<std::vector<TestSource::Request>>();
+  const auto requests = std::make_shared<std::vector<TestSource::Request>>();
   const auto text = std::move(
       *FontTextSystem::create(std::make_unique<TestSource>(requests)));
 
@@ -212,7 +212,7 @@ TEST(FontFallbackTest, ClustersStayTogetherAndThreadsShareTheFonts) {
   // Given
   // the bundled Noto as the role fonts: a look that names none
   const test::ScopedLook noto("haiku");
-  auto requests = std::make_shared<std::vector<TestSource::Request>>();
+  const auto requests = std::make_shared<std::vector<TestSource::Request>>();
   const auto text = std::move(
       *FontTextSystem::create(std::make_unique<TestSource>(requests)));
   const auto shared =

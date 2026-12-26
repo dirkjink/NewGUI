@@ -388,7 +388,8 @@ void record_platform_event(Looper& looper, const Handler* target,
   write(*recorder, std::move(event));
 }
 
-void record_window_state(Window& window, const gfx::Rect& frame, float scale) {
+void record_window_state(const Window& window, const gfx::Rect& frame,
+                         float scale) {
   const std::shared_ptr<Recorder> recorder = current_recorder();
   if (recorder == nullptr) {
     return;

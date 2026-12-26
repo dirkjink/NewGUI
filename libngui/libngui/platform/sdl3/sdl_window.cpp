@@ -361,7 +361,7 @@ std::expected<void, Error> SdlWindow::send_behind(
     extension::PlatformWindow* other) {
   std::shared_ptr<WindowState> behind;
   if (other != nullptr) {
-    auto* window = dynamic_cast<SdlWindow*>(other);
+    const auto* window = dynamic_cast<SdlWindow*>(other);
     if (window == nullptr || window == this) {
       return failure(ErrorCode::invalid_argument,
                      "no other window of this platform");

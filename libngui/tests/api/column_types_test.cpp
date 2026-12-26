@@ -93,15 +93,15 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
   widgets::Column* date_column = date.get();
   widgets::Column* size_column = size.get();
   widgets::Column* integer_column = integer.get();
-  widgets::Column* graph_column = graph.get();
+  const widgets::Column* graph_column = graph.get();
   widgets::Column* bitmap_column = bitmap.get();
   list.add_column(std::move(date), 0);
   list.add_column(std::move(size), 1);
   list.add_column(std::move(integer), 2);
   list.add_column(std::move(graph), 2);
   list.add_column(std::move(bitmap), 3);
-  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
-                                            gfx::ColorSpace::rgba32);
+  const auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
+                                                  gfx::ColorSpace::rgba32);
   const auto times =
       std::to_array<std::time_t>({2'000'000'000, 1'000'000'000, 1'500'000'000});
   const auto sizes = std::to_array<std::uint64_t>({10, 30'000, 2'000});
@@ -115,7 +115,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
     (void)row->set_field(std::make_unique<widgets::BitmapField>(icon), 3);
     ASSERT_TRUE(list.add_row(std::move(row)));
   }
-  auto order = [&list](std::int32_t field) {
+  const auto order = [&list](std::int32_t field) {
     std::vector<std::int64_t> values;
     for (std::int32_t i = 0; i < list.count_rows(); i++) {
       const widgets::Field* value = list.row_at(i)->get_field(field);
@@ -259,7 +259,7 @@ TEST(ColumnTypesTest, DatesTakeTheLongestFormThatFits) {
   const std::time_t second = 1'500'000'000;
   const locale::DateFormat dates;
   const locale::TimeFormat times;
-  auto forms = [&dates, &times](std::time_t time) {
+  const auto forms = [&dates, &times](std::time_t time) {
     return std::to_array<std::string>(
         {dates.format(time, locale::DateFormatStyle::long_form) + " " +
              times.format(time, locale::TimeFormatStyle::short_form),
@@ -269,7 +269,7 @@ TEST(ColumnTypesTest, DatesTakeTheLongestFormThatFits) {
   };
   const std::array<std::string, 3> before = forms(first);
   const std::array<std::string, 3> after = forms(second);
-  auto width_of = [](const std::string& text) {
+  const auto width_of = [](const std::string& text) {
     return (7 * static_cast<float>(text.size())) + 16;
   };
   for (const std::string& form : before) {
@@ -325,9 +325,9 @@ TEST(ColumnTypesTest, BitmapsAreAlignedAndLeftOutWhereTheyCannotBe) {
       {layout::HorizontalAlignment::right, layout::HorizontalAlignment::center,
        layout::HorizontalAlignment::left,
        layout::HorizontalAlignment::use_full_width});
-  widgets::BitmapColumn* first = nullptr;
+  const widgets::BitmapColumn* first = nullptr;
   for (const layout::HorizontalAlignment align : aligns) {
-    widgets::BitmapColumn* column =
+    const widgets::BitmapColumn* column =
         fixture.add(std::make_unique<widgets::BitmapColumn>("Icon", 50.0F, 5.0F,
                                                             100.0F, align),
                     0);
@@ -337,10 +337,10 @@ TEST(ColumnTypesTest, BitmapsAreAlignedAndLeftOutWhereTheyCannotBe) {
   }
   fixture.add(
       std::make_unique<widgets::BitmapColumn>("Tiny", 16.0F, 5.0F, 100.0F), 0);
-  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
-                                            gfx::ColorSpace::rgba32);
-  auto wide = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 20, 10},
-                                            gfx::ColorSpace::rgba32);
+  const auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
+                                                  gfx::ColorSpace::rgba32);
+  const auto wide = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 20, 10},
+                                                  gfx::ColorSpace::rgba32);
   auto with = std::make_unique<widgets::Row>();
   (void)with->set_field(std::make_unique<widgets::BitmapField>(icon), 0);
   auto without = std::make_unique<widgets::Row>();
@@ -361,7 +361,7 @@ TEST(ColumnTypesTest, BitmapsAreAlignedAndLeftOutWhereTheyCannotBe) {
   const float for_empty = first->get_preferred_width(&empty, &list);
 
   // Then
-  auto count = [](const std::string& dump, const std::string& needle) {
+  const auto count = [](const std::string& dump, const std::string& needle) {
     std::size_t found = 0;
     for (std::size_t at = dump.find(needle); at != std::string::npos;
          at = dump.find(needle, at + 1)) {
@@ -483,12 +483,12 @@ TEST(ColumnTypesTest, EmptyTitlesAndLowRowsDrawWhatFits) {
   // Given
   TypesFixture fixture;
   widgets::ColumnListView& list = fixture.list();
-  auto* untitled =
+  const auto* untitled =
       fixture.add(std::make_unique<widgets::StringColumn>(
                       "", 60.0F, 5.0F, 400.0F, text::TruncationMode::end,
                       layout::HorizontalAlignment::unset),
                   0);
-  auto* right =
+  const auto* right =
       fixture.add(std::make_unique<widgets::StringColumn>(
                       "R", 60.0F, 5.0F, 400.0F, text::TruncationMode::end,
                       layout::HorizontalAlignment::right),
@@ -497,8 +497,8 @@ TEST(ColumnTypesTest, EmptyTitlesAndLowRowsDrawWhatFits) {
               1);
   fixture.add(
       std::make_unique<widgets::BitmapColumn>("B", 100.0F, 5.0F, 400.0F), 2);
-  auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
-                                            gfx::ColorSpace::rgba32);
+  const auto icon = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 10},
+                                                  gfx::ColorSpace::rgba32);
   auto row = std::make_unique<widgets::Row>(4.0F);
   (void)row->set_field(std::make_unique<widgets::StringField>("abc"), 0);
   (void)row->set_field(std::make_unique<widgets::IntegerField>(50), 1);

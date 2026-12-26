@@ -483,7 +483,7 @@ class FalseServer {
           for (int i = 0; i < 50; i++) {
             auto accepted = listener_.accept(100ms);
             if (accepted.has_value() && accepted->has_value()) {
-              remote::details::Socket connection = std::move(**accepted);
+              const remote::details::Socket connection = std::move(**accepted);
               (void)remote::details::read_frame(connection, 5s);
               if (answer.has_value()) {
                 (void)remote::details::write_frame(connection, *answer, 5s);

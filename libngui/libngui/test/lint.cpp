@@ -278,7 +278,7 @@ void check_overlap(Window& window, WindowLint& lint, const Entry& entry,
   // earlier child, compared with the later ones (in child order, not
   // by address, so that the report is the same on every platform)
   bool later = false;
-  for (View* sibling : children_of(window, view->parent())) {
+  for (const View* sibling : children_of(window, view->parent())) {
     if (!later) {
       later = sibling == view;
       continue;
@@ -438,7 +438,7 @@ std::string LintReport::text() const {
 
 LintReport lint(const WindowRef& window, const LintOptions& options) {
   LintReport report;
-  platform::HeadlessWindow* platform_window = window.platform_window();
+  const platform::HeadlessWindow* platform_window = window.platform_window();
   if (platform_window == nullptr) {
     return report;
   }
@@ -455,7 +455,7 @@ LintReport lint(const WindowRef& window, const LintOptions& options) {
 
 std::string layout_text(const WindowRef& window) {
   std::ostringstream out;
-  platform::HeadlessWindow* platform_window = window.platform_window();
+  const platform::HeadlessWindow* platform_window = window.platform_window();
   if (platform_window == nullptr) {
     return {};
   }
@@ -532,7 +532,8 @@ LintReport lint_matrix(
       open_windows(driver);
       (void)driver.wait_for_idle();
       for (const WindowRef& window : driver.windows()) {
-        platform::HeadlessWindow* platform_window = window.platform_window();
+        const platform::HeadlessWindow* platform_window =
+            window.platform_window();
         if (platform_window == nullptr || platform_window->is_popup()) {
           continue;
         }

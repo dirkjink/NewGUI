@@ -467,7 +467,7 @@ TEST(SdlWindowTest, WorkQueuedForAWindowClosedMeanwhileDoesNothing) {
   queued.set_value();
   closed.get_future().wait();
   const int windows = app.on_main([] { return sdl_window_count(); });
-  auto next =
+  const auto next =
       app.platform()->create_platform_window(spec_of("next", {0, 0, 10, 10}));
 
   // Then

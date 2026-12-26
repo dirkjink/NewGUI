@@ -147,7 +147,7 @@ TEST(ClockTest, ATimerBeyondTheSteadyClocksRangeLetsTheClockSleep) {
 #if LIBNGUI_IS(OS_WINDOWS)
   GTEST_SKIP() << "std::clock() measures wall time on Windows";
 #else
-  auto outcome = std::make_shared<std::promise<FarTimerOutcome>>();
+  const auto outcome = std::make_shared<std::promise<FarTimerOutcome>>();
   std::future<FarTimerOutcome> future = outcome->get_future();
 
   // When
@@ -256,7 +256,7 @@ TEST(ClockTest, AnActionMayCancelTimersWhenItIsDestroyed) {
   // advanced or ended the clock blocked for ever.
   //
   // Given
-  auto outcome = std::make_shared<std::promise<OwnedTimersOutcome>>();
+  const auto outcome = std::make_shared<std::promise<OwnedTimersOutcome>>();
   std::future<OwnedTimersOutcome> future = outcome->get_future();
 
   // When

@@ -56,7 +56,8 @@ void record_platform_event(Looper& looper, const Handler* target,
 // msg_window_resized, on its thread: once for each window of the start, as
 // the first that the recording holds of it. A second call for the window
 // records nothing, nor does one for a window made since the start.
-void record_window_state(Window& window, const gfx::Rect& frame, float scale);
+void record_window_state(const Window& window, const gfx::Rect& frame,
+                         float scale);
 
 // \a event with what it types masked (rule T5). A key: each character of
 // its "bytes" becomes a bullet and its key code 0, whatever modifiers are

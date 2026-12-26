@@ -69,7 +69,7 @@ TEST(MenuItemTest, AMatrixMenuKeepsTheFramesItWasGiven) {
   const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   widgets::Menu matrix("matrix", 0, 0);
   auto owned = item("First", 1);
-  widgets::MenuItem* first = owned.get();
+  const widgets::MenuItem* first = owned.get();
   auto sub = std::make_unique<widgets::Menu>("Sub");
   sub->add_item(item("Inner", 2));
   widgets::Menu column("column");
@@ -199,7 +199,7 @@ TEST(MenuItemTest, SubmenusAreFoundAndRemovedByTheirMenu) {
   widgets::Menu* sub = owned.get();
   sub->add_item(item("Inner", 5));
   widgets::Menu other("other");
-  auto record = std::make_shared<test::LooperRecord>();
+  const auto record = std::make_shared<test::LooperRecord>();
   const Messenger target =
       *Looper::run(std::make_unique<test::RecordingLooper>(record));
 
@@ -255,7 +255,7 @@ TEST(MenuItemTest, ALooseItemWorksWithoutAMenu) {
   //
   // Given
   widgets::MenuItem loose("Loose", nullptr, 'L', Modifier::shift);
-  auto record = std::make_shared<test::LooperRecord>();
+  const auto record = std::make_shared<test::LooperRecord>();
   std::int32_t index = 0;
   auto looper = std::make_unique<test::RecordingLooper>(record);
   looper->action = [&index](Message& message) {

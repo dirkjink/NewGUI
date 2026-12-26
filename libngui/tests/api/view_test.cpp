@@ -164,7 +164,7 @@ TEST(ViewTest, WithoutAWindowConversionsStopAtTheRoot) {
   //
   // Given
   View root({10, 20, 110, 120}, "root");
-  View* child =
+  const View* child =
       root.add_child(std::make_unique<View>(gfx::Rect{5, 5, 25, 25}, "child"));
 
   // When
@@ -199,7 +199,7 @@ TEST(ViewTest, TheSizeStopsAtZero) {
   //
   // Given
   Probe view({0, 0, 100, 50}, "view", follow_left_top, ViewFlag::frame_events);
-  View* child = view.add_child(
+  const View* child = view.add_child(
       std::make_unique<View>(gfx::Rect{90, 40, 100, 50}, "child",
                              ResizingMode{.horizontal = HorizontalFollow::right,
                                           .vertical = VerticalFollow::bottom}));
@@ -323,15 +323,15 @@ TEST(ViewTest, ChildrenFollowTheirResizingModes) {
   // Given
   View parent({0, 0, 100, 100}, "parent");
   const gfx::Rect frame{10, 10, 30, 30};
-  View* left_top =
+  const View* left_top =
       parent.add_child(std::make_unique<View>(frame, "lt", follow_left_top));
-  View* right_bottom = parent.add_child(
+  const View* right_bottom = parent.add_child(
       std::make_unique<View>(frame, "rb",
                              ResizingMode{.horizontal = HorizontalFollow::right,
                                           .vertical = VerticalFollow::bottom}));
-  View* all =
+  const View* all =
       parent.add_child(std::make_unique<View>(frame, "all", follow_all));
-  View* center = parent.add_child(std::make_unique<View>(
+  const View* center = parent.add_child(std::make_unique<View>(
       frame, "center",
       ResizingMode{.horizontal = HorizontalFollow::center,
                    .vertical = VerticalFollow::center}));

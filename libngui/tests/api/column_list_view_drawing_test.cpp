@@ -428,8 +428,8 @@ TEST(ColumnListViewDrawingTest, AssistiveTechnologyIsRefusedWhatTheListLacks) {
   const Message data;
   // per row: the row and a cell per column
   constexpr std::int32_t per_row = 3;
-  auto error_of = [&list, &data](std::int32_t index,
-                                 accessibility::AccessibleAction action) {
+  const auto error_of = [&list, &data](std::int32_t index,
+                                       accessibility::AccessibleAction action) {
     const std::expected<void, Error> result =
         list.perform_accessible_item_action(index, action, data);
     return std::string(

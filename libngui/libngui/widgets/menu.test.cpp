@@ -266,7 +266,7 @@ TEST(MenuTest, MarksFollowTheRadioMode) {
   size->add_item(item("Large", 2));
   widgets::Menu* sizes = size.get();
   menu.add_item(std::move(size));
-  widgets::MenuItem* superitem = menu.item_at(0);
+  const widgets::MenuItem* superitem = menu.item_at(0);
   widgets::Menu checks("checks");
   checks.add_item(item("Bold", 3));
   checks.add_item(item("Italic", 4));
@@ -314,7 +314,7 @@ TEST(MenuTest, InvokingSendsTheMessageToTheWindow) {
   // program.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   std::mutex lock;
   std::int32_t index = -1;
   const widgets::MenuItem* source = nullptr;

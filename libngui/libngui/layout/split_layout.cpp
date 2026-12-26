@@ -230,7 +230,7 @@ float SplitLayout::item_weight(std::int32_t index) const {
 }
 
 float SplitLayout::item_weight(const LayoutItem* item) const {
-  if (ItemLayoutInfo* info = item_layout_info(item)) {
+  if (const ItemLayoutInfo* info = item_layout_info(item)) {
     return info->weight;
   }
   return 0;
@@ -275,7 +275,7 @@ void SplitLayout::set_item_weight(LayoutItem* item, float weight) {
 
 bool SplitLayout::is_collapsible(std::int32_t index) const {
   // NewGUI: false for an invalid index (Haiku crashed)
-  ItemLayoutInfo* info = item_layout_info(item_at(index));
+  const ItemLayoutInfo* info = item_layout_info(item_at(index));
   return info != nullptr && info->is_collapsible;
 }
 
@@ -639,8 +639,8 @@ SplitLayout::SplitterItem* SplitLayout::splitter_item_at(
 
 void SplitLayout::get_splitter_value_range(std::int32_t index,
                                            ValueRange& range) {
-  ItemLayoutInfo* previous_info = item_layout_info(item_at(index));
-  ItemLayoutInfo* next_info = item_layout_info(item_at(index + 1));
+  const ItemLayoutInfo* previous_info = item_layout_info(item_at(index));
+  const ItemLayoutInfo* next_info = item_layout_info(item_at(index + 1));
 
   // NewGUI: pixel counts (Haiku: distances + 1), within [0,
   // size_unlimited] as the layouters count them (Haiku cast to int32)
@@ -672,7 +672,7 @@ void SplitLayout::get_splitter_value_range(std::int32_t index,
 }
 
 std::int64_t SplitLayout::splitter_value(std::int32_t index) const {
-  ItemLayoutInfo* info = item_layout_info(item_at(index));
+  const ItemLayoutInfo* info = item_layout_info(item_at(index));
   if ((info != nullptr) && info->is_visible) {
     // NewGUI: within the layouters' range (Haiku cast to int32)
     const std::int64_t gap = layouter_spacing(spacing());

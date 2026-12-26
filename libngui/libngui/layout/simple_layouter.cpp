@@ -234,7 +234,7 @@ void SimpleLayouter::distribute_size(std::int32_t size,
   std::int64_t weight = 0;
   std::int32_t sum_size = 0;
   for (std::int32_t i = 0; i < count; i++) {
-    ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
+    const ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
     weight += info->temp_weight;
     const std::int32_t old_sum_size = sum_size;
     // no weight at all (no elements): nothing to share out
@@ -255,7 +255,7 @@ std::int64_t SimpleLayouter::calculate_sum_weight(
   // sum up the floating point weight, so we get a scale
   double scale = 0;
   for (std::int32_t i = 0; i < count; i++) {
-    ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
+    const ElementInfo* info = element_infos[static_cast<std::size_t>(i)];
     scale += info->weight;
   }
 

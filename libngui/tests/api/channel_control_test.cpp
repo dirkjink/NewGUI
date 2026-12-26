@@ -347,7 +347,7 @@ TEST(ChannelControlTest, InvokedMessagesCarryTheChannels) {
   // Given
   FixedTextSystem text;
   const ScopedDefault<text::TextSystem> scoped_text(&text);
-  auto received = std::make_shared<Received>();
+  const auto received = std::make_shared<Received>();
   const Messenger inbox = *Looper::run(std::make_unique<Inbox>(received));
   widgets::ChannelSlider slider({0, 0, 200, 70}, "mix", "Mix",
                                 std::make_unique<Message>(msg_changed), 3);

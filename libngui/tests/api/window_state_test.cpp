@@ -137,7 +137,7 @@ TEST(WindowStateTest, WindowsMinimizeAndComeBack) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger window = show_window("Doc", record);
   (void)driver.wait_for_idle();
   HeadlessWindow* platform_window = driver.window("Doc").platform_window();
@@ -335,7 +335,7 @@ TEST(WindowStateTest, MinimizingAndComingBackAtOnceSettles) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger window = show_window("Doc", record);
   (void)driver.wait_for_idle();
   HeadlessWindow* platform_window = driver.window("Doc").platform_window();
@@ -436,7 +436,7 @@ TEST(WindowStateTest, TheWindowShownOrActivatedLastIsInFront) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger first = show_window("First", record);
   const Messenger second = show_window("Second", record);
   (void)driver.wait_for_idle();
@@ -490,7 +490,7 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger window = show_window("Doc", record);
   (void)driver.wait_for_idle();
 
@@ -530,7 +530,7 @@ TEST(WindowStateTest, WindowsGoBehindOthers) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger one = show_window("One", record);
   (void)driver.wait_for_idle();
   const Messenger two = show_window("Two", record);
@@ -616,7 +616,7 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger doc = show_window("Doc", record);
   const Messenger palette =
       show_window("Palette", record, WindowFeel::floating_app);
@@ -686,7 +686,7 @@ TEST(WindowStateTest, FloatingWindowsFollowTheApplication) {
 
 // A click at (50, 50) into the window \a title, as the platform sends it.
 void click_into(Driver& driver, const char* title) {
-  HeadlessWindow* window = driver.window(title).platform_window();
+  const HeadlessWindow* window = driver.window(title).platform_window();
   for (const std::uint32_t what : {msg_mouse_down, msg_mouse_up}) {
     Message message(what);
     (void)message.add_point("where", {50, 50});
@@ -716,7 +716,7 @@ TEST(WindowStateTest, AModalSubsetTakesOnlyItsWindows) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger a = show_window("A", record);
   const Messenger b = show_window("B", record);
   const Messenger palette =
@@ -784,13 +784,13 @@ TEST(WindowStateTest, AFloatingSubsetFollowsItsFront) {
   const TestEnvironment environment;
   Application app("application/x-vnd.ngui-window-state-test");
   Driver driver(app);
-  auto record = std::make_shared<StateRecord>();
+  const auto record = std::make_shared<StateRecord>();
   const Messenger a = show_window("A", record);
   const Messenger b = show_window("B", record);
   const Messenger tools =
       show_window("Tools", record, WindowFeel::floating_subset);
   (void)driver.wait_for_idle();
-  HeadlessWindow* tools_window = driver.window("Tools").platform_window();
+  const HeadlessWindow* tools_window = driver.window("Tools").platform_window();
   on_window(driver, "Tools",
             [&a](Window& window) { (void)window.add_to_subset(a); });
   const auto activate = [&driver](const char* title) {
@@ -849,7 +849,7 @@ TEST(WindowStateTest, AModalWindowTakesTheInputOfThePopupsItBlocks) {
     (void)window.open_popup(
         std::make_unique<ClickView>(gfx::Rect{120, 120, 200, 180}, record));
   });
-  HeadlessWindow* main = driver.window("A").platform_window();
+  const HeadlessWindow* main = driver.window("A").platform_window();
   HeadlessWindow* popup = nullptr;
   for (HeadlessWindow* candidate : driver.platform().windows()) {
     if (candidate->is_popup() && candidate->parent() == main) {

@@ -208,7 +208,7 @@ void HeadlessWindow::activate() {
   // as a window system tells both windows
   Message inactive(msg_window_activated);
   (void)inactive.add_bool("active", false);
-  HeadlessWindow* previous = nullptr;
+  const HeadlessWindow* previous = nullptr;
   {
     const std::scoped_lock lock(shared_->lock);
     previous = shared_->active;
@@ -481,7 +481,7 @@ void HeadlessPlatform::set_screen(gfx::Size size, float scale) {
   const std::scoped_lock lock(shared_->lock);
   shared_->screen = size;
   shared_->scale = scale;
-  for (HeadlessWindow* window : shared_->windows) {
+  for (const HeadlessWindow* window : shared_->windows) {
     if (!window->is_popup()) {
       (void)window->send(changed);
     }
@@ -637,7 +637,7 @@ void HeadlessPlatform::deactivate_all() {
   {
     // sent while the lock is held (Shared): previous cannot go away
     const std::scoped_lock lock(shared_->lock);
-    HeadlessWindow* previous = std::exchange(shared_->active, nullptr);
+    const HeadlessWindow* previous = std::exchange(shared_->active, nullptr);
     if (previous == nullptr) {
       return;
     }

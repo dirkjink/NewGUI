@@ -63,7 +63,7 @@ class RecordingList : public widgets::ColumnListView {
 
   // Records "d <row> <selected> <x>,<y>"; drags all rows but "Row 5".
   bool initiate_drag(gfx::Point where, bool was_selected) override {
-    widgets::Row* row = row_at(where);
+    const widgets::Row* row = row_at(where);
     drags.push_back("d " + name_of(row) + (was_selected ? " 1 " : " 0 ") +
                     std::to_string(static_cast<int>(where.x)) + "," +
                     std::to_string(static_cast<int>(where.y)));
@@ -198,7 +198,8 @@ class RunningList : private test::TestClock,
   // Files dropped from another application at \a where.
   void drop_files(gfx::Point where,
                   std::initializer_list<std::string_view> paths) {
-    auto event = [this, where](std::uint32_t what, std::string_view path = {}) {
+    const auto event = [this, where](std::uint32_t what,
+                                     std::string_view path = {}) {
       Message message(what);
       (void)message.add_point("where", where);
       if (!path.empty()) {
@@ -504,7 +505,8 @@ TEST(ColumnListViewInputTest, ColumnsThatWantEventsGetTheMouse) {
   const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Messenger window = *Looper::run(std::make_unique<EventWindow>());
   // a point of the rows in window coordinates
-  auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  const auto send = [&](std::uint32_t what, gfx::Point where,
+                        std::int32_t buttons) {
     Message message(what);
     (void)message.add_point("where", {where.x, titles_height + where.y});
     (void)message.add_int32("buttons", buttons);
@@ -602,7 +604,8 @@ TEST(ColumnListViewInputTest, AColumnMayRemoveTheRowPressedOn) {
   test::FixedTextSystem fixed;
   const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
   Messenger window = *Looper::run(std::make_unique<RemovingWindow>());
-  auto send = [&](std::uint32_t what, gfx::Point where, std::int32_t buttons) {
+  const auto send = [&](std::uint32_t what, gfx::Point where,
+                        std::int32_t buttons) {
     Message message(what);
     (void)message.add_point("where", {where.x, titles_height + where.y});
     (void)message.add_int32("buttons", buttons);
@@ -658,7 +661,7 @@ TEST(ColumnListViewInputTest, KeysStartWithoutAFocusRowAndStepByPages) {
   for (int i = 0; i < 20; i++) {
     list.add_row(make_row({"r" + std::to_string(i)}));
   }
-  auto key = [&list](char byte) { list.key_down(std::string(1, byte)); };
+  const auto key = [&list](char byte) { list.key_down(std::string(1, byte)); };
   const float page = list.scroll_view()->bounds().height();
 
   // When
@@ -795,7 +798,7 @@ TEST(ColumnListViewInputTest, ColumnsRemovedWhilePressedAreForgotten) {
   widgets::ColumnListView& list = fixture.list();
   auto kind =
       std::make_unique<widgets::StringColumn>("Kind", 80.0F, 20.0F, 400.0F);
-  widgets::Column* kind_column = kind.get();
+  const widgets::Column* kind_column = kind.get();
   list.add_column(std::move(kind), 2);
   View* titles = list.child_at(1);
   View* rows = list.scroll_view();

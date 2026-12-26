@@ -130,7 +130,7 @@ TEST(WindowHookTest, AMouseHookMayRemoveTheViewUnderTheMouse) {
   // view.
   //
   // Given
-  auto record = std::make_shared<OutOfWindow>();
+  const auto record = std::make_shared<OutOfWindow>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 100});
   owned->add_child(std::make_unique<RemovingView>(gfx::Rect{0, 0, 50, 50}, "A",
                                                   record, MouseTransit::exited,
@@ -195,7 +195,7 @@ TEST(WindowHookTest, ADrawHookMayResizeItsWindow) {
   Window window({100, 100, 300, 200}, "Resized");
   ASSERT_TRUE(window.use_backend(std::make_unique<PixelBackend>()).has_value());
   window.show();
-  auto* resizer = dynamic_cast<ResizesWindowWhenDrawn*>(
+  const auto* resizer = dynamic_cast<ResizesWindowWhenDrawn*>(
       window.add_child(std::make_unique<ResizesWindowWhenDrawn>()));
 
   // When
@@ -287,7 +287,7 @@ TEST(WindowHookTest, AKeyHookMayTakeTheCurrentMessage) {
   // text inside it, for the views that hear the key after the focus view.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
   View* taker =
       owned->add_child(std::make_unique<TakesTheMessage>("taker", record));
@@ -322,7 +322,7 @@ TEST(WindowHookTest, AViewMayTakeAMessageThatEveryViewHears) {
   // left the rest with a destroyed message.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
   owned->add_child(std::make_unique<TakesTheMessage>("taker", record));
   owned->add_child(std::make_unique<NotesColors>("after", record));

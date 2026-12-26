@@ -904,7 +904,7 @@ void ScrollBar::update_thumb_frame() {
 
   const gfx::Rect old_frame = private_data_->thumb_frame;
   private_data_->thumb_frame = bounds;
-  auto min_size =
+  const auto min_size =
       static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   float max_size = 0.0F;
   float button_size = 0.0F;

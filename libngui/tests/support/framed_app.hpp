@@ -130,7 +130,7 @@ class FramedApp {
   // \a modifiers, as the window system sends it (in the window).
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
              ModifierFlags modifiers = {}) {
-    HeadlessWindow* window = platform();
+    const HeadlessWindow* window = platform();
     const gfx::Point offset = window->frame_layout().content_offset;
     Message message(what);
     (void)message.add_point("where", {where.x + offset.x, where.y + offset.y});

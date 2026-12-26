@@ -431,7 +431,7 @@ void View::drag_message(const Message& message,
   if (window == nullptr) {
     return;
   }
-  Handler* replies = reply_to != nullptr ? reply_to : this;
+  const Handler* replies = reply_to != nullptr ? reply_to : this;
   window->drag_->start(message, std::move(image), offset,
                        Messenger(replies, window));
 }

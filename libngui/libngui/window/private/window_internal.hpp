@@ -147,7 +147,7 @@ ViewType* view_at(ViewType* view, gfx::Point point) {
 // which is no error.
 [[nodiscard]] inline std::expected<void, Error> present(
     platform::extension::PlatformWindow& window,
-    gfx::extension::Surface& surface, const std::vector<gfx::Rect>& dirty,
+    const gfx::extension::Surface& surface, const std::vector<gfx::Rect>& dirty,
     float scale) {
   const std::optional<gfx::extension::CpuPixels> pixels = surface.pixels();
   if (!pixels.has_value()) {

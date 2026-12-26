@@ -173,7 +173,7 @@ std::expected<Messenger, Error> PrintJob::config_page(
 
 std::expected<Messenger, Error> PrintJob::config_job(
     std::function<void(bool accepted)> done) {
-  PrintService* service = PrintService::get_default();
+  const PrintService* service = PrintService::get_default();
   if (service == nullptr) {
     return failure(ErrorCode::not_supported, "no print service is installed");
   }
@@ -183,7 +183,7 @@ std::expected<Messenger, Error> PrintJob::config_job(
 }
 
 std::expected<void, Error> PrintJob::begin_job() {
-  PrintService* service = PrintService::get_default();
+  const PrintService* service = PrintService::get_default();
   if (service == nullptr) {
     return failure(ErrorCode::not_supported, "no print service is installed");
   }

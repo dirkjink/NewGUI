@@ -116,8 +116,9 @@ class LongMenuWindow : public Window {
       (void)reply.add_float("small", small);
       (void)reply.add_float("large", large);
       for (std::int32_t i = 0; i < frame->count_children(); i++) {
-        if (auto* scroller = dynamic_cast<widgets::details::MenuScroller*>(
-                frame->child_at(i))) {
+        if (const auto* scroller =
+                dynamic_cast<widgets::details::MenuScroller*>(
+                    frame->child_at(i))) {
           (void)reply.add_bool(scroller->frame().y0 < 10 ? "upper" : "lower",
                                scroller->is_enabled());
         }
@@ -126,7 +127,7 @@ class LongMenuWindow : public Window {
     (void)reply.add_float("value", menu->bounds().y0);
     (void)reply.add_float("visible", menu->bounds().height());
     (void)reply.add_float("last", menu->item_at(items - 1)->frame().y1);
-    if (widgets::MenuItem* marked = menu->find_marked()) {
+    if (const widgets::MenuItem* marked = menu->find_marked()) {
       (void)reply.add_float("marked", marked->frame().y0);
     }
     for (std::int32_t i = 0; i < items; i++) {

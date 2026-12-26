@@ -87,7 +87,7 @@ TEST(ScrollBarTest, SettingsDifferInAnyOfTheirFields) {
   //
   // Given
   const widgets::ScrollBarInfo defaults;
-  auto changed = [&defaults](auto change) {
+  const auto changed = [&defaults](auto change) {
     widgets::ScrollBarInfo info = defaults;
     change(info);
     return info;

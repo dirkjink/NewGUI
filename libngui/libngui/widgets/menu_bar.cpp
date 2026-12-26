@@ -394,7 +394,7 @@ bool MenuBar::close_lent_submenus() {
   if (shown == nullptr) {
     return true;
   }
-  if (Window* window = shown->window(); window != nullptr) {
+  if (const Window* window = shown->window(); window != nullptr) {
     if (ngui::details::MenuTracking* tracking =
             ngui::details::WidgetWindowAccess::menu_tracking(*window);
         tracking != nullptr) {

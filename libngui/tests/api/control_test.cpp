@@ -133,7 +133,7 @@ TEST(ControlTest, StateAndTheFlagsForTheLook) {
   // Given
   View parent({0, 0, 100, 100}, "parent", follow_left_top,
               ViewFlag::will_draw | ViewFlag::draw_on_children);
-  auto* control = dynamic_cast<widgets::Control*>(
+  const auto* control = dynamic_cast<widgets::Control*>(
       parent.add_child(std::make_unique<widgets::Control>(
           gfx::Rect{0, 0, 50, 20}, "control", "Label", pressed(),
           follow_left_top, ViewFlag::will_draw | ViewFlag::navigable)));

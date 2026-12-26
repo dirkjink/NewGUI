@@ -36,7 +36,7 @@ TEST(InvokerTest, InvokeSendsItsMessageToItsTarget) {
   // the message must stay with the invoker so that it can be sent again.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler target("target", record);
   RecordingHandler replies("replies", record);

@@ -426,7 +426,7 @@ void MessageMonitor::record(const Message& message, const Handler* target) {
   (void)row->set_field(
       std::make_unique<widgets::StringField>(compact_fields(message)),
       fields_column);
-  widgets::Row* added = row.get();
+  const widgets::Row* added = row.get();
   (void)log_->add_row(std::move(row));
   // the oldest go; a selected one too, which clears the detail
   while (log_->count_rows() > max_rows) {

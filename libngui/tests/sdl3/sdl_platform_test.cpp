@@ -144,7 +144,7 @@ TEST(SdlPlatformTest, WindowsShowWhatIsPresented) {
   ASSERT_NE(app.platform(), nullptr);
   // The events go to a handler, not to the looper itself: msg_quit_requested
   // to a looper would quit it.
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingHandler handler("window", record);
   owned->add_handler(&handler);
@@ -580,8 +580,8 @@ class SavingWindow : public Window {
       : Window({20, 20, 120, 80}, "saving"), seen_(std::move(seen)) {}
 
   bool quit_requested() override {
-    auto alert = std::make_unique<widgets::Alert>("Quit", "Save changes?",
-                                                  "Save", "Don't save");
+    const auto alert = std::make_unique<widgets::Alert>("Quit", "Save changes?",
+                                                        "Save", "Don't save");
     seen_->alert_made = alert != nullptr;
     std::string text = clipboard_text();
     const std::scoped_lock guard(seen_->lock);
@@ -610,7 +610,7 @@ TEST(SdlPlatformTest, AWindowAskedToQuitMayMakeAnAlertAndReadTheClipboard) {
   RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   commit_text("draft");
-  auto seen = std::make_shared<QuitObservations>();
+  const auto seen = std::make_shared<QuitObservations>();
   const Messenger window = *Looper::run(std::make_unique<SavingWindow>(seen));
 
   // When
@@ -642,7 +642,8 @@ class LateAlertWindow : public Window {
       return;
     }
     std::this_thread::sleep_for(300ms);
-    auto alert = std::make_unique<widgets::Alert>("Late", "Still here", "OK");
+    const auto alert =
+        std::make_unique<widgets::Alert>("Late", "Still here", "OK");
     *made_ = alert != nullptr;
   }
 
@@ -684,7 +685,7 @@ TEST(SdlPlatformTest, AWindowLeftAtTheEndMayStillMakeAnAlert) {
   // Given
   RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
-  auto made = std::make_shared<std::atomic<bool>>(false);
+  const auto made = std::make_shared<std::atomic<bool>>(false);
   (void)*Looper::run(std::make_unique<LeavingWindow>(made));
 
   // When
@@ -744,7 +745,7 @@ TEST(SdlPlatformTest, TheMainThreadWaitsForTheClipboardWithoutStoppingIt) {
   RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   commit_text("shared");
-  auto locked = std::make_shared<std::promise<void>>();
+  const auto locked = std::make_shared<std::promise<void>>();
   const std::future<void> locked_future = locked->get_future();
   const Messenger holder =
       *Looper::run(std::make_unique<ClipboardHolder>(locked));
@@ -820,7 +821,7 @@ TEST(SdlPlatformTest, TheMainThreadWaitsForASharedLockWithoutStoppingIt) {
   RunningApp app;
   ASSERT_NE(app.platform(), nullptr);
   Locker shared("shared data");
-  auto locked = std::make_shared<std::promise<void>>();
+  const auto locked = std::make_shared<std::promise<void>>();
   const std::future<void> locked_future = locked->get_future();
   const Messenger window = *Looper::run(
       std::make_unique<LockedCreator>(app.platform(), shared, locked));
@@ -1123,7 +1124,7 @@ TEST(SdlPlatformTest, CursorsAreSdls) {
   std::unique_ptr<extension::PlatformWindow> window =
       *app.platform()->create_platform_window(spec);
   window->show();
-  auto image = std::make_shared<extension::CursorImage>();
+  const auto image = std::make_shared<extension::CursorImage>();
   image->width = 2;
   image->height = 2;
   image->hotspot = {1, 1};

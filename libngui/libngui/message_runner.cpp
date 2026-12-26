@@ -198,7 +198,7 @@ std::expected<void, Error> MessageRunner::start_sending(Messenger target,
     return failure(ErrorCode::invalid_argument,
                    "start_sending() needs a count of at least 1");
   }
-  auto state = std::make_shared<State>(
+  const auto state = std::make_shared<State>(
       clock != nullptr ? *clock : Clock::get_default(), std::move(target),
       message, Messenger(), interval, count);
   if (!state->valid) {

@@ -270,7 +270,7 @@ TEST(AbstractSpinnerTest, ItsRepetitionIsAToolkitMessage) {
   // Given
   ManualClock clock;
   const ScopedDefault<Clock> scoped_clock(&clock);
-  auto seen = std::make_shared<std::vector<std::uint32_t>>();
+  const auto seen = std::make_shared<std::vector<std::uint32_t>>();
   {
     ControlWindow window(
         "Spinner", {100, 100, 400, 200}, [seen](Window& built) {
