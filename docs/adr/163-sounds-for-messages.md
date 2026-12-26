@@ -79,7 +79,7 @@ GNUstep, considered as a start, are under the LGPL, and their history does not s
 - **`play()` returns at once and is thread-safe**: every window has its own thread. A player that cannot keep up drops
   sounds and does not queue them.
 - **No audio device is not an error.** The player stays silent.
-- **The player of the SDL3 platform** decodes WAV and mixes with SDL.
+- **The player of the SDL3 platform** decodes WAV and mixes; what plays the result depends on the system, see below.
 - **The test kit has a player** that records what would have sounded.
 - **The volume** belongs to the player, for the whole program.
 
@@ -101,12 +101,27 @@ and `set_enabled(true)` has no effect, so a program compiles and links against b
 public headers are the same for both, which keeps a program and a library built with different settings from
 disagreeing about a class. One job of the CI builds and tests with `OFF`.
 
+### Output on Linux
+
+The player loads the system's `libpulse-simple` at run time, as printing does with CUPS (ADR-075). PipeWire offers the
+same interface. The SDL of NewGUI has audio, but on Linux no driver for a device: vcpkg's features `alsa`, `pulseaudio`
+and `pipewire` are off, and each would bring its library as a dependency. On Windows and macOS SDL plays.
+
+**A system without PulseAudio and PipeWire, for example with ALSA only, stays silent and nothing else happens**: no
+error to the caller, no message on stderr, no dialog, no wait. That holds
+
+- without the library, or with one that lacks a function,
+- with the library and no server: `pa_simple_new()` fails at once (measured on 2026-12-26: under 1 ms, no output),
+- with a server that ends while the program runs. A later sound tries again, not more often than every few seconds,
+- with a server that takes the connection and never answers: `pa_simple_new()` gives up after 30 seconds (measured the
+  same day). It runs on the player's own thread, so no window waits, and the end of the program does not wait for it
+  either.
+
+`sound::is_available()` tells whether the library was built with sound, not whether a device is there. Tests cover each
+case with a stand-in library, as `tests/print/fake_cups.cpp` does for CUPS.
+
 ## Open questions
 
-- **Output on Linux.** The SDL of NewGUI is built with audio, but on Linux without a driver for a device: vcpkg's
-  features `alsa`, `pulseaudio` and `pipewire` are off, and each brings its library as a dependency. The alternative is
-  to load the system's `libpulse-simple` at run time, as printing does with CUPS (ADR-075); PipeWire offers that
-  interface too. To be measured before the third pull request; the second way is preferred.
 - **The system's settings.** Whether the switch at run time follows a "no interface sounds" of the desktop.
 
 ## Consequences
@@ -123,7 +138,8 @@ disagreeing about a class. One job of the CI builds and tests with `OFF`.
 - `what` is unique only within a program. Two parts of it that use the same code share the sound.
 - The mark for the user's input is new state in the dispatch of a window, and every path of input has to set it, also
   the system menu bar of macOS.
-- On Linux the output needs a further dependency, at build time or at run time.
+- On Linux a system with ALSA only has no sounds, and the player needs a thread of its own, because
+  `libpulse-simple` blocks.
 - The compile-time option makes two variants of the library, which ADR-154 avoided for remote control. Here the
   difference is only whether something is heard.
 
