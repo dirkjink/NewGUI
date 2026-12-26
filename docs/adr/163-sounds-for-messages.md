@@ -87,7 +87,7 @@ A sound never carries information alone: what it says is also on the screen.
 
 ### Switching it off
 
-There are two switches, for two different people.
+There are two switches, for two different people, and the user's setting in the system.
 
 - **At run time**, for the user: `sound::set_enabled(false)` silences the whole program at once, also `sound::play()`,
   and ends a sound that is playing. It is thread-safe, can be called at any time and keeps the assignments and the
@@ -95,6 +95,18 @@ There are two switches, for two different people.
   variable `NGUI_SOUND=0` keeps a program silent whatever it calls.
 - **At compile time**, for who builds the library: the CMake option `LIBNGUI_WITH_SOUND`, on by default. With `OFF` the
   library contains no player, no sounds and no code that loads an audio library.
+
+- **In the system.** Who switched the interface sounds of the desktop off hears none from NewGUI: no sound of a
+  message, no cue and no `sound::play()`. `set_enabled(true)` does not override it. A change takes effect while the
+  program runs. Where the setting cannot be read, it counts as on.
+
+A sound is heard only if none of these says no. Where the system's setting is found:
+
+| System | Setting | State |
+|---|---|---|
+| Linux | `event-sounds` of `org.gnome.desktop.sound`, through the settings portal that the accent color comes from | read on GNOME on 2026-12-26; other desktops may not offer it |
+| macOS | "Play user interface sound effects" | to be verified with the player |
+| Windows | the sound scheme "No Sounds" | to be verified with the player |
 
 The API does not depend on the option. Without sound its functions do nothing, `sound::is_available()` returns `false`
 and `set_enabled(true)` has no effect, so a program compiles and links against both variants without an `#if`. The
@@ -120,10 +132,6 @@ error to the caller, no message on stderr, no dialog, no wait. That holds
 `sound::is_available()` tells whether the library was built with sound, not whether a device is there. Tests cover each
 case with a stand-in library, as `tests/print/fake_cups.cpp` does for CUPS.
 
-## Open questions
-
-- **The system's settings.** Whether the switch at run time follows a "no interface sounds" of the desktop.
-
 ## Consequences
 
 **Positive:**
@@ -138,6 +146,7 @@ case with a stand-in library, as `tests/print/fake_cups.cpp` does for CUPS.
 - `what` is unique only within a program. Two parts of it that use the same code share the sound.
 - The mark for the user's input is new state in the dispatch of a window, and every path of input has to set it, also
   the system menu bar of macOS.
+- `sound::play()` can stay silent although the program did everything right, because the system's setting says so.
 - On Linux a system with ALSA only has no sounds, and the player needs a thread of its own, because
   `libpulse-simple` blocks.
 - The compile-time option makes two variants of the library, which ADR-154 avoided for remote control. Here the
