@@ -5,6 +5,7 @@
 #include <libngui/test/snapshot.hpp>
 
 #include "support/scoped_environment.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/details/platform_config.hpp>
 #include <libngui/test/image.hpp>
 #include <libngui/test/private/report.hpp>
@@ -35,26 +36,15 @@ using namespace ngui::test;
 class TemporarySnapshots {
  public:
   explicit TemporarySnapshots(const std::string& name)
-      : root_(std::filesystem::temp_directory_path() /
-              ("ngui-snapshot-test-" + name)) {
-    std::filesystem::remove_all(root_);
-    settings.reference_directory = root_ / "references";
-    settings.report_directory = root_ / "report";
+      : root_("ngui-snapshot-test-" + name) {
+    settings.reference_directory = root_.path() / "references";
+    settings.report_directory = root_.path() / "report";
   }
-
-  ~TemporarySnapshots() {
-    std::error_code error;
-    std::filesystem::remove_all(root_, error);
-  }
-  TemporarySnapshots(const TemporarySnapshots&) = delete;
-  TemporarySnapshots& operator=(const TemporarySnapshots&) = delete;
-  TemporarySnapshots(TemporarySnapshots&&) = delete;
-  TemporarySnapshots& operator=(TemporarySnapshots&&) = delete;
 
   SnapshotSettings settings;
 
  private:
-  std::filesystem::path root_;
+  ScratchDirectory root_;
 };
 
 std::string contents(const std::filesystem::path& path) {

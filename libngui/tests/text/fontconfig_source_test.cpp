@@ -4,6 +4,7 @@
 
 #include "support/scoped_default.hpp"
 #include "support/scoped_look.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/error.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_source.hpp>
@@ -21,7 +22,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -29,6 +29,7 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::text;
+using ngui::test::ScratchDirectory;
 
 const std::string collection =
     std::string(LIBNGUI_TEST_FONTS_DIR) + "/NotoSansCJK-Subset.ttc";
@@ -40,39 +41,24 @@ const std::string spacing_mono =
 // fonts; its cache in a directory of its own.
 class TestConfig {
  public:
-  TestConfig()
-      : directory_(
-            std::filesystem::temp_directory_path() /
-            ("ngui-fontconfig-" +
-             std::to_string(::testing::UnitTest::GetInstance()->random_seed()) +
-             "-" +
-             ::testing::UnitTest::GetInstance()->current_test_info()->name())) {
-    std::filesystem::create_directories(directory_);
+  TestConfig() : directory_("ngui-fontconfig") {
     std::ofstream out(file());
     out << "<?xml version=\"1.0\"?>\n"
         << "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
         << "<fontconfig>\n"
         << "  <dir>" << LIBNGUI_TEST_FONTS_DIR << "</dir>\n"
         << "  <dir>" << LIBNGUI_BUNDLED_FONTS_DIR << "</dir>\n"
-        << "  <cachedir>" << (directory_ / "cache").string() << "</cachedir>\n"
+        << "  <cachedir>" << (directory_.path() / "cache").string()
+        << "</cachedir>\n"
         << "</fontconfig>\n";
   }
 
-  ~TestConfig() {
-    std::error_code ignored;
-    std::filesystem::remove_all(directory_, ignored);
-  }
-  TestConfig(const TestConfig&) = delete;
-  TestConfig& operator=(const TestConfig&) = delete;
-  TestConfig(TestConfig&&) = delete;
-  TestConfig& operator=(TestConfig&&) = delete;
-
   [[nodiscard]] std::string file() const {
-    return (directory_ / "fonts.conf").string();
+    return (directory_.path() / "fonts.conf").string();
   }
 
  private:
-  std::filesystem::path directory_;
+  ScratchDirectory directory_;
 };
 
 const SourceFont* find(const std::vector<SourceFont>& fonts,
@@ -367,10 +353,8 @@ TEST(FontconfigSourceTest, AFamilyAndStyleIsListedOnce) {
   //   and the user's copy); the font menus must not show it twice.
   //
   // Given
-  const std::filesystem::path directory =
-      std::filesystem::temp_directory_path() /
-      ("ngui-fontconfig-twice-" +
-       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  const ScratchDirectory scratch("ngui-fontconfig-twice");
+  const std::filesystem::path& directory = scratch.path();
   std::filesystem::create_directories(directory / "a");
   std::filesystem::create_directories(directory / "b");
   const std::string bundled = LIBNGUI_BUNDLED_FONTS_DIR;
@@ -393,16 +377,12 @@ TEST(FontconfigSourceTest, AFamilyAndStyleIsListedOnce) {
   }
   auto source = create_fontconfig_source(file.string());
   if (!source.has_value() && source.error().code == ErrorCode::not_supported) {
-    std::error_code ignored;
-    std::filesystem::remove_all(directory, ignored);
     GTEST_SKIP() << source.error().message;
   }
   ASSERT_TRUE(source.has_value()) << source.error().message;
 
   // When
   const std::vector<SourceFont> fonts = (*source)->list();
-  std::error_code ignored;
-  std::filesystem::remove_all(directory, ignored);
 
   // Then
   std::size_t regular = 0;

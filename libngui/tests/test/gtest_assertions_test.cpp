@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include "support/scratch_directory.hpp"
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/display_list.hpp>
@@ -14,9 +15,7 @@
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <string>
-#include <system_error>
 
 namespace {
 
@@ -27,22 +26,13 @@ using namespace ngui::test;
 // directories, and back as they were at the end.
 class EmptySnapshots {
  public:
-  EmptySnapshots()
-      : saved_(snapshots()),
-        root_(std::filesystem::temp_directory_path() /
-              "ngui-gtest-assertions-test") {
-    std::error_code ignored;
-    std::filesystem::remove_all(root_, ignored);
-    snapshots().reference_directory = root_ / "references";
-    snapshots().report_directory = root_ / "report";
+  EmptySnapshots() : saved_(snapshots()), root_("ngui-gtest-assertions-test") {
+    snapshots().reference_directory = root_.path() / "references";
+    snapshots().report_directory = root_.path() / "report";
     snapshots().update = false;
   }
 
-  ~EmptySnapshots() {
-    snapshots() = saved_;
-    std::error_code ignored;
-    std::filesystem::remove_all(root_, ignored);
-  }
+  ~EmptySnapshots() { snapshots() = saved_; }
   EmptySnapshots(const EmptySnapshots&) = delete;
   EmptySnapshots& operator=(const EmptySnapshots&) = delete;
   EmptySnapshots(EmptySnapshots&&) = delete;
@@ -50,7 +40,7 @@ class EmptySnapshots {
 
  private:
   SnapshotSettings saved_;
-  std::filesystem::path root_;
+  ScratchDirectory root_;
 };
 
 TEST(GtestAssertionsTest, MissingReferencesAndBadInputFail) {

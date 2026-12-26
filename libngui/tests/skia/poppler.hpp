@@ -10,9 +10,8 @@
 // after the running test.
 
 #include "support/bytes.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/test/image.hpp>
-
-#include <gtest/gtest.h>
 
 #include <cstddef>
 #include <cstdlib>
@@ -29,11 +28,9 @@ namespace ngui::test {
 // an empty image without pdftoppm or if it fails.
 inline Image raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
 #if defined(LIBNGUI_TEST_PDFTOPPM)
-  const std::filesystem::path directory = testing::TempDir();
-  const std::string name =
-      testing::UnitTest::GetInstance()->current_test_info()->name();
-  const std::filesystem::path pdf = directory / (name + ".pdf");
-  const std::filesystem::path png = directory / (name + "-raster");
+  const ScratchDirectory scratch("ngui-poppler");
+  const std::filesystem::path pdf = scratch.path() / "page.pdf";
+  const std::filesystem::path png = scratch.path() / "raster";
   {
     std::ofstream out(pdf, std::ios::binary);
     out.write(ngui::test::byte_pointer<char>(bytes.data()),
@@ -62,11 +59,9 @@ inline Image raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
 // The text of the PDF \a bytes as pdftotext reads it; empty without it.
 inline std::string text_of(std::span<const std::byte> bytes) {
 #if defined(LIBNGUI_TEST_PDFTOTEXT)
-  const std::filesystem::path directory = testing::TempDir();
-  const std::string name =
-      testing::UnitTest::GetInstance()->current_test_info()->name();
-  const std::filesystem::path pdf = directory / (name + "-text.pdf");
-  const std::filesystem::path text = directory / (name + ".txt");
+  const ScratchDirectory scratch("ngui-poppler");
+  const std::filesystem::path pdf = scratch.path() / "text.pdf";
+  const std::filesystem::path text = scratch.path() / "text.txt";
   {
     std::ofstream out(pdf, std::ios::binary);
     out.write(ngui::test::byte_pointer<char>(bytes.data()),

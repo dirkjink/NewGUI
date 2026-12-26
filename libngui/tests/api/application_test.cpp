@@ -5,6 +5,7 @@
 #include "support/recording_looper.hpp"
 #include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/app_defs.hpp>
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
@@ -202,8 +203,8 @@ TEST(ApplicationTest, SettersFromAnotherThreadAreIgnored) {
   // Given
   Application app("application/x-vnd.ngui-thread-test");
 #ifdef NDEBUG
-  const std::filesystem::path file =
-      std::filesystem::temp_directory_path() / "ngui-setter-thread-test";
+  const ScratchDirectory scratch("ngui-setter-thread-test");
+  const std::filesystem::path file = scratch.path() / "recording";
   std::vector<std::expected<void, Error>> results;
 
   // When
@@ -641,8 +642,8 @@ TEST(ApplicationTest, RemoteControlAndRecordingNeedTheirLibrary) {
   // nothing happens.
   //
   // Given
-  const std::filesystem::path file =
-      std::filesystem::temp_directory_path() / "ngui-no-remote-library-test";
+  const ScratchDirectory scratch("ngui-no-remote-library-test");
+  const std::filesystem::path file = scratch.path() / "recording";
   const ScopedEnvironment control("NGUI_REMOTE_CONTROL", "1");
   const ScopedEnvironment record("NGUI_RECORD", file.string().c_str());
 

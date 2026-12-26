@@ -5,6 +5,7 @@
 #include <libngui/locale/catalog.hpp>
 
 #include "support/mo_file.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/locale/locale_roster.hpp>
@@ -25,7 +26,6 @@
 #include <memory>
 #include <span>
 #include <string>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -40,6 +40,7 @@ namespace {
 
 using namespace ngui;
 using test::mo_file;
+using test::ScratchDirectory;
 
 constexpr const char* german_header =
     "Project-Id-Version: test\n"
@@ -321,11 +322,8 @@ TEST(CatalogTest, LoadReadsRegularFilesOfACatalogsSizeOnly) {
   // FIFO blocks the thread until someone writes to it.
   //
   // Given
-  const std::filesystem::path directory =
-      std::filesystem::temp_directory_path() /
-      ("ngui-catalog-size-" +
-       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
-  std::filesystem::create_directories(directory);
+  const ScratchDirectory scratch("ngui-catalog-size");
+  const std::filesystem::path& directory = scratch.path();
   const std::filesystem::path large = directory / "large.mo";
   {
     const std::ofstream out(large, std::ios::binary);
@@ -340,8 +338,6 @@ TEST(CatalogTest, LoadReadsRegularFilesOfACatalogsSizeOnly) {
   const auto endless = locale::Catalog::load("/dev/zero");
   const auto unwritten = locale::Catalog::load(fifo);
 #endif
-  std::error_code ignored;
-  std::filesystem::remove_all(directory, ignored);
 
   // Then
   ASSERT_FALSE(too_large.has_value());
@@ -531,10 +527,8 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   // and Haiku's BLocaleRoster do.
   //
   // Given
-  const std::filesystem::path directory =
-      std::filesystem::temp_directory_path() /
-      ("ngui-catalog-" +
-       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  const ScratchDirectory scratch("ngui-catalog");
+  const std::filesystem::path& directory = scratch.path();
   std::filesystem::create_directories(directory / "de" / "LC_MESSAGES");
   {
     const std::vector<std::byte> file =
@@ -579,8 +573,6 @@ TEST(CatalogTest, TheRosterFindsTheCatalogOfTheUsersLanguage) {
   const std::string untranslated = LIBNGUI_TRANSLATE("Quit");
   roster.set_preferred_languages({});
   roster.set_catalog(nullptr);
-  std::error_code ignored;
-  std::filesystem::remove_all(directory, ignored);
 
   // Then
   EXPECT_EQ(from_ngui, (std::vector<std::string>{"x-pseudo"}));
@@ -639,10 +631,8 @@ TEST(CatalogTest, TheRosterSkipsABrokenCatalogForTheNextDirectory) {
   //   installed in another (gettext's search path).
   //
   // Given
-  const std::filesystem::path directory =
-      std::filesystem::temp_directory_path() /
-      ("ngui-catalog-broken-" +
-       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+  const ScratchDirectory scratch("ngui-catalog-broken");
+  const std::filesystem::path& directory = scratch.path();
   for (const char* place : {"broken", "good"}) {
     std::filesystem::create_directories(directory / place / "de" /
                                         "LC_MESSAGES");
@@ -673,8 +663,6 @@ TEST(CatalogTest, TheRosterSkipsABrokenCatalogForTheNextDirectory) {
   const bool english_has_none = roster.catalog() == nullptr;
   roster.set_preferred_languages({});
   roster.set_catalog(nullptr);
-  std::error_code ignored;
-  std::filesystem::remove_all(directory, ignored);
 
   // Then
   ASSERT_TRUE(german.has_value()) << german.error().message;

@@ -5,6 +5,7 @@
 // Rule L9 for each capability of the extended profile, and the look plugin
 // loader on directories it cannot read or that hold no plugins.
 
+#include "support/scratch_directory.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/look/be_look.hpp>
@@ -17,13 +18,13 @@
 #include <fstream>
 #include <memory>
 #include <string>
-#include <system_error>
 #include <utility>
 #include <vector>
 
 namespace {
 
 using namespace ngui;
+using test::ScratchDirectory;
 
 // Every capability of the extended profile by name, and a backend's caps
 // with all of them but the one named.
@@ -120,10 +121,8 @@ TEST(LookCompatibilityTest, PluginDirectoriesWithoutPluginsLoadNothing) {
   // must not stop the program (specification 18.6).
   //
   // Given
-  const std::filesystem::path root = std::filesystem::temp_directory_path() /
-                                     "ngui-look-compatibility-test-plugins";
-  std::error_code ignored;
-  std::filesystem::remove_all(root, ignored);
+  const ScratchDirectory scratch("ngui-look-compatibility-test-plugins");
+  const std::filesystem::path& root = scratch.path();
   std::filesystem::create_directories(root / "folder.so");
   std::filesystem::create_directories(root / "folder.dll");
   std::filesystem::create_directories(root / "folder.dylib");
@@ -136,7 +135,6 @@ TEST(LookCompatibilityTest, PluginDirectoriesWithoutPluginsLoadNothing) {
   const look::LookPluginReport missing =
       registry.load_plugins(root / "does-not-exist");
   const look::LookPluginReport untidy = registry.load_plugins(root);
-  std::filesystem::remove_all(root, ignored);
 
   // Then
   EXPECT_TRUE(missing.ids.empty());
