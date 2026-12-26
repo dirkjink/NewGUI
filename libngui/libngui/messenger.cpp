@@ -8,6 +8,7 @@
 #include <libngui/looper.hpp>
 #include <libngui/message.hpp>
 #include <libngui/private/looper_port.hpp>
+#include <libngui/sound/private/user_input.hpp>
 
 #include <cassert>
 #include <chrono>
@@ -90,6 +91,8 @@ std::expected<void, Error> Messenger::send(
     message->delivery_ = std::make_unique<details::MessageDelivery>();
   }
   message->delivery_->handler_token = token_;
+  message->delivery_->of_user =
+      sound::details::is_message_of_user(message->what);
   return port->push(std::move(message));
 }
 

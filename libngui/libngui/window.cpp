@@ -705,7 +705,7 @@ void Window::on_look_changed(Message* message, Handler* handler) {
 // An item chosen in the system's menu bar is invoked, if it still is there.
 void Window::on_system_menu_invoked(const Message& message) {
   if (key_menu_bar_ != nullptr) {
-    const sound::details::UserInput input(true);
+    const sound::details::UserInput input(sound::details::Origin::user);
     key_menu_bar_->invoke_system_item(
         static_cast<std::uint64_t>(message.get_int64("id", 0)));
   }
@@ -890,7 +890,7 @@ void Window::dispatch_message(Message* message, Handler* handler) {
     }
     case accessibility::accessible_action: {
       // asked by the user, through assistive technology
-      const sound::details::UserInput input(true);
+      const sound::details::UserInput input(sound::details::Origin::user);
       accessible_action(message);
       return;
     }

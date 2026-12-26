@@ -44,8 +44,12 @@ Programs assign the cues below. Files of their own come with the player that can
 The first of these that applies:
 
 1. the sound the program assigned to the message's `what`,
-2. the cue of the event: an alert by its type, `limit` where typing, cutting or pasting has no effect,
+2. the cue of the event: an alert by its type, `limit` where typing, deleting, cutting or pasting has no effect,
 3. nothing.
+
+An alert plays `notice` (info, idea), `warning` or `error` (stop) as it opens; one without a type is silent. A
+`TextView` plays `limit` for a character that does not fit or is disallowed, for Backspace and Delete with nothing left
+to delete, and for a cut or paste that changes nothing, also in a text that cannot be edited.
 
 There is no sound for a press, a menu that opens or the mouse over a widget. A program assigns what it wants to hear.
 
@@ -57,6 +61,10 @@ There is no sound for a press, a menu that opens or the mouse over a widget. A p
   that of an item chosen in the system's menu bar and of an action of assistive technology. `Invoker::invoke()` plays an
   assigned sound only within it. Scripting and calls from the program's own code are silent; `sound::play()` does not
   ask who is behind it.
+- **An alert sounds whoever opens it**: it may come while the user looks elsewhere.
+- **A shortcut or a menu item reaches the text as a message.** Its delivery notes that the user is behind it, so that
+  `TextView` can answer Command+V with `limit`. Only the receiver of that message hears of it, not what it sends on, and
+  a handler's call of `Invoker::invoke()` stays silent.
 - **At most one sound per input event**, and none for the repeats of a held key. The same sound does not start again
   within 50 ms.
 

@@ -37,6 +37,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/private/screen_at.hpp>
 #include <libngui/private/widget_window_access.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
@@ -82,6 +83,22 @@ float large_icon_size() {
 gfx::Rect screen_frame_at(std::optional<gfx::Point> where = std::nullopt) {
   const auto screen = ngui::details::screen_at(where);
   return screen.has_value() ? screen->frame : gfx::Rect{0, 0, 640, 480};
+}
+
+// The sound of an alert of \a type (ADR-163); std::nullopt for none.
+std::optional<sound::Cue> type_cue(AlertType type) {
+  switch (type) {
+    case AlertType::info:
+    case AlertType::idea:
+      return sound::Cue::notice;
+    case AlertType::warning:
+      return sound::Cue::warning;
+    case AlertType::stop:
+      return sound::Cue::error;
+    case AlertType::empty:
+      break;
+  }
+  return std::nullopt;
 }
 
 // The system icon of an alert type (Haiku's _CreateTypeIcon()), empty for
@@ -581,7 +598,12 @@ std::expected<Messenger, Error> Alert::show_alert(
 
   alert->prepare(parent_frame.has_value() ? &*parent_frame : nullptr);
   alert->show();
-  return Looper::run(std::move(alert));
+  const std::optional<sound::Cue> cue = type_cue(alert->type());
+  std::expected<Messenger, Error> shown = Looper::run(std::move(alert));
+  if (shown.has_value() && cue.has_value()) {
+    sound::play(*cue);
+  }
+  return shown;
 }
 
 void Alert::get_accessible_info(accessibility::AccessibleInfo* info) const {

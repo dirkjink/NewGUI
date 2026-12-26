@@ -38,6 +38,8 @@
 #include <libngui/private/foundation/utf8_text.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
+#include <libngui/sound/private/user_input.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/view.hpp>
@@ -138,13 +140,14 @@ void TextView::on_input_method_event(Message* message) {
 
 void TextView::cut(Clipboard* clipboard) {
   assert(clipboard != nullptr && "TextView::cut(nullptr)");
-  if (clipboard == nullptr || !editable_) {
+  if (clipboard == nullptr) {
     return;
   }
 
   // NewGUI: nothing to cut changes nothing (Haiku emptied the clipboard and
   // replaced the step undo() would take back)
-  if (selection_->is_empty()) {
+  if (!editable_ || selection_->is_empty()) {
+    sound::details::answer_user(sound::Cue::limit);
     return;
   }
 
@@ -155,6 +158,7 @@ void TextView::cut(Clipboard* clipboard) {
   copy_failed_ = false;
   copy(clipboard);
   if (copy_failed_) {
+    sound::details::answer_user(sound::Cue::limit);
     return;
   }
 
@@ -321,7 +325,11 @@ void TextView::get_drag_parameters(Message* drag,
 
 void TextView::paste(Clipboard* clipboard) {
   assert(clipboard != nullptr && "TextView::paste(nullptr)");
-  if (clipboard == nullptr || !editable_) {
+  if (clipboard == nullptr) {
+    return;
+  }
+  if (!editable_) {
+    sound::details::answer_user(sound::Cue::limit);
     return;
   }
   const std::scoped_lock guard(*clipboard);
@@ -330,8 +338,10 @@ void TextView::paste(Clipboard* clipboard) {
       paste_text(*clip, std::string_view(
                             ngui::details::byte_pointer<char>(data->data()),
                             data->size()));
+      return;
     }
   }
+  sound::details::answer_user(sound::Cue::limit);
 }
 
 // paste() of the text \a pasted from \a clip, with the styles there.
@@ -352,7 +362,7 @@ void TextView::paste_text(const Message& clip, std::string_view pasted) {
   // selection and recorded the paste for undo, then insert()
   // refused it)
   if (text.empty() || exceeds_max_bytes(selection_->length(), text.size())) {
-    // NewGUI: no beep()
+    sound::details::answer_user(sound::Cue::limit);
     return;
   }
 

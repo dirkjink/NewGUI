@@ -26,6 +26,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_menus.hpp>
+#include <libngui/sound/private/user_input.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -328,7 +329,9 @@ void Window::post_shortcut_message(const details::Shortcut& shortcut) {
   const auto now = Clock::get_default().now().count();
   (void)message.set_int64("when", now);
   (void)message.set_bool("shortcut", true);
-  (void)post_message(message, target != nullptr ? target : this);
+  if (post_message(message, target != nullptr ? target : this).has_value()) {
+    sound::details::message_sent(message.what);
+  }
 }
 
 // The shortcut part of handle_key_down(): true if a shortcut took the key.

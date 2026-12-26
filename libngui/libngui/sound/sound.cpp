@@ -50,10 +50,9 @@ Settings& settings() {
   return value;
 }
 
-// Whether the user is behind what happens on this thread, and no cue was
-// played for it yet.
-bool& may_sound() {
-  thread_local bool value = false;
+// Who is behind what happens on this thread.
+details::Origin& current_origin() {
+  thread_local details::Origin value = details::Origin::program;
   return value;
 }
 
@@ -133,19 +132,32 @@ void Player::set_default(Player* player) {
 
 namespace details {
 
-UserInput::UserInput(bool from_user)
-    : outer_(std::exchange(may_sound(), from_user)) {}
+UserInput::UserInput(Origin origin)
+    : outer_(std::exchange(current_origin(), origin)) {}
 
-UserInput::~UserInput() { may_sound() = outer_; }
+UserInput::~UserInput() { current_origin() = outer_; }
+
+Origin origin() { return current_origin(); }
+
+bool is_message_of_user(std::uint32_t command) {
+  return current_origin() == Origin::user && !assigned(command).has_value();
+}
+
+void answer_user(Cue cue) {
+  if (current_origin() == Origin::user) {
+    current_origin() = Origin::program;
+    sound::play(cue);
+  }
+}
 
 void message_sent(std::uint32_t command) {
-  if (!may_sound()) {
+  if (current_origin() != Origin::user) {
     return;
   }
   Settings& now = settings();
   const std::scoped_lock lock(now.lock);
   if (const auto found = now.cues.find(command); found != now.cues.end()) {
-    may_sound() = false;
+    current_origin() = Origin::program;
     play_locked(now, found->second);
   }
 }

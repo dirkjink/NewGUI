@@ -61,8 +61,10 @@ enum class ButtonSpacing : std::uint8_t {
 /// through the invoker's message or a callback (Haiku's blocking go() returned
 /// the index). It is static, as the alert is handed to its thread. The type
 /// icons are NewGUI's own SVG icons, drawn by the VectorIconRenderer (none
-/// without one) and anew for the window's scale. No sound, no archiving and
-/// scripting. The alert is modal to the application (WindowFeel::modal_app).
+/// without one) and anew for the window's scale. go() plays the cue of the
+/// type, whoever opens the alert (ngui::sound): notice for info and idea,
+/// warning, error for stop, none for empty. No archiving and scripting. The
+/// alert is modal to the application (WindowFeel::modal_app).
 class LIBNGUI_EXPORT Alert : public Window {
  public:
   /// An empty info alert, buttons as wide as the widest.

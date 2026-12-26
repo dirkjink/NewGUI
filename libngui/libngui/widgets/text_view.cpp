@@ -52,6 +52,8 @@
 #include <libngui/message_runner.hpp>  // IWYU pragma: keep, destroys a MessageRunner
 #include <libngui/messenger.hpp>
 #include <libngui/private/view_private.hpp>
+#include <libngui/sound/private/user_input.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
@@ -88,6 +90,14 @@ gfx::Color inverted(const gfx::Color& color) {
 // Haiku's colors of the text an input method composes.
 constexpr gfx::Color blue_input_color = gfx::Color::from_rgba8(152, 203, 255);
 constexpr gfx::Color red_input_color = gfx::Color::from_rgba8(255, 152, 152);
+
+// Who is behind msg_cut and msg_paste: what becomes of one that a shortcut or
+// a menu item sent is the answer to the user's input.
+sound::details::Origin clipboard_origin() {
+  return sound::details::origin() == sound::details::Origin::program
+             ? sound::details::Origin::program
+             : sound::details::Origin::user;
+}
 
 }  // namespace
 
@@ -285,12 +295,15 @@ void TextView::message_received(Message* message) {
   }
 
   switch (message->what) {
-    case msg_cut:
-      // NewGUI: no beep()
-      if (!is_typing_hidden()) {
+    case msg_cut: {
+      const sound::details::UserInput input(clipboard_origin());
+      if (is_typing_hidden()) {
+        sound::details::answer_user(sound::Cue::limit);
+      } else {
         cut(&Clipboard::system());
       }
       break;
+    }
 
     case msg_copy:
       if (!is_typing_hidden()) {
@@ -298,9 +311,11 @@ void TextView::message_received(Message* message) {
       }
       break;
 
-    case msg_paste:
+    case msg_paste: {
+      const sound::details::UserInput input(clipboard_origin());
       paste(&Clipboard::system());
       break;
+    }
 
     case msg_undo:
       undo(&Clipboard::system());

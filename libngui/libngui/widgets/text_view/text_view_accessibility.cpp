@@ -14,6 +14,8 @@
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/private/foundation/utf8_text.hpp>
+#include <libngui/sound/private/user_input.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -302,6 +304,9 @@ std::expected<void, Error> TextView::replace_accessible_text(
   const std::string text =
       fitting_max_bytes(filter_disallowed_chars(*value), to - from);
   if (from == to && text.empty()) {
+    if (!value->empty()) {
+      sound::details::answer_user(sound::Cue::limit);
+    }
     return {};
   }
 
