@@ -28,8 +28,8 @@ LIBNGUI_FUZZ_TARGET(Catalog) {
   if (!catalog.has_value()) {
     return;
   }
-  auto texts = std::to_array<const char*>({"", "Open", "a", "%d file"});
-  auto contexts = std::to_array<const char*>({nullptr, "", "Menu", "a"});
+  const auto texts = std::to_array<const char*>({"", "Open", "a", "%d file"});
+  const auto contexts = std::to_array<const char*>({nullptr, "", "Menu", "a"});
   for (const char* text : texts) {
     for (const char* context : contexts) {
       const char* translated = (*catalog)->get_string(text, context);

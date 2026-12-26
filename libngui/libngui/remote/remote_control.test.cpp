@@ -79,7 +79,7 @@ Messenger open_settings() {
 
 // Sends remote_hello with the token in \a token_file on \a socket; whether
 // the application answered remote_welcome.
-bool hello(remote::details::Socket& socket,
+bool hello(const remote::details::Socket& socket,
            const std::filesystem::path& token_file) {
   const auto token = remote::details::read_token(token_file);
   if (!token.has_value()) {
@@ -174,7 +174,7 @@ TEST_F(RemoteControlTest, AFailedMoveKeepsWhatListens) {
   const auto failed =
       app.enable_remote_control(directory.path() / std::string(200, 'd'));
   const std::filesystem::path listening = app.remote_control_path();
-  auto client = remote::Client::connect(*path);
+  const auto client = remote::Client::connect(*path);
   app.disable_remote_control();
 
   // Then
@@ -208,7 +208,7 @@ TEST_F(RemoteControlTest, AnotherNameOfTheSameDirectoryStartsAnew) {
   const auto again = app.enable_remote_control(directory.path() / ".");
   ASSERT_TRUE(again.has_value()) << again.error().message;
   const std::filesystem::path listening = app.remote_control_path();
-  auto client = remote::Client::connect(*again);
+  const auto client = remote::Client::connect(*again);
   app.disable_remote_control();
   std::error_code ignored;
   const bool socket_left = std::filesystem::exists(*path, ignored);
@@ -724,7 +724,7 @@ TEST_F(RemoteControlTest, ItListensOnAfterAConnectionFailed) {
   ASSERT_TRUE(path.has_value()) << path.error().message;
   // made before the limit: connecting needs no new file descriptor
   const int native = socket(AF_UNIX, SOCK_STREAM, 0);
-  remote::details::Socket client(native);
+  const remote::details::Socket client(native);
   ASSERT_TRUE(client.is_valid());
   sockaddr_un address{};
   address.sun_family = AF_UNIX;

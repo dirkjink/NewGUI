@@ -128,7 +128,8 @@ gfx::Rect compute_frame(gfx::Rect frame, widgets::ScrollBar* horizontal,
 
 // This method changes the "flags" argument as passed on to the BView
 // constructor.
-ViewFlags modify_flags(ViewFlags flags, View* target, BorderStyle border) {
+ViewFlags modify_flags(ViewFlags flags, const View* target,
+                       BorderStyle border) {
   if (target != nullptr && target->flags().has(ViewFlag::supports_layout) &&
       !target->flags().has(ViewFlag::scroll_view_aware)) {
     flags |= ViewFlag::frame_events;
@@ -595,9 +596,9 @@ gfx::Rect ScrollView::target_frame(bool overlay) const {
 // NewGUI: lays the bars over the target, after it among the children so
 // that they are drawn over it, or beside it again (18.15).
 void ScrollView::update_overlay() {
-  widgets::ScrollBar* bar = vertical_scroll_bar_ != nullptr
-                                ? vertical_scroll_bar_
-                                : horizontal_scroll_bar_;
+  const widgets::ScrollBar* bar = vertical_scroll_bar_ != nullptr
+                                      ? vertical_scroll_bar_
+                                      : horizontal_scroll_bar_;
   const bool overlay =
       bar != nullptr && target_ != nullptr && bar->is_overlay();
   if (overlay == overlay_) {

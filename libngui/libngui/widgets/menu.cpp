@@ -926,7 +926,7 @@ std::expected<void, Error> Menu::perform_accessible_item_action(
       dynamic_cast<SeparatorItem*>(item) != nullptr) {
     return failure(ErrorCode::not_supported, "the item is disabled");
   }
-  Window* window = root_window();
+  const Window* window = root_window();
   if (window == nullptr ||
       ngui::details::WidgetWindowAccess::menu_tracking(*window) == nullptr ||
       !ngui::details::WidgetWindowAccess::menu_tracking(*window)->choose(

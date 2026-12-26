@@ -82,7 +82,7 @@ class ContextView : public View {
 
   void mouse_down(gfx::Point where) override {
     const gfx::Point screen = convert_to_screen(where);
-    auto done = [this](widgets::MenuItem* item) {
+    const auto done = [this](widgets::MenuItem* item) {
       done_.push_back(item != nullptr ? item->label() : "-");
     };
     if (mode == 2) {

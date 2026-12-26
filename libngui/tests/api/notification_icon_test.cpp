@@ -64,7 +64,7 @@ TEST(NotificationIconTest, WithoutAnIconTheTypeGivesOne) {
   const TestEnvironment environment;
   Application app("application/x-vnd.example-notify");
   auto owned = std::make_unique<HeadlessPlatform>();
-  HeadlessPlatform* platform = owned.get();
+  const HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
   const Driver driver(app);
   const svg::LunaSvgRenderer renderer;

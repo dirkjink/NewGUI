@@ -202,8 +202,8 @@ class HalfBlackWindow : public Window {
 
 // The red of the window's last frame at (10, 10), as the headless platform
 // has it.
-std::optional<int> shown_red(Driver& driver) {
-  for (platform::HeadlessWindow* window : driver.platform().windows()) {
+std::optional<int> shown_red(const Driver& driver) {
+  for (const platform::HeadlessWindow* window : driver.platform().windows()) {
     const auto frame = window->last_frame();
     if (window->is_popup() || frame == nullptr) {
       continue;

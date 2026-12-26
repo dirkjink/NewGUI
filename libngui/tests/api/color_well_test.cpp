@@ -479,7 +479,7 @@ TEST(ColorWellTest, ThePickersFieldsTakeTypedNumbers) {
   // When
   gfx::Rect field{};
   app.with([&field](widgets::ColorWell& well) {
-    View* green = well.picker()->find_view("_green");
+    const View* green = well.picker()->find_view("_green");
     if (green != nullptr) {
       const gfx::Rect bounds = green->bounds();
       const gfx::Point screen = green->convert_to_screen(

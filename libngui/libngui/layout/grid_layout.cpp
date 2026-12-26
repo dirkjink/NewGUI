@@ -317,7 +317,7 @@ bool GridLayout::item_added(LayoutItem* item, std::int32_t /* at_index*/) {
 
 void GridLayout::item_removed(LayoutItem* item, std::int32_t /* from_index*/) {
   Dimensions item_dimensions;
-  if (Dimensions* dimensions = dimensions_of(item)) {
+  if (const Dimensions* dimensions = dimensions_of(item)) {
     item_dimensions = *dimensions;
   }
   std::erase_if(dimensions_,
@@ -377,7 +377,7 @@ void GridLayout::get_column_row_constraints(layout::Orientation orientation,
 }
 
 void GridLayout::get_item_dimensions(LayoutItem* item, Dimensions* dimensions) {
-  if (Dimensions* item_dimensions = dimensions_of(item)) {
+  if (const Dimensions* item_dimensions = dimensions_of(item)) {
     *dimensions = *item_dimensions;
   }
 }
@@ -415,7 +415,7 @@ bool GridLayout::are_grid_cells_empty(std::int32_t column, std::int32_t row,
 }
 
 bool GridLayout::insert_item_into_grid(LayoutItem* item) {
-  Dimensions* dimensions = dimensions_of(item);
+  const Dimensions* dimensions = dimensions_of(item);
   if (dimensions == nullptr) {
     return false;
   }

@@ -112,7 +112,7 @@ void cupsFreeOptions(int count, Option* options) {
   std::free(options);
 }
 
-const char* cupsGetOption(const char* name, int count, Option* options) {
+const char* cupsGetOption(const char* name, int count, const Option* options) {
   for (int i = 0; i < count; i++) {
     if (std::strcmp(options[i].name, name) == 0) {
       return options[i].value;

@@ -354,7 +354,7 @@ TEST(DbusAccessKitTest, AssistiveTechnologyReadsTreesAndActsOnThem) {
   if (!bus.is_owner()) {
     GTEST_SKIP() << "the desktop's accessibility bus runs";
   }
-  auto record = std::make_shared<test::LooperRecord>();
+  const auto record = std::make_shared<test::LooperRecord>();
   const auto started =
       Looper::run(std::make_unique<test::RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());

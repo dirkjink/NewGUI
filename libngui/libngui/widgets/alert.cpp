@@ -405,7 +405,7 @@ gfx::Point Alert::alert_position(float width, float height) {
   gfx::Point result{100, 100};
 
   std::optional<gfx::Point> where;
-  if (Window* window =
+  if (const Window* window =
           ngui::details::WidgetWindowAccess::dispatching_window()) {
     where = gfx::Point{window->frame().x0, window->frame().y0};
   }
@@ -477,7 +477,7 @@ void Alert::prepare(const gfx::Rect* parent_frame) {
   const float font_factor =
       text::TextSystem::get_default().font_size(text::FontRole::plain) / 11.0F;
 
-  auto* icon_view = dynamic_cast<AlertIconView*>(icon_view_);
+  const auto* icon_view = dynamic_cast<AlertIconView*>(icon_view_);
   if (icon_view->bitmap() == nullptr) {
     create_type_icon();
   }
@@ -574,7 +574,7 @@ std::expected<Messenger, Error> Alert::show_alert(
 
   // in front of the window whose thread calls, if any
   std::optional<gfx::Rect> parent_frame;
-  if (Window* window =
+  if (const Window* window =
           ngui::details::WidgetWindowAccess::dispatching_window()) {
     parent_frame = window->frame();
   }

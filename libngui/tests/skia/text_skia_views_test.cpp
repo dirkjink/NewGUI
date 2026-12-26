@@ -190,7 +190,7 @@ TEST(TextSkiaTest, HiddenTypingLooksLikeBullets) {
     for (const text::FontFile& font : text->fonts()) {
       EXPECT_TRUE(backend.add_font(font.id, font.data));
     }
-    auto image = render_to_image(backend, *list, scale);
+    const auto image = render_to_image(backend, *list, scale);
     EXPECT_TRUE(image.has_value());
     return image.value_or(Image());
   };
@@ -315,7 +315,7 @@ TEST(TextSkiaTest, AlertMatchesItsSnapshot) {
       const text::TextSystem& text_;
     };
     auto owned = std::make_unique<RecordingAlert>(*text);
-    RecordingAlert* alert = owned.get();
+    const RecordingAlert* alert = owned.get();
     const Messenger messenger =
         *widgets::Alert::go(std::move(owned), [](std::int32_t) {});
 
@@ -532,14 +532,15 @@ TEST(TextSkiaTest, OutlineListViewMatchesItsSnapshot) {
         *window.add_child(std::make_unique<widgets::ScrollView>(
             "scroll", std::move(owned), follow_left_top, ViewFlags{}, false,
             true)));
-    auto items = std::to_array<const std::pair<const char*, std::uint32_t>>(
-        {{"Kits", 0},
-         {"Interface", 1},
-         {"BView", 2},
-         {"BWindow", 2},
-         {"Storage", 1},
-         {"BFile", 2},
-         {"Apps", 0}});
+    const auto items =
+        std::to_array<const std::pair<const char*, std::uint32_t>>(
+            {{"Kits", 0},
+             {"Interface", 1},
+             {"BView", 2},
+             {"BWindow", 2},
+             {"Storage", 1},
+             {"BFile", 2},
+             {"Apps", 0}});
     for (const auto& [name, level] : items) {
       list.add_item(std::make_unique<widgets::StringItem>(name, level));
     }
@@ -603,7 +604,7 @@ TEST(TextSkiaTest, ColumnListViewMatchesItsSnapshot) {
                         "Size", 70.0F, 40.0F, 300.0F, text::TruncationMode::end,
                         layout::HorizontalAlignment::right),
                     1);
-    auto row = [](const char* row_name, const char* size) {
+    const auto row = [](const char* row_name, const char* size) {
       auto made = std::make_unique<widgets::Row>();
       (void)made->set_field(std::make_unique<widgets::StringField>(row_name),
                             0);
@@ -687,8 +688,8 @@ TEST(TextSkiaTest, ColumnTypesMatchTheirSnapshot) {
         std::make_unique<widgets::BitmapColumn>(
             "Icon", 40.0F, 20.0F, 300.0F, layout::HorizontalAlignment::center),
         3);
-    auto square = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 12},
-                                                gfx::ColorSpace::rgba32);
+    const auto square = std::make_shared<gfx::Bitmap>(gfx::Rect{0, 0, 12, 12},
+                                                      gfx::ColorSpace::rgba32);
     for (std::size_t i = 0; i < square->bits_length(); i += 4) {
       const auto pixel = std::to_array<std::uint8_t>({200, 80, 40, 255});
       std::ranges::copy(

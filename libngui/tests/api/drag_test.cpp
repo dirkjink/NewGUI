@@ -296,7 +296,7 @@ TEST(DragTest, AReleaseOverTheDragImageDrops) {
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  HeadlessWindow* main = driver.window("Drag").platform_window();
+  const HeadlessWindow* main = driver.window("Drag").platform_window();
   const auto mouse = [](std::uint32_t what, gfx::Point where,
                         std::int32_t buttons) {
     Message message(what);
@@ -741,7 +741,7 @@ TEST(DragTest, SelectedTextIsDraggedAndDropped) {
     std::int32_t start = -1;
     std::int32_t end = -1;
     (void)ref.find(name).run([&](View& view) {
-      auto& text_view = dynamic_cast<widgets::TextView&>(view);
+      const auto& text_view = dynamic_cast<widgets::TextView&>(view);
       content = text_view.text();
       text_view.get_selection(&start, &end);
     });
@@ -952,7 +952,7 @@ struct ListState {
   std::int32_t asked = -1;
 };
 
-ListState state_of(WindowRef& window, const char* name) {
+ListState state_of(const WindowRef& window, const char* name) {
   ListState state;
   (void)window.find(name).run([&state](View& view) {
     auto& list = dynamic_cast<ReorderList&>(view);

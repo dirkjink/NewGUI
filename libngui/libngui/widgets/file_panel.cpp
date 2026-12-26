@@ -193,7 +193,7 @@ std::expected<void, Error> FilePanel::show() {
   spec.many = mode_ == FilePanelMode::open && multiple_;
   // Haiku's modal panel: modal to the window whose thread shows it
   if (modal_) {
-    if (Window* window =
+    if (const Window* window =
             ngui::details::WidgetWindowAccess::dispatching_window()) {
       spec.parent = ngui::details::WidgetWindowAccess::platform_window(*window);
     }
@@ -204,7 +204,7 @@ std::expected<void, Error> FilePanel::show() {
           ? *message_
           : Message(mode_ == FilePanelMode::save ? msg_save_requested
                                                  : msg_refs_received);
-  auto shared = std::make_shared<Shared>();
+  const auto shared = std::make_shared<Shared>();
   const Messenger target = target_;
   const FilePanelMode mode = mode_;
   const void* source = this;

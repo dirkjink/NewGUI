@@ -284,7 +284,7 @@ TEST(GroupBoxTest, ResizingToThePreferredSizeOnlyGrows) {
   float height = 0;
   small->get_preferred_size(&width, &height);
   large->resize_to_preferred();
-  auto* inner = dynamic_cast<widgets::GroupBox*>(colored->add_child(
+  const auto* inner = dynamic_cast<widgets::GroupBox*>(colored->add_child(
       std::make_unique<widgets::GroupBox>(gfx::Rect{0, 0, 50, 50}, "inner")));
 
   // Then

@@ -337,14 +337,13 @@ int Region::Support::mi_coalesce(
     int prev_start, /* Index of start of previous band */
     int cur_start)  /* Index of start of current band */
 {
-  details::ClippingRect* prev_box = nullptr; /* Current box in previous band */
-  details::ClippingRect* cur_box = nullptr;  /* Current box in current band */
-  details::ClippingRect* reg_end = nullptr;  /* End of region */
-  int cur_num_rects = 0;                     /* Number of rectangles in current
-                                              * band */
-  int prev_num_rects = 0;                    /* Number of rectangles in previous
-                                              * band */
-  int band_y1 = 0; /* Y1 coordinate for current band */
+  // The current boxes in the previous and in the current band
+  details::ClippingRect* prev_box = nullptr;
+  const details::ClippingRect* cur_box = nullptr;
+  const details::ClippingRect* reg_end = nullptr;  // End of region
+  int cur_num_rects = 0;   // Number of rectangles in the current band
+  int prev_num_rects = 0;  // Number of rectangles in the previous band
+  int band_y1 = 0;         // Y1 coordinate for the current band
 
   reg_end = rects.data() + rects.size();
 

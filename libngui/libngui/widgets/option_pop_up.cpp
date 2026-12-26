@@ -112,7 +112,7 @@ std::expected<void, Error> OptionPopUp::remove_option_at(std::int32_t index) {
 }
 
 std::int32_t OptionPopUp::count_options() const {
-  Menu* menu = menu_field_->menu();
+  const Menu* menu = menu_field_->menu();
   return (menu != nullptr) ? menu->count_items() : 0;
 }
 

@@ -432,7 +432,7 @@ TEST(OptionPopUpTest, ChoosingFromTheMenuInvokes) {
   const ScopedDefault<text::TextSystem> scoped_text(&text);
   Application app("application/x-vnd.ngui-option-test");
   Driver driver(app);
-  auto values = std::make_shared<std::vector<std::int32_t>>();
+  const auto values = std::make_shared<std::vector<std::int32_t>>();
   auto owned = std::make_unique<OptionWindow>(values);
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));

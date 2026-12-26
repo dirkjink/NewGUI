@@ -181,7 +181,7 @@ TEST(NotificationTest, SendHandsItToThePlatform) {
   const TestEnvironment environment;
   MailApp app;
   auto owned = std::make_unique<HeadlessPlatform>();
-  HeadlessPlatform* platform = owned.get();
+  const HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
   const Driver driver(app);
   gfx::Bitmap icon(gfx::Rect{0, 0, 2, 1}, gfx::ColorSpace::rgb32);
@@ -243,7 +243,7 @@ TEST(NotificationTest, AnIconAwayFromTheOriginKeepsEveryPixel) {
   const TestEnvironment environment;
   MailApp app;
   auto owned = std::make_unique<HeadlessPlatform>();
-  HeadlessPlatform* platform = owned.get();
+  const HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
   const Driver driver(app);
   gfx::Bitmap icon({4048.1877F, 0, 4219.6436F, 2}, gfx::ColorSpace::rgba32);
@@ -288,7 +288,7 @@ TEST(NotificationTest, SendHandsTextOnAsWellFormedUtf8) {
   const TestEnvironment environment;
   MailApp app;
   auto owned = std::make_unique<HeadlessPlatform>();
-  HeadlessPlatform* platform = owned.get();
+  const HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
   const Driver driver(app);
   const std::string replacement = "\xef\xbf\xbd";
@@ -378,7 +378,7 @@ TEST(NotificationTest, AClickReachesTheApplication) {
   const TestEnvironment environment;
   MailApp app;
   auto owned = std::make_unique<HeadlessPlatform>();
-  HeadlessPlatform* platform = owned.get();
+  const HeadlessPlatform* platform = owned.get();
   ASSERT_TRUE(app.use_platform(std::move(owned)).has_value());
   Driver driver(app);
   Notification progress(NotificationType::progress);

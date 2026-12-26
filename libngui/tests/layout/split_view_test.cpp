@@ -158,12 +158,13 @@ TEST(SplitViewTest, ItemsAtAnIndexWeightsAndCollapsing) {
   // Given
   layout::SplitView split(layout::Orientation::vertical, 0.0F);
   split.resize_to(100, 300);
-  View* a = split.add_view(pane("a", 10), 1.0F)->view();
-  View* b = split.add_view(pane("b", 10), 1.0F)->view();
-  View* c = split.add_view(0, pane("c", 10), 2.0F)->view();
+  const View* a = split.add_view(pane("a", 10), 1.0F)->view();
+  const View* b = split.add_view(pane("b", 10), 1.0F)->view();
+  const View* c = split.add_view(0, pane("c", 10), 2.0F)->view();
   layout::LayoutItem* item =
       split.add_item(2, std::make_unique<WrapItem>(), 3.0F);
-  layout::LayoutItem* last = split.add_item(std::make_unique<WrapItem>(), 1.0F);
+  const layout::LayoutItem* last =
+      split.add_item(std::make_unique<WrapItem>(), 1.0F);
   WrapItem foreign;
   split.layout(true);
 
@@ -238,7 +239,7 @@ TEST(SplitViewTest, ACollapsedItemReadsCollapsedBeforeTheNextLayout) {
   // Given
   layout::SplitView split(layout::Orientation::vertical, 0.0F);
   split.resize_to(100, 300);
-  View* a = split.add_view(pane("a", 10), 1.0F)->view();
+  const View* a = split.add_view(pane("a", 10), 1.0F)->view();
   (void)split.add_view(pane("b", 10), 1.0F);
 
   // When
@@ -305,11 +306,11 @@ TEST(SplitViewTest, TheWeightsShareTheWholeRoomWithinTheMinimums) {
   layout::SplitView even(layout::Orientation::horizontal, 0.0F);
   auto wide = pane("a", 10);
   wide->set_explicit_preferred_size({120, 20});
-  View* const a = even.add_view(std::move(wide), 1.0F)->view();
-  View* const b = even.add_view(pane("b", 10), 1.0F)->view();
+  const View* const a = even.add_view(std::move(wide), 1.0F)->view();
+  const View* const b = even.add_view(pane("b", 10), 1.0F)->view();
   layout::SplitView weighted(layout::Orientation::horizontal, 0.0F);
-  View* const held = weighted.add_view(pane("a", 80), 1.0F)->view();
-  View* const rest = weighted.add_view(pane("b", 10), 3.0F)->view();
+  const View* const held = weighted.add_view(pane("a", 80), 1.0F)->view();
+  const View* const rest = weighted.add_view(pane("b", 10), 3.0F)->view();
 
   // When
   even.resize_to(206, 50);
@@ -568,7 +569,7 @@ TEST(SplitViewTest, AFrameHookThatAddsAPaneLaysOutAnew) {
   split.resize_to(300, 50);
   auto* adder = dynamic_cast<AddsOnResize*>(
       split.add_view(std::make_unique<AddsOnResize>(), 1.0F)->view());
-  View* b = split.add_view(pane("b", 10), 1.0F)->view();
+  const View* b = split.add_view(pane("b", 10), 1.0F)->view();
   adder->split = &split;
 
   // When
@@ -814,7 +815,7 @@ TEST(SplitViewTest, SplittersAreDrawnPressedWhileDragged) {
   RecordingSplitView split(layout::Orientation::horizontal, 0.0F);
   split.resize_to(200, 50);
   split.add_view(pane("a", 10), 1.0F);
-  View* b = split.add_view(pane("b", 10), 1.0F)->view();
+  const View* b = split.add_view(pane("b", 10), 1.0F)->view();
   split.add_view(pane("c", 10), 1.0F);
   split.layout(true);
   Window window({0, 0, 200, 100}, "colors");
@@ -826,8 +827,9 @@ TEST(SplitViewTest, SplittersAreDrawnPressedWhileDragged) {
   clear->set_view_color(std::nullopt);
 
   // When
-  View* adopting = colored->add_child(std::make_unique<layout::SplitView>());
-  View* keeping = clear->add_child(std::make_unique<layout::SplitView>());
+  const View* adopting =
+      colored->add_child(std::make_unique<layout::SplitView>());
+  const View* keeping = clear->add_child(std::make_unique<layout::SplitView>());
   (void)split.record_tree(environment);
   const std::vector<RecordingSplitView::Drawn> at_rest = split.drawn;
   split.drawn.clear();

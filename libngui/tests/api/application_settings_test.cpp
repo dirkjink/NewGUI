@@ -191,7 +191,7 @@ TEST(ApplicationSettingsTest, DroppedFilesArriveAsOneRefsReceived) {
   // B_REFS_RECEIVED, and a program ported from Haiku expects that.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   DropApp app(record);
   app.set_pulse_rate(Clock::Time::zero());
   std::thread runner([&app] { (void)app.run(); });
@@ -279,7 +279,7 @@ TEST(ApplicationSettingsTest, ArgumentsArriveAndMetadataWaitsForTheStart) {
                             just_the_name.data());
     EXPECT_TRUE(alone.init_check().has_value());
   }
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   std::string name = "prog";
   std::string file = "file.txt";
   std::array<char*, 4> argv = {name.data(), nullptr, file.data(), nullptr};

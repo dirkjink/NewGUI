@@ -99,7 +99,7 @@ Message mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
 }
 
 // The popups of \a window, in the order they opened
-std::vector<HeadlessWindow*> popups_of(Driver& driver,
+std::vector<HeadlessWindow*> popups_of(const Driver& driver,
                                        const HeadlessWindow* window) {
   std::vector<HeadlessWindow*> popups;
   for (HeadlessWindow* candidate : driver.platform().windows()) {
@@ -177,7 +177,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> opened = popups_of(driver, main);
   ASSERT_EQ(opened.size(), 1U);
-  HeadlessWindow* edit_menu = opened[0];
+  const HeadlessWindow* edit_menu = opened[0];
   const gfx::Point paste_as = middle_of({"Edit", "Paste as"});
   ASSERT_TRUE(
       edit_menu->send(mouse(msg_mouse_moved, in(edit_menu, paste_as), 0))
@@ -185,7 +185,7 @@ TEST(MenuPopupEventsTest, ALeaveDoesNotMoveTheMenus) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const std::vector<HeadlessWindow*> with_submenu = popups_of(driver, main);
   ASSERT_EQ(with_submenu.size(), 2U);
-  HeadlessWindow* submenu = with_submenu[1];
+  const HeadlessWindow* submenu = with_submenu[1];
 
   ASSERT_TRUE(
       edit_menu->send(mouse(msg_mouse_moved, {-1, -1}, 0, true)).has_value());

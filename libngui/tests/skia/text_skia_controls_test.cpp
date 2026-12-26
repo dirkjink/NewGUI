@@ -260,7 +260,7 @@ TEST(TextSkiaTest, ChoiceStatesMatchTheirSnapshots) {
     const auto text = std::move(*text::FontTextSystem::create_bundled());
     const ScopedDefault<text::TextSystem> scoped_text(text.get());
 
-    auto cases = std::to_array<const std::pair<const char*, const char*>>(
+    const auto cases = std::to_array<const std::pair<const char*, const char*>>(
         {{"CheckBox", "Off"},
          {"CheckBox", "On"},
          {"CheckBox", "Partial"},

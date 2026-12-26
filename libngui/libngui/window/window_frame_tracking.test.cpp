@@ -237,7 +237,7 @@ class RingApp {
   // window system sends it.
   void mouse(std::uint32_t what, gfx::Point where, std::int32_t buttons,
              gfx::Point origin) {
-    HeadlessWindow* target = platform();
+    const HeadlessWindow* target = platform();
     const gfx::Rect now = window().frame();
     const gfx::Point offset = target->frame_layout().content_offset;
     Message message(what);

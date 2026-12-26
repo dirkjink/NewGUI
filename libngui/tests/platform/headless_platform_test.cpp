@@ -282,7 +282,7 @@ TEST(HeadlessPlatformTest, WindowsGetEventsAndKeepTheirFrames) {
              by_name.platform()->name() == "headless";
   }
   HeadlessApp app({.screen = {800, 600}, .scale = 2});
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<Window>(gfx::Rect{30, 40, 150, 120}, "Headless",
                                         WindowLook::titled);
   ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
@@ -343,7 +343,7 @@ TEST(HeadlessPlatformTest, ACloseRequestIsTheUsers) {
   //
   // Given
   HeadlessApp app({.screen = {800, 600}});
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<Window>(gfx::Rect{30, 40, 150, 120}, "Stays",
                                         WindowLook::titled, WindowFeel::normal,
                                         WindowFlag::not_closable);
@@ -356,7 +356,7 @@ TEST(HeadlessPlatformTest, ACloseRequestIsTheUsers) {
     const auto windows = app.platform().windows();
     return windows.size() == 1 && windows[0]->count_frames() > 0;
   }));
-  HeadlessWindow* platform_window = app.platform().windows()[0];
+  const HeadlessWindow* platform_window = app.platform().windows()[0];
   Message click(msg_mouse_down);
   (void)click.add_point("where", {10, 20});
   (void)click.add_int32("buttons", 1);
@@ -389,7 +389,7 @@ TEST(HeadlessPlatformTest, ClipboardDialogsCursorAndScreenAreVirtual) {
   //
   // Given
   HeadlessApp app({.screen = {800, 600}, .scale = 2});
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const Messenger inbox = *Looper::run(std::make_unique<InboxLooper>(record));
   Clipboard& clipboard = Clipboard::system();
 
@@ -472,7 +472,7 @@ TEST(HeadlessPlatformTest, AWindowGoingAwayWaitsForItsDeactivation) {
   //
   // Given
   HeadlessPlatform platform;
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const auto started = Looper::run(std::make_unique<ActivationLooper>(record));
   ASSERT_TRUE(started.has_value());
   const Messenger& looper = *started;
@@ -626,12 +626,12 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
   // Given
   HeadlessPlatform platform(
       {.accent_color = gfx::Color{0.25F, 0.5F, 0.75F, 1}});
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   const auto started =
       Looper::run(std::make_unique<test::RecordingLooper>(record));
   ASSERT_TRUE(started.has_value());
   const Messenger& looper = *started;
-  auto popup_record = std::make_shared<LooperRecord>();
+  const auto popup_record = std::make_shared<LooperRecord>();
   const auto popup_started =
       Looper::run(std::make_unique<test::RecordingLooper>(popup_record));
   ASSERT_TRUE(popup_started.has_value());
@@ -645,7 +645,7 @@ TEST(HeadlessPlatformTest, WindowsKeepWhatTheyAreTold) {
   popup_spec.popup = true;
   popup_spec.parent = window->get();
   popup_spec.target = *popup_started;
-  auto popup = platform.create_platform_window(popup_spec);
+  const auto popup = platform.create_platform_window(popup_spec);
   ASSERT_TRUE(popup.has_value());
   auto* headless_window = dynamic_cast<HeadlessWindow*>(window->get());
   ASSERT_NE(headless_window, nullptr);

@@ -650,7 +650,7 @@ class Swatch : public View {
 };
 
 // The color control's value, read on its window's thread.
-std::int32_t value_of(WindowRef& window) {
+std::int32_t value_of(const WindowRef& window) {
   std::int32_t value = -1;
   (void)window.find("color").run([&value](View& view) {
     value = dynamic_cast<widgets::ColorControl&>(view).value();
@@ -681,7 +681,7 @@ TEST(ColorControlTest, ADroppedColorSetsIt) {
   owned->show();
   const Messenger window = *Looper::run(std::move(owned));
   ASSERT_TRUE(driver.wait_for_idle().has_value());
-  WindowRef ref = driver.window("Colors");
+  const WindowRef ref = driver.window("Colors");
 
   // When
   ASSERT_TRUE(driver.drag(ref, {320, 170}, {100, 40}).has_value());

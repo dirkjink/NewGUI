@@ -108,8 +108,8 @@ void place_below_item(gfx::Rect& frame, const gfx::Rect& screen_frame,
 }  // namespace
 
 gfx::Point Menu::screen_location() {
-  Menu* super_menu = supermenu();
-  MenuItem* super_item = superitem();
+  const Menu* super_menu = supermenu();
+  const MenuItem* super_item = superitem();
 
   // NewGUI: a menu without supermenu opens where it is (Haiku: debugger())
   if (super_menu == nullptr || super_item == nullptr) {
@@ -135,7 +135,7 @@ gfx::Rect Menu::calc_frame(gfx::Point where, bool* scroll_on) {
   const gfx::Rect screen_frame = details::screen_frame_at(where);
 
   Menu* super_menu = supermenu();
-  MenuItem* super_item = superitem();
+  const MenuItem* super_item = superitem();
 
   // In a MenuField the pop-up menu is the child of a details::MenuFieldBar,
   // which stands in for the menu hierarchy.
@@ -250,7 +250,7 @@ bool Menu::show_menu(bool select_first_item, Window* window) {
     menu_frame->set_small_step(std::ceil(item_height));
     menu_frame->attach_scrollers();
 
-    MenuItem* selected_item = find_marked();
+    const MenuItem* selected_item = find_marked();
     if (selected_item != nullptr) {
       // scroll to the selected item
       if (supermenu() == nullptr) {

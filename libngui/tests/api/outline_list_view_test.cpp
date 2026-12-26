@@ -174,7 +174,7 @@ TEST(OutlineListViewTest, SubtreesAreWalkedAndRemoved) {
   widgets::ListItem* kits = list.full_list_item_at(0);
   const auto walk = [&](bool one_level_only, std::string_view stop_at) {
     std::vector<std::string> visited;
-    widgets::ListItem* stopped = list.each_item_under(
+    const widgets::ListItem* stopped = list.each_item_under(
         kits, one_level_only, [&](widgets::ListItem* item) {
           visited.push_back(text_of(item));
           return text_of(item) == stop_at ? item : nullptr;
@@ -1191,7 +1191,7 @@ TEST(OutlineListViewTest, SubtreesEndAtTheirLastItemAndStrangersHaveNone) {
   add_kits(list);
   widgets::StringItem stranger("stranger");
   widgets::ListItem* kits = list.full_list_item_at(0);
-  widgets::ListItem* interface = list.full_list_item_at(2);
+  const widgets::ListItem* interface = list.full_list_item_at(2);
   widgets::ListItem* apps = list.full_list_item_at(6);
   const auto none = [](widgets::ListItem* /*item*/) -> widgets::ListItem* {
     return nullptr;
@@ -1281,8 +1281,8 @@ TEST(OutlineListViewTest, KeysAndAssistiveActionsWorkOnTheVisibleItems) {
   widgets::ListItem* interface = list.full_list_item_at(2);
   list.collapse(interface);
   const Message data;
-  auto error_of = [&list, &data](std::int32_t index,
-                                 accessibility::AccessibleAction action) {
+  const auto error_of = [&list, &data](std::int32_t index,
+                                       accessibility::AccessibleAction action) {
     const std::expected<void, Error> result =
         list.perform_accessible_item_action(index, action, data);
     return std::string(

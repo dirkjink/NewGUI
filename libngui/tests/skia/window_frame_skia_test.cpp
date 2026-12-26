@@ -119,7 +119,8 @@ class FramedSession {
 
   // Lets the close button go outside it, so that the window stays.
   void release_outside() {
-    platform::HeadlessWindow* platform_window = window().platform_window();
+    const platform::HeadlessWindow* platform_window =
+        window().platform_window();
     const gfx::Point offset = platform_window->frame_layout().content_offset;
     Message moved(msg_mouse_moved);
     (void)moved.add_point("where", {offset.x + 100, offset.y + 60});
@@ -182,7 +183,7 @@ TEST(WindowFrameSkiaTest, TheTitledFramesMatchTheirSnapshots) {
   //
   // Given
   const TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::create_bundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
   const ScopedDefault<text::TextSystem> scoped_text(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
@@ -232,7 +233,7 @@ TEST(WindowFrameSkiaTest, TheOtherWindowLooksMatchTheirSnapshots) {
   //
   // Given
   const TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::create_bundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
   const ScopedDefault<text::TextSystem> scoped_text(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);
@@ -272,7 +273,7 @@ TEST(WindowFrameSkiaTest, TheRemainingFrameCasesMatchTheirSnapshots) {
   //
   // Given
   const TestEnvironment environment;
-  auto text = std::move(*text::FontTextSystem::create_bundled());
+  const auto text = std::move(*text::FontTextSystem::create_bundled());
   const ScopedDefault<text::TextSystem> scoped_text(text.get());
   (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
   Application::set_window_frames(WindowFrames::look);

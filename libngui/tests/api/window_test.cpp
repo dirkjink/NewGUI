@@ -74,7 +74,7 @@ TEST(WindowTest, EventsReachTheRightViews) {
   // SetMouseEventMask()) is what controls are written against.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
   owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 100, 100}, "A", record));
@@ -128,11 +128,11 @@ TEST(WindowTest, FramesFollowInvalidationAndSize) {
   // asks for one frame; the window's list covers the content area.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 200, 100});
-  auto* still = dynamic_cast<EventView*>(owned->add_child(
+  const auto* still = dynamic_cast<EventView*>(owned->add_child(
       std::make_unique<EventView>(gfx::Rect{0, 0, 50, 50}, "still", record)));
-  auto* growing =
+  const auto* growing =
       dynamic_cast<EventView*>(owned->add_child(std::make_unique<EventView>(
           gfx::Rect{50, 0, 200, 100}, "growing", record, follow_all)));
   const Messenger to_still(still);
@@ -196,10 +196,10 @@ TEST(WindowTest, ChangedAreasReachThePresenter) {
   }
   ASSERT_NE(platform::extension::current(), nullptr);
 
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{50, 60, 250, 160});
   ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
-  View* view = owned->add_child(
+  const View* view = owned->add_child(
       std::make_unique<EventView>(gfx::Rect{10, 10, 30, 20}, "v", record));
   const Messenger to_view(view);
   owned->show();
@@ -436,7 +436,7 @@ TEST(WindowTest, PopupsAreSurfacesOfTheWindow) {
   }
   ASSERT_NE(platform::extension::current(), nullptr);
 
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned =
       std::make_unique<PopupWindow>(gfx::Rect{50, 60, 250, 160}, record);
   ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
@@ -549,11 +549,11 @@ TEST(WindowTest, TheBackendGetsTheFontsOfTheTextSystem) {
   const FontsTextSystem first(1, 2, 9);
   const FontsTextSystem second(7, 8);
   const ScopedDefault<text::TextSystem> scoped_text(&first);
-  auto added = std::make_shared<std::vector<gfx::FontId>>();
+  const auto added = std::make_shared<std::vector<gfx::FontId>>();
   auto backend = std::make_unique<PixelBackend>();
   backend->added_fonts = added;
   backend->mark_renders = true;
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(gfx::Rect{0, 0, 100, 50});
   ASSERT_TRUE(owned->use_backend(std::move(backend)).has_value());
   const Messenger to_view(owned->add_child(
@@ -594,7 +594,7 @@ TEST(WindowTest, TheWindowLaysOutItsViews) {
   // B_AUTO_UPDATE_SIZE_LIMITS.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(
       gfx::Rect{0, 0, 200, 100}, WindowFlag::auto_update_size_limits);
   (void)owned->set_layout(std::make_unique<StackLayout>());
@@ -705,7 +705,7 @@ TEST(WindowTest, SizeLimitsReachThePlatformWindow) {
     std::this_thread::yield();
   }
   ASSERT_NE(platform::extension::current(), nullptr);
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<TestWindow>(
       gfx::Rect{0, 0, 200, 100}, WindowFlag::auto_update_size_limits);
   ASSERT_TRUE(owned->use_backend(std::make_unique<PixelBackend>()).has_value());
@@ -827,7 +827,7 @@ TEST(WindowTest, TheWindowsOwnPopupsCloseWithTheirOwners) {
   // Given
   FixedTextSystem text;
   const ScopedDefault<text::TextSystem> scoped_text(&text);
-  auto record = std::make_shared<MenuWindowRecord>();
+  const auto record = std::make_shared<MenuWindowRecord>();
   const Messenger window = *Looper::run(std::make_unique<MenuWindow>(record));
 
   // When
@@ -864,7 +864,7 @@ TEST(WindowTest, ADirectQuitClosesTheMenusAtOnce) {
   // Given
   FixedTextSystem text;
   const ScopedDefault<text::TextSystem> scoped_text(&text);
-  auto record = std::make_shared<MenuWindowRecord>();
+  const auto record = std::make_shared<MenuWindowRecord>();
   const Messenger window = *Looper::run(std::make_unique<MenuWindow>(record));
   Message opened;
   ASSERT_TRUE(
@@ -1006,7 +1006,7 @@ TEST(WindowTest, TheFrameKeepsItsValueForOneThatIsNoNumber) {
   const float nan = std::numeric_limits<float>::quiet_NaN();
   const float infinity = std::numeric_limits<float>::infinity();
   Window window({100, 100, 300, 200}, "Numbers");
-  View* content = window.add_child(
+  const View* content = window.add_child(
       std::make_unique<View>(gfx::Rect{0, 0, 200, 100}, "content", follow_all));
 
   // When

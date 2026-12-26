@@ -488,7 +488,7 @@ void MenuItem::init_menu_data(std::unique_ptr<Menu> menu) {
 
   submenu_->superitem_ = this;
 
-  MenuItem* item = submenu_->find_marked();
+  const MenuItem* item = submenu_->find_marked();
 
   if (submenu_->is_radio_mode() && submenu_->is_label_from_marked() &&
       item != nullptr) {
@@ -638,7 +638,7 @@ void SeparatorItem::get_content_size(float* width, float* height) {
 }
 
 void SeparatorItem::draw(look::DrawContext& context) {
-  Menu* menu = this->menu();
+  const Menu* menu = this->menu();
   if (menu == nullptr) {
     return;
   }

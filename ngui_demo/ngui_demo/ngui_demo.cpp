@@ -321,7 +321,7 @@ class CounterWindow : public Window {
     slider_ = slider.get();
     // Where the slider's hash marks are, chosen in a menu field.
     auto marks = std::make_unique<widgets::PopUpMenu>("marks");
-    auto locations =
+    const auto locations =
         std::to_array<const std::pair<const char*, HashMarkLocation>>(
             {{LIBNGUI_TRANSLATE("None"), HashMarkLocation::none},
              {LIBNGUI_TRANSLATE("Top"), HashMarkLocation::top_or_left},
@@ -451,21 +451,22 @@ class CounterWindow : public Window {
     // the look has its own (macOS's source list), else as any list.
     auto classes = std::make_unique<widgets::OutlineListView>("classes");
     classes->set_sidebar(true);
-    auto outline = std::to_array<const std::pair<const char*, std::uint32_t>>(
-        {{"Interface Kit", 0},
-         {"Controls", 1},
-         {"Button", 2},
-         {"CheckBox", 2},
-         {"Slider", 2},
-         {"Lists", 1},
-         {"ListView", 2},
-         {"OutlineListView", 2},
-         {"Text", 1},
-         {"TextView", 2},
-         {"TextField", 2},
-         {"Application Kit", 0},
-         {"BLooper", 1},
-         {"BMessage", 1}});
+    const auto outline =
+        std::to_array<const std::pair<const char*, std::uint32_t>>(
+            {{"Interface Kit", 0},
+             {"Controls", 1},
+             {"Button", 2},
+             {"CheckBox", 2},
+             {"Slider", 2},
+             {"Lists", 1},
+             {"ListView", 2},
+             {"OutlineListView", 2},
+             {"Text", 1},
+             {"TextView", 2},
+             {"TextField", 2},
+             {"Application Kit", 0},
+             {"BLooper", 1},
+             {"BMessage", 1}});
     for (const auto& [class_name, level] : outline) {
       classes->add_item(
           std::make_unique<widgets::StringItem>(class_name, level));
@@ -805,8 +806,8 @@ class CounterWindow : public Window {
                                             .name = "README",
                                             .size = 1'024,
                                             .modified = 1'764'100'000}});
-    auto row = [](const char* row_name, std::optional<std::uint64_t> size,
-                  std::time_t modified) {
+    const auto row = [](const char* row_name, std::optional<std::uint64_t> size,
+                        std::time_t modified) {
       auto made = std::make_unique<widgets::Row>();
       // with the icon of its type as Tracker shows it; a folder has no
       // size

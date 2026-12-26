@@ -83,7 +83,7 @@ TEST(ViewHookTest, AChildAddedInAttachedToWindowIsAttachedOnce) {
   // Given
   Window window({0, 0, 200, 100}, "attach", WindowLook::titled);
   auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
-  auto* raw = dynamic_cast<BuildsWhenAttached*>(
+  const auto* raw = dynamic_cast<BuildsWhenAttached*>(
       parent->add_child(std::make_unique<BuildsWhenAttached>()));
 
   // When
@@ -155,11 +155,11 @@ TEST(ViewHookTest, AnAttachHookMayTakeItsViewOutOfTheWindow) {
   View* a = parent->add_child(std::make_unique<RemovesWhenAttached>(
       "A", "A", &kept, &all_attached_calls));
   a->set_event_mask(EventMask::keyboard);
-  auto* inner = dynamic_cast<AttachCounter*>(
+  const auto* inner = dynamic_cast<AttachCounter*>(
       a->add_child(std::make_unique<AttachCounter>("inner")));
-  auto* b = dynamic_cast<AttachCounter*>(
+  const auto* b = dynamic_cast<AttachCounter*>(
       parent->add_child(std::make_unique<AttachCounter>("B")));
-  auto* c = dynamic_cast<AttachCounter*>(
+  const auto* c = dynamic_cast<AttachCounter*>(
       parent->add_child(std::make_unique<AttachCounter>("C")));
 
   // When
@@ -282,14 +282,14 @@ TEST(ViewHookTest, AnAttachHookMayRemoveAnEarlierSibling) {
   int all_attached_calls = 0;
   auto parent = std::make_unique<View>(gfx::Rect{0, 0, 100, 100}, "parent");
   parent->add_child(std::make_unique<AttachCounter>("S"));
-  auto* c = dynamic_cast<RemovesWhenAttached*>(
+  const auto* c = dynamic_cast<RemovesWhenAttached*>(
       parent->add_child(std::make_unique<RemovesWhenAttached>(
           "C", "S", nullptr, &all_attached_calls)));
-  auto* t = dynamic_cast<AttachCounter*>(
+  const auto* t = dynamic_cast<AttachCounter*>(
       parent->add_child(std::make_unique<AttachCounter>("T")));
 
   // When
-  View* const added = window.add_child(std::move(parent));
+  const View* const added = window.add_child(std::move(parent));
 
   // Then
   EXPECT_EQ(added->count_children(), 2);
@@ -383,9 +383,9 @@ TEST(ViewHookTest, RemovingAParentDetachesEveryChild) {
   View* victim = nullptr;
   View* s =
       parent->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "S"));
-  auto* c = dynamic_cast<DetachChecker*>(
+  const auto* c = dynamic_cast<DetachChecker*>(
       parent->add_child(std::make_unique<DetachChecker>("C", &victim)));
-  View* t =
+  const View* t =
       parent->add_child(std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "T"));
   victim = s;
 
@@ -470,7 +470,7 @@ TEST(ViewHookTest, AViewMayTakeItselfOutWhileItIsDetached) {
   View* keeps = parent->add_child(std::make_unique<LeavesWhenDetached>(
       "keeps", LeavesWhenDetached::Hook::detached_from_window, &kept,
       &keeps_calls));
-  View* inner =
+  const View* inner =
       keeps->add_child(std::make_unique<View>(gfx::Rect{0, 0, 5, 5}, "inner"));
   View* ends = parent->add_child(std::make_unique<LeavesWhenDetached>(
       "ends", LeavesWhenDetached::Hook::all_detached, nullptr, &ends_calls));
@@ -609,13 +609,13 @@ TEST(ViewHookTest, AFrameHookMayChangeTheSiblingsThatFollow) {
   // Given
   View parent({0, 0, 100, 100}, "parent");
   const gfx::Rect frame{0, 0, 100, 100};
-  View* first =
+  const View* first =
       parent.add_child(std::make_unique<View>(frame, "first", follow_all));
-  auto* changer = dynamic_cast<SiblingChanger*>(
+  const auto* changer = dynamic_cast<SiblingChanger*>(
       parent.add_child(std::make_unique<SiblingChanger>(frame)));
   View* victim =
       parent.add_child(std::make_unique<View>(frame, "victim", follow_all));
-  View* last =
+  const View* last =
       parent.add_child(std::make_unique<View>(frame, "last", follow_all));
 
   // When
@@ -691,7 +691,7 @@ TEST(ViewHookTest, AViewMadeWhereADestroyedOneWasIsNotTakenForIt) {
   // Given
   View parent({0, 0, 100, 100}, "parent");
   const gfx::Rect frame{0, 0, 100, 100};
-  auto* replacer = dynamic_cast<ReplacesAtTheSameAddress*>(
+  const auto* replacer = dynamic_cast<ReplacesAtTheSameAddress*>(
       parent.add_child(std::make_unique<ReplacesAtTheSameAddress>(frame)));
   (void)parent.add_child(
       std::make_unique<RecycledView>(frame, "victim", follow_all));
@@ -737,11 +737,11 @@ TEST(ViewHookTest, AViewTakenOutAndAddedAgainIsStillVisited) {
   // Given
   View parent({0, 0, 100, 100}, "parent");
   const gfx::Rect frame{0, 0, 100, 100};
-  auto* adder = dynamic_cast<AddsAgain*>(
+  const auto* adder = dynamic_cast<AddsAgain*>(
       parent.add_child(std::make_unique<AddsAgain>(frame)));
   View* moved =
       parent.add_child(std::make_unique<View>(frame, "moved", follow_all));
-  View* last =
+  const View* last =
       parent.add_child(std::make_unique<View>(frame, "last", follow_all));
 
   // When
@@ -804,7 +804,7 @@ TEST(ViewHookTest, AViewMadeWhereADestroyedOneWasDoesNotHearTheWindowsWalk) {
   //
   // Given
   Window window({0, 0, 200, 100}, "Activated");
-  auto* replacer = dynamic_cast<ReplacesWhenActivated*>(
+  const auto* replacer = dynamic_cast<ReplacesWhenActivated*>(
       window.add_child(std::make_unique<ReplacesWhenActivated>()));
   (void)window.add_child(
       std::make_unique<CountsActivations>(gfx::Rect{0, 0, 10, 10}, "victim"));
@@ -1061,7 +1061,7 @@ TEST(ViewHookTest, ADrawHookMayChangeTheSiblingsThatFollow) {
   const Environment environment;
   View parent({0, 0, 100, 100}, "parent");
   bool victim_destroyed = false;
-  auto* first = dynamic_cast<Probe*>(parent.add_child(
+  const auto* first = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "first")));
   parent.add_child(std::make_unique<ChangesSiblingsWhenDrawn>());
   auto* victim = dynamic_cast<Probe*>(parent.add_child(
@@ -1069,7 +1069,7 @@ TEST(ViewHookTest, ADrawHookMayChangeTheSiblingsThatFollow) {
   victim->destroyed = &victim_destroyed;
   int victim_draws = 0;
   victim->counted_draws = &victim_draws;
-  auto* last = dynamic_cast<Probe*>(parent.add_child(
+  const auto* last = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "last")));
 
   // When
@@ -1225,16 +1225,18 @@ TEST(ViewHookTest, AViewMayEndItselfInAFrameHook) {
   bool ended_when_resized = false;
   gfx::Rect seen_when_moved{0, 0, 0, 0};
   gfx::Rect seen_when_resized{0, 0, 0, 0};
-  auto* first = dynamic_cast<Probe*>(parent.add_child(std::make_unique<Probe>(
-      gfx::Rect{0, 0, 100, 100}, "first", follow_all, ViewFlag::frame_events)));
+  const auto* first = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 100, 100}, "first", follow_all,
+                              ViewFlag::frame_events)));
   parent.add_child(std::make_unique<EndsItselfIn>(
       EndsItselfIn::Hook::frame_moved, gfx::Rect{0, 0, 50, 50},
       right_and_height, &ended_when_moved, &seen_when_moved));
   parent.add_child(std::make_unique<EndsItselfIn>(
       EndsItselfIn::Hook::frame_resized, gfx::Rect{0, 0, 50, 50},
       right_and_height, &ended_when_resized, &seen_when_resized));
-  auto* last = dynamic_cast<Probe*>(parent.add_child(std::make_unique<Probe>(
-      gfx::Rect{0, 0, 100, 100}, "last", follow_all, ViewFlag::frame_events)));
+  const auto* last = dynamic_cast<Probe*>(parent.add_child(
+      std::make_unique<Probe>(gfx::Rect{0, 0, 100, 100}, "last", follow_all,
+                              ViewFlag::frame_events)));
 
   // When
   parent.resize_by(10, 10);
@@ -1271,8 +1273,9 @@ TEST(ViewHookTest, AViewMayEndItselfWhenALayoutPlacesIt) {
   ASSERT_NE(stack, nullptr);
   bool ended = false;
   gfx::Rect seen{0, 0, 0, 0};
-  View* first = stack->add_view(std::make_unique<View>("first"))->view();
-  View* second = stack->add_view(std::make_unique<View>("second"))->view();
+  const View* first = stack->add_view(std::make_unique<View>("first"))->view();
+  const View* second =
+      stack->add_view(std::make_unique<View>("second"))->view();
   View* ends = stack
                    ->add_view(std::make_unique<EndsItselfIn>(
                        EndsItselfIn::Hook::frame_moved, gfx::Rect{0, 0, 0, 0},
@@ -1510,13 +1513,13 @@ TEST(ViewHookTest, AViewTakenOutInDrawHearsNoMoreOfTheWalk) {
   View parent({0, 0, 100, 100}, "parent");
   std::unique_ptr<View> kept;
   int after_children = 0;
-  auto* first = dynamic_cast<Probe*>(parent.add_child(
+  const auto* first = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 10, 10}, "first")));
   View* leaves = parent.add_child(
       std::make_unique<LeavesWhenDrawn>(&kept, &after_children));
   auto* inner = dynamic_cast<Probe*>(leaves->add_child(
       std::make_unique<Probe>(gfx::Rect{0, 0, 5, 5}, "inner")));
-  auto* last = dynamic_cast<Probe*>(parent.add_child(
+  const auto* last = dynamic_cast<Probe*>(parent.add_child(
       std::make_unique<Probe>(gfx::Rect{40, 0, 50, 10}, "last")));
   ASSERT_NE(inner, nullptr);
 

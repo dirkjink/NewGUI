@@ -302,7 +302,7 @@ TEST(ViewFontTest, AColumnListViewHasARowAndAHeaderFont) {
                                ViewFlag::will_draw);
   auto column =
       std::make_unique<widgets::StringColumn>("Name", 10.0F, 10.0F, 400.0F);
-  widgets::Column* name = column.get();
+  const widgets::Column* name = column.get();
   list.add_column(std::move(column), 0);
   for (const std::string_view string : {"One", "Two"}) {
     auto row = std::make_unique<widgets::Row>();

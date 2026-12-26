@@ -546,7 +546,7 @@ TEST(Blend2DBackendTest, ARoundedClipCutsByPixelCentres) {
 std::optional<std::vector<Rgba>> row_within(std::chrono::seconds limit,
                                             const DisplayListRef& list,
                                             Size device, int y) {
-  auto row = std::make_shared<std::promise<std::vector<Rgba>>>();
+  const auto row = std::make_shared<std::promise<std::vector<Rgba>>>();
   std::future<std::vector<Rgba>> rendered = row->get_future();
   std::thread([row, list, device, y] {
     const Rendered pixels(list, device);

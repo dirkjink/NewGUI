@@ -96,7 +96,8 @@ std::expected<void, Error> PopUpMenu::go(std::unique_ptr<PopUpMenu> menu,
   PopUpMenu* raw = menu.get();
   // The menu owns itself while it is open; the window destroys it after
   // the message that closed it (Haiku: the tracking thread deleted it).
-  auto owner = std::make_shared<std::unique_ptr<PopUpMenu>>(std::move(menu));
+  const auto owner =
+      std::make_shared<std::unique_ptr<PopUpMenu>>(std::move(menu));
   DoneFunction finished = [owner, window,
                            done = std::move(done)](MenuItem* item) {
     if (done) {
@@ -120,8 +121,8 @@ gfx::Point PopUpMenu::screen_location() {
   }
 
   // This case is when the PopUpMenu is inside a MenuField
-  MenuItem* super_item = superitem();
-  Menu* super_menu = supermenu();
+  const MenuItem* super_item = superitem();
+  const Menu* super_menu = supermenu();
   // NewGUI: neither (Haiku: a crash)
   if (super_item == nullptr || super_menu == nullptr) {
     return Menu::screen_location();

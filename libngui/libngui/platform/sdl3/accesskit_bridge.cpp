@@ -697,7 +697,7 @@ void AccessKitBridge::action(accesskit_action_request* request,
   Messenger target;
   {
     const std::scoped_lock bridges(live_bridges_lock());
-    AccessKitBridge* bridge = bridge_of(userdata);
+    const AccessKitBridge* bridge = bridge_of(userdata);
     if (bridge == nullptr) {
       return;
     }

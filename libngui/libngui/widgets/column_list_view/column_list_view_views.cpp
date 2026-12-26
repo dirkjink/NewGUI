@@ -259,7 +259,7 @@ void details::ColumnTitleView::mouse_moved(gfx::Point where,
 
   if (moving_) {
     // past the middle of a neighbor: change places with it
-    Column* target = master_->column_at(gfx::Point{where.x, 0});
+    const Column* target = master_->column_at(gfx::Point{where.x, 0});
     if (target != nullptr && target != pressed_) {
       const float left = master_->column_left(target);
       const float middle = left + (target->width_ / 2);

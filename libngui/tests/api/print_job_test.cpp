@@ -1005,7 +1005,7 @@ TEST(PrintJobTest, APanelOpensOverTheWindowThatAsks) {
   const print::PrintSettings before = job.settings();
   auto made = std::make_unique<AskingWindow>(job);
   (void)made->use_backend(std::make_unique<PixelBackend>());
-  AskingWindow* asking = made.get();
+  const AskingWindow* asking = made.get();
   made->show();
   const Messenger window = *Looper::run(std::move(made));
   ASSERT_TRUE(driver.wait_for_idle().has_value());

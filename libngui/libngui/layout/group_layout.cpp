@@ -68,7 +68,7 @@ void GroupLayout::set_item_weight(std::int32_t index, float weight) {
     return;
   }
 
-  LayoutItem* item = item_at(index);
+  const LayoutItem* item = item_at(index);
   for (auto& entry : weights_) {
     if (entry.first == item) {
       entry.second = weight;

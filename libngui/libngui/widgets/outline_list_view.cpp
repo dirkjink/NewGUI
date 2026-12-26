@@ -841,8 +841,8 @@ bool OutlineListView::do_swap_items(std::int32_t first, std::int32_t second) {
 
   const std::int32_t first_index = std::min(first, second);
   const std::int32_t second_index = std::max(first, second);
-  ListItem* first_item = item_at(first_index);
-  ListItem* second_item = item_at(second_index);
+  const ListItem* first_item = item_at(first_index);
+  const ListItem* second_item = item_at(second_index);
 
   // NewGUI: siblings only, of the same level
   if (superitem(first_item) != superitem(second_item) ||
@@ -1093,7 +1093,7 @@ std::vector<std::unique_ptr<ListItem>> OutlineListView::take_subtree(
 
   if (super != nullptr) {
     // we might need to change the has_subitems_ field of the parent
-    ListItem* child = full_list_item_at(super_index + 1);
+    const ListItem* child = full_list_item_at(super_index + 1);
     if (child == nullptr || child->outline_level() <= super->outline_level()) {
       super->has_subitems_ = false;
       invalidate();

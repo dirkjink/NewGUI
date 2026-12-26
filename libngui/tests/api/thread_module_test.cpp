@@ -81,7 +81,7 @@ TEST(ThreadModuleTest, TheObjectsOfAModuleAreGoneWhenTheApplicationEnds) {
   // outlives a thread that is late
   static std::atomic<int> farewells = 0;
   farewells = 0;
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   Application app("application/x-vnd.ngui-thread-module");
   auto owned = std::make_unique<RecordingLooper>(record);
   owned->action = [say_late_farewell](Message&) {

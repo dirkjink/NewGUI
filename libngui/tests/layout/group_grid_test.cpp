@@ -84,7 +84,7 @@ TEST(GroupLayoutTest, ARowSharesItsWidthByWeight) {
   auto* group = dynamic_cast<layout::GroupLayout*>(
       owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 10.0F)));
-  View* a = add_box(group, {40, 20});
+  const View* a = add_box(group, {40, 20});
   View* b = add_box(group, {60, 20}, {100, layout::size_unlimited});
 
   // When
@@ -125,7 +125,7 @@ TEST(GroupLayoutTest, AColumnWithInsetsGlueAndHiddenItems) {
   group->set_insets(10);
   View* top = add_box(group, {0, 20}, {layout::size_unlimited, 20});
   (void)group->add_item(layout::SpaceLayoutItem::create_glue());
-  View* bottom = add_box(group, {0, 30}, {layout::size_unlimited, 30});
+  const View* bottom = add_box(group, {0, 30}, {layout::size_unlimited, 30});
 
   // When
   const gfx::Size min = owner.min_size();
@@ -224,8 +224,8 @@ TEST(GridLayoutTest, CellsAndSpansAreLaidOut) {
   View owner({0, 0, 200, 100}, "owner");
   auto* grid = dynamic_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(5.0F, 5.0F)));
-  View* a = add_cell(grid, {40, 20}, 0, 0);
-  View* b = add_cell(grid, {60, 20}, 1, 0);
+  const View* a = add_cell(grid, {40, 20}, 0, 0);
+  const View* b = add_cell(grid, {60, 20}, 1, 0);
   View* c = add_cell(grid, {150, 20}, 0, 1, 2);
   layout::LayoutItem* c_item = grid->item_at(0, 1);
 
@@ -268,8 +268,8 @@ TEST(GridLayoutTest, ColumnLimitsAndEmptyColumns) {
   View owner({0, 0, 300, 50}, "owner");
   auto* grid = dynamic_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(10.0F, 10.0F)));
-  View* a = add_cell(grid, {40, 20}, 0, 0);
-  View* b = add_cell(grid, {40, 20}, 2, 0);
+  const View* a = add_cell(grid, {40, 20}, 0, 0);
+  const View* b = add_cell(grid, {40, 20}, 2, 0);
   grid->set_min_column_width(0, 80);
 
   // When
@@ -311,7 +311,7 @@ TEST(GridLayoutTest, AlignedLayoutsShareTheirColumns) {
   View* wide = add_cell(first_grid, {100, 10}, 0, 0);
   wide->set_explicit_max_size({120, layout::size_unlimited});
   (void)add_cell(first_grid, {10, 10}, 1, 0);
-  View* narrow = add_cell(second_grid, {30, 10}, 0, 0);
+  const View* narrow = add_cell(second_grid, {30, 10}, 0, 0);
   (void)add_cell(second_grid, {10, 10}, 1, 0);
 
   // When
@@ -439,7 +439,7 @@ TEST(GridLayoutTest,
   (void)add_cell(first_grid, {10, 10}, 1, 0);
   layout::LayoutItem* wrap =
       second_grid->add_item(std::make_unique<WrapItem>(), 0, 0);
-  View* box = add_cell(second_grid, {10, 10}, 1, 0);
+  const View* box = add_cell(second_grid, {10, 10}, 1, 0);
   second_grid->align_layout_with(first_grid, layout::Orientation::horizontal);
   first.layout(false);
   second.layout(false);
@@ -517,7 +517,7 @@ TEST(GroupLayoutTest, AFrameHookThatRemovesAnItemLaysOutAnew) {
   auto* remover = dynamic_cast<RemovesOnResize*>(
       group->add_view(std::make_unique<RemovesOnResize>())->view());
   remover->set_explicit_min_size({40, 20});
-  View* second = add_box(group, {40, 20});
+  const View* second = add_box(group, {40, 20});
   View* third = add_box(group, {40, 20});
   remover->layout = group;
   remover->victim = third;
@@ -636,7 +636,7 @@ TEST(GridLayoutTest, AFrameHookThatInvalidatesAnAlignedGridLaysOutAnew) {
   auto* widener = dynamic_cast<WidensOnResize*>(
       first_grid->add_view(std::make_unique<WidensOnResize>(), 0, 0)->view());
   widener->set_explicit_min_size({10, 10});
-  View* beside = add_cell(first_grid, {10, 10}, 1, 0);
+  const View* beside = add_cell(first_grid, {10, 10}, 1, 0);
   View* narrow = add_cell(second_grid, {10, 10}, 0, 0);
   (void)add_cell(second_grid, {10, 10}, 1, 0);
   second_grid->align_layout_with(first_grid, layout::Orientation::horizontal);
@@ -733,7 +733,7 @@ TEST(GridLayoutTest, AHeightForWidthItemWithoutAHeightOfItsOwnIsLaidOut) {
   View owner({0, 0, 100, 300}, "owner");
   auto* grid = dynamic_cast<layout::GridLayout*>(
       owner.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
-  auto* item = dynamic_cast<WrapOnlyItem*>(
+  const auto* item = dynamic_cast<WrapOnlyItem*>(
       grid->add_item(std::make_unique<WrapOnlyItem>(), 0, 0));
   float at100 = 0;
 
@@ -765,13 +765,13 @@ TEST(GroupLayoutTest, SizesBeyondInt32CountAsUnlimited) {
   auto* group = dynamic_cast<layout::GroupLayout*>(
       group_owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 10.0F)));
-  View* a = add_box(group, {40, 20}, {FLT_MAX, FLT_MAX});
-  View* b = add_box(group, {60, 20}, {100, layout::size_unlimited});
+  const View* a = add_box(group, {40, 20}, {FLT_MAX, FLT_MAX});
+  const View* b = add_box(group, {60, 20}, {100, layout::size_unlimited});
   View grid_owner({0, 0, 300, 50}, "grid");
   auto* grid = dynamic_cast<layout::GridLayout*>(
       grid_owner.set_layout(std::make_unique<layout::GridLayout>(0.0F, 0.0F)));
   grid->set_max_column_width(0, FLT_MAX);
-  View* first = add_cell(grid, {40, 20}, 0, 0);
+  const View* first = add_cell(grid, {40, 20}, 0, 0);
   View* second = add_cell(grid, {60, 20}, 1, 0);
   second->set_explicit_max_size({100, layout::size_unlimited});
   View* spanning = add_cell(grid, {0, 20}, 0, 1, 2);
@@ -812,18 +812,18 @@ TEST(GroupLayoutTest, WeightsAndSpacingsOutsideTheirRangeAreLimited) {
   auto* group = dynamic_cast<layout::GroupLayout*>(
       group_owner.set_layout(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, nan)));
-  View* a = add_box(group, {40, 20});
-  View* b = add_box(group, {40, 20});
-  View* c = add_box(group, {40, 20});
+  const View* a = add_box(group, {40, 20});
+  const View* b = add_box(group, {40, 20});
+  const View* c = add_box(group, {40, 20});
   group->set_item_weight(0, nan);
   group->set_item_weight(1, infinity);
   group->set_item_weight(2, -2);
   View grid_owner({0, 0, 300, 50}, "grid");
   auto* grid = dynamic_cast<layout::GridLayout*>(
       grid_owner.set_layout(std::make_unique<layout::GridLayout>(nan, 0.0F)));
-  View* first = add_cell(grid, {40, 20}, 0, 0);
-  View* second = add_cell(grid, {40, 20}, 1, 0);
-  View* third = add_cell(grid, {40, 20}, 2, 0);
+  const View* first = add_cell(grid, {40, 20}, 0, 0);
+  const View* second = add_cell(grid, {40, 20}, 1, 0);
+  const View* third = add_cell(grid, {40, 20}, 2, 0);
   (void)add_cell(grid, {0, 20}, 0, 1, 3);
   grid->set_column_weight(0, nan);
   grid->set_column_weight(1, infinity);

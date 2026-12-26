@@ -65,7 +65,7 @@ TEST(PlatformTest, TheMainLoopServesPlatformAndMessages) {
   // application's thread; neither may starve the other.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<FakePlatform>();
   FakePlatform* platform = owned.get();
   RecordingApp app(record);
@@ -123,7 +123,7 @@ TEST(PlatformTest, UsePlatformIsForBeforeRun) {
   // platform; changing it later would leave events unserved.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   RecordingApp app(record);
 
   // When / Then
@@ -275,7 +275,7 @@ TEST(PlatformTest, CallsFromOtherThreadsAreSafeWhileRunEnds) {
   // platform after the application destroyed it.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto state = std::make_shared<EndingState>();
   auto app = std::make_unique<EndingApp>(record, state);
   ASSERT_TRUE(

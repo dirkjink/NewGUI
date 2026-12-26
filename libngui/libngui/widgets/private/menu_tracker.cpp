@@ -1105,7 +1105,7 @@ void MenuTracker::update_navigation_area(widgets::Menu* menu, gfx::Point screen,
     return;
   }
 
-  widgets::Menu* submenu = menu->selected_->submenu();
+  const widgets::Menu* submenu = menu->selected_->submenu();
   if (submenu != nullptr && submenu->is_shown()) {
     const gfx::Rect menu_bounds = screen_bounds(menu);
     const gfx::Rect submenu_bounds = screen_bounds(submenu);

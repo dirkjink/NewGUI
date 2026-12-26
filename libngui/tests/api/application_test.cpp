@@ -104,7 +104,7 @@ TEST(ApplicationTest, RunsOnTheCallingThreadUntilItQuits) {
   // reach it only through its messenger.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   std::string program = "demo";
   std::string first = "--one";
   std::string second = "two";
@@ -161,7 +161,7 @@ TEST(ApplicationTest, ThereIsOneApplicationWithAProperSignature) {
   // app_messenger() and the main thread.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto first = std::make_unique<TestApp>(record);
   const Messenger first_messenger = app_messenger();
 
@@ -310,7 +310,7 @@ TEST(ApplicationTest, QuittingAsksTheWindows) {
   // no window outlives the application and its platform.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   TestApp app(record);
   app.set_pulse_rate(Clock::Time::zero());
   const Messenger first =
@@ -369,7 +369,7 @@ TEST(ApplicationTest, AWindowThatNeverRanDoesNotHoldUpTheQuit) {
   // end, so quitting, logging out or SIGTERM hung the process.
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto app = std::make_unique<TestApp>(record);
   ASSERT_TRUE(app->use_platform(std::make_unique<platform::HeadlessPlatform>())
                   .has_value());
@@ -528,7 +528,7 @@ TEST(ApplicationTest, ItsEndWaitsForTheThreadsOfLoopers) {
   //
   // Given
   farewell_count() = 0;
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto app = std::make_unique<TestApp>(record);
   app->set_pulse_rate(Clock::Time::zero());
   auto quit_looper = std::make_unique<RecordingLooper>(record);
@@ -579,7 +579,7 @@ TEST(ApplicationTest, TheAppMetadataGoesToThePlatform) {
   // Given
   Application app("application/x-vnd.ngui-metadata");
   auto owned = std::make_unique<platform::HeadlessPlatform>();
-  platform::HeadlessPlatform* headless = owned.get();
+  const platform::HeadlessPlatform* headless = owned.get();
   const std::vector<std::string> refused = {"beezer",
                                             "org",
                                             ".org.example",

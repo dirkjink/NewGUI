@@ -206,7 +206,8 @@ ToolTipManager::show_tip(std::shared_ptr<widgets::ToolTip> tip,
 }
 
 void ToolTipManager::hide_tip() {
-  Window* window = ngui::details::WidgetWindowAccess::dispatching_window();
+  const Window* window =
+      ngui::details::WidgetWindowAccess::dispatching_window();
   if (details::ToolTipPopup* tip =
           window != nullptr
               ? ngui::details::WidgetWindowAccess::tool_tip(*window)

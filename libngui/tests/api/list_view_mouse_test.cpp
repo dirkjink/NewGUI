@@ -1020,7 +1020,8 @@ TEST(ListViewMouseTest, AHorizontalBarCoversTheWidestItem) {
       *window.add_child(std::make_unique<widgets::ScrollView>(
           "scroll", std::move(owned), follow_left_top, ViewFlags{}, true,
           true)));
-  widgets::ScrollBar* bar = scroll.scroll_bar(layout::Orientation::horizontal);
+  const widgets::ScrollBar* bar =
+      scroll.scroll_bar(layout::Orientation::horizontal);
   const auto range = [bar] {
     const float max = bar->range().max;
     return max;

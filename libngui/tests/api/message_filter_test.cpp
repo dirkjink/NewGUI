@@ -39,7 +39,7 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect) {
   // Haiku's _TopLevelFilter().
   //
   // Given
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* looper = owned.get();
   RecordingHandler a("a", record);
@@ -47,7 +47,7 @@ TEST(MessageFilterTest, FiltersSkipAndRedirect) {
   looper->add_handler(&a);
   looper->add_handler(&b);
   std::vector<std::uint32_t> seen_by_common;
-  MessageFilter* common =
+  const MessageFilter* common =
       looper->add_common_filter(std::make_unique<MessageFilter>(
           std::nullopt, [&](Message* message, Handler**, MessageFilter*) {
             seen_by_common.push_back(message->what);
@@ -107,7 +107,7 @@ TEST(MessageFilterTest, FiltersMayChangeTheirListWhileTheyRun) {
   //
   // Given
   constexpr int added = 100;
-  auto record = std::make_shared<LooperRecord>();
+  const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* looper = owned.get();
   int one_shot_calls = 0;

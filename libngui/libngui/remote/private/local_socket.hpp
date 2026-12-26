@@ -114,13 +114,13 @@ class Socket {
     std::span<const std::byte> frame);
 
 [[nodiscard]] std::expected<void, Error> write_frame(
-    Socket& socket, const Message& message, std::chrono::milliseconds timeout,
-    const std::atomic<bool>* stop = nullptr);
+    const Socket& socket, const Message& message,
+    std::chrono::milliseconds timeout, const std::atomic<bool>* stop = nullptr);
 // The next frame's message, all of it within \a timeout: bad_data if its
 // length is larger than \a limit (nothing more is read then) or the
 // payload is no message.
 [[nodiscard]] std::expected<Message, Error> read_frame(
-    Socket& socket, std::chrono::milliseconds timeout,
+    const Socket& socket, std::chrono::milliseconds timeout,
     const std::atomic<bool>* stop = nullptr,
     std::uint32_t limit = max_frame_size);
 

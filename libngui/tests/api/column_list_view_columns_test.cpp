@@ -240,7 +240,7 @@ TEST(ColumnListViewColumnsTest, TheMenuOfColumnsShowsAndHidesThem) {
   RunningTitles titles;
 
   // When
-  auto choose = [&titles](std::int32_t* popups) {
+  const auto choose = [&titles](std::int32_t* popups) {
     titles.mouse(msg_mouse_down, {50, titles_height / 2}, 2);
     titles.mouse(msg_mouse_up, {50, titles_height / 2}, 0);
     (void)titles.columns(nullptr, popups);
@@ -516,7 +516,7 @@ TEST(ColumnListViewColumnsTest, SettingsAreKeptAndAskedBack) {
   list.add_row(make_row({"a", "1"}));
   list.add_row(make_row({"c", "3"}));
   list.add_row(make_row({"c1", "4"}), list.row_at(2));
-  widgets::Row* sub = list.row_at(0, list.row_at(2));
+  const widgets::Row* sub = list.row_at(0, list.row_at(2));
   const gfx::Color red{1, 0, 0, 1};
   const gfx::Color palette_text =
       list.color(widgets::ColumnListViewColor::text);
@@ -568,7 +568,7 @@ TEST(ColumnListViewColumnsTest, SettingsAreKeptAndAskedBack) {
   const text::Font rows = list.font(widgets::ColumnListViewFont::row);
   list.set_font(text::Font::plain());
   list.set_focus_row(1);
-  widgets::Row* focus = list.focus_row();
+  const widgets::Row* focus = list.focus_row();
   const gfx::Point position = list.suggest_text_position(list.row_at(0));
   const gfx::Rect field = list.get_field_rect(list.row_at(0), fixture.size());
   const gfx::Point hidden_position = list.suggest_text_position(sub);
@@ -648,7 +648,7 @@ TEST(ColumnListViewColumnsTest, StateOfUnknownColumnsIsSkipped) {
   list->resize_to(300, 200);
   auto name =
       std::make_unique<widgets::StringColumn>("Name", 100.0F, 20.0F, 400.0F);
-  widgets::Column* name_column = name.get();
+  const widgets::Column* name_column = name.get();
   list->add_column(std::move(name), 0);
   auto size =
       std::make_unique<widgets::StringColumn>("Size", 60.0F, 20.0F, 400.0F);

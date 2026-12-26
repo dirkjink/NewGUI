@@ -178,12 +178,12 @@ TEST(AbstractLayoutTest, HidingANestedLayoutHidesWhatItHolds) {
   auto* column = dynamic_cast<layout::GroupLayout*>(
       row->add_item(std::make_unique<layout::GroupLayout>(
           layout::Orientation::vertical, 0.0F)));
-  View* first = column->add_view(std::make_unique<View>("first"))->view();
+  const View* first = column->add_view(std::make_unique<View>("first"))->view();
   (void)column->add_item(layout::SpaceLayoutItem::create_glue());
   auto* inner = dynamic_cast<layout::GroupLayout*>(
       column->add_item(std::make_unique<layout::GroupLayout>(
           layout::Orientation::horizontal, 0.0F)));
-  View* deep = inner->add_view(std::make_unique<View>("deep"))->view();
+  const View* deep = inner->add_view(std::make_unique<View>("deep"))->view();
 
   // When
   column->set_visible(false);
@@ -191,7 +191,7 @@ TEST(AbstractLayoutTest, HidingANestedLayoutHidesWhatItHolds) {
   const bool column_visible = column->is_visible();
   const bool first_hidden = first->is_hidden();
   const bool deep_hidden = deep->is_hidden();
-  View* late = inner->add_view(std::make_unique<View>("late"))->view();
+  const View* late = inner->add_view(std::make_unique<View>("late"))->view();
   const bool late_hidden = late->is_hidden();
   column->set_visible(true);
 
@@ -733,12 +733,12 @@ TEST(TwoDimensionalLayoutTest, AligningAgainAndInsetsByParts) {
   auto wide_view = std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "wide");
   wide_view->set_explicit_min_size({100, 10});
   wide_view->set_explicit_max_size({120, layout::size_unlimited});
-  View* wide = wide_view.get();
+  const View* wide = wide_view.get();
   (void)first_grid->add_view(std::move(wide_view), 0, 0);
   (void)first_grid->add_view(
       std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "rest"), 1, 0);
   auto narrow_view = std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "narrow");
-  View* narrow = narrow_view.get();
+  const View* narrow = narrow_view.get();
   (void)second_grid->add_view(std::move(narrow_view), 0, 0);
   (void)second_grid->add_view(
       std::make_unique<View>(gfx::Rect{0, 0, 10, 10}, "other"), 1, 0);

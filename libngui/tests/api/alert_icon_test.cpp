@@ -50,7 +50,7 @@ class IconAlert : public widgets::Alert {
       return;
     }
     Message reply(msg_ask);
-    if (gfx::Bitmap* icon = this->icon()) {
+    if (const gfx::Bitmap* icon = this->icon()) {
       (void)reply.add_rect("icon", icon->bounds());
     }
     (void)message->send_reply(reply);

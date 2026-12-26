@@ -268,7 +268,7 @@ TEST(ScrollViewTest, InALayoutItsBordersAndLayoutMayChange) {
   auto* scroll_view = dynamic_cast<widgets::ScrollView*>(
       window.add_child(std::make_unique<widgets::ScrollView>(
           "scroll", layout_target(), ViewFlags{}, true, true)));
-  View* target = scroll_view->target();
+  const View* target = scroll_view->target();
   scroll_view->resize_to(200, 100);
   scroll_view->layout(true);
   widgets::ScrollView carded("carded", layout_target(), ViewFlags{}, true,

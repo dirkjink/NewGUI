@@ -55,7 +55,7 @@ class AskableAlert : public widgets::Alert {
     Message reply(msg_ask);
     (void)reply.add_rect("frame", frame());
     for (std::int32_t i = 0; i < count_buttons(); i++) {
-      widgets::Button* button = button_at(i);
+      const widgets::Button* button = button_at(i);
       const gfx::Point origin = button->convert_to_window(gfx::Point{0, 0});
       (void)reply.add_rect(
           "button", {origin.x, origin.y, origin.x + button->bounds().width(),
@@ -208,7 +208,7 @@ TEST(AlertTest, AButtonAnswersAndCloses) {
   // Given
   test::FixedTextSystem fixed;
   const test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
-  auto answers = std::make_shared<std::vector<std::int32_t>>();
+  const auto answers = std::make_shared<std::vector<std::int32_t>>();
   const Messenger looper =
       *Looper::run(std::make_unique<AnswerLooper>(answers));
   const auto alert = [] {
@@ -305,7 +305,7 @@ TEST(AlertTest, AModalWindowTakesTheInputOfTheOthers) {
   // goes on (Haiku's B_MODAL_APP_WINDOW_FEEL).
   //
   // Given
-  auto clicks = std::make_shared<std::atomic<int>>(0);
+  const auto clicks = std::make_shared<std::atomic<int>>(0);
   auto owned = std::make_unique<Window>(gfx::Rect{0, 0, 200, 100}, "normal");
   owned->add_child(std::make_unique<ClickView>(clicks));
   const Messenger normal = *Looper::run(std::move(owned));

@@ -487,7 +487,7 @@ struct ClipTable {
 // Reads the rectangles of one clip, which must be a canonical region, into
 // \a table.
 std::expected<void, Error> read_clip_rects(ByteReader& reader,
-                                           ClipTable& table) {
+                                           const ClipTable& table) {
   const auto count_bytes = reader.take(4);
   if (!count_bytes) {
     return invalid_list("clip table truncated");
@@ -515,7 +515,7 @@ std::expected<void, Error> read_clip_rects(ByteReader& reader,
 // Reads the rounded rectangles of one clip, which must be finite and
 // normalized, into \a table.
 std::expected<void, Error> read_clip_shapes(ByteReader& reader,
-                                            ClipTable& table) {
+                                            const ClipTable& table) {
   const auto shape_count_bytes = reader.take(4);
   if (!shape_count_bytes) {
     return invalid_list("clip table truncated");

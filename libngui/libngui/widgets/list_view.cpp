@@ -239,7 +239,7 @@ void ListView::key_down(std::string_view bytes) {
 
     case keys::page_down: {
       gfx::Point scroll_offset{bounds().x0, bounds().y0};
-      if (ListItem* item = last_item()) {
+      if (const ListItem* item = last_item()) {
         scroll_offset.y += bounds().height();
         // NewGUI: up to the end of the last item (Haiku's Bottom()
         // is inclusive)
@@ -616,7 +616,7 @@ ListItem* ListView::own(std::unique_ptr<ListItem> item) {
 }
 
 std::unique_ptr<ListItem> ListView::release(const ListItem* item) {
-  auto node = owned_.extract(item);
+  const auto node = owned_.extract(item);
   return node.empty() ? nullptr : std::move(node.mapped());
 }
 

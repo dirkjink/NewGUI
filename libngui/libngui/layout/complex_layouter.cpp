@@ -309,7 +309,7 @@ std::unique_ptr<Layouter> ComplexLayouter::clone_layouter() {
 
   // clone the constraints
   for (std::int32_t i = 0; i < element_count_; i++) {
-    Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
+    const Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     layouter->constraints_[static_cast<std::size_t>(i)] = nullptr;
     Constraint** end = &layouter->constraints_[static_cast<std::size_t>(i)];
     while (constraint != nullptr) {
@@ -400,7 +400,7 @@ void ComplexLayouter::add_optimizer_constraints() {
 
   // add constraints
   for (std::int32_t i = 0; i < element_count_; i++) {
-    Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
+    const Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     while (constraint != nullptr) {
       add_optimizer_constraint(constraint);
 
@@ -455,7 +455,7 @@ bool ComplexLayouter::satisfies_constraints(
 bool ComplexLayouter::satisfies_constraints_sums(
     std::span<const std::int32_t> sum_values) const {
   for (std::int32_t i = 0; i < element_count_; i++) {
-    Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
+    const Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
     while (constraint != nullptr) {
       if (!constraint->is_satisfied(sum_values)) {
         return false;
@@ -498,7 +498,8 @@ void ComplexLayouter::validate_layout() {
 
   // apply the min constraints
   for (std::int32_t i = 0; i < element_count_; i++) {
-    for (Constraint* constraint = constraints_[static_cast<std::size_t>(i)];
+    for (const Constraint* constraint =
+             constraints_[static_cast<std::size_t>(i)];
          constraint != nullptr; constraint = constraint->next) {
       add_bound(distances_, constraint->end + 1, constraint->start,
                 -static_cast<std::int64_t>(constraint->min));

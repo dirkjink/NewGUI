@@ -157,7 +157,7 @@ class TipWindow : public Window {
         gfx::Rect{10, 60, 110, 90}, "plain", ResizingMode{}, ViewFlags{}));
     plain->add_child(std::make_unique<View>(gfx::Rect{0, 0, 50, 30}, "child",
                                             ResizingMode{}, ViewFlags{}));
-    auto sticky = std::make_shared<widgets::TextToolTip>("Follow");
+    const auto sticky = std::make_shared<widgets::TextToolTip>("Follow");
     sticky->set_sticky(true);
     add_child(std::make_unique<View>(gfx::Rect{10, 110, 110, 140}, "sticky",
                                      ResizingMode{}, ViewFlags{}))
@@ -223,7 +223,8 @@ class TipWindow : public Window {
         continue;
       }
       (void)reply.add_rect("frame", popup->frame());
-      if (auto* text = dynamic_cast<widgets::TextView*>(popup->child_at(0))) {
+      if (const auto* text =
+              dynamic_cast<widgets::TextView*>(popup->child_at(0))) {
         (void)reply.add_string("text", std::string(text->text()));
         (void)reply.add_rect("textFrame", text->frame());
       }

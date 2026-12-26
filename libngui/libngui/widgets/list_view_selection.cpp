@@ -740,7 +740,7 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
     return nullptr;
   }
 
-  ListItem* old = item_at(index);
+  const ListItem* old = item_at(index);
   if (old == nullptr) {
     return nullptr;
   }
@@ -806,7 +806,7 @@ void ListView::recalc_item_tops(std::int32_t start, std::int32_t end) {
 }
 
 void ListView::do_selection(std::int32_t index) {
-  ListItem* item = item_at(index);
+  const ListItem* item = item_at(index);
 
   // don't alter selection if invalid item clicked
   if (index < 0 || item == nullptr) {

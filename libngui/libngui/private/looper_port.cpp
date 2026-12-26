@@ -183,7 +183,7 @@ bool run_requested_work(Looper& looper, Message& message) {
     return false;
   }
   const auto number = static_cast<std::uint64_t>(message.get_int64("work", 0));
-  std::function<void(Looper&)>* work = nullptr;
+  const std::function<void(Looper&)>* work = nullptr;
   {
     const std::scoped_lock lock(work_lock());
     const auto found = requested_work_table().find(number);
