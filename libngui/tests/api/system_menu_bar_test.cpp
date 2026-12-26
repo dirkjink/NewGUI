@@ -15,7 +15,9 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/headless_platform.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/test/driver.hpp>
+#include <libngui/test/sound_recorder.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu.hpp>
@@ -205,6 +207,54 @@ TEST(SystemMenuBarTest, TheKeyMenuBarGoesIntoTheSystemMenuBar) {
   EXPECT_TRUE(entry(entry(after_opening, "File").items, "Quit").enabled);
   EXPECT_TRUE(bar_back);
   EXPECT_TRUE(without.empty());
+}
+
+TEST(SystemMenuBarTest, AnEntryPlaysTheCueOfItsMessage) {
+  // What is tested: The entry "Open" chosen in the system's menu bar, whose
+  // message has the cue done.
+  // Success criteria: done is played once.
+  // Why it matters: On a Mac the same command must sound the same from the
+  // menu bar at the top of the screen as from a button (ADR-163); that way
+  // comes without a mouse or key event.
+  //
+  // Given
+  if (!sound::is_available()) {
+    GTEST_SKIP() << "built without sound";
+  }
+  const TestEnvironment environment;
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  Application app("application/x-vnd.ngui-system-menu-sound-test");
+  ASSERT_TRUE(
+      app.use_platform(std::make_unique<HeadlessPlatform>(
+                           HeadlessPlatform::Options{.system_menu_bar = true}))
+          .has_value());
+  Driver driver(app);
+  std::atomic<int> opened = 0;
+  std::atomic<int> beginnings = 0;
+  std::atomic<int> endings = 0;
+  auto owned = std::make_unique<MenuWindow>(opened, beginnings, endings);
+  owned->show();
+  const Messenger messenger = *Looper::run(std::move(owned));
+  ASSERT_TRUE(driver.wait_for_idle().has_value());
+  HeadlessWindow* platform = driver.window("Menus").platform_window();
+  ASSERT_NE(platform, nullptr);
+  const SoundRecorder heard;
+  sound::assign(msg_open, sound::Cue::done);
+
+  // When
+  const extension::SystemMenuItem open =
+      entry(entry(platform->system_menu_bar(), "File").items, "Open");
+  const bool chosen = platform->choose_system_menu_item(open.id).has_value();
+  (void)driver.wait_for_idle();
+  sound::unassign(msg_open);
+  ASSERT_TRUE(messenger.send_message(msg_quit_requested).has_value());
+  ASSERT_TRUE(messenger.wait_for_looper_quit(5s).has_value());
+
+  // Then
+  EXPECT_TRUE(chosen);
+  EXPECT_EQ(opened, 1);
+  EXPECT_EQ(heard.cues(), std::vector<sound::Cue>{sound::Cue::done});
 }
 
 TEST(SystemMenuBarTest, WithoutASystemMenuBarTheBarStaysInTheWindow) {

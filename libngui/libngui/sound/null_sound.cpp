@@ -33,9 +33,15 @@ void Player::set_default(Player* /*player*/) {}
 
 namespace details {
 
-UserInput::UserInput(bool from_user) : outer_(from_user) {}
+UserInput::UserInput(Origin origin) : outer_(origin) {}
 
 UserInput::~UserInput() = default;
+
+Origin origin() { return Origin::program; }
+
+bool is_message_of_user(std::uint32_t /*command*/) { return false; }
+
+void answer_user(Cue /*cue*/) {}
 
 void message_sent(std::uint32_t /*command*/) {}
 

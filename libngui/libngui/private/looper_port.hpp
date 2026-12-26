@@ -209,6 +209,8 @@ struct MessageDelivery {
   std::unique_ptr<ReplyToken> reply;
   bool is_reply = false;
   bool delivered = false;
+  // sent because of the user's input (sound::details::is_message_of_user())
+  bool of_user = false;
   // a reply: the message it answers (Message::previous())
   std::shared_ptr<const Message> previous;
 };

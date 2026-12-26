@@ -249,6 +249,15 @@ bool is_user_input(const Message& message) {
   }
 }
 
+// Who is behind \a message; \a of_user: it was sent because of the user.
+sound::details::Origin origin_of(const Message& message, bool of_user) {
+  if (is_user_input(message)) {
+    return sound::details::Origin::user;
+  }
+  return of_user ? sound::details::Origin::message_of_user
+                 : sound::details::Origin::program;
+}
+
 }  // namespace
 
 void Looper::dispatch(std::unique_ptr<Message> message) {
@@ -276,7 +285,8 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
     }
   }
   // with the filters: one may press a button for a key (Alert)
-  const sound::details::UserInput input(is_user_input(*current_));
+  const sound::details::UserInput input(
+      origin_of(*current_, current_->delivery_->of_user));
   Handler* handler = target(*current_);
   // NewGUI: the quit at the application's end asks nobody (ADR-004), so no
   // filter sees it either: one that skips what it does not know would keep

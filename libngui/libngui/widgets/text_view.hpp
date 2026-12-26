@@ -192,7 +192,9 @@ class LIBNGUI_EXPORT TextView : public View {
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* drag_message) override;
   void window_activated(bool active) override;
-  /// Edits the text and moves the caret.
+  /// Edits the text and moves the caret. Of an editable view: input that
+  /// changes nothing (a character that does not fit or is disallowed, nothing
+  /// left to delete) plays sound::Cue::limit, as msg_cut and msg_paste do.
   /// \param bytes The typed text, UTF-8; possibly empty.
   void key_down(std::string_view bytes) override;
   /// NewGUI: the context menu below the caret (at \a where if the caret is out

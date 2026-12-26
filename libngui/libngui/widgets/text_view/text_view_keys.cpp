@@ -32,6 +32,8 @@
 #include <libngui/private/current_event.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/widget_window_access.hpp>
+#include <libngui/sound/private/user_input.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/text/text_layout.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/menu_item.hpp>
@@ -224,7 +226,7 @@ void TextView::key_down(std::string_view bytes) {
         // names, as a paste (Haiku compared the first byte and bailed out)
         const std::string allowed = filter_disallowed_chars(bytes);
         if (allowed.empty()) {
-          // NewGUI: no beep()
+          sound::details::answer_user(sound::Cue::limit);
           return;
         }
         handle_alpha_key(allowed);
@@ -264,6 +266,9 @@ void TextView::handle_backspace(std::optional<ModifierFlags> modifiers) {
                           selection_->end());
   }
 
+  if (selection_->is_empty()) {
+    sound::details::answer_user(sound::Cue::limit);
+  }
   replace_range(selection_->start(), selection_->end(), {}, nullptr,
                 CaretAfterEdit::behind_text, true);
 }
@@ -538,6 +543,9 @@ void TextView::handle_delete(std::optional<ModifierFlags> modifiers) {
                           next_grapheme_start(selection_->end()));
   }
 
+  if (selection_->is_empty()) {
+    sound::details::answer_user(sound::Cue::limit);
+  }
   replace_range(selection_->start(), selection_->end(), {}, nullptr,
                 CaretAfterEdit::behind_text, true);
 }
@@ -721,6 +729,7 @@ void TextView::handle_alpha_key(std::string_view bytes) {
   // it for undo and deleted the selection, then its _DoInsertText() refused
   // it)
   if (exceeds_max_bytes(selection_->length(), bytes.size())) {
+    sound::details::answer_user(sound::Cue::limit);
     return;
   }
 
