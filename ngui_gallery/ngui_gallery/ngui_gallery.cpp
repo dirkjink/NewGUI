@@ -25,6 +25,7 @@
 #include <libngui/platform/headless_platform.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/remote/install.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/font_text_system.hpp>
@@ -57,6 +58,7 @@
 #endif
 #ifdef NGUI_GALLERY_WITH_SDL3
 #  include <libngui/platform/sdl_platform.hpp>
+#  include <libngui/platform/sdl_sound_player.hpp>
 #endif
 
 #include <ngui_gallery/gallery_window.hpp>
@@ -424,6 +426,15 @@ int run(int argc, char** argv) {
     std::fputs(std::format("{}\n", used.error().message).c_str(), stderr);
     return 1;
   }
+#ifdef NGUI_GALLERY_WITH_SDL3
+  // The sounds of alerts and commands (ADR-163), on from the start; the menu
+  // item "Sounds" switches them off. Not for the screenshots, nor on a
+  // platform without windows.
+  std::optional<platform::SdlSoundPlayer> sounds;
+  if (app.platform()->name() == "sdl3") {
+    sound::Player::set_default(&sounds.emplace());
+  }
+#endif
   const int result = app.run();
   gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);

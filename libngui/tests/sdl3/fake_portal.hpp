@@ -8,7 +8,8 @@
 // org.freedesktop.portal.Settings on org.freedesktop.portal.Desktop,
 // read() of org.freedesktop.appearance's color-scheme (1 dark, 2 light) and
 // accent-color (three doubles), and SettingChanged when the user changes
-// one. On a session bus of the test's own; answers on a thread of its own,
+// one; and read() of org.gnome.desktop.sound's event-sounds (a boolean). On
+// a session bus of the test's own; answers on a thread of its own,
 // since SDL and NewGUI ask while the application starts.
 
 #include <dbus/dbus.h>
@@ -98,13 +99,19 @@ class FakePortal {
     ignored_reads_ = count;
   }
 
+  // GNOME's setting for interface sounds; not found until it is set.
+  void set_event_sounds(bool on) {
+    const std::scoped_lock lock(lock_);
+    event_sounds_ = on;
+  }
+
   // How many Reads of the accent color came, answered or not.
   [[nodiscard]] int accent_reads() const { return accent_reads_; }
 
  private:
   static constexpr const char* settings = "org.freedesktop.portal.Settings";
 
-  enum class Change { scheme, accent, string, struct_of_strings };
+  enum class Change { scheme, accent, string, struct_of_strings, sounds };
 
   void serve() {
     while (!stop_) {
@@ -135,6 +142,11 @@ class FakePortal {
       (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "u",
                                              &value);
       (void)dbus_message_iter_append_basic(&value, DBUS_TYPE_UINT32, &scheme);
+    } else if (change == Change::sounds) {
+      const dbus_bool_t on = event_sounds_.value_or(true) ? TRUE : FALSE;
+      (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "b",
+                                             &value);
+      (void)dbus_message_iter_append_basic(&value, DBUS_TYPE_BOOLEAN, &on);
     } else if (change == Change::string) {
       const char* text = "blue";
       (void)dbus_message_iter_open_container(iter, DBUS_TYPE_VARIANT, "s",
@@ -185,9 +197,13 @@ class FakePortal {
     const bool scheme = read && std::strcmp(key, "color-scheme") == 0;
     const bool accent = read && std::strcmp(key, "accent-color") == 0;
     bool chosen = false;
+    bool sounds = false;
     {
       const std::scoped_lock lock(lock_);
       chosen = accent_.has_value();
+      sounds = read && event_sounds_.has_value() &&
+               std::strcmp(name, "org.gnome.desktop.sound") == 0 &&
+               std::strcmp(key, "event-sounds") == 0;
       if (accent) {
         ++accent_reads_;
         if (ignored_reads_ > 0) {
@@ -197,15 +213,20 @@ class FakePortal {
       }
     }
     DBusMessage* reply = nullptr;
-    if (read && std::strcmp(name, "org.freedesktop.appearance") == 0 &&
-        (scheme || (accent && chosen))) {
+    if (sounds ||
+        (read && std::strcmp(name, "org.freedesktop.appearance") == 0 &&
+         (scheme || (accent && chosen)))) {
       reply = dbus_message_new_method_return(call);
       DBusMessageIter args;
       DBusMessageIter outer;
       dbus_message_iter_init_append(reply, &args);
       (void)dbus_message_iter_open_container(&args, DBUS_TYPE_VARIANT, "v",
                                              &outer);
-      append_value(&outer, scheme ? Change::scheme : Change::accent);
+      Change value = scheme ? Change::scheme : Change::accent;
+      if (sounds) {
+        value = Change::sounds;
+      }
+      append_value(&outer, value);
       (void)dbus_message_iter_close_container(&args, &outer);
     } else {
       reply =
@@ -240,6 +261,7 @@ class FakePortal {
   std::mutex lock_;
   std::uint32_t scheme_;
   std::optional<Rgb> accent_;
+  std::optional<bool> event_sounds_;
   std::deque<Change> pending_;
   int ignored_reads_ = 0;
   std::atomic<int> accent_reads_ = 0;

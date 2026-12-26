@@ -46,7 +46,9 @@
 #include <libngui/notification.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/platform/sdl_platform.hpp>
+#include <libngui/platform/sdl_sound_player.hpp>
 #include <libngui/remote/install.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/text/font.hpp>
 #include <libngui/text/font_source.hpp>
@@ -136,6 +138,7 @@ constexpr std::uint32_t msg_open = four_char_code("OPEN");
 constexpr std::uint32_t msg_look = four_char_code("LOOK");
 constexpr std::uint32_t msg_notify = four_char_code("NTFY");
 constexpr std::uint32_t msg_blending = four_char_code("BLND");
+constexpr std::uint32_t msg_sounds = four_char_code("SNDS");
 
 // The message of the Notify menu's item for \a type.
 std::unique_ptr<Message> notify_message(NotificationType type) {
@@ -531,6 +534,11 @@ class CounterWindow : public Window {
                          gfx::extension::Blending::linear);
     blending_ = blending.get();
     options_menu->add_item(std::move(blending));
+    // the sounds of alerts and text views (ADR-163), off at first
+    auto sounds = std::make_unique<widgets::MenuItem>(
+        LIBNGUI_TRANSLATE("Sounds"), std::make_unique<Message>(msg_sounds));
+    sounds_ = sounds.get();
+    options_menu->add_item(std::move(sounds));
     auto menu_bar = std::make_unique<widgets::MenuBar>("menu bar");
     layout::builder::Menu<>(menu_bar.get())
         .add_menu(LIBNGUI_TRANSLATE("File"))
@@ -661,6 +669,10 @@ class CounterWindow : public Window {
       case msg_look:
         switch_look(*message);
         return;
+      case msg_sounds:
+        sound::set_enabled(!sound::is_enabled());
+        sounds_->set_marked(sound::is_enabled());
+        return;
       case msg_blending:
         on_blending();
         return;
@@ -689,6 +701,7 @@ class CounterWindow : public Window {
   widgets::OutlineListView* classes_ = nullptr;
   widgets::ColumnListView* files_ = nullptr;
   widgets::MenuItem* blending_ = nullptr;
+  widgets::MenuItem* sounds_ = nullptr;
   widgets::StatusBar* status_ = nullptr;
   widgets::TabView* tabs_ = nullptr;
   std::unique_ptr<widgets::FilePanel> open_panel_;
@@ -1096,6 +1109,10 @@ int run(int argc, char** argv) {
     std::fputs(std::format("{}\n", used.error().message).c_str(), stderr);
     return 1;
   }
+  // the sounds, which the menu "Options" switches on
+  platform::SdlSoundPlayer sounds;
+  sound::set_enabled(false);
+  sound::Player::set_default(&sounds);
   const int result = app.run();
   gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);

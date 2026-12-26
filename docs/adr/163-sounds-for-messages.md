@@ -39,7 +39,7 @@ sound::play(sound::Cue::error);  // only the program knows that it did not work
 
 ### What sounds
 
-Programs assign the cues below. Files of their own come with the player that can decode them.
+Programs assign the cues below. Sound files of their own are not supported; they can follow when a program needs them.
 
 The first of these that applies:
 
@@ -90,7 +90,9 @@ GNUstep, considered as a start, are under the LGPL, and their history does not s
 - **`play()` returns at once and is thread-safe**: every window has its own thread. A player that cannot keep up drops
   sounds and does not queue them.
 - **No audio device is not an error.** The player stays silent.
-- **The player of the SDL3 platform** decodes WAV and mixes; what plays the result depends on the system, see below.
+- **The player of the SDL3 platform**, `platform::SdlSoundPlayer`, has the six sounds built in and mixes them on a thread
+  of its own; what plays the result depends on the system, see below. A sound that cannot begin within half a second is
+  left out.
 - **The test kit has a player** that records what would have sounded.
 - **The volume** belongs to the player, for the whole program.
 
@@ -116,8 +118,8 @@ A sound is heard only if none of these says no. Where the system's setting is fo
 | System | Setting | State |
 |---|---|---|
 | Linux | `event-sounds` of `org.gnome.desktop.sound`, through the settings portal that the accent color comes from | read on GNOME on 2026-12-26; other desktops may not offer it |
-| macOS | "Play user interface sound effects" | to be verified with the player |
-| Windows | the sound scheme "No Sounds" | to be verified with the player |
+| macOS | "Play user interface sound effects": `com.apple.sound.uiaudio.enabled` in the global preferences | tested in the CI with a preference of the test's own; not verified by hand on a Mac |
+| Windows | the sound scheme "No Sounds": `.None` in `HKEY_CURRENT_USER\AppEvents\Schemes` | tested in the CI with a key of the test's own; not verified by hand on Windows |
 
 The API does not depend on the option. Without sound its functions do nothing, `sound::is_available()` returns `false`
 and `set_enabled(true)` has no effect, so a program compiles and links against both variants without an `#if`. The
@@ -165,4 +167,5 @@ case with a stand-in library, as `tests/print/fake_cups.cpp` does for CUPS.
 **Neutral:**
 
 - Three pull requests: the interface with the table, both switches and the test player; the cues of `Alert` and
-  `TextView`; the player of SDL3 with the sounds and a switch in the demo.
+  `TextView`; the player of SDL3 with the sounds and a switch in the programs. `ngui_gallery` and `ngui_showcase` have
+  sound on from the start, except on the headless platform and for screenshots; `ngui_demo` has it off.

@@ -64,11 +64,16 @@ bring them to the front. Closing it quits the showcase.
 
 | Menu | Items |
 |---|---|
-| Showcase | Overview, Close window (Command+W), Quit (Command+Q) |
+| Showcase | Overview, Sounds (`sound::set_enabled()`; on from the start), Close window (Command+W), Quit (Command+Q) |
 | Topics | a window per topic (Command+1 to Command+9) |
 | Edit | only in "Text": Undo, Cut, Copy, Paste, Select all, for the text view with the focus |
 | Look | every look the backend can draw, then **Load look plugin…** (Command+L), the system's file dialog |
 | Colors | Light, Dark, As the system (`Application::set_color_scheme()`); Designed or Inverted dark colors (`Application::set_dark_colors()`); **Accent** ▸ The system's, The look's, Own color… (opens "Looks and colors", whose color well chooses it), and eight fixed colors (`Application::set_accent_color()`) |
+
+The showcase installs a `platform::SdlSoundPlayer`: alerts have the sound of their type, "Layout" assigns one to the
+message of its form (`sound::assign()`), "Lists and tables" plays one when an item was removed (`sound::play()`), and
+the text views tell that a key had no effect. **Sounds** is disabled without a player, for example on the headless
+platform. `NGUI_SOUND=0`, or the system's own setting for interface sounds, keeps the showcase silent.
 
 A choice in **Look** or **Colors** reaches every window as a message (`_LKC` look changed, `_CLU` colors updated):
 each window marks the new choice in its menus, and its monitor shows the message. A choice that leaves the colors as
@@ -109,6 +114,7 @@ Like every NewGUI application, the showcase reads the environment variables of t
 | `NGUI_WINDOW_FRAMES` | `look` | the look draws the window frames |
 | `NGUI_BACKEND` | `blend2d` | draws with Blend2D, where the build has both backends |
 | `NGUI_PLATFORM` | `headless` | runs without windows, as CI does |
+| `NGUI_SOUND` | `0` | no sounds, whatever the menu says |
 | `NGUI_REMOTE_CONTROL` | `1` | allows [`ngui-hey`](../ngui_hey/README.md) to script the showcase |
 
 For example, the Haiku look in dark colors from the start:

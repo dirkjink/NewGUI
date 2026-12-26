@@ -70,10 +70,14 @@ class GalleryWindow : public ngui::Window {
 
   // The toolbar's look and colors as the application has them.
   void show_look_and_colors();
+  // The menu item "Sounds": marked while they are on, disabled without a
+  // player.
+  void show_sounds();
   // The chosen file in the inspector's head and the status line.
   void show_selection();
 
   std::vector<std::string> looks_;
+  ngui::widgets::MenuItem* sounds_item_ = nullptr;
   ngui::widgets::OptionPopUp* look_popup_ = nullptr;
   ngui::widgets::OptionPopUp* colors_popup_ = nullptr;
   ngui::widgets::OptionPopUp* accent_popup_ = nullptr;

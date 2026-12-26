@@ -54,7 +54,8 @@ computed from its light ones: **Dark, inverted** and **System, inverted** (`Appl
 `DarkColors::inverted`). **Accent** chooses the accent color (`Application::set_accent_color()`): **System**, which
 shows only while the colors follow the system; **Look**; one of eight fixed colors; or **Own**, the color of the well
 beside it, which the well's color picker sets. Choosing a file in the table shows it in the inspector's head and the
-status line. **Help › About NewGUI Gallery** opens an alert; **File › Close window** (Command+W) quits. The other menu
+status line. **Apply** on the page "Appearance" applies nothing, but its message has a sound (`sound::assign()`), as
+have the alerts; **View › Sounds** switches them off (`sound::set_enabled()`). **Help › About NewGUI Gallery** opens an alert; **File › Close window** (Command+W) quits. The other menu
 items and controls only show themselves.
 
 The look draws the frame of the window too (`Application::set_window_frames(WindowFrames::look)`), such as the yellow

@@ -911,6 +911,8 @@ Programs can show the user a system **notification**: the small messages that ap
 | macOS | via the Notification Center; macOS allows this only for programs packaged as an app bundle |
 | Headless | recorded, so that tests can check and click them |
 
+**Interface sounds** (ADR-163) belong to messages, not to widgets: `sound::assign(msg_save, sound::Cue::done)` gives a command a sound, which is heard when the user sends it, whether from a button, a menu or a shortcut. There are six cues: `notice`, `warning`, `error`, `done`, `removed` and `limit`. Alerts play the one of their type, and a `TextView` plays `limit` where a key has no effect. A program is silent until it installs a player, `platform::SdlSoundPlayer`; `sound::set_enabled(false)` silences it again, as do `NGUI_SOUND=0`, the system's own setting for interface sounds, and a library built with `LIBNGUI_WITH_SOUND=OFF`. Under Linux the sounds go to PulseAudio or PipeWire; without either, for example with ALSA only, the program stays silent.
+
 <sub>Created in PRs #139, #141, #142, #153.</sub>
 
 ---

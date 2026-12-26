@@ -24,6 +24,7 @@
 #include <libngui/look/look_registry.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/alert.hpp>
 #include <libngui/widgets/file_panel.hpp>
@@ -142,6 +143,8 @@ void ShowcaseWindow::set_content(std::string_view intro,
   // the application's commands
   menus.add_menu(LIBNGUI_TRANSLATE("Showcase"))
       .add_item(LIBNGUI_TRANSLATE("Overview"), topic_message(Topic::overview))
+      .add_item(LIBNGUI_TRANSLATE("Sounds"), msg_toggle_sounds)
+      .get_item(sounds_item_)
       .add_separator()
       .add_item(LIBNGUI_TRANSLATE("Close window"), msg_quit_requested, 'W')
       .add_item(LIBNGUI_TRANSLATE("Quit"), msg_quit_all, 'Q')
@@ -202,6 +205,7 @@ void ShowcaseWindow::set_content(std::string_view intro,
   // its name after it is in the menu: its item has taken the title
   accent_menu_->set_name("accent_menu");
   mark_colors();
+  mark_sounds();
   // A menu's name is its instance name, its label is on the item that opens
   // it (ADR-146, S4).
   std::vector<std::string> names = {"showcase_menu", "topics_menu"};
@@ -341,6 +345,12 @@ void ShowcaseWindow::mark_colors() {
   }
 }
 
+void ShowcaseWindow::mark_sounds() {
+  const bool has_player = sound::Player::get_default() != nullptr;
+  sounds_item_->set_enabled(has_player);
+  sounds_item_->set_marked(has_player && sound::is_enabled());
+}
+
 void ShowcaseWindow::choose_plugin() {
   if (plugin_panel_ == nullptr) {
     // in the platform's choice of folder
@@ -407,6 +417,7 @@ void ShowcaseWindow::message_received(Message* message) {
   switch (message->what) {
     case msg_open_topic:
     case msg_app_status:
+    case msg_toggle_sounds:
       (void)app_messenger().send_message(*message);
       return;
     case msg_quit_all:
@@ -459,6 +470,9 @@ void ShowcaseWindow::message_received(Message* message) {
     case msg_mark_colors:
       mark_colors();
       appearance_changed();
+      return;
+    case msg_mark_sounds:
+      mark_sounds();
       return;
     case msg_grow_to_fit:
       // Measured anew: the first layout after a look change still has

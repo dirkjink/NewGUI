@@ -32,6 +32,8 @@ component ShowcaseFrame : VGroup {
     Menu showcase_menu {
       label: _("Showcase");
       MenuItem overview_item { label: _("Overview"); }
+      // C++ marks it while sounds are on and disables it without a player.
+      MenuItem { label: _("Sounds"); message: 'SNDS'; }
       SeparatorItem {}
       MenuItem { label: _("Close window"); message: msg_quit_requested; shortcut: "W"; }
       MenuItem { label: _("Quit"); message: 'QALL'; shortcut: "Q"; }

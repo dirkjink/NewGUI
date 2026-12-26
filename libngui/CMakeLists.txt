@@ -669,8 +669,10 @@ target_sources(libngui
         libngui/platform/sdl3/private/accesskit.hpp
         libngui/platform/sdl3/private/accesskit_bridge.hpp
         libngui/platform/sdl3/private/accesskit_tree.hpp
+        libngui/platform/sdl3/private/audio_output.hpp
         libngui/platform/sdl3/private/cursor_cache.hpp
         libngui/platform/sdl3/private/drop_payload.hpp
+        libngui/platform/sdl3/private/embedded_sounds.hpp
         libngui/platform/sdl3/private/frame_hit.hpp
         libngui/platform/sdl3/private/gpu_renderer.hpp
         libngui/platform/sdl3/private/main_thread_queue.hpp
@@ -680,16 +682,19 @@ target_sources(libngui
         libngui/platform/sdl3/private/sdl_platform_state.hpp
         libngui/platform/sdl3/private/sdl_window.hpp
         libngui/platform/sdl3/private/sdl_window_state.hpp
+        libngui/platform/sdl3/private/sound_worker.hpp
         libngui/platform/sdl3/private/system_accent.hpp
         libngui/platform/sdl3/private/system_drag_drop.hpp
         libngui/platform/sdl3/private/system_notifications.hpp
         libngui/platform/sdl3/private/system_services.hpp
+        libngui/platform/sdl3/private/system_sound_setting.hpp
         libngui/platform/sdl3/private/window_input_shape.hpp
         libngui/platform/sdl3/private/window_stacking.hpp
         libngui/platform/sdl3/private/window_table.hpp
         libngui/platform/sdl3/linux/private/dbus.hpp
         libngui/platform/sdl3/linux/private/dbus_notifications.hpp
         libngui/platform/sdl3/linux/private/linux_input_shape.hpp
+        libngui/platform/sdl3/linux/private/pulse_output.hpp
         libngui/platform/sdl3/linux/private/x11_drag_drop.hpp
         libngui/platform/sdl3/linux/private/x11_drag_drop_state.hpp
         libngui/platform/sdl3/linux/private/x11_windows.hpp
@@ -700,9 +705,11 @@ target_sources(libngui
         libngui/platform/sdl3/macos/private/cocoa_materials.hpp
         libngui/platform/sdl3/macos/private/cocoa_menu_bar.hpp
         libngui/platform/sdl3/macos/private/cocoa_notifications.hpp
+        libngui/platform/sdl3/macos/private/mac_sound_setting.hpp
         libngui/platform/sdl3/windows/private/ole_drag_drop.hpp
         libngui/platform/sdl3/windows/private/win_accent.hpp
         libngui/platform/sdl3/windows/private/win_notifications.hpp
+        libngui/platform/sdl3/windows/private/win_sound_setting.hpp
         libngui/print/private/system_printers.hpp
         libngui/svg/private/icon_gamma.hpp
         libngui/test/private/report.hpp)

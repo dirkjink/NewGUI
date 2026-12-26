@@ -52,7 +52,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | Option | Default | Effect | Defined at |
 |---|---|---|---|
 | `LIBNGUI_HIDE_SDL` | ON, OFF on macOS | hides SDL's symbols from applications that use `ngui::sdl3` (ADR-120) | `libngui/CMakeLists.txt` |
-| `LIBNGUI_WITH_SOUND` | ON | interface sounds in `ngui::ngui` (ADR-163); OFF compiles `sound/null_sound.cpp` in place of `sound/sound.cpp`: the API stays and does nothing (`sound::is_available()`); off in the CI job "Default options" | `libngui/CMakeLists.txt` |
+| `LIBNGUI_WITH_SOUND` | ON | interface sounds in `ngui::ngui` (ADR-163); OFF compiles `sound/null_sound.cpp` in place of `sound/sound.cpp`: the API stays and does nothing (`sound::is_available()`); with it `platform/sdl3/null/null_sound_player.cpp` in place of the player of `ngui::sdl3` and its sounds; off in the CI job "Default options" | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTS` | ON when NewGUI is the top-level project | unit, fuzz-regression and functional tests | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTKIT` | OFF | the test kit `ngui::testkit` for applications | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `libngui/CMakeLists.txt` |
