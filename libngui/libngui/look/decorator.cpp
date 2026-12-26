@@ -493,7 +493,7 @@ void Decorator::get_button_size_and_offset(const gfx::Rect& tab_rect,
   // Haiku's comment here speaks of "+ 2", to center the buttons within the
   // solid area without the 2 pixels of the top border; the code adds the
   // inset, as here
-  *size = tab_size - 2 * *offset + *inset;
+  *size = tab_size - (2 * *offset) + *inset;
 }
 
 void Decorator::draw_buttons(gfx::Canvas& canvas) const {
@@ -638,7 +638,7 @@ void Decorator::do_tab_layout() {
   get_button_size_and_offset(tab_rect, &offset, &size, &inset);
 
   // tab_.min_tab_size contains just the room for the buttons
-  tab_.min_tab_size = inset * 2 + tab_.text_offset;
+  tab_.min_tab_size = (inset * 2) + tab_.text_offset;
   if (is_closable()) {
     tab_.min_tab_size += offset + size;
   }
@@ -709,7 +709,7 @@ void Decorator::layout_tab_items() {
   // calculate room for title
   // Haiku: the inset is added because the title was often truncated without
   // it; the title is then not exactly in the middle
-  size = (zoom_rect.x0 - close_rect.x1 + 1) - tab_.text_offset * 2 + inset;
+  size = (zoom_rect.x0 - close_rect.x1 + 1) - (tab_.text_offset * 2) + inset;
 
   // NewGUI: a tab without room for text (a window without a size yet)
   // truncates to nothing, as Haiku's TruncateString() does

@@ -274,7 +274,7 @@ std::expected<details::PluralForms, Error> details::PluralForms::parse(
   while (i < header.size() &&
          std::isdigit(static_cast<unsigned char>(header[i])) != 0 &&
          count <= max_forms) {
-    count = count * 10 + static_cast<std::size_t>(header[i] - '0');
+    count = (count * 10) + static_cast<std::size_t>(header[i] - '0');
     i++;
   }
   if (i == digits || count == 0 || count > max_forms) {

@@ -141,7 +141,7 @@ class AlertIconView : public View {
                                             : gfx::Rect{0, 0, large_icon_size(),
                                                         large_icon_size()};
     if (width != nullptr) {
-      *width = spacing * 3 + icon.width();
+      *width = (spacing * 3) + icon.width();
     }
     if (height != nullptr) {
       *height = spacing + icon.height();

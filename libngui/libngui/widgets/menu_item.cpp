@@ -560,7 +560,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   shaped.draw(context.canvas, {where.x, where.y + ascent},
               gfx::Paint{.color = high_color(context)});
 
-  where.y += (frame.height() - 12) / 2 - 1;
+  where.y += ((frame.height() - 12) / 2) - 1;
   where.x -= 4;
 
   // The symbols are images and do not follow the text color (as in Haiku).

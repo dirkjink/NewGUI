@@ -367,7 +367,7 @@ gfx::Rect ControlLook::sort_indicator_frame(gfx::Rect title) const {
   // Haiku's BColumnListView: 7 pixels, 4 from the right
   constexpr float size = 7.0F;
   constexpr float margin = 4.0F;
-  if (title.width() <= size + 2 * margin) {
+  if (title.width() <= size + (2 * margin)) {
     return {};
   }
 

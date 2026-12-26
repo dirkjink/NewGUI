@@ -432,7 +432,7 @@ bool place_horizontally(layout::HorizontalAlignment horizontal, float width,
       }
       break;
     case layout::HorizontalAlignment::center:
-      location.x -= (width - 1) / 2 - offset.x;
+      location.x -= ((width - 1) / 2) - offset.x;
       if (location.x < screen_frame.x0) {
         location.x = screen_frame.x0;
         does_not_fit = true;
@@ -476,7 +476,7 @@ void place_vertically(layout::VerticalAlignment vertical, float height,
         break;
 
       case layout::VerticalAlignment::middle:
-        location.y -= (height - 1) / 2 - offset.y;
+        location.y -= ((height - 1) / 2) - offset.y;
         if (location.y < screen_frame.y0) {
           location.y = screen_frame.y0;
         } else if (location.y + height > screen_frame.y1) {

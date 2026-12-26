@@ -461,7 +461,7 @@ std::optional<std::string> Writer::image_id(ImageHandle image,
       for (std::int32_t y = y0; y < y1; y++) {
         const auto row =
             pixels->begin() +
-            static_cast<std::ptrdiff_t>((static_cast<std::size_t>(y) * width +
+            static_cast<std::ptrdiff_t>(((static_cast<std::size_t>(y) * width) +
                                          static_cast<std::size_t>(x0)) *
                                         4);
         // Row bytes.

@@ -258,7 +258,7 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
         before.empty() ? nullptr : before[arg % before.size()].row;
     ngui::widgets::Row* other =
         before.empty() ? nullptr
-                       : before[(op / 16U + arg / 16U) % before.size()].row;
+                       : before[((op / 16U) + (arg / 16U)) % before.size()].row;
 
     // When
     apply(list, op, arg, some, other);

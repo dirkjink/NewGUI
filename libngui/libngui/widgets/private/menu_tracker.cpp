@@ -1090,8 +1090,8 @@ bool MenuTracker::in_navigation_area(const widgets::Menu* menu,
       p2 = {below.x0, below.y1};
     }
   }
-  return (p1.y - p2.y) * position.x + (p2.x - p1.x) * position.y +
-             (p1.x - p2.x) * p1.y + (p2.y - p1.y) * p1.x >=
+  return ((p1.y - p2.y) * position.x) + ((p2.x - p1.x) * position.y) +
+             ((p1.x - p2.x) * p1.y) + ((p2.y - p1.y) * p1.x) >=
          0;
 }
 

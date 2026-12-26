@@ -166,7 +166,7 @@ void derive_row(std::span<const std::uint8_t> f_row,
       // A whole gray value, as in Haiku.
       // NOLINTBEGIN(bugprone-integer-division)
       const auto gray =
-          static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30) / 100);
+          static_cast<float>(((n[0] * 10) + (n[1] * 60) + (n[2] * 30)) / 100);
       // NOLINTEND(bugprone-integer-division)
       d[0] = to_byte(gray + ((static_cast<float>(n[0]) - gray) * 0.3F));
       d[1] = to_byte(gray + ((static_cast<float>(n[1]) - gray) * 0.3F));

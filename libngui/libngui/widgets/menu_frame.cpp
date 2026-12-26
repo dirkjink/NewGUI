@@ -446,7 +446,7 @@ void details::MenuFrame::attach_scrollers() {
 
   value_ = 0;
   limit_ = std::max(
-      menu_->bounds().height() - (height - 2 * details::menu_scroller_height),
+      menu_->bounds().height() - (height - (2 * details::menu_scroller_height)),
       0.0F);
 
   upper_scroller_ = dynamic_cast<details::MenuScroller*>(

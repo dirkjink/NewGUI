@@ -1160,7 +1160,7 @@ float TextLayout::measure_hidden(const TextSystem& system, std::size_t from,
       if (k == i || is_boundary(k, TextBoundary::grapheme)) {
         bullets += bullet;
       }
-      character[k - i] = bullets.size() / bullet.size() - 1;
+      character[k - i] = (bullets.size() / bullet.size()) - 1;
     }
     const TextStyleRun& style = run_at(i);
     ShapedText shaped =

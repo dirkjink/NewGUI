@@ -88,11 +88,11 @@ gfx::Color with_lightness(const gfx::Color& color,
     const float d = max_c - min_c;
     s = l > 0.5F ? d / (2 - max_c - min_c) : d / (max_c + min_c);
     if (max_c == color.r) {
-      h = (color.g - color.b) / d + (color.g < color.b ? 6.0F : 0.0F);
+      h = ((color.g - color.b) / d) + (color.g < color.b ? 6.0F : 0.0F);
     } else if (max_c == color.g) {
-      h = (color.b - color.r) / d + 2;
+      h = ((color.b - color.r) / d) + 2;
     } else {
-      h = (color.r - color.g) / d + 4;
+      h = ((color.r - color.g) / d) + 4;
     }
     h /= 6;
   }
@@ -119,7 +119,7 @@ gfx::Color with_lightness(const gfx::Color& color,
       return q;
     }
     if (t < 2.0F / 3) {
-      return p + ((q - p) * (2.0F / 3 - t) * 6);
+      return p + ((q - p) * ((2.0F / 3) - t) * 6);
     }
     return p;
   };

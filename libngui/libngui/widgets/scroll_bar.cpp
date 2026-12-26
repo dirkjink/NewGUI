@@ -894,9 +894,9 @@ bool ScrollBar::double_arrows() const {
   const auto min_knob_size =
       static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   if (orientation_ == layout::Orientation::horizontal) {
-    return bounds.width() - 1 > bounds.height() * 4 + min_knob_size * 2;
+    return bounds.width() - 1 > (bounds.height() * 4) + (min_knob_size * 2);
   }
-  return bounds.height() - 1 > bounds.width() * 4 + min_knob_size * 2;
+  return bounds.height() - 1 > (bounds.width() * 4) + (min_knob_size * 2);
 }
 
 void ScrollBar::update_thumb_frame() {
@@ -1164,11 +1164,11 @@ gfx::Size ScrollBar::minimum_size() const {
   // NewGUI: without arrows (18.13) the thumb's room alone
   const float arrows = this->arrows() ? 1.0F : 0.0F;
   if (orientation_ == layout::Orientation::horizontal) {
-    min_size.w = arrows * 2 * v_scroll_bar_width + 2 * min_knob_size + 1;
+    min_size.w = (arrows * 2 * v_scroll_bar_width) + (2 * min_knob_size) + 1;
     min_size.h = breadth;
   } else {
     min_size.w = breadth;
-    min_size.h = arrows * 2 * h_scroll_bar_height + 2 * min_knob_size + 1;
+    min_size.h = (arrows * 2 * h_scroll_bar_height) + (2 * min_knob_size) + 1;
   }
 
   return min_size;

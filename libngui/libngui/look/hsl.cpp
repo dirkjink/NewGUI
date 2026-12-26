@@ -45,11 +45,11 @@ HslColor HslColor::from_rgb(const gfx::Color& rgb) {
                                                   : (diff / (max + min));
 
     if (max == r) {
-      result.hue = (g - b) / diff + (g < b ? 6.0F : 0.0F);
+      result.hue = ((g - b) / diff) + (g < b ? 6.0F : 0.0F);
     } else if (max == g) {
-      result.hue = (b - r) / diff + 2;
+      result.hue = ((b - r) / diff) + 2;
     } else {
-      result.hue = (r - g) / diff + 4;
+      result.hue = ((r - g) / diff) + 4;
     }
 
     result.hue /= 6;
@@ -97,7 +97,7 @@ float HslColor::hue_to_rgb(float p, float q, float t) {
     return q;
   }
   if (t < 2.0F / 3) {
-    return p + ((q - p) * (2.0F / 3 - t) * 6);
+    return p + ((q - p) * ((2.0F / 3) - t) * 6);
   }
 
   return p;

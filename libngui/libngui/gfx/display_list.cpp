@@ -189,8 +189,8 @@ bool is_valid_points_payload(OpCode code, std::span<const std::byte> payload) {
   const bool polygon = code == OpCode::fill_convex_polygon;
   if (record.count < (polygon ? 3U : 2U) ||
       record.closed > (polygon ? 0U : 1U) ||
-      payload.size() !=
-          sizeof(PointsRecord) + static_cast<std::uint64_t>(record.count) * 8 ||
+      payload.size() != sizeof(PointsRecord) +
+                            (static_cast<std::uint64_t>(record.count) * 8) ||
       !is_valid(record.paint)) {
     return false;
   }
@@ -214,7 +214,7 @@ bool is_valid_path_payload(OpCode code, std::span<const std::byte> payload) {
                                                     : FillRule::non_zero) ||
       payload.size() !=
           sizeof(PathRecord) + verb_bytes +
-              static_cast<std::uint64_t>(record.point_count) * 8 ||
+              (static_cast<std::uint64_t>(record.point_count) * 8) ||
       !is_valid(record.paint)) {
     return false;
   }
@@ -243,7 +243,7 @@ bool is_valid_lines_payload(std::span<const std::byte> payload) {
       record.reserved[1] != 0 || record.reserved[2] != 0 || record.count == 0 ||
       payload.size() !=
           sizeof(LinesRecord) +
-              static_cast<std::uint64_t>(record.count) * sizeof(Line)) {
+              (static_cast<std::uint64_t>(record.count) * sizeof(Line))) {
     return false;
   }
   const auto lines =

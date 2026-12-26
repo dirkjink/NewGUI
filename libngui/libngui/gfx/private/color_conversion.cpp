@@ -354,7 +354,7 @@ std::uint32_t brightness(std::uint32_t rgb) {
   const std::uint32_t red = (rgb >> 16) & 0xff;
   const std::uint32_t green = (rgb >> 8) & 0xff;
   const std::uint32_t blue = rgb & 0xff;
-  return (red * 308 + green * 600 + blue * 116) >> 10;
+  return ((red * 308) + (green * 600) + (blue * 116)) >> 10;
 }
 
 // The position in bytes of the next pixel read_pixel() reads.
@@ -730,11 +730,12 @@ std::expected<void, Error> convert_bits(
   // Ensure that the width fits
   area.columns =
       std::min(area.columns,
-               (src_bits_per_row - area.src_offset_x * from.bits_per_pixel) /
+               (src_bits_per_row - (area.src_offset_x * from.bits_per_pixel)) /
                    from.bits_per_pixel);
-  area.columns = std::min(
-      area.columns, (dst_bits_per_row - area.dst_offset_x * to.bits_per_pixel) /
-                        to.bits_per_pixel);
+  area.columns =
+      std::min(area.columns,
+               (dst_bits_per_row - (area.dst_offset_x * to.bits_per_pixel)) /
+                   to.bits_per_pixel);
   if (area.columns <= 0 || area.rows <= 0) {
     return {};
   }
@@ -748,11 +749,11 @@ std::expected<void, Error> convert_bits(
     return {};
   }
 
-  const std::int64_t src_start = (area.src_offset_y * src_bits_per_row +
-                                  area.src_offset_x * from.bits_per_pixel) >>
+  const std::int64_t src_start = ((area.src_offset_y * src_bits_per_row) +
+                                  (area.src_offset_x * from.bits_per_pixel)) >>
                                  3;
-  const std::int64_t dst_start = (area.dst_offset_y * dst_bits_per_row +
-                                  area.dst_offset_x * to.bits_per_pixel) >>
+  const std::int64_t dst_start = ((area.dst_offset_y * dst_bits_per_row) +
+                                  (area.dst_offset_x * to.bits_per_pixel)) >>
                                  3;
   if (std::cmp_greater_equal(src_start, source.size()) ||
       std::cmp_greater_equal(dst_start, dest.size())) {

@@ -242,8 +242,8 @@ TEST(FontTest, CharactersAreMeasuredOneByOne) {
     EXPECT_FLOAT_EQ(escapement, 7.0F / 12);
   }
   ASSERT_EQ(spaced.size(), 4U);
-  EXPECT_FLOAT_EQ(spaced[0], (7.0F / 12 * 14 + 1.4F) / 14);
-  EXPECT_FLOAT_EQ(spaced[2], (7.0F / 12 * 14 + 2.8F) / 14);
+  EXPECT_FLOAT_EQ(spaced[0], ((7.0F / 12 * 14) + 1.4F) / 14);
+  EXPECT_FLOAT_EQ(spaced[2], ((7.0F / 12 * 14) + 2.8F) / 14);
   EXPECT_EQ(edges, (std::vector<text::EdgeInfo>{{0, 0}, {0, 0}}));
   ASSERT_EQ(boxes.size(), 2U);
   EXPECT_TRUE(boxes[1].is_empty());

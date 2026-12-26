@@ -330,7 +330,7 @@ void premultiply_pixels(const extension::PixelData& pixels,
     for (std::size_t x = 0; x < row_bytes; x += 4) {
       const std::uint32_t alpha = from[x + 3];
       const auto premultiply = [alpha](std::uint32_t value) {
-        return static_cast<std::uint8_t>((value * alpha + 127) / 255);
+        return static_cast<std::uint8_t>(((value * alpha) + 127) / 255);
       };
       to[x] = premultiply(from[x + 2]);
       to[x + 1] = premultiply(from[x + 1]);

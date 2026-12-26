@@ -974,7 +974,7 @@ void TextView::validate_layout_data() {
   layout_data_.preferred.h = full_text_height();
 
   if (wrap_) {
-    layout_data_.preferred.w = min.w + 5 * line_height;
+    layout_data_.preferred.w = min.w + (5 * line_height);
   } else {
     float max_width = layout_.max_width() + layout_data_.left_inset +
                       layout_data_.right_inset;

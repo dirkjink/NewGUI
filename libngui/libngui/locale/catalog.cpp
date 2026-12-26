@@ -193,8 +193,8 @@ std::expected<std::shared_ptr<const Catalog>, Error> Catalog::from_data(
   const std::uint64_t count = word(data, 8, big_endian);
   const std::uint64_t originals = word(data, 12, big_endian);
   const std::uint64_t translations = word(data, 16, big_endian);
-  if (originals + count * 8 > data.size() ||
-      translations + count * 8 > data.size()) {
+  if (originals + (count * 8) > data.size() ||
+      translations + (count * 8) > data.size()) {
     return failure(ErrorCode::bad_data,
                    "the tables of the .mo file are cut off");
   }

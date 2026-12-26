@@ -630,7 +630,7 @@ gfx::Point ColorControl::selector_position(const gfx::Rect& ramp_rect,
   return {
       ramp_rect.x0 + selector_h_spacing + radius +
           (static_cast<float>(shade) *
-           (ramp_rect.width() - 1 - 2 * (selector_h_spacing + radius)) / 255),
+           (ramp_rect.width() - 1 - (2 * (selector_h_spacing + radius))) / 255),
       ramp_rect.y0 + (ramp_rect.height() / 2)};
 }
 

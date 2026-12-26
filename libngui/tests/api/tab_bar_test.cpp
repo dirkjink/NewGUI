@@ -209,7 +209,7 @@ TEST(TabBarTest, ALookCanCenterTheTabsOverTheBox) {
   // Then
   // neighboring tabs share a pixel (Haiku's inclusive rectangles)
   const float width = tabs->tab_frame(0).width() - 1;
-  EXPECT_EQ(tabs->tab_frame(0).x0, std::floor((300 - 3 * width) / 2));
+  EXPECT_EQ(tabs->tab_frame(0).x0, std::floor((300 - (3 * width)) / 2));
   EXPECT_EQ(tabs->tab_frame(1).x0, tabs->tab_frame(0).x0 + width);
   EXPECT_EQ(seen().order,
             (std::vector<std::string>{"box", "tab", "tab", "tab"}));

@@ -92,7 +92,7 @@ void add_arc(gfx::Path& path, gfx::Point from, float rx, float ry, float angle,
   const double denominator = (rx2 * y1 * y1) + (ry2 * x1 * x1);
   double coefficient =
       denominator > 0
-          ? std::sqrt(std::max(0.0, (rx2 * ry2 - denominator) / denominator))
+          ? std::sqrt(std::max(0.0, ((rx2 * ry2) - denominator) / denominator))
           : 0;
   if (large_arc == sweep) {
     coefficient = -coefficient;

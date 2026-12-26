@@ -119,7 +119,7 @@ void TitledColumn::draw_string(std::string_view string, View* /* owner*/,
       x = rect.x1 - text_margin - width;
       break;
     case layout::HorizontalAlignment::center:
-      x = rect.x0 + (rect.width() - width) / 2;
+      x = rect.x0 + ((rect.width() - width) / 2);
       break;
     case layout::HorizontalAlignment::left:
     case layout::HorizontalAlignment::unset:

@@ -388,7 +388,7 @@ void ChannelSlider::get_preferred_size(float* width, float* height) {
                         std::ceil(string_width(max_limit_label())) + 10.0F);
     w += padding * 2.0F;
 
-    h = lane_width * static_cast<float>(count_channels()) +
+    h = (lane_width * static_cast<float>(count_channels())) +
         (line_feed_ * 2.0F) + (padding * 2.0F);
   }
 
@@ -749,9 +749,9 @@ std::int32_t ChannelSlider::value_at(std::int32_t channel,
 
   float position = 0.0F;
   if (is_vertical_) {
-    position = frame.y0 + frame.height() / 2 + range - where.y;
+    position = frame.y0 + (frame.height() / 2) + range - where.y;
   } else {
-    position = where.x - (frame.x0 + frame.width() / 2);
+    position = where.x - (frame.x0 + (frame.width() / 2));
   }
 
   // NewGUI: the difference of the limits without int32 overflow, the value
