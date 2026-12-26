@@ -8,6 +8,7 @@
 #include "support/fixed_text_system.hpp"
 #include "support/look_drawing.hpp"
 #include "support/scoped_default.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/dump.hpp>
@@ -267,9 +268,8 @@ TEST(IconTest, AFileTypeGivesItsIconOrItsSupertypes) {
   //   sharp at every scale, as Tracker does.
   //
   // Given
-  const std::filesystem::path directory =
-      std::filesystem::path(::testing::TempDir()) / "ngui-icon-of-type";
-  std::filesystem::create_directories(directory);
+  const ScratchDirectory scratch("ngui-icon-of-type");
+  const std::filesystem::path& directory = scratch.path();
   std::ofstream(directory / "File_Image_1.svg") << "<svg/>";
   const std::filesystem::path before = gfx::IconUtils::system_icon_directory();
   gfx::IconUtils::set_system_icon_directory(directory);
@@ -286,7 +286,6 @@ TEST(IconTest, AFileTypeGivesItsIconOrItsSupertypes) {
   const auto missing =
       gfx::Icon::of_type(MimeType("application/pdf"), {16, 16}).bitmap(1);
   gfx::IconUtils::set_system_icon_directory(before);
-  std::filesystem::remove_all(directory);
 
   // Then
   EXPECT_EQ(image.icon_name(), "File_Image_1");

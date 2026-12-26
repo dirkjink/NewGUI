@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
+#include "support/scratch_directory.hpp"
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
 #include <libngui/gfx/extension/backend.hpp>
@@ -49,8 +50,8 @@ TEST(ImageTest, PngRoundTripKeepsEveryByte) {
   image.set(0, 0, {.r = 255, .g = 0, .b = 0, .a = 255});
   image.set(1, 0, {.r = 0, .g = 0, .b = 0, .a = 0});
   image.set(2, 1, {.r = 10, .g = 200, .b = 30, .a = 128});
-  const std::filesystem::path file =
-      std::filesystem::temp_directory_path() / "ngui-image-test.png";
+  const ScratchDirectory scratch("ngui-image-test");
+  const std::filesystem::path file = scratch.path() / "image.png";
 
   // When
   const auto encoded = encode_png(image);
@@ -58,7 +59,6 @@ TEST(ImageTest, PngRoundTripKeepsEveryByte) {
   const auto decoded = decode_png(*encoded);
   ASSERT_TRUE(write_png(image, file).has_value());
   const auto read = read_png(file);
-  std::filesystem::remove(file);
 
   // Then
   ASSERT_TRUE(encoded.has_value());

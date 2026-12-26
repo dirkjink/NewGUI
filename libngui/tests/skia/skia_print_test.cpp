@@ -9,6 +9,7 @@
 #include "look/look_gallery.hpp"
 #include "poppler.hpp"
 #include "support/scoped_environment.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
@@ -36,7 +37,6 @@
 #include <limits>
 #include <span>
 #include <string>
-#include <system_error>
 #include <vector>
 
 #if !LIBNGUI_IS(OS_WINDOWS)
@@ -115,9 +115,8 @@ TEST(SkiaPrintTest, ThePdfPrinterWritesTheJob) {
   // Given
   print::SkiaPrintService service(nullptr, {.system_printers = false});
   const ScopedService installed(&service);
-  const std::filesystem::path file =
-      std::filesystem::path(testing::TempDir()) / "squares.pdf";
-  std::filesystem::remove(file);
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path file = scratch.path() / "squares.pdf";
   print::PrintSettings settings;
   settings.printer = std::string(print::pdf_file_printer);
   settings.file = file.string();
@@ -169,9 +168,8 @@ TEST(SkiaPrintTest, ThePdfFileNameIsUtf8) {
   print::SkiaPrintService service(nullptr, {.system_printers = false});
   const ScopedService installed(&service);
   const std::u8string name = u8"Übersicht-ñ.pdf";
-  const std::filesystem::path file =
-      std::filesystem::path(testing::TempDir()) / name;
-  std::filesystem::remove(file);
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path file = scratch.path() / name;
   const std::u8string utf8 = file.u8string();
   print::PrintSettings settings;
   settings.printer = std::string(print::pdf_file_printer);
@@ -180,7 +178,6 @@ TEST(SkiaPrintTest, ThePdfFileNameIsUtf8) {
   // When
   const auto printed = print_squares(settings);
   const std::string pdf = read_file(file);
-  std::filesystem::remove(file);
 
   // Then
   ASSERT_TRUE(printed.has_value()) << printed.error().message;
@@ -203,10 +200,8 @@ TEST(SkiaPrintTest, CupsGetsTheDocument) {
   // but its options.
   //
   // Given
-  const std::filesystem::path directory =
-      std::filesystem::path(testing::TempDir()) / "fakecups";
-  std::filesystem::create_directories(directory);
-  std::filesystem::remove(directory / "job.pdf");
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path& directory = scratch.path();
   const std::string directory_name = directory.string();
   const ScopedEnvironment fake_directory("FAKE_CUPS_DIR",
                                          directory_name.c_str());
@@ -261,9 +256,8 @@ TEST(SkiaPrintTest, CupsGetsNoMoreCopiesThanItTakes) {
   // print without end.
   //
   // Given
-  const std::filesystem::path directory =
-      std::filesystem::path(testing::TempDir()) / "fakecups-copies";
-  std::filesystem::create_directories(directory);
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path& directory = scratch.path();
   const std::string directory_name = directory.string();
   const ScopedEnvironment fake_directory("FAKE_CUPS_DIR",
                                          directory_name.c_str());
@@ -322,7 +316,8 @@ TEST(SkiaPrintTest, CupsListsWhatItHasAndSaysWhyItFails) {
   const std::vector<print::PrinterInfo> empty = printers_in("empty");
   const std::vector<print::PrinterInfo> nameless = printers_in("nameless");
   const auto unfinished = print_squares(lab);
-  const std::string directory = testing::TempDir();
+  const ScratchDirectory scratch("ngui-print");
+  const std::string directory = scratch.path().string();
   const auto in_mode = [&directory](const char* mode,
                                     const print::PrintSettings& settings) {
     const ScopedEnvironment variable("FAKE_CUPS_MODE", mode);
@@ -426,8 +421,8 @@ TEST(SkiaPrintTest, RasterPagesLookAsThePdf) {
                                               .area = {0, 0, 100, 100},
                                               .at = {200, 20},
                                               .points_per_pixel = 0.5F}}};
-  const std::filesystem::path file =
-      std::filesystem::path(testing::TempDir()) / "page.pdf";
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path file = scratch.path() / "page.pdf";
   print::PrintSettings settings;
   settings.printer = std::string(print::pdf_file_printer);
   settings.file = file.string();
@@ -485,9 +480,8 @@ TEST(SkiaPrintTest, WindowsPrintsThroughGdi) {
     GTEST_SKIP() << "no printer Microsoft Print to PDF";
   }
   const ScopedService installed(&service);
-  const std::filesystem::path file =
-      std::filesystem::path(testing::TempDir()) / "gdi.pdf";
-  std::filesystem::remove(file);
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path file = scratch.path() / "gdi.pdf";
   print::PrintSettings settings;
   settings.printer = "Microsoft Print to PDF";
   settings.file = file.string();
@@ -517,13 +511,11 @@ TEST(SkiaPrintTest, PrintRefusesWhatItCannotPrint) {
   //
   // Given
   print::SkiaPrintService service(nullptr, {.system_printers = false});
-  const std::filesystem::path folder =
-      std::filesystem::path(testing::TempDir()) / "no-such-folder";
-  std::filesystem::remove_all(folder);
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path folder = scratch.path() / "no-such-folder";
   print::PrintSettings settings;
   settings.printer = std::string(print::pdf_file_printer);
-  settings.file =
-      (std::filesystem::path(testing::TempDir()) / "refused.pdf").string();
+  settings.file = (scratch.path() / "refused.pdf").string();
   constexpr float nan = std::numeric_limits<float>::quiet_NaN();
   constexpr float too_large = 20000;
   const std::vector<gfx::Size> bad_sizes = {{nan, 100},       {100, nan},
@@ -604,8 +596,8 @@ TEST(SkiaPrintTest, ARefusedJobLeavesTheFileAsItWas) {
   //
   // Given
   print::SkiaPrintService service(nullptr, {.system_printers = false});
-  const std::filesystem::path file =
-      std::filesystem::path(testing::TempDir()) / "kept.pdf";
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path file = scratch.path() / "kept.pdf";
   {
     std::ofstream out(file, std::ios::binary | std::ios::trunc);
     out << "an earlier document";
@@ -629,8 +621,6 @@ TEST(SkiaPrintTest, ARefusedJobLeavesTheFileAsItWas) {
   const std::string after_refusal = read_file(file);
   const auto printed = service.print("Printed", good_pages, settings);
   const std::string after_print = read_file(file);
-  std::error_code ignored;
-  std::filesystem::remove(file, ignored);
 
   // Then
   ASSERT_FALSE(refused.has_value());
@@ -653,10 +643,8 @@ TEST(SkiaPrintTest, AWriteThatFailsLeavesTheFileAsItWas) {
   //
   // Given
   print::SkiaPrintService service(nullptr, {.system_printers = false});
-  const std::filesystem::path directory =
-      std::filesystem::path(testing::TempDir()) / "print-fails";
-  std::filesystem::remove_all(directory);
-  std::filesystem::create_directories(directory);
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path& directory = scratch.path();
   const std::filesystem::path file = directory / "kept.pdf";
   const std::filesystem::path link = directory / "link.pdf";
   std::ofstream(file) << "an earlier document";
@@ -718,9 +706,8 @@ TEST(SkiaPrintTest, PlacementsWithoutAListAreLeftOut) {
   print::SkiaPrintOptions options{.system_printers = false};
   options.pdf.title = "Archive";
   print::SkiaPrintService service(nullptr, options);
-  const std::filesystem::path file =
-      std::filesystem::path(testing::TempDir()) / "archive.pdf";
-  std::filesystem::remove(file);
+  const ScratchDirectory scratch("ngui-print");
+  const std::filesystem::path file = scratch.path() / "archive.pdf";
   print::PrintSettings settings;
   settings.printer = std::string(print::pdf_file_printer);
   settings.file = file.string();

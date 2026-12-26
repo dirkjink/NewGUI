@@ -6,6 +6,7 @@
 
 #include "support/scoped_default.hpp"
 #include "support/scoped_environment.hpp"
+#include "support/scratch_directory.hpp"
 #include <libngui/details/platform_config.hpp>
 #include <libngui/error.hpp>
 #include <libngui/gfx/bitmap.hpp>
@@ -38,6 +39,7 @@
 namespace {
 
 using namespace ngui;
+using test::ScratchDirectory;
 
 std::span<const std::byte> bytes(std::string_view text) {
   return ngui::details::bytes_of<std::byte>(text);
@@ -694,11 +696,8 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   // Given
   const InstalledRenderer renderer;
   const IconDirectory directory(LIBNGUI_HAIKU_ICONS_DIR);
-  const std::filesystem::path folder =
-      std::filesystem::temp_directory_path() /
-      ("ngui-file-icons-" +
-       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
-  std::filesystem::remove_all(folder);
+  const ScratchDirectory scratch("ngui-file-icons");
+  const std::filesystem::path& folder = scratch.path();
   std::filesystem::create_directories(folder / "sub");
   const auto touch = [&folder](const char* name) {
     std::ofstream(folder / name) << "x";
@@ -740,7 +739,6 @@ TEST(IconUtilsTest, FilesShowTheIconsTrackerShows) {
   const auto missing = gfx::IconUtils::get_file_icon("/no/such/file.zip", icon);
   ASSERT_FALSE(missing.has_value());
   EXPECT_EQ(missing.error().code, ErrorCode::not_found);
-  std::filesystem::remove_all(folder);
 }
 
 TEST(IconUtilsTest, NamesThatAreNoUtf8FindNoIcon) {
@@ -835,11 +833,8 @@ TEST(IconUtilsTest, FilesThatAreNoIconsAreNotRead) {
   // something that is no file.
   //
   // Given
-  const std::filesystem::path folder =
-      std::filesystem::temp_directory_path() /
-      ("ngui-odd-icons-" +
-       std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
-  std::filesystem::remove_all(folder);
+  const ScratchDirectory scratch("ngui-odd-icons");
+  const std::filesystem::path& folder = scratch.path();
   std::filesystem::create_directories(folder / "Folder.svg");
   std::ofstream(folder / "Empty.svg").close();
   std::ofstream(folder / "Huge.svg").close();
@@ -859,8 +854,6 @@ TEST(IconUtilsTest, FilesThatAreNoIconsAreNotRead) {
   EXPECT_FALSE(empty_read);
   EXPECT_FALSE(huge_read);
   EXPECT_EQ(good.size(), red_square.size());
-  std::error_code ignored;
-  std::filesystem::remove_all(folder, ignored);
 }
 
 // An SVG of 10 × 10 with a circle of radius 0 at (\a cx, \a cy), as written,
