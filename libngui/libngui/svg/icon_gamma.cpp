@@ -145,7 +145,7 @@ std::optional<std::string> linear_rgb(std::string_view value) {
         return std::nullopt;
       }
       inner.remove_prefix(1);
-      result += ",";
+      result += ',';
     }
   }
   // the alpha, if any, stays as written

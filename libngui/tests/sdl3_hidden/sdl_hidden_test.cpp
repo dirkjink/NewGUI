@@ -134,9 +134,8 @@ TEST(SdlHiddenTest, AnApplicationThatCallsSdlDoesNotLink) {
   EXPECT_NE(status, 0) << output;
   // GNU ld: "undefined reference to `SDL_Init'", lld: "undefined symbol:
   // SDL_Init", Apple's ld: "\"_SDL_Init\", referenced from".
-  const bool named =
-      output.find("reference to `SDL_Init'") != std::string::npos ||
-      output.find("undefined symbol: SDL_Init") != std::string::npos ||
-      output.find("\"_SDL_Init\", referenced from") != std::string::npos;
+  const bool named = output.contains("reference to `SDL_Init'") ||
+                     output.contains("undefined symbol: SDL_Init") ||
+                     output.contains("\"_SDL_Init\", referenced from");
   EXPECT_TRUE(named) << output;
 }

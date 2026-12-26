@@ -428,7 +428,8 @@ void TextView::insert(std::string_view text, const TextRunArray* runs) {
   // Don't do any work if the text view is full
   if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
     // a copy: \a text may be of this view, whose hooks may change it
-    do_insert_text(std::string(text), selection_->start(), runs);
+    const std::string copy(text);
+    do_insert_text(copy, selection_->start(), runs);
   }
 }
 
@@ -438,7 +439,8 @@ void TextView::insert(std::int32_t offset, std::string_view text,
   // Don't do any work if the text view is full
   if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
     // a copy: \a text may be of this view, whose hooks may change it
-    do_insert_text(std::string(text), offset, runs);
+    const std::string copy(text);
+    do_insert_text(copy, offset, runs);
   }
 }
 

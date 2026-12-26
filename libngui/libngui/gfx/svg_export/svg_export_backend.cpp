@@ -211,7 +211,7 @@ std::string path_data(std::span<const PathVerb> verbs,
         }
         break;
       case PathVerb::close:
-        d += "Z";
+        d += 'Z';
         break;
     }
   }
@@ -740,7 +740,7 @@ void Writer::write_image(const Op& op) {
     element +=
         " scale(" + number_text(scale_x) + " " + number_text(scale_y) + ")";
   }
-  element += "\"";
+  element += '\"';
   if (record.alpha < 1) {
     element += " opacity=\"" + number_text(record.alpha) + "\"";
   }

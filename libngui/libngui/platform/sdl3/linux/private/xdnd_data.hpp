@@ -68,8 +68,7 @@ inline void want_type(WantedTypes& wanted, unsigned long type,
   }
   for (auto& [other, other_mime] : wanted) {
     if (other_mime == mime) {
-      if (name == "UTF8_STRING" ||
-          name.find("utf-8") != std::string_view::npos) {
+      if (name == "UTF8_STRING" || name.contains("utf-8")) {
         other = type;
       }
       return;

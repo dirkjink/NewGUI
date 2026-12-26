@@ -23,8 +23,8 @@ inline std::string without_seconds(std::string_view pattern) {
       continue;
     }
     std::size_t at = i + 1;
-    while (at < pattern.size() && std::string_view("EO-_0^#").find(
-                                      pattern[at]) != std::string_view::npos) {
+    while (at < pattern.size() &&
+           std::string_view("EO-_0^#").contains(pattern[at])) {
       at++;
     }
     const char conversion = at < pattern.size() ? pattern[at] : '\0';

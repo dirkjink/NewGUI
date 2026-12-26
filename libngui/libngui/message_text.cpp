@@ -157,7 +157,7 @@ std::string Message::to_string() const {
       std::visit([&](const auto& value) { append_value_text(text, value); },
                  item);
     }
-    text += "\n";
+    text += '\n';
   }
   return text + "}\n";
 }

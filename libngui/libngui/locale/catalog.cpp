@@ -138,8 +138,7 @@ std::string pseudo_text(std::string_view text) {
       // a conversion: up to its letter (or a second %)
       const std::size_t start = i++;
       while (i < text.size() &&
-             std::string_view("0123456789$#-+ .lhqjzt'").find(text[i]) !=
-                 std::string_view::npos) {
+             std::string_view("0123456789$#-+ .lhqjzt'").contains(text[i])) {
         i++;
       }
       result.append(text.substr(start, std::min(i + 1, text.size()) - start));

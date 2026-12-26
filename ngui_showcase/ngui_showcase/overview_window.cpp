@@ -29,6 +29,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 
 // The context of this file's texts, for LIBNGUI_TRANSLATE().
@@ -72,7 +73,7 @@ std::string accent_text() {
 }
 
 // The name of \a topic's button in overview_window.ngui.
-std::string button_name(Topic topic) {
+std::string_view button_name(Topic topic) {
   switch (topic) {
     case Topic::overview:
       return "overview_button";

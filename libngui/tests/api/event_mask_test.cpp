@@ -314,7 +314,7 @@ TEST(EventMaskTest, ARectangleFollowsTheMouse) {
   // Given
   EventApp app;
   const auto has_edge = [&app](const std::string& rect) {
-    return app.frame().find("FillRect rect=" + rect) != std::string::npos;
+    return app.frame().contains("FillRect rect=" + rect);
   };
 
   // When

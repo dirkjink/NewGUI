@@ -36,7 +36,7 @@ LIBNGUI_FUZZ_TARGET(MediaQueries) {
       c = static_cast<char>(c - 'A' + 'a');
     }
   }
-  if (lower.find("@media") == std::string::npos) {
+  if (!lower.contains("@media")) {
     LIBNGUI_FUZZ_CHECK(resolved == text);
   }
 }

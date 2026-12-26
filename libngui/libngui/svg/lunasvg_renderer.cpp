@@ -283,7 +283,7 @@ std::expected<void, Error> LunaSvgRenderer::render(
 
   // The level of detail of Haiku's icons: media queries on the width drawn,
   // which lunasvg does not evaluate, resolved before it reads the icon anew.
-  if (text.find("@media") != std::string_view::npos) {
+  if (text.contains("@media")) {
     const std::string resolved =
         resolve_media_queries(text, icon_width * scale);
     // The queries are taken out wherever they stand, which may put new

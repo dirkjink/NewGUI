@@ -31,8 +31,7 @@ bool is_valid_mime_char(char c) {
   if (value <= 32 || value >= 127) {
     return false;
   }
-  return std::string_view("/<>@,;:\"()[]?=\\").find(c) ==
-         std::string_view::npos;
+  return !std::string_view("/<>@,;:\"()[]?=\\").contains(c);
 }
 
 char lower(char c) {
@@ -109,7 +108,7 @@ const std::string& MimeType::type() const { return type_; }
 bool MimeType::is_valid() const { return !type_.empty(); }
 
 bool MimeType::is_supertype_only() const {
-  return !type_.empty() && type_.find('/') == std::string::npos;
+  return !type_.empty() && !type_.contains('/');
 }
 
 std::expected<MimeType, Error> MimeType::get_supertype() const {

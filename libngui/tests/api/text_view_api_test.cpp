@@ -645,7 +645,7 @@ TEST(TextViewApiTest, ACharacterOfManyBytesIsReportedInPieces) {
   for (int i = 0; i < 200; i++) {
     text += "\xCC\x81";
   }
-  text += "z";
+  text += 'z';
   widgets::TextView view({0, 0, 200, 100}, "view", {0, 0, 200, 100});
   view.set_word_wrap(false);
   view.set_text(text);

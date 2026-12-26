@@ -225,7 +225,7 @@ class TipWindow : public Window {
       (void)reply.add_rect("frame", popup->frame());
       if (const auto* text =
               dynamic_cast<widgets::TextView*>(popup->child_at(0))) {
-        (void)reply.add_string("text", std::string(text->text()));
+        (void)reply.add_string("text", text->text());
         (void)reply.add_rect("textFrame", text->frame());
       }
     }

@@ -466,7 +466,7 @@ class DrivenList {
                        gfx::Rect{0, 0, 100, height}, "list", type);
     for (const std::string& label : labels) {
       auto item = std::make_unique<widgets::StringItem>(label);
-      item->set_enabled(!label.starts_with("!"));
+      item->set_enabled(!label.starts_with('!'));
       list->add_item(std::move(item));
     }
     list->set_selection_message(std::make_unique<Message>(msg_selected));

@@ -281,8 +281,7 @@ std::string without_time(std::string_view pattern) {
         at++;
       }
       constexpr std::string_view time_conversions = "HIklMSpPrRTXZzs";
-      if (at < pattern.size() &&
-          time_conversions.find(pattern[at]) != std::string_view::npos) {
+      if (at < pattern.size() && time_conversions.contains(pattern[at])) {
         after_time = true;
         i = at;
         continue;

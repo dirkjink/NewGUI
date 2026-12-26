@@ -190,7 +190,7 @@ std::string kinds(const std::vector<Part>& drawn) {
   std::string result;
   for (const Part& part : drawn) {
     if (!result.empty()) {
-      result += " ";
+      result += ' ';
     }
     result += part.kind + (part.down ? "*" : "");
   }

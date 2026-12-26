@@ -283,7 +283,7 @@ void ShowcaseWindow::fill_look_menu() {
   for (const look::LookInfo& look :
        look::LookRegistry::get_default().available()) {
     auto message = std::make_unique<Message>(msg_switch_look);
-    (void)message->add_string("id", std::string(look.id));
+    (void)message->add_string("id", look.id);
     look_menu_->add_item(std::make_unique<widgets::MenuItem>(
         look.display_name, std::move(message)));
   }

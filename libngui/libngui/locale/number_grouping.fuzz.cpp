@@ -32,8 +32,8 @@ LIBNGUI_FUZZ_TARGET(NumberGrouping) {
     number.push_back('-');
   }
   for (; at < data.size() && number.size() < 64; at++) {
-    if (data[at] == '.' && number.find('.') == std::string::npos &&
-        !number.empty() && number.back() != '-') {
+    if (data[at] == '.' && !number.contains('.') && !number.empty() &&
+        number.back() != '-') {
       number.push_back('.');
     } else {
       number.push_back(static_cast<char>('0' + (data[at] % 10)));
@@ -58,6 +58,6 @@ LIBNGUI_FUZZ_TARGET(NumberGrouping) {
   }
   LIBNGUI_FUZZ_CHECK(back == number);
   LIBNGUI_FUZZ_CHECK(!localized.starts_with('_') && !localized.ends_with('_'));
-  LIBNGUI_FUZZ_CHECK(localized.find("-_") == std::string::npos);
-  LIBNGUI_FUZZ_CHECK(localized.find("_'") == std::string::npos);
+  LIBNGUI_FUZZ_CHECK(!localized.contains("-_"));
+  LIBNGUI_FUZZ_CHECK(!localized.contains("_'"));
 }

@@ -222,8 +222,7 @@ class FieldWindow : public Window {
     for (std::size_t at = 0; at < field.size();) {
       const std::size_t end = std::min(field.find('\n', at), field.size());
       const std::string line = field.substr(at, end - at);
-      if (line.starts_with("  FillRect rect=[0 ") &&
-          line.find(color) != std::string::npos) {
+      if (line.starts_with("  FillRect rect=[0 ") && line.contains(color)) {
         label_highlighted = true;
       }
       at = end + 1;

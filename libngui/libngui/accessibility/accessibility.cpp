@@ -78,7 +78,7 @@ void append_numeric_value(std::string& line, const AccessibleInfo& info) {
       if (info.step.has_value()) {
         line += " by " + number(*info.step);
       }
-      line += ")";
+      line += ')';
     }
   }
 }
@@ -120,7 +120,7 @@ void append_text(std::string& line, const AccessibleInfo& info) {
         line += " " + std::to_string(start);
       }
     }
-    line += ")";
+    line += ')';
   }
 }
 

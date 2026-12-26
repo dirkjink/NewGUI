@@ -291,7 +291,7 @@ TEST_F(RecordingTest, AFormFilledInIsReplayedHeadless) {
          const auto key = event.message.find_string("bytes", i); i++) {
       typed_in_plain = typed_in_plain ||
                        key->find_first_of("s3crt42") != std::string::npos ||
-                       key->find("\xC3\xAB") != std::string::npos;
+                       key->contains("\xC3\xAB");
     }
   }
   EXPECT_FALSE(typed_in_plain);
