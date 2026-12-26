@@ -23,6 +23,7 @@
 #include <libngui/private/platform_event.hpp>
 #include <libngui/private/scripting_support.hpp>
 #include <libngui/property_info.hpp>
+#include <libngui/sound/private/user_input.hpp>
 
 #include <algorithm>
 #include <cassert>
@@ -227,6 +228,27 @@ bool is_late(const Message& message) {
   return now - Clock::Time(message.get_int64("when", now.count())) > late_move;
 }
 
+// Whether \a message is the user's mouse or keyboard at work, for the sounds
+// (ADR-163): not the repeat of a held key, nor a message from another process.
+bool is_user_input(const Message& message) {
+  if (message.is_source_remote() || message.was_dropped()) {
+    return false;
+  }
+  switch (message.what) {
+    case msg_key_down:
+      return message.get_int32("be:key_repeat", 0) == 0;
+    case msg_key_up:
+    case msg_mouse_down:
+    case msg_mouse_moved:
+    case msg_mouse_up:
+    case msg_mouse_wheel_changed:
+    case msg_input_method_event:
+      return true;
+    default:
+      return false;
+  }
+}
+
 }  // namespace
 
 void Looper::dispatch(std::unique_ptr<Message> message) {
@@ -253,6 +275,8 @@ void Looper::dispatch(std::unique_ptr<Message> message) {
       observer->platform_event(*this, target(*current_), *current_);
     }
   }
+  // with the filters: one may press a button for a key (Alert)
+  const sound::details::UserInput input(is_user_input(*current_));
   Handler* handler = target(*current_);
   // NewGUI: the quit at the application's end asks nobody (ADR-004), so no
   // filter sees it either: one that skips what it does not know would keep

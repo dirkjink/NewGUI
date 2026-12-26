@@ -1367,6 +1367,7 @@ Many settings can be set via environment variables when a program starts, withou
 | `NGUI_BLENDING` | `linear`: blend colors in linear light |
 | `NGUI_COMMAND_KEY` | `ctrl`: Ctrl instead of Alt as the command key for shortcuts (Windows, Linux) |
 | `NGUI_ICON_DIR` | directory with Haiku's icons for `get_system_icon()` |
+| `NGUI_SOUND` | `0`: no interface sounds, whatever the program sets |
 | `NGUI_LANGUAGE` | language of the user interface, `x-pseudo` for pseudo-localization |
 | `NGUI_REMOTE_CONTROL` | `1`: allow remote control |
 | `NGUI_RECORD` | file into which the input is recorded |
