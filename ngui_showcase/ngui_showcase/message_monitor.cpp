@@ -77,12 +77,10 @@ constexpr auto internal_commands = std::to_array<std::uint32_t>(
      four_char_code("_ARQ"), four_char_code("_ANN"), msg_pulse});
 
 // The columns of the log, by their logical field index.
-enum LogColumn : std::uint8_t {
-  number_column,
-  command_column,
-  target_column,
-  fields_column
-};
+constexpr std::int32_t number_column = 0;
+constexpr std::int32_t command_column = 1;
+constexpr std::int32_t target_column = 2;
+constexpr std::int32_t fields_column = 3;
 
 // \a text with its control characters escaped, as C writes them, in quotes.
 std::string quoted(std::string_view text) {

@@ -697,13 +697,9 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::do_layout(
 }
 
 bool TwoDimensionalLayout::VerticalCompoundLayouter::has_height_for_width() {
-  for (LocalLayouter* layouter : local_layouters_) {
-    if (layouter->has_height_for_width()) {
-      return true;
-    }
-  }
-
-  return false;
+  return std::ranges::any_of(local_layouters_, [](LocalLayouter* layouter) {
+    return layouter->has_height_for_width();
+  });
 }
 
 bool TwoDimensionalLayout::VerticalCompoundLayouter ::

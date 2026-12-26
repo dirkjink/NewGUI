@@ -889,7 +889,7 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow) {
   }
   std::unique_ptr<extension::PlatformWindow> popup = std::move(*created);
   popup->show();
-  const auto [notFocusable, focused] = app.on_main([] {
+  const auto [not_focusable, focused] = app.on_main([] {
     SDL_Window* found = nullptr;
     for (SDL_Window* window : sdl_windows()) {
       if ((SDL_GetWindowFlags(window) & SDL_WINDOW_POPUP_MENU) != 0) {
@@ -904,7 +904,7 @@ TEST(SdlPlatformTest, PopupsLeaveTheKeyboardFocusToTheirWindow) {
   window.reset();
 
   // Then
-  EXPECT_TRUE(notFocusable);
+  EXPECT_TRUE(not_focusable);
   EXPECT_FALSE(focused);
 }
 

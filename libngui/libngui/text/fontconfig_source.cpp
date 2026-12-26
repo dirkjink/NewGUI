@@ -64,8 +64,8 @@ std::span<FcPattern* const> patterns(const FcFontSet* set) {
   return {set->fonts, static_cast<std::size_t>(set->nfont)};
 }
 
-enum FcResult { fc_result_match = 0 };
-enum FcMatchKind { fc_match_pattern = 0 };
+enum class FcResult { match = 0 };
+enum class FcMatchKind { pattern = 0 };
 
 constexpr const char* family_object = "family";
 constexpr const char* style_object = "style";
@@ -218,10 +218,10 @@ class FontconfigSource final : public FontSource {
       (void)fc_->pattern_add_char_set(pattern.get(), char_set_object,
                                       wanted.get());
     }
-    (void)fc_->config_substitute(config_, pattern.get(), fc_match_pattern);
+    (void)fc_->config_substitute(config_, pattern.get(), FcMatchKind::pattern);
     fc_->default_substitute(pattern.get());
 
-    FcResult result = fc_result_match;
+    FcResult result = FcResult::match;
     const FcHolder<FcFontSet> sorted(
         fc_->font_sort(config_, pattern.get(), 0, nullptr, &result),
         fc_->font_set_destroy);
@@ -232,7 +232,7 @@ class FontconfigSource final : public FontSource {
       }
       FcCharSet* char_set = nullptr;
       if (fc_->pattern_get_char_set(font, char_set_object, 0, &char_set) !=
-              fc_result_match ||
+              FcResult::match ||
           (fc_->char_set_has_char(char_set, code_point) == 0)) {
         continue;
       }
@@ -292,7 +292,7 @@ class FontconfigSource final : public FontSource {
  private:
   std::string string(const FcPattern* font, const char* object) const {
     FcChar8* value = nullptr;
-    if (fc_->pattern_get_string(font, object, 0, &value) != fc_result_match ||
+    if (fc_->pattern_get_string(font, object, 0, &value) != FcResult::match ||
         value == nullptr) {
       return {};
     }

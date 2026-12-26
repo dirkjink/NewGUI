@@ -169,7 +169,6 @@ void ShowcaseWindow::set_content(std::string_view intro,
   // the accent color: the system's, the look's, an own one chosen in the
   // window "Looks and colors", or a fixed one
   auto accents = std::make_unique<widgets::Menu>(LIBNGUI_TRANSLATE("Accent"));
-  accent_menu_ = accents.get();
   layout::builder::Menu<> accent_items(accents.get());
   accent_items
       .add_item(LIBNGUI_TRANSLATE("The system's"),
@@ -197,6 +196,7 @@ void ShowcaseWindow::set_content(std::string_view intro,
                 dark_colors_message(DarkColors::inverted))
       .add_separator()
       .add_menu(std::move(accents))
+      .get_menu(accent_menu_)
       .end()
       .end();
   // its name after it is in the menu: its item has taken the title
