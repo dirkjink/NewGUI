@@ -2,6 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-22  
+**Last updated:** 2026-12-26  
 **Deciders:** Maintainer  
 **Related:** ADR-074 (Haiku's window API), ADR-083 and ADR-084 (remote control and recording, started by the
 application), ADR-153 (the end of the compatibility layer), ADR-072 (the boundary of SDL, checked the same way)
@@ -20,19 +21,20 @@ and no check could reject a wrong one. The worst result: the message loop calls 
 
 1. foundation: errors, flags, clock, UTF-8, environment, process
 2. `gfx`, and the file types, whose icons it draws
-3. messaging: `Message`, `Messenger`, `Handler`, `Looper`, `Locker`
-4. `locale`
-5. `text`
-6. `svg`
-7. `look`
-8. `accessibility`
-9. `platform`
-10. toolkit: `View`, `Window`, `Application`, `layout`, clipboard, cursor, notifications. These know each other: a
+3. `sound`: which sound a message makes (added on 2026-12-26, ADR-163)
+4. messaging: `Message`, `Messenger`, `Handler`, `Looper`, `Locker`
+5. `locale`
+6. `text`
+7. `svg`
+8. `look`
+9. `accessibility`
+10. `platform`
+11. toolkit: `View`, `Window`, `Application`, `layout`, clipboard, cursor, notifications. These know each other: a
     layout arranges views, a view has a layout, a window belongs to the application.
-11. `widgets`
-12. `print`, and the exporters to SVG and PDF, which draw text
-13. `remote`
-14. `test`
+12. `widgets`
+13. `print`, and the exporters to SVG and PDF, which draw text
+14. `remote`
+15. `test`
 
 **Where the code runs against the order, one of two things holds:**
 

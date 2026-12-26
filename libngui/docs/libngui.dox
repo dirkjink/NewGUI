@@ -198,6 +198,11 @@
 /// services that print them (PrintService).
 
 
+/// \namespace ngui::sound
+/// \brief Interface sounds: the cues a program assigns to its messages, and
+/// the Player that makes them audible (ADR-163).
+
+
 /// \namespace ngui::locale
 /// \brief Translations and formats: the user's languages (LocaleRoster), an
 /// application's catalog (Catalog, LIBNGUI_TRANSLATE()), and numbers, dates

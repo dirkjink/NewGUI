@@ -39,6 +39,7 @@
 #include <libngui/private/view_private.hpp>
 #include <libngui/private/window_list.hpp>
 #include <libngui/private/window_menus.hpp>
+#include <libngui/sound/private/user_input.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/menu_bar.hpp>
@@ -704,6 +705,7 @@ void Window::on_look_changed(Message* message, Handler* handler) {
 // An item chosen in the system's menu bar is invoked, if it still is there.
 void Window::on_system_menu_invoked(const Message& message) {
   if (key_menu_bar_ != nullptr) {
+    const sound::details::UserInput input(true);
     key_menu_bar_->invoke_system_item(
         static_cast<std::uint64_t>(message.get_int64("id", 0)));
   }
@@ -886,9 +888,12 @@ void Window::dispatch_message(Message* message, Handler* handler) {
       invalidate_all_views();
       return;
     }
-    case accessibility::accessible_action:
+    case accessibility::accessible_action: {
+      // asked by the user, through assistive technology
+      const sound::details::UserInput input(true);
       accessible_action(message);
       return;
+    }
     case accessibility::announce:
       announcement_ = message->get_string("text", "");
       announcement_live_ =
