@@ -211,7 +211,7 @@ std::string path_data(std::span<const PathVerb> verbs,
         }
         break;
       case PathVerb::close:
-        d += "Z";
+        d += 'Z';
         break;
     }
   }
@@ -461,7 +461,7 @@ std::optional<std::string> Writer::image_id(ImageHandle image,
       for (std::int32_t y = y0; y < y1; y++) {
         const auto row =
             pixels->begin() +
-            static_cast<std::ptrdiff_t>((static_cast<std::size_t>(y) * width +
+            static_cast<std::ptrdiff_t>(((static_cast<std::size_t>(y) * width) +
                                          static_cast<std::size_t>(x0)) *
                                         4);
         // Row bytes.
@@ -740,7 +740,7 @@ void Writer::write_image(const Op& op) {
     element +=
         " scale(" + number_text(scale_x) + " " + number_text(scale_y) + ")";
   }
-  element += "\"";
+  element += '\"';
   if (record.alpha < 1) {
     element += " opacity=\"" + number_text(record.alpha) + "\"";
   }

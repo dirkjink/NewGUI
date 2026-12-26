@@ -101,7 +101,7 @@ std::uint8_t Reader::byte() {
 
 IntRect Reader::rect() {
   // Inverted and empty rectangles stay possible on purpose.
-  const auto coordinate = [this]() {
+  const auto coordinate = [this] {
     return static_cast<std::int32_t>(byte() % (grid_size + 1)) + grid_min;
   };
   const std::int32_t x0 = coordinate();

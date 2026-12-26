@@ -43,8 +43,8 @@ Fit fit_into(float icon_width, float icon_height, int width, int height) {
   const float scale = std::min(static_cast<float>(width) / icon_width,
                                static_cast<float>(height) / icon_height);
   return {.scale = scale,
-          .x = (static_cast<float>(width) - icon_width * scale) / 2,
-          .y = (static_cast<float>(height) - icon_height * scale) / 2};
+          .x = (static_cast<float>(width) - (icon_width * scale)) / 2,
+          .y = (static_cast<float>(height) - (icon_height * scale)) / 2};
 }
 
 // The <svg> elements an icon may have, the outer one and nested ones.
@@ -232,9 +232,10 @@ void copy_from_linear(const lunasvg::Bitmap& canvas, gfx::Bitmap& result,
       const std::uint32_t alpha = from[pixel + 3];
       for (std::size_t component = pixel; component < pixel + 3; component++) {
         const std::uint32_t value =
-            alpha == 0 ? 0
-                       : std::min<std::uint32_t>(
-                             255, (from[component] * 255U + alpha / 2) / alpha);
+            alpha == 0
+                ? 0
+                : std::min<std::uint32_t>(
+                      255, ((from[component] * 255U) + (alpha / 2)) / alpha);
         to[component] = gamma.inv.at(value);
       }
       to[pixel + 3] = static_cast<std::uint8_t>(alpha);
@@ -282,7 +283,7 @@ std::expected<void, Error> LunaSvgRenderer::render(
 
   // The level of detail of Haiku's icons: media queries on the width drawn,
   // which lunasvg does not evaluate, resolved before it reads the icon anew.
-  if (text.find("@media") != std::string_view::npos) {
+  if (text.contains("@media")) {
     const std::string resolved =
         resolve_media_queries(text, icon_width * scale);
     // The queries are taken out wherever they stand, which may put new

@@ -69,7 +69,7 @@ struct Rendered {
   bool contains(const std::string& text) {
     const std::scoped_lock locked(lock);
     return std::ranges::any_of(dumps, [&text](const std::string& dump) {
-      return dump.find(text) != std::string::npos;
+      return dump.contains(text);
     });
   }
 };

@@ -1086,8 +1086,11 @@ float TextLayout::measure_tab(std::size_t i, bool right_to_left, float position,
         right_to_left ? position + tab_width : position;
   }
   if (output.clusters != nullptr) {
-    output.clusters->push_back(
-        {i, i + 1, position, position + tab_width, right_to_left});
+    output.clusters->push_back({.start = i,
+                                .end = i + 1,
+                                .left = position,
+                                .right = position + tab_width,
+                                .right_to_left = right_to_left});
   }
   return position + tab_width;
 }
@@ -1118,13 +1121,17 @@ float TextLayout::measure_text(const TextSystem& system,
       const float leading = piece_carets[k - i];
       const float trailing = piece_carets[next - i];
       output.clusters->push_back(
-          {k, next, position + std::min(leading, trailing),
-           position + std::max(leading, trailing), right_to_left});
+          {.start = k,
+           .end = next,
+           .left = position + std::min(leading, trailing),
+           .right = position + std::max(leading, trailing),
+           .right_to_left = right_to_left});
       k = next;
     }
   }
   if (output.segments != nullptr) {
-    output.segments->push_back({position, std::move(shaped), style.color});
+    output.segments->push_back(
+        {.x = position, .shaped = std::move(shaped), .color = style.color});
   }
   // the run's width: the caret after it, or before it right to left
   return position +
@@ -1153,7 +1160,7 @@ float TextLayout::measure_hidden(const TextSystem& system, std::size_t from,
       if (k == i || is_boundary(k, TextBoundary::grapheme)) {
         bullets += bullet;
       }
-      character[k - i] = bullets.size() / bullet.size() - 1;
+      character[k - i] = (bullets.size() / bullet.size()) - 1;
     }
     const TextStyleRun& style = run_at(i);
     ShapedText shaped =
@@ -1167,7 +1174,8 @@ float TextLayout::measure_hidden(const TextSystem& system, std::size_t from,
       }
     }
     if (segments != nullptr) {
-      segments->push_back({position, std::move(shaped), style.color});
+      segments->push_back(
+          {.x = position, .shaped = std::move(shaped), .color = style.color});
     }
     position += bullet_carets.back();
     i = j;

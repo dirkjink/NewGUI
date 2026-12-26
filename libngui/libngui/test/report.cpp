@@ -104,10 +104,10 @@ std::vector<details::DiffLine> details::diff_lines(std::string_view reference,
   constexpr std::size_t max_lines = 4000;
   if (a.size() > max_lines || b.size() > max_lines) {
     for (const std::string_view line : a) {
-      diff.push_back({'-', std::string(line)});
+      diff.push_back({.kind = '-', .text = std::string(line)});
     }
     for (const std::string_view line : b) {
-      diff.push_back({'+', std::string(line)});
+      diff.push_back({.kind = '+', .text = std::string(line)});
     }
     return diff;
   }
@@ -128,17 +128,17 @@ std::vector<details::DiffLine> details::diff_lines(std::string_view reference,
   std::size_t j = 0;
   while (i < a.size() || j < b.size()) {
     if (i < a.size() && j < b.size() && a[i] == b[j]) {
-      diff.push_back({' ', std::string(a[i])});
+      diff.push_back({.kind = ' ', .text = std::string(a[i])});
       i++;
       j++;
     } else if (i < a.size() &&
                (j == b.size() ||
                 common[((i + 1) * width) + j] >= common[(i * width) + j + 1])) {
       // Removed lines before added ones, as diff -u shows a change.
-      diff.push_back({'-', std::string(a[i])});
+      diff.push_back({.kind = '-', .text = std::string(a[i])});
       i++;
     } else {
-      diff.push_back({'+', std::string(b[j])});
+      diff.push_back({.kind = '+', .text = std::string(b[j])});
       j++;
     }
   }

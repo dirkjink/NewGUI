@@ -72,7 +72,7 @@ class MarginLook : public test::StubLook {
   void draw_menu_item_mark(look::DrawContext& /*context*/,
                            const gfx::Rect& margin, const gfx::Color& /*color*/,
                            look::ControlStateFlags flags) const override {
-    marks().push_back({margin, flags});
+    marks().push_back({.margin = margin, .flags = flags});
   }
 };
 

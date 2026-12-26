@@ -78,7 +78,8 @@ std::expected<void, Error> LookRegistry::add(std::string id, Factory factory) {
     return failure(ErrorCode::already_exists,
                    "the look \"" + id + "\" is registered");
   }
-  entries_.push_back({std::move(id), std::move(factory), nullptr});
+  entries_.push_back(
+      {.id = std::move(id), .factory = std::move(factory), .look = nullptr});
   return {};
 }
 

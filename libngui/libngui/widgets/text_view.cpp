@@ -428,7 +428,8 @@ void TextView::insert(std::string_view text, const TextRunArray* runs) {
   // Don't do any work if the text view is full
   if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
     // a copy: \a text may be of this view, whose hooks may change it
-    do_insert_text(std::string(text), selection_->start(), runs);
+    const std::string copy(text);
+    do_insert_text(copy, selection_->start(), runs);
   }
 }
 
@@ -438,7 +439,8 @@ void TextView::insert(std::int32_t offset, std::string_view text,
   // Don't do any work if the text view is full
   if (!text.empty() && !exceeds_max_bytes(0, text.size())) {
     // a copy: \a text may be of this view, whose hooks may change it
-    do_insert_text(std::string(text), offset, runs);
+    const std::string copy(text);
+    do_insert_text(copy, offset, runs);
   }
 }
 
@@ -686,11 +688,9 @@ void TextView::select(std::int32_t start_offset, std::int32_t end_offset) {
   hide_caret();
 
   if (start_offset == end_offset) {
-    if (!selection_->is_empty()) {
+    if (!selection_->is_empty() && active_) {
       // unhilite the selection
-      if (active_) {
-        highlight(selection_->start(), selection_->end());
-      }
+      highlight(selection_->start(), selection_->end());
     }
     selection_->collapse_to(start_offset);
     show_caret();
@@ -974,7 +974,7 @@ void TextView::validate_layout_data() {
   layout_data_.preferred.h = full_text_height();
 
   if (wrap_) {
-    layout_data_.preferred.w = min.w + 5 * line_height;
+    layout_data_.preferred.w = min.w + (5 * line_height);
   } else {
     float max_width = layout_.max_width() + layout_data_.left_inset +
                       layout_data_.right_inset;

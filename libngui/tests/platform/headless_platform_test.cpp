@@ -177,13 +177,13 @@ TEST(HeadlessPlatformTest, PlatformsAreChosenByName) {
   // Given
   PlatformRegistry registry;
   const auto make = [](bool works) {
-    return [works]()
-               -> std::expected<std::unique_ptr<extension::Platform>, Error> {
-      if (!works) {
-        return failure(ErrorCode::not_supported, "no display");
-      }
-      return std::make_unique<HeadlessPlatform>();
-    };
+    return
+        [works] -> std::expected<std::unique_ptr<extension::Platform>, Error> {
+          if (!works) {
+            return failure(ErrorCode::not_supported, "no display");
+          }
+          return std::make_unique<HeadlessPlatform>();
+        };
   };
   ASSERT_TRUE(registry.add("broken", 10, make(false)));
   ASSERT_TRUE(registry.add("works", 5, make(true)));

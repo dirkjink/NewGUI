@@ -43,12 +43,15 @@ std::vector<gfx::GlyphRun> ShapedText::runs() const {
       return;
     }
     const std::size_t count = end - begin;
-    runs.push_back({run_font, size_px, all_glyphs.subspan(begin, count),
-                    all_positions.subspan(begin, count), text,
-                    clusters.size() == glyphs.size()
-                        ? all_clusters.subspan(begin, count)
-                        : std::span<const std::uint32_t>(),
-                    false_bold_width});
+    runs.push_back({.font = run_font,
+                    .size_px = size_px,
+                    .glyphs = all_glyphs.subspan(begin, count),
+                    .positions = all_positions.subspan(begin, count),
+                    .text = text,
+                    .clusters = clusters.size() == glyphs.size()
+                                    ? all_clusters.subspan(begin, count)
+                                    : std::span<const std::uint32_t>(),
+                    .false_bold_width = false_bold_width});
   };
   if (font_runs.empty()) {
     add(font, 0, glyphs.size());
@@ -219,7 +222,8 @@ void place_cluster_carets(const ShapedText& shaped,
   for (std::size_t g = 0; g < shaped.glyphs.size(); g++) {
     const std::size_t cluster = std::min<std::size_t>(shaped.clusters[g], size);
     if (spans.empty() || spans.back().cluster != cluster) {
-      spans.push_back({cluster, shaped.positions[g].x, 0});
+      spans.push_back(
+          {.cluster = cluster, .left = shaped.positions[g].x, .right = 0});
     }
   }
   for (std::size_t v = 0; v < spans.size(); v++) {

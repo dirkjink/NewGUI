@@ -132,7 +132,7 @@ Cursor::Cursor(std::span<const std::byte> cursor_data) {
       const bool black = (at(4 + byte) & bit) != 0;
       const bool shown = (at(36 + byte) & bit) != 0;
       const std::span<std::uint8_t> pixel =
-          std::span(image->rgba).subspan((y * 16 + x) * 4, 4);
+          std::span(image->rgba).subspan(((y * 16) + x) * 4, 4);
       const auto level = static_cast<std::uint8_t>(shown && !black ? 255 : 0);
       pixel[0] = level;
       pixel[1] = level;

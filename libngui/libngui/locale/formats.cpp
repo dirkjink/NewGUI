@@ -281,8 +281,7 @@ std::string without_time(std::string_view pattern) {
         at++;
       }
       constexpr std::string_view time_conversions = "HIklMSpPrRTXZzs";
-      if (at < pattern.size() &&
-          time_conversions.find(pattern[at]) != std::string_view::npos) {
+      if (at < pattern.size() && time_conversions.contains(pattern[at])) {
         after_time = true;
         i = at;
         continue;
@@ -377,11 +376,11 @@ std::string NumberFormat::format(double value, int fraction_digits) const {
     return value > 0 ? "inf" : "-inf";
   }
   if (fraction_digits < 0) {
-    result = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value,
+    result = std::to_chars(buffer.data(), std::to_address(buffer.end()), value,
                            std::chars_format::fixed);
   } else {
     result =
-        std::to_chars(buffer.data(), buffer.data() + buffer.size(), value,
+        std::to_chars(buffer.data(), std::to_address(buffer.end()), value,
                       std::chars_format::fixed, std::min(fraction_digits, 50));
   }
   if (result.ec != std::errc()) {
@@ -396,7 +395,7 @@ std::string NumberFormat::format(double value, int fraction_digits) const {
 std::string NumberFormat::format(std::int64_t value) const {
   std::array<char, 32> buffer{};
   const auto result =
-      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
+      std::to_chars(buffer.data(), std::to_address(buffer.end()), value);
   return details::localize_number(
       std::string_view(buffer.data(),
                        static_cast<std::size_t>(result.ptr - buffer.data())),

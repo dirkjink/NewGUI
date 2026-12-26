@@ -26,7 +26,7 @@ bool holds(std::size_t bytes, std::int32_t width, std::int32_t height,
   }
   const auto row = static_cast<std::size_t>(width) * 4;
   return stride >= row &&
-         bytes >= stride * static_cast<std::size_t>(height - 1) + row;
+         bytes >= (stride * static_cast<std::size_t>(height - 1)) + row;
 }
 
 }  // namespace

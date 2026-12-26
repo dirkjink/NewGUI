@@ -195,7 +195,7 @@ void draw_dotted_splitter(const ControlLook& look, DrawContext& context,
   // position where it is, and the dots end there
   float drawn = -std::numeric_limits<float>::infinity();
   for (float at = is_horizontal ? rect.y0 : rect.x0; at <= last && at > drawn;
-       at++) {
+       at++) {  // NOLINT(bugprone-float-loop-counter): it ends, see above
     const gfx::Point first =
         is_horizontal ? gfx::Point{rect.x0, at} : gfx::Point{at, rect.y0};
     const gfx::Point second = is_horizontal ? gfx::Point{rect.x0 + 1, at}

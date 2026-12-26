@@ -98,7 +98,7 @@ TEST(ImageTest, BadInputIsAnErrorNotACrash) {
   }
   const std::uint32_t crc = crc32(std::span(huge).subspan(12, 17));
   for (std::size_t i = 0; i < 4; i++) {
-    huge[29 + i] = static_cast<std::byte>(crc >> (24 - 8 * i));
+    huge[29 + i] = static_cast<std::byte>(crc >> (24 - (8 * i)));
   }
   const std::array<std::byte, 4> garbage = {std::byte{1}, std::byte{2},
                                             std::byte{3}, std::byte{4}};

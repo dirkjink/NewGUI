@@ -139,8 +139,8 @@ class DropWindow : public Window {
     for (const std::string& entry : log_) {
       (void)reply.add_string("log", entry);
     }
-    (void)reply.add_string("editable", std::string(editable_->text()));
-    (void)reply.add_string("label", std::string(label_->text()));
+    (void)reply.add_string("editable", editable_->text());
+    (void)reply.add_string("label", label_->text());
     (void)message->send_reply(reply);
   }
 

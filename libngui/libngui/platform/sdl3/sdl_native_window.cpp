@@ -237,10 +237,10 @@ void apply_input_shape(SDL_Window* window,
   const Uint32 opaque = SDL_MapSurfaceRGBA(shape, 255, 255, 255, 255);
   for (const gfx::Rect& rect : input) {
     const SDL_Rect area{
-        static_cast<int>(std::floor(rect.x0)),
-        static_cast<int>(std::floor(rect.y0)),
-        static_cast<int>(std::ceil(rect.x1) - std::floor(rect.x0)),
-        static_cast<int>(std::ceil(rect.y1) - std::floor(rect.y0))};
+        .x = static_cast<int>(std::floor(rect.x0)),
+        .y = static_cast<int>(std::floor(rect.y0)),
+        .w = static_cast<int>(std::ceil(rect.x1) - std::floor(rect.x0)),
+        .h = static_cast<int>(std::ceil(rect.y1) - std::floor(rect.y0))};
     (void)SDL_FillSurfaceRect(shape, &area, opaque);
   }
   (void)SDL_SetWindowShape(window, shape);
@@ -320,7 +320,8 @@ std::expected<void, std::string> show_frame_locked(WindowState& state) {
     if (frame != nullptr) {
       SDL_SetSurfaceBlendMode(frame, SDL_BLENDMODE_NONE);
       for (const gfx::IntRect& area : state.guarded.dirty) {
-        const SDL_Rect rect{area.x0, area.y0, area.width(), area.height()};
+        const SDL_Rect rect{
+            .x = area.x0, .y = area.y0, .w = area.width(), .h = area.height()};
         SDL_BlitSurface(frame, &rect, surface, &rect);
       }
       SDL_DestroySurface(frame);
@@ -330,7 +331,8 @@ std::expected<void, std::string> show_frame_locked(WindowState& state) {
   std::vector<SDL_Rect> rects;
   rects.reserve(state.guarded.dirty.size());
   for (const gfx::IntRect& area : state.guarded.dirty) {
-    rects.push_back({area.x0, area.y0, area.width(), area.height()});
+    rects.push_back(
+        {.x = area.x0, .y = area.y0, .w = area.width(), .h = area.height()});
   }
   if (!SDL_UpdateWindowSurfaceRects(state.guarded.window, rects.data(),
                                     static_cast<int>(rects.size()))) {

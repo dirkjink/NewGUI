@@ -644,7 +644,7 @@ TEST(MenuItemTest, MenusDescribeThemselvesToAssistiveTechnology) {
                           ? "menu disabled:"
                           : "menu:";
     for (const accessibility::AccessibleItem& entry : items) {
-      out += " ";
+      out += ' ';
       out += entry.info.role == accessibility::AccessibleRole::splitter
                  ? "|"
                  : entry.info.name;

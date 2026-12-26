@@ -110,11 +110,15 @@ class LIBNGUI_EXPORT ScrollView : public View {
   /// \param direction horizontal or vertical: which of the bars.
   /// \return The scroll bar, a child owned by the scroll view, which must stay
   /// one (View::remove_child()); nullptr if it has no bar in that direction.
+  // The bars it owns; View's are those that scroll the view itself.
+  // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
   [[nodiscard]] widgets::ScrollBar* scroll_bar(layout::Orientation direction);
   /// As above, for a view that is only read (ADR-162).
   /// \param direction horizontal or vertical: which of the bars.
   /// \return The scroll bar, a child owned by the scroll view, which must stay
   /// one (View::remove_child()); nullptr if it has no bar in that direction.
+  // As above.
+  // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
   [[nodiscard]] const widgets::ScrollBar* scroll_bar(
       layout::Orientation direction) const;
 

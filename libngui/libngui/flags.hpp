@@ -120,7 +120,7 @@ constexpr Flags<E> Flags<E>::from_raw(Underlying bits) {
 }
 
 template <flag_enum E>
-constexpr typename Flags<E>::Underlying Flags<E>::raw() const {
+constexpr Flags<E>::Underlying Flags<E>::raw() const {
   return bits_;
 }
 

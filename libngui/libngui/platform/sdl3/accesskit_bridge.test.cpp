@@ -121,9 +121,7 @@ TEST(AccessKitBridgeTest, TreesBecomeAccessKitsUpdates) {
       debug_text(platform::details::make_placeholder_update(5, "Main"));
 
   // Then
-  const auto has = [&](const std::string& part) {
-    return text.find(part) != std::string::npos;
-  };
+  const auto has = [&](const std::string& part) { return text.contains(part); };
   EXPECT_TRUE(has(
       "(#7, Node { role: Window, children: [#8, #9, #10, #11, #12, #13, #14, "
       "#15, "
@@ -234,9 +232,7 @@ TEST(AccessKitBridgeTest, TextRunsAndTheirSelection) {
   const auto other = platform::details::action_message(foreign);
 
   // Then
-  const auto has = [&](const std::string& part) {
-    return text.find(part) != std::string::npos;
-  };
+  const auto has = [&](const std::string& part) { return text.contains(part); };
   EXPECT_TRUE(has("role: TextRun")) << text;
   EXPECT_TRUE(has("value: \"Ada\"")) << text;
   EXPECT_TRUE(has("character_lengths: [1, 1, 1]")) << text;
@@ -330,7 +326,7 @@ TEST(AccessKitBridgeTest, ATextRunsLengthsDescribeTheValueAccessKitGets) {
     return text.substr(begin, end == std::string::npos ? end : end - begin);
   };
   const auto has = [](const std::string& where, const std::string& part) {
-    return where.find(part) != std::string::npos;
+    return where.contains(part);
   };
   const std::string replaced =
       "value: \"a\xef\xbf\xbd"
@@ -409,9 +405,7 @@ TEST(AccessKitBridgeTest, TablesKeepTheirRowsAndColumns) {
       debug_text(platform::details::make_tree_update(tree, 1));
 
   // Then
-  const auto has = [&](const std::string& part) {
-    return text.find(part) != std::string::npos;
-  };
+  const auto has = [&](const std::string& part) { return text.contains(part); };
   EXPECT_TRUE(has("role: TreeGrid, children: [#" + std::to_string(item(1)) +
                   ", #" + std::to_string(item(3)) +
                   "], label: \"Files\", row_count: 2, column_count: 2"))
@@ -587,9 +581,7 @@ TEST(AccessKitBridgeTest, EveryRoleAndStateHasAccessKitsName) {
       platform::details::make_tree_update(accessibility::AccessibleTree{}, 1));
 
   // Then
-  const auto has = [&](const std::string& part) {
-    return text.find(part) != std::string::npos;
-  };
+  const auto has = [&](const std::string& part) { return text.contains(part); };
   id = 100;
   for (const auto& role : roles) {
     EXPECT_TRUE(

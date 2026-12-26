@@ -862,20 +862,20 @@ void fit_sizes_to_min_max(const SplitterLimits& range, SplitterSizes& sizes) {
   // make sure the min constraints are satisfied
   if (previous_size < range.previous_min) {
     previous_size = range.previous_min;
-    next_size = range.sum_value - previous_size - 2 * gap;
+    next_size = range.sum_value - previous_size - (2 * gap);
   } else if (next_size < range.next_min) {
     next_size = range.next_min;
-    previous_size = range.sum_value - next_size - 2 * gap;
+    previous_size = range.sum_value - next_size - (2 * gap);
   }
 
   // if we can, also satisfy the max constraints
-  if (range.previous_max + range.next_max + 2 * gap >= range.sum_value) {
+  if (range.previous_max + range.next_max + (2 * gap) >= range.sum_value) {
     if (previous_size > range.previous_max) {
       previous_size = range.previous_max;
-      next_size = range.sum_value - previous_size - 2 * gap;
+      next_size = range.sum_value - previous_size - (2 * gap);
     } else if (next_size > range.next_max) {
       next_size = range.next_max;
-      previous_size = range.sum_value - next_size - 2 * gap;
+      previous_size = range.sum_value - next_size - (2 * gap);
     }
   }
 }
@@ -939,7 +939,7 @@ bool SplitLayout::set_splitter_value(std::int32_t index, std::int64_t value) {
     previous_size = value - gap;
     next_size = range.sum_value - value - gap;
 
-    if (range.previous_min + range.next_min + 2 * gap > range.sum_value) {
+    if (range.previous_min + range.next_min + (2 * gap) > range.sum_value) {
       // we don't have enough space to uncollapse both items
       collapse_for_lack_of_space(limits, sizes);
     } else {
@@ -1251,9 +1251,9 @@ float SplitLayout::splitter_space() const {
   const auto splitters = static_cast<float>(splitter_items_.size());
   float space = 0;
   if (splitters > 0) {
-    space = (static_cast<float>(visible_items_.size()) + splitters - 1) *
-                spacing() +
-            splitters * splitter_size_;
+    space = ((static_cast<float>(visible_items_.size()) + splitters - 1) *
+             spacing()) +
+            (splitters * splitter_size_);
   }
 
   return space;

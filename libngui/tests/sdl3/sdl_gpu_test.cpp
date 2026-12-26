@@ -362,9 +362,9 @@ std::array<int, 4> middle_of(const extension::ShownFrame& shown) {
   if (shown.width <= 0 || shown.height <= 0) {
     return {};
   }
-  const std::size_t at = ((static_cast<std::size_t>(shown.height) / 2) *
-                              static_cast<std::size_t>(shown.width) +
-                          static_cast<std::size_t>(shown.width) / 2) *
+  const std::size_t at = (((static_cast<std::size_t>(shown.height) / 2) *
+                           static_cast<std::size_t>(shown.width)) +
+                          (static_cast<std::size_t>(shown.width) / 2)) *
                          4;
   return {std::to_integer<int>(shown.rgba.at(at)),
           std::to_integer<int>(shown.rgba.at(at + 1)),

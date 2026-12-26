@@ -164,8 +164,10 @@ std::vector<PrinterInfo> details::cups_printers(const std::string& library) {
     }
     const char* info =
         cups->get_option("printer-info", dest.num_options, dest.options);
-    printers.push_back(
-        {name, info != nullptr ? info : "", dest.is_default != 0, false});
+    printers.push_back({.name = name,
+                        .description = info != nullptr ? info : "",
+                        .is_default = dest.is_default != 0,
+                        .writes_file = false});
   }
   return printers;
 }

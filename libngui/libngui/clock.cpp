@@ -40,7 +40,7 @@ constexpr Clock::Time latest = std::chrono::duration_cast<Clock::Time>(
 // of a MessageRunner), which locks the clock again
 // (ClockTest.AnActionMayCancelTimersWhenItIsDestroyed).
 template <typename Timers>
-typename Timers::node_type take(Timers& timers, Clock::TimerId id) {
+Timers::node_type take(Timers& timers, Clock::TimerId id) {
   const auto found = std::ranges::find_if(
       timers, [id](const auto& entry) { return entry.second.first == id; });
   if (found == timers.end()) {

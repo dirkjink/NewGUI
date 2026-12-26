@@ -673,8 +673,8 @@ std::optional<std::vector<CodePointRange>> FontTextSystem::code_points(
   hb_codepoint_t first = HB_SET_VALUE_INVALID;
   hb_codepoint_t last = HB_SET_VALUE_INVALID;
   while (hb_set_next_range(set.get(), &first, &last) != 0) {
-    ranges.push_back(
-        {static_cast<char32_t>(first), static_cast<char32_t>(last)});
+    ranges.push_back({.first = static_cast<char32_t>(first),
+                      .last = static_cast<char32_t>(last)});
   }
   return ranges;
 }

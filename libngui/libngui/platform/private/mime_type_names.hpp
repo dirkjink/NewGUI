@@ -20,7 +20,7 @@ inline std::string mime_of(std::string_view name) {
       name.starts_with("text/plain;")) {
     return "text/plain";
   }
-  if (name.find('/') != std::string_view::npos) {
+  if (name.contains('/')) {
     return std::string(name.substr(0, name.find(';')));
   }
   return {};

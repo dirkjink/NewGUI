@@ -111,8 +111,10 @@ void collect(View* view, const std::string& path, const LintOptions& options,
   if (view->is_hidden() || excluded(*view, path, options)) {
     return;
   }
-  entries->push_back({view, ngui::details::handler_token(*view), path,
-                      view->convert_to_window(view->bounds())});
+  entries->push_back({.view = view,
+                      .token = ngui::details::handler_token(*view),
+                      .path = path,
+                      .in_window = view->convert_to_window(view->bounds())});
   for (std::int32_t i = 0; i < view->count_children(); i++) {
     View* child = view->child_at(i);
     collect(child, path + "/" + child->name(), options, entries);
@@ -178,7 +180,12 @@ struct WindowLint {
   // Adds a finding at the view of \a path.
   void add(LintCheck check, LintSeverity severity, const std::string& path,
            std::string message) {
-    findings.push_back({check, severity, {}, title, path, std::move(message)});
+    findings.push_back({.check = check,
+                        .severity = severity,
+                        .configuration = {},
+                        .window = title,
+                        .path = path,
+                        .message = std::move(message)});
   }
 
   // Drops the entries whose views are not in \a window any more.

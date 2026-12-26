@@ -52,7 +52,7 @@ inline std::optional<std::vector<char>> read_file(
       return std::nullopt;
     }
     bytes.insert(bytes.end(), chunk.begin(),
-                 chunk.begin() + static_cast<std::ptrdiff_t>(count));
+                 std::next(chunk.begin(), static_cast<std::ptrdiff_t>(count)));
   }
   // the end of the file sets eofbit and failbit; a read error badbit
   if (file.bad()) {

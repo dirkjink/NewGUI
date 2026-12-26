@@ -378,7 +378,7 @@ int Region::Support::mi_coalesce(
   }
 
   if ((cur_num_rects != prev_num_rects) || (cur_num_rects == 0)) {
-    return (cur_start);
+    return cur_start;
   }
   cur_box -= cur_num_rects;
   /*
@@ -386,7 +386,7 @@ int Region::Support::mi_coalesce(
    * matches the top scanline of the current.
    */
   if (prev_box->bottom != cur_box->top) {
-    return (cur_start);
+    return cur_start;
   }
   /*
    * Make sure the bands have boxes in the same places. This
@@ -398,7 +398,7 @@ int Region::Support::mi_coalesce(
     /*
      * The bands don't line up so they can't be coalesced.
      */
-    return (cur_start);
+    return cur_start;
   }
 
   const std::ptrdiff_t merged = cur_num_rects;
@@ -433,7 +433,7 @@ int Region::Support::mi_coalesce(
     }
   }
   rects.erase(rects.end() - merged, rects.end());
-  return (cur_start);
+  return cur_start;
 }
 
 // Handles one source band of mi_region_op: first the part where only one

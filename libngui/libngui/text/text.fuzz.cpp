@@ -129,8 +129,9 @@ LIBNGUI_FUZZ_TARGET(Text) {
   const auto role = static_cast<ngui::text::FontRole>(data[0] % 3);
   const auto mode = static_cast<ngui::text::TruncationMode>((data[0] / 3) % 3);
   const auto width = static_cast<float>(data[1]);
-  const std::string text(ngui::details::byte_pointer<char>(data.data() + 2),
-                         data.size() - 2);
+  const std::string text(
+      ngui::details::byte_pointer<char>(data.subspan(2).data()),
+      data.size() - 2);
 
   // When
   const ngui::text::ShapedText shaped = text_system->shape(text, role);

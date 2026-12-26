@@ -103,7 +103,8 @@ std::vector<platform::extension::DragItem> drag_items_of(
     if (auto data = message.find_data(field.name, TypeCode::mime);
         data.has_value()) {
       items.push_back(
-          {field.name, std::vector<std::byte>(data->begin(), data->end())});
+          {.type = field.name,
+           .data = std::vector<std::byte>(data->begin(), data->end())});
     }
   }
   std::string uris;
@@ -113,7 +114,8 @@ std::vector<platform::extension::DragItem> drag_items_of(
   if (!uris.empty() && !message.has_data("text/uri-list", TypeCode::mime)) {
     const std::span<const std::byte> bytes = std::as_bytes(std::span(uris));
     items.push_back(
-        {"text/uri-list", std::vector<std::byte>(bytes.begin(), bytes.end())});
+        {.type = "text/uri-list",
+         .data = std::vector<std::byte>(bytes.begin(), bytes.end())});
   }
   return items;
 }

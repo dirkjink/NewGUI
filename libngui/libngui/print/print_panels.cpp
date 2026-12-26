@@ -58,9 +58,9 @@ std::string_view trimmed(std::string_view text) {
 std::optional<std::int32_t> integer(std::string_view text) {
   text = trimmed(text);
   std::int32_t value = 0;
-  const auto [end, error] =
-      std::from_chars(text.data(), text.data() + text.size(), value);
-  if (error != std::errc() || end != text.data() + text.size()) {
+  const auto [end, error] = std::from_chars(std::to_address(text.begin()),
+                                            std::to_address(text.end()), value);
+  if (error != std::errc() || end != std::to_address(text.end())) {
     return std::nullopt;
   }
   return value;

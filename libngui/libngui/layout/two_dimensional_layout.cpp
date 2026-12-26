@@ -452,12 +452,11 @@ details::LayoutInfo* TwoDimensionalLayout::CompoundLayouter::get_layout_info() {
 
 void TwoDimensionalLayout::CompoundLayouter::add_local_layouter(
     LocalLayouter* local_layouter) {
-  if (local_layouter != nullptr) {
-    if (std::ranges::find(local_layouters_, local_layouter) ==
-        local_layouters_.end()) {
-      local_layouters_.push_back(local_layouter);
-      invalidate_layout();
-    }
+  if (local_layouter != nullptr &&
+      std::ranges::find(local_layouters_, local_layouter) ==
+          local_layouters_.end()) {
+    local_layouters_.push_back(local_layouter);
+    invalidate_layout();
   }
 }
 
@@ -698,13 +697,9 @@ void TwoDimensionalLayout::VerticalCompoundLayouter::do_layout(
 }
 
 bool TwoDimensionalLayout::VerticalCompoundLayouter::has_height_for_width() {
-  for (LocalLayouter* layouter : local_layouters_) {
-    if (layouter->has_height_for_width()) {
-      return true;
-    }
-  }
-
-  return false;
+  return std::ranges::any_of(local_layouters_, [](LocalLayouter* layouter) {
+    return layouter->has_height_for_width();
+  });
 }
 
 bool TwoDimensionalLayout::VerticalCompoundLayouter ::

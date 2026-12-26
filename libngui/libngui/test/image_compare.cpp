@@ -90,7 +90,7 @@ ImageComparison compare_images(const Image& reference, const Image& actual,
       const int difference = difference_of(a, b);
       if (difference == 0) {
         // Faded: light enough that every marked pixel stands out.
-        const int luma = (a.r * 3 + a.g * 6 + a.b + 5) / 10;
+        const int luma = ((a.r * 3) + (a.g * 6) + a.b + 5) / 10;
         const auto faded = static_cast<std::uint8_t>(255 - ((255 - luma) / 4));
         result.difference.set(x, y,
                               {.r = faded, .g = faded, .b = faded, .a = 255});

@@ -44,7 +44,7 @@ std::optional<std::size_t> skip_attributes(std::string_view xml, std::size_t i,
     if (xml[i] == '"') {
       const std::size_t end = xml.find('"', i + 1);
       if (end == std::string_view::npos ||
-          xml.substr(i + 1, end - i - 1).find('<') != std::string_view::npos) {
+          xml.substr(i + 1, end - i - 1).contains('<')) {
         return std::nullopt;
       }
       i = end + 1;
@@ -167,6 +167,6 @@ LIBNGUI_FUZZ_TARGET(SvgExport) {
   }
   LIBNGUI_FUZZ_CHECK(second.has_value() && *first == *second);
   LIBNGUI_FUZZ_CHECK(first->starts_with("<svg "));
-  LIBNGUI_FUZZ_CHECK(first->find("</svg>") != std::string::npos);
+  LIBNGUI_FUZZ_CHECK(first->contains("</svg>"));
   LIBNGUI_FUZZ_CHECK(is_well_formed(*first));
 }

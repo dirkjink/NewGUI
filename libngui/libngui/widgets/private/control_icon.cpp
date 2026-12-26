@@ -166,7 +166,7 @@ void derive_row(std::span<const std::uint8_t> f_row,
       // A whole gray value, as in Haiku.
       // NOLINTBEGIN(bugprone-integer-division)
       const auto gray =
-          static_cast<float>((n[0] * 10 + n[1] * 60 + n[2] * 30) / 100);
+          static_cast<float>(((n[0] * 10) + (n[1] * 60) + (n[2] * 30)) / 100);
       // NOLINTEND(bugprone-integer-division)
       d[0] = to_byte(gray + ((static_cast<float>(n[0]) - gray) * 0.3F));
       d[1] = to_byte(gray + ((static_cast<float>(n[1]) - gray) * 0.3F));
@@ -310,7 +310,7 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
                                                      IconFlags flags) {
   const gfx::Rect bounds = bitmap.bounds();
   const gfx::Size size = bitmap.logical_size();
-  const auto make = [&bounds, size]() {
+  const auto make = [&bounds, size] {
     auto made = std::make_unique<gfx::Bitmap>(bounds, gfx::ColorSpace::rgba32);
     made->set_logical_size(size);
     return made->is_valid() ? std::move(made) : nullptr;

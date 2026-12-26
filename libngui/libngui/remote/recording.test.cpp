@@ -291,7 +291,7 @@ TEST_F(RecordingTest, AFormFilledInIsReplayedHeadless) {
          const auto key = event.message.find_string("bytes", i); i++) {
       typed_in_plain = typed_in_plain ||
                        key->find_first_of("s3crt42") != std::string::npos ||
-                       key->find("\xC3\xAB") != std::string::npos;
+                       key->contains("\xC3\xAB");
     }
   }
   EXPECT_FALSE(typed_in_plain);
@@ -432,10 +432,18 @@ TEST_F(RecordingTest, ReplayNamesWhatIsMissing) {
   two.start.windows = {{"Login"}, {"Other"}};
   remote::Recording later;
   later.start.windows = {{"Login"}};
-  later.events.push_back({1s, 1, -1, false, Message(msg_mouse_moved)});
+  later.events.push_back({.time = 1s,
+                          .window = 1,
+                          .popup = -1,
+                          .masked = false,
+                          .message = Message(msg_mouse_moved)});
   remote::Recording popup;
   popup.start.windows = {{"Login"}};
-  popup.events.push_back({0s, 0, 0, false, Message(msg_mouse_moved)});
+  popup.events.push_back({.time = 0s,
+                          .window = 0,
+                          .popup = 0,
+                          .masked = false,
+                          .message = Message(msg_mouse_moved)});
 
   // When
   const auto start_missing = driver.replay(two);
@@ -475,9 +483,21 @@ TEST_F(RecordingTest, TheFileIsFramesThatMayBeCutOff) {
                      .windows = {{"Main"}}};
   Message key(msg_key_down);
   (void)key.add_string("bytes", "•");
-  recording.events.push_back({250ms, 0, -1, true, key});
-  recording.events.push_back({1s, 0, 0, false, Message(msg_mouse_down)});
-  recording.events.push_back({2s, -1, -1, false, Message(msg_quit_requested)});
+  recording.events.push_back({.time = 250ms,
+                              .window = 0,
+                              .popup = -1,
+                              .masked = true,
+                              .message = key});
+  recording.events.push_back({.time = 1s,
+                              .window = 0,
+                              .popup = 0,
+                              .masked = false,
+                              .message = Message(msg_mouse_down)});
+  recording.events.push_back({.time = 2s,
+                              .window = -1,
+                              .popup = -1,
+                              .masked = false,
+                              .message = Message(msg_quit_requested)});
   const std::filesystem::path file = temporary_file("ngui-frames");
 
   // When
@@ -874,6 +894,8 @@ ToolRun run_replay(const std::string& arguments) {
   // two: quoted once more, the tool's and the file's quotes stay
   FILE* pipe = _popen(("\"" + command + "\"").c_str(), "r");
 #  else
+  // The command is the test's own.
+  // NOLINTNEXTLINE(bugprone-command-processor)
   FILE* pipe = popen(command.c_str(), "r");
 #  endif
   ToolRun run{.output = {}, .status = -1};
@@ -913,8 +935,16 @@ TEST_F(RecordingTest, TheToolShowsWhatWasRecorded) {
                      .windows = {{"Main"}}};
   Message key(msg_key_down);
   (void)key.add_string("bytes", "\u2022");
-  recording.events.push_back({1500ms, 0, -1, true, key});
-  recording.events.push_back({2s, 0, 0, false, Message(msg_mouse_down)});
+  recording.events.push_back({.time = 1500ms,
+                              .window = 0,
+                              .popup = -1,
+                              .masked = true,
+                              .message = key});
+  recording.events.push_back({.time = 2s,
+                              .window = 0,
+                              .popup = 0,
+                              .masked = false,
+                              .message = Message(msg_mouse_down)});
   const std::filesystem::path file = temporary_file("ngui-dump");
   ASSERT_TRUE(recording.save(file).has_value());
 
@@ -962,7 +992,11 @@ TEST_F(RecordingTest, TheToolCountsAndNamesEveryKindOfStart) {
                    .look = "flat",
                    .languages = {},
                    .windows = {{"One"}, {"Two"}}};
-  windows.events.push_back({0s, -1, -1, false, Message(msg_quit_requested)});
+  windows.events.push_back({.time = 0s,
+                            .window = -1,
+                            .popup = -1,
+                            .masked = false,
+                            .message = Message(msg_quit_requested)});
   remote::Recording languages;
   languages.start = {.signature = "application/x-vnd.languages",
                      .look = "be",

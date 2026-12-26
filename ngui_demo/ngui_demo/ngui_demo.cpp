@@ -515,7 +515,7 @@ class CounterWindow : public Window {
     for (const look::LookInfo& look :
          look::LookRegistry::get_default().available()) {
       auto message = std::make_unique<Message>(msg_look);
-      (void)message->add_string("id", std::string(look.id));
+      (void)message->add_string("id", look.id);
       auto item = std::make_unique<widgets::MenuItem>(look.display_name,
                                                       std::move(message));
       item->set_marked(look.id == current);

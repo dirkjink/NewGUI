@@ -193,7 +193,7 @@ TEST(LooperTest, QuitRequestedMayTakeTheMessage) {
   const auto record = std::make_shared<LooperRecord>();
   auto owned = std::make_unique<RecordingLooper>(record);
   RecordingLooper* const running = owned.get();
-  owned->on_quit_requested = [running, asked = 0]() mutable {
+  owned->on_quit_requested = [running, asked = 0] mutable {
     if (++asked > 1) {
       return true;
     }

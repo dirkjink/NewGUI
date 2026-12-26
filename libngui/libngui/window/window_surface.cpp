@@ -90,7 +90,7 @@ std::expected<gfx::Bitmap, Error> bitmap_of(
           return std::uint8_t{0};
         }
         const int unpremultiplied =
-            (static_cast<int>(value) * 255 + alpha / 2) / alpha;
+            ((static_cast<int>(value) * 255) + (alpha / 2)) / alpha;
         return static_cast<std::uint8_t>(std::min(unpremultiplied, 255));
       };
       const std::byte red = bgra ? p[2] : p[0];
@@ -386,10 +386,8 @@ void Window::update() {
 
   if (draw_main && platform_draws) {
     present_main_list(caps, text);
-  } else if (draw_main) {
-    if (!draw_main_surface(caps, text)) {
-      return;
-    }
+  } else if (draw_main && !draw_main_surface(caps, text)) {
+    return;
   }
 
   // a draw() may open or close popups, its own too (PopupSurfaces::for_each()):

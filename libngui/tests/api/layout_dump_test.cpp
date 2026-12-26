@@ -121,7 +121,7 @@ TEST(LayoutDumpTest, TheLayoutTreeIsDumpedAsInHaiku) {
   };
   const std::string dump = masked(tree);
   const auto has = [&dump](const std::string& part) {
-    return dump.find(part) != std::string::npos;
+    return dump.contains(part);
   };
   EXPECT_EQ(
       dump.rfind("view P (ngui::layout::GroupView group):\n  frame: (", 0), 0U)

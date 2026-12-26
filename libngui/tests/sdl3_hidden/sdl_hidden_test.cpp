@@ -36,6 +36,8 @@ namespace {
 // printed on both streams.
 std::pair<int, std::string> run_shell(const std::string& command) {
   std::string output;
+  // The command is the test's own.
+  // NOLINTNEXTLINE(bugprone-command-processor)
   FILE* pipe = popen((command + " 2>&1").c_str(), "r");
   if (pipe == nullptr) {
     return {-1, output};
@@ -134,9 +136,8 @@ TEST(SdlHiddenTest, AnApplicationThatCallsSdlDoesNotLink) {
   EXPECT_NE(status, 0) << output;
   // GNU ld: "undefined reference to `SDL_Init'", lld: "undefined symbol:
   // SDL_Init", Apple's ld: "\"_SDL_Init\", referenced from".
-  const bool named =
-      output.find("reference to `SDL_Init'") != std::string::npos ||
-      output.find("undefined symbol: SDL_Init") != std::string::npos ||
-      output.find("\"_SDL_Init\", referenced from") != std::string::npos;
+  const bool named = output.contains("reference to `SDL_Init'") ||
+                     output.contains("undefined symbol: SDL_Init") ||
+                     output.contains("\"_SDL_Init\", referenced from");
   EXPECT_TRUE(named) << output;
 }

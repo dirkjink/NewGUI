@@ -342,8 +342,9 @@ void Canvas::draw_lines(std::span<const Line> lines, float width,
   }
   scratch_lines_.clear();
   for (const Line& line : lines) {
-    scratch_lines_.push_back(
-        {translated(line.p0), translated(line.p1), line.color});
+    scratch_lines_.push_back({.p0 = translated(line.p0),
+                              .p1 = translated(line.p1),
+                              .color = line.color});
   }
   const bool valid = std::isfinite(width) && width >= 0 &&
                      cap <= Paint::Cap::square &&

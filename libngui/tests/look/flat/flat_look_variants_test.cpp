@@ -780,6 +780,8 @@ TEST(FlatLookVariantsTest, ATabWithoutASideHasNoRoundedCorners) {
   // When
   const std::string none = record([&](look::DrawContext& c) {
     gfx::Rect r{0, 0, 60, 24};
+    // No side at all is what is tested.
+    // NOLINTNEXTLINE(bugprone-invalid-enum-default-initialization)
     look->draw_active_tab(c, r, panel, {}, look::all_borders, look::Border{});
   });
   const std::string top = record([&](look::DrawContext& c) {

@@ -81,7 +81,7 @@ TEST(EnvironmentTest, SwitchesTakeTheUsualWords) {
   for (const char* word :
        {"1", "true", "Yes", "ON", "0", "false", "no", "off", "", "maybe"}) {
     (switch_value(name, std::string(word)) ? on : off) += word;
-    (switch_value(name, std::string(word)) ? on : off) += ",";
+    (switch_value(name, std::string(word)) ? on : off) += ',';
   }
   const bool unset = switch_value(name, std::nullopt);
   const std::string warnings = testing::internal::GetCapturedStderr();

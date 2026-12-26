@@ -241,7 +241,7 @@ TEST(MenuDrawingTest, DisabledItemsAreDimmedOnLightAndDarkMenus) {
   test::FixedTextSystem text;
   const test::ScopedDefault<text::TextSystem> scoped_text(&text);
   Window window({0, 0, 400, 400}, "menus");
-  const auto make = [&window]() {
+  const auto make = [&window] {
     auto* menu = dynamic_cast<widgets::Menu*>(
         window.add_child(std::make_unique<widgets::Menu>("Edit")));
     menu->add_item(item("Disabled", 'D'));

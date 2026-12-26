@@ -373,7 +373,7 @@ TEST(DecimalSpinnerTest, NotANumberKeepsItsNumbers) {
   EXPECT_EQ(step, 0.5);
   EXPECT_EQ(shown.find("nan"), std::string::npos);
   EXPECT_EQ(clipped, 2);
-  EXPECT_TRUE(precise.starts_with("1") && precise.size() > 40) << precise;
+  EXPECT_TRUE(precise.starts_with('1') && precise.size() > 40) << precise;
 }
 
 TEST(SpinnerTest, KeysStepAndEnterTakesTheText) {

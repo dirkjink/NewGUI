@@ -38,7 +38,7 @@ LIBNGUI_FUZZ_TARGET(PartialFrame) {
   for (std::size_t at = 2; at + 16 <= data.size() && damage.size() < 16;
        at += 16) {
     std::array<float, 4> values{};
-    std::memcpy(values.data(), data.data() + at, sizeof(values));
+    std::memcpy(values.data(), data.subspan(at).data(), sizeof(values));
     damage.emplace_back(values[0], values[1], values[2], values[3]);
   }
   ngui::gfx::Canvas red({0, 0, side, side});

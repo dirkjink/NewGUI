@@ -203,16 +203,13 @@ void ScrollView::frame_resized(float new_width, float new_height) {
     const gfx::Size size{preferred.w - 1, preferred.h - 1};
     const float font_size =
         text::TextSystem::get_default().font_size(text::FontRole::plain);
-    if (horizontal_scroll_bar_ != nullptr) {
-      if (details::set_scroll_extent(*horizontal_scroll_bar_, extent.w,
-                                     size.w)) {
-        horizontal_scroll_bar_->set_steps(font_size * 1.33F, extent.w);
-      }
+    if (horizontal_scroll_bar_ != nullptr &&
+        details::set_scroll_extent(*horizontal_scroll_bar_, extent.w, size.w)) {
+      horizontal_scroll_bar_->set_steps(font_size * 1.33F, extent.w);
     }
-    if (vertical_scroll_bar_ != nullptr) {
-      if (details::set_scroll_extent(*vertical_scroll_bar_, extent.h, size.h)) {
-        vertical_scroll_bar_->set_steps(font_size * 1.33F, extent.h);
-      }
+    if (vertical_scroll_bar_ != nullptr &&
+        details::set_scroll_extent(*vertical_scroll_bar_, extent.h, size.h)) {
+      vertical_scroll_bar_->set_steps(font_size * 1.33F, extent.h);
     }
   }
 

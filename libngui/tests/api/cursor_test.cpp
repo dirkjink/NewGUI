@@ -44,7 +44,7 @@ constexpr std::uint32_t msg_ask = four_char_code("ASK ");
 constexpr std::uint32_t msg_set_cursor = four_char_code("SCUR");
 
 // The system cursor \a id as the platform gets it.
-platform::extension::CursorSpec system(StandardCursor id) {
+platform::extension::CursorSpec system_cursor(StandardCursor id) {
   return Cursor(id).shape();
 }
 
@@ -282,26 +282,26 @@ TEST(CursorTest, TheViewUnderTheMouseChoosesTheCursor) {
 
   // When / Then
   app.move({50, 30});
-  EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::i_beam));
   app.move({15, 15});
-  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::system_default));
   app.move({50, 120});
-  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::system_default));
   (void)Application::set_cursor(Cursor(StandardCursor::progress));
-  EXPECT_EQ(app.shown(), system(StandardCursor::progress));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::progress));
   // ADR-138: an invalid cursor is refused, not ignored
   const auto refused =
       Application::set_cursor(Cursor(std::span<const std::byte>{}));
   ASSERT_FALSE(refused.has_value());
   EXPECT_EQ(refused.error().code, ErrorCode::invalid_argument);
-  EXPECT_EQ(app.shown(), system(StandardCursor::progress));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::progress));
   app.move({50, 30});
-  EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::i_beam));
   app.move({400, 30}, true);
-  EXPECT_EQ(app.shown(), system(StandardCursor::progress));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::progress));
   app.move({50, 120});
   app.send(msg_set_cursor);
-  EXPECT_EQ(app.shown(), system(StandardCursor::cross_hair));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::cross_hair));
   (void)Application::set_cursor(Cursor(StandardCursor::system_default));
 
   Application::hide_cursor();
@@ -368,13 +368,13 @@ TEST(CursorTest, TextAndSplitViewsShowTheirCursors) {
 
   // When / Then
   app.move({50, 25});
-  EXPECT_EQ(app.shown(), system(StandardCursor::i_beam));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::i_beam));
   app.move({50, 85});
-  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::system_default));
   app.move({130, 50});
-  EXPECT_EQ(app.shown(), system(StandardCursor::system_default));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::system_default));
   app.move({210, 50});
-  EXPECT_EQ(app.shown(), system(StandardCursor::resize_east_west));
+  EXPECT_EQ(app.shown(), system_cursor(StandardCursor::resize_east_west));
 }
 
 }  // namespace

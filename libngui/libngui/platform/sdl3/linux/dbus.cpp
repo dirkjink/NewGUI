@@ -72,7 +72,7 @@ bool has_session_bus() {
 }  // namespace
 
 const Library* load() {
-  static const Library* const library = []() -> const Library* {
+  static const Library* const library = [] -> const Library* {
     static Library functions;
     return bind(functions) ? &functions : nullptr;
   }();

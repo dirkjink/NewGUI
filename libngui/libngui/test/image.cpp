@@ -38,7 +38,7 @@ bool fits_limits(std::int64_t width, std::int64_t height) {
 }
 
 std::size_t offset(std::int32_t width, std::int32_t x, std::int32_t y) {
-  return (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+  return ((static_cast<std::size_t>(y) * static_cast<std::size_t>(width)) +
           static_cast<std::size_t>(x)) *
          4;
 }
@@ -94,8 +94,8 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
   if (image.is_empty() ||
       pixels.stride < static_cast<std::size_t>(pixels.width) * 4 ||
       pixels.bytes.size() <
-          pixels.stride * static_cast<std::size_t>(pixels.height - 1) +
-              static_cast<std::size_t>(pixels.width) * 4) {
+          (pixels.stride * static_cast<std::size_t>(pixels.height - 1)) +
+              (static_cast<std::size_t>(pixels.width) * 4)) {
     return {};
   }
   const bool bgra = pixels.format == gfx::extension::PixelFormat::bgra8_premul;
@@ -114,7 +114,7 @@ Image Image::from_cpu_pixels(const gfx::extension::CpuPixels& pixels) {
         if (alpha == 0) {
           return std::uint8_t{0};
         }
-        const int straight = (value * 255 + alpha / 2) / alpha;
+        const int straight = ((value * 255) + (alpha / 2)) / alpha;
         return static_cast<std::uint8_t>(straight > 255 ? 255 : straight);
       };
       const int red = bgra ? c2 : c0;

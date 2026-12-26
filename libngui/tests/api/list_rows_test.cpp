@@ -119,7 +119,7 @@ class RowsLook : public StubLook {
   void draw_list_row(look::DrawContext& context, gfx::Rect row,
                      const gfx::Color& /*base*/, look::ControlStateFlags flags,
                      look::ListKind kind) const override {
-    drawn_rows().push_back({row, flags, kind});
+    drawn_rows().push_back({.rect = row, .flags = flags, .kind = kind});
     if (flags.has(look::ControlState::activated)) {
       context.canvas.fill_rrect({.rect = row, .radii = gfx::Radii::uniform(3)},
                                 {.color = {0, 0, 1, 1}});
@@ -141,7 +141,8 @@ class RowsLook : public StubLook {
                        const gfx::Color& /*base*/, bool expanded,
                        look::ControlStateFlags flags,
                        look::ListKind /*kind*/) const override {
-    drawn_latches().push_back({rect, expanded, flags});
+    drawn_latches().push_back(
+        {.rect = rect, .expanded = expanded, .flags = flags});
   }
 };
 
@@ -294,14 +295,14 @@ class MetricsLook : public StubLook {
       look::DrawContext& /*context*/, gfx::Rect rect,
       const gfx::Color& /*base*/,
       look::ControlStateFlags flags) const override {
-    title_backgrounds().push_back({rect, flags});
+    title_backgrounds().push_back({.rect = rect, .flags = flags});
   }
 
   void draw_column_title_separator(
       look::DrawContext& /*context*/, gfx::Rect rect,
       const gfx::Color& /*line*/, const gfx::Color& /*light*/,
       layout::Orientation orientation) const override {
-    separators().push_back({rect, orientation});
+    separators().push_back({.rect = rect, .orientation = orientation});
   }
 
   gfx::Rect sort_indicator_frame(gfx::Rect title) const override {
@@ -311,7 +312,8 @@ class MetricsLook : public StubLook {
   void draw_sort_indicator(look::DrawContext& /*context*/, gfx::Rect rect,
                            const gfx::Color& /*base*/, bool ascending,
                            bool primary) const override {
-    indicators().push_back({rect, ascending, primary});
+    indicators().push_back(
+        {.rect = rect, .ascending = ascending, .primary = primary});
   }
 
   bool bold_sorted_column_title() const override { return true; }

@@ -259,7 +259,7 @@ Laid lay_out(std::string_view character, const FontSpec& spec) {
     const std::span<const gfx::PathVerb> verbs = outline->verbs();
     const std::span<const gfx::Point> points = outline->points();
     std::size_t point = 0;
-    const auto next = [&]() {
+    const auto next = [&] {
       const gfx::Point p = points[point++];
       return gfx::Point{p.x + at.x, p.y + at.y};
     };
@@ -350,8 +350,9 @@ std::vector<EdgeInfo> Font::get_edges(std::string_view characters) const {
       edges.push_back({});
       continue;
     }
-    edges.push_back({laid.bounds.x0 / font_spec.size,
-                     (laid.bounds.x1 - laid.advance) / font_spec.size});
+    edges.push_back(
+        {.left = laid.bounds.x0 / font_spec.size,
+         .right = (laid.bounds.x1 - laid.advance) / font_spec.size});
   }
   return edges;
 }

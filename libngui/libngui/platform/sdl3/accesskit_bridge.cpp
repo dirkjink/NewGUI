@@ -647,7 +647,7 @@ void AccessKitBridge::set_focused(bool focused) {
 void AccessKitBridge::set_bounds(double x0, double y0, double x1, double y1) {
 #if LIBNGUI_IS(OS_LINUX)
   if (adapter_ != nullptr) {
-    const accesskit_rect bounds{x0, y0, x1, y1};
+    const accesskit_rect bounds{.x0 = x0, .y0 = y0, .x1 = x1, .y1 = y1};
     accesskit_unix_adapter_set_root_window_bounds(adapter_, bounds, bounds);
   }
 #else

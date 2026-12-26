@@ -139,7 +139,9 @@ TEST(InvokeHookTest, AWidgetMayEndInItsInvoke) {
     }
     View* view = window.add_child(std::move(channels));
     // one of them is on the only channel
-    for (float y = 5; y < 60 && window.find_view("ends") != nullptr; y += 5) {
+    for (int step = 1; step < 12 && window.find_view("ends") != nullptr;
+         step++) {
+      const auto y = static_cast<float>(step * 5);
       drag(view, {100, y}, {120, y});
     }
   };

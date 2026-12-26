@@ -88,7 +88,7 @@ TEST(LookPluginTest, ADirectoryOfPluginsIsLoadedAndChecked) {
   EXPECT_EQ(report.ids, (std::vector<std::string>{"plugin-look"}));
   ASSERT_EQ(report.warnings.size(), 4U);
   const auto mentions = [&report](std::size_t index, const char* text) {
-    return report.warnings[index].find(text) != std::string::npos;
+    return report.warnings[index].contains(text);
   };
   EXPECT_TRUE(mentions(0, "test_look_plugin_none")) << report.warnings[0];
   EXPECT_TRUE(mentions(0, "is no look plugin")) << report.warnings[0];

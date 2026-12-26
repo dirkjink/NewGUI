@@ -74,15 +74,13 @@ void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
       mode &= ~text::FontModeFlags(text::FontMode::family_and_style);
     }
   }
-  if (mode.has(text::FontMode::face)) {
-    if (first_style.font.face() != other_style.font.face()) {
-      mode &= ~text::FontModeFlags(text::FontMode::face);
-    }
+  if (mode.has(text::FontMode::face) &&
+      first_style.font.face() != other_style.font.face()) {
+    mode &= ~text::FontModeFlags(text::FontMode::face);
   }
-  if (mode.has(text::FontMode::size)) {
-    if (first_style.font.size() != other_style.font.size()) {
-      mode &= ~text::FontModeFlags(text::FontMode::size);
-    }
+  if (mode.has(text::FontMode::size) &&
+      first_style.font.size() != other_style.font.size()) {
+    mode &= ~text::FontModeFlags(text::FontMode::size);
   }
   if (first_style.color != other_style.color) {
     same_color = false;
@@ -199,7 +197,8 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
   if (runs_.empty()) {
     // the first run: the font and color as given
-    runs_.push_back({from_offset, TextStyle{.font = *font, .color = *color}});
+    runs_.push_back({.offset = from_offset,
+                     .style = TextStyle{.font = *font, .color = *color}});
     return;
   }
 
@@ -227,7 +226,8 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
     if (style != run_desc.style) {
       if (offset > run_desc.offset) {
-        runs_.insert(runs_.begin() + run_index + 1, {offset, style});
+        runs_.insert(runs_.begin() + run_index + 1,
+                     {.offset = offset, .style = style});
         run_index++;
       } else {
         runs_[static_cast<std::size_t>(run_index)].style = style;
@@ -235,7 +235,7 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
       if (to_offset < run_end) {
         runs_.insert(runs_.begin() + run_index + 1,
-                     {to_offset, run_desc.style});
+                     {.offset = to_offset, .style = run_desc.style});
       }
     }
 
@@ -303,23 +303,21 @@ void TextStyleBuffer::remove_style_range(std::int32_t from_offset,
     runs_[static_cast<std::size_t>(to_index + 1)].offset = from_offset;
   }
 
-  if (from_index < num_runs() - 1) {
-    if (runs_[static_cast<std::size_t>(from_index)].offset
-        // A valid index in int.
-        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        == runs_[static_cast<std::size_t>(from_index + 1)].offset) {
-      remove_runs(from_index);
-      from_index--;
-    }
+  if (from_index < num_runs() - 1 &&
+      runs_[static_cast<std::size_t>(from_index)].offset
+          // A valid index in int.
+          // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+          == runs_[static_cast<std::size_t>(from_index + 1)].offset) {
+    remove_runs(from_index);
+    from_index--;
   }
 
-  if (from_index >= 0 && from_index < num_runs() - 1) {
-    if (runs_[static_cast<std::size_t>(from_index)].style
-        // A valid index in int.
-        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        == runs_[static_cast<std::size_t>(from_index + 1)].style) {
-      remove_runs(from_index + 1);
-    }
+  if (from_index >= 0 && from_index < num_runs() - 1 &&
+      runs_[static_cast<std::size_t>(from_index)].style
+          // A valid index in int.
+          // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+          == runs_[static_cast<std::size_t>(from_index + 1)].style) {
+    remove_runs(from_index + 1);
   }
 }
 

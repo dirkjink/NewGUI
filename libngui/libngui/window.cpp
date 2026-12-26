@@ -495,7 +495,7 @@ void Window::visit_views_still_there(
   std::vector<Entry> entries;
   entries.reserve(views.size());
   for (View* view : views) {
-    entries.push_back({view, details::handler_token(*view)});
+    entries.push_back({.view = view, .token = details::handler_token(*view)});
   }
   std::uint64_t seen = changes != nullptr ? *changes : 0;
   for (std::size_t i = 0; i < entries.size(); i++) {

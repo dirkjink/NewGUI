@@ -124,7 +124,8 @@ std::vector<T> read_array(std::span<const std::byte> payload,
                           std::size_t offset, std::size_t count) {
   std::vector<T> items(count);
   if (count > 0) {
-    std::memcpy(items.data(), payload.data() + offset, count * sizeof(T));
+    std::memcpy(items.data(), payload.subspan(offset).data(),
+                count * sizeof(T));
   }
   return items;
 }
@@ -189,8 +190,8 @@ bool is_valid_points_payload(OpCode code, std::span<const std::byte> payload) {
   const bool polygon = code == OpCode::fill_convex_polygon;
   if (record.count < (polygon ? 3U : 2U) ||
       record.closed > (polygon ? 0U : 1U) ||
-      payload.size() !=
-          sizeof(PointsRecord) + static_cast<std::uint64_t>(record.count) * 8 ||
+      payload.size() != sizeof(PointsRecord) +
+                            (static_cast<std::uint64_t>(record.count) * 8) ||
       !is_valid(record.paint)) {
     return false;
   }
@@ -214,7 +215,7 @@ bool is_valid_path_payload(OpCode code, std::span<const std::byte> payload) {
                                                     : FillRule::non_zero) ||
       payload.size() !=
           sizeof(PathRecord) + verb_bytes +
-              static_cast<std::uint64_t>(record.point_count) * 8 ||
+              (static_cast<std::uint64_t>(record.point_count) * 8) ||
       !is_valid(record.paint)) {
     return false;
   }
@@ -243,7 +244,7 @@ bool is_valid_lines_payload(std::span<const std::byte> payload) {
       record.reserved[1] != 0 || record.reserved[2] != 0 || record.count == 0 ||
       payload.size() !=
           sizeof(LinesRecord) +
-              static_cast<std::uint64_t>(record.count) * sizeof(Line)) {
+              (static_cast<std::uint64_t>(record.count) * sizeof(Line))) {
     return false;
   }
   const auto lines =
@@ -767,9 +768,10 @@ std::span<const std::uint32_t> Op::glyphs() const {
 
 std::span<const Point> Op::positions() const {
   const std::span<const std::uint32_t> ids = glyphs();
-  // The positions follow the glyphs, written with memcpy as the record.
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  const auto* first = reinterpret_cast<const Point*>(ids.data() + ids.size());
+  const auto* first =
+      // The positions follow the glyphs, written with memcpy as the record.
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+      reinterpret_cast<const Point*>(std::to_address(ids.end()));
   return {first, ids.size()};
 }
 
@@ -778,7 +780,7 @@ std::span<const std::uint32_t> Op::clusters() const {
   const auto* first =
       // The clusters follow the positions, written with memcpy as the record.
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      reinterpret_cast<const std::uint32_t*>(origins.data() + origins.size());
+      reinterpret_cast<const std::uint32_t*>(std::to_address(origins.end()));
   return {first, as<GlyphRunRecord>().cluster_count};
 }
 
@@ -787,7 +789,7 @@ std::string_view Op::text() const {
   const auto* first =
       // The text follows the clusters, written with memcpy as the record.
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      reinterpret_cast<const char*>(starts.data() + starts.size());
+      reinterpret_cast<const char*>(std::to_address(starts.end()));
   return {first, as<GlyphRunRecord>().text_bytes};
 }
 

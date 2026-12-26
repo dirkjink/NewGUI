@@ -209,12 +209,13 @@ void append_drop_payload(const SDL_Event& event,
                          const TranslationContext& context,
                          std::vector<TranslatedEvent>& translated) {
   if (const auto* payload = static_cast<const DropPayload*>(event.user.data1)) {
+    translated.push_back({.window = event.user.windowID,
+                          .message = drop_data_message(
+                              payload->items, payload->where, context.when)});
     translated.push_back(
-        {event.user.windowID,
-         drop_data_message(payload->items, payload->where, context.when)});
-    translated.push_back(
-        {event.user.windowID,
-         drop_message(msg_drop_complete, payload->where, context.when)});
+        {.window = event.user.windowID,
+         .message =
+             drop_message(msg_drop_complete, payload->where, context.when)});
   }
 }
 
@@ -418,44 +419,50 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
     switch (event.type) {
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
       case SDL_EVENT_MOUSE_BUTTON_UP:
-        translated.push_back({event.button.windowID,
-                              mouse_button_message(event.button, context)});
+        translated.push_back(
+            {.window = event.button.windowID,
+             .message = mouse_button_message(event.button, context)});
         break;
       case SDL_EVENT_MOUSE_MOTION: {
         const SDL_MouseMotionEvent& motion = event.motion;
         translated.push_back(
-            {motion.windowID,
-             mouse_message(msg_mouse_moved, motion.x, motion.y,
-                           buttons_of(motion.state), context)});
+            {.window = motion.windowID,
+             .message = mouse_message(msg_mouse_moved, motion.x, motion.y,
+                                      buttons_of(motion.state), context)});
         break;
       }
       case SDL_EVENT_MOUSE_WHEEL:
         translated.push_back(
-            {event.wheel.windowID, mouse_wheel_message(event.wheel, context)});
+            {.window = event.wheel.windowID,
+             .message = mouse_wheel_message(event.wheel, context)});
         break;
       case SDL_EVENT_KEY_DOWN:
       case SDL_EVENT_KEY_UP:
         // \a event stays the key event when key_message() moves \a i on
-        translated.push_back(
-            {event.key.windowID, key_message(events, i, context)});
+        translated.push_back({.window = event.key.windowID,
+                              .message = key_message(events, i, context)});
         break;
       case SDL_EVENT_TEXT_EDITING:
         translated.push_back(
-            {event.edit.windowID, text_editing_message(event.edit, context)});
+            {.window = event.edit.windowID,
+             .message = text_editing_message(event.edit, context)});
         break;
       case SDL_EVENT_TEXT_INPUT:
         translated.push_back(
-            {event.text.windowID, text_input_message(event.text, context)});
+            {.window = event.text.windowID,
+             .message = text_input_message(event.text, context)});
         break;
       case SDL_EVENT_WINDOW_RESIZED:
-        translated.push_back({event.window.windowID,
-                              window_resized_message(event.window, context)});
+        translated.push_back(
+            {.window = event.window.windowID,
+             .message = window_resized_message(event.window, context)});
         break;
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
         if (std::optional<Message> message =
                 rescaled_message(events, i, context)) {
-          translated.push_back({event.window.windowID, std::move(*message)});
+          translated.push_back({.window = event.window.windowID,
+                                .message = std::move(*message)});
         }
         break;
       case SDL_EVENT_WINDOW_MOVED: {
@@ -463,7 +470,8 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         Message message = stamped(msg_window_moved, context);
         (void)message.add_point("where", {static_cast<float>(window.data1),
                                           static_cast<float>(window.data2)});
-        translated.push_back({window.windowID, std::move(message)});
+        translated.push_back(
+            {.window = window.windowID, .message = std::move(message)});
         break;
       }
       case SDL_EVENT_WINDOW_FOCUS_GAINED:
@@ -471,7 +479,8 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         Message message = stamped(msg_window_activated, context);
         (void)message.add_bool("active",
                                event.type == SDL_EVENT_WINDOW_FOCUS_GAINED);
-        translated.push_back({event.window.windowID, std::move(message)});
+        translated.push_back(
+            {.window = event.window.windowID, .message = std::move(message)});
         break;
       }
       case SDL_EVENT_WINDOW_MINIMIZED:
@@ -483,46 +492,49 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         (void)message.add_bool("minimize",
                                event.type == SDL_EVENT_WINDOW_MINIMIZED);
         (void)message.add_bool(reported_field, true);
-        translated.push_back({event.window.windowID, std::move(message)});
+        translated.push_back(
+            {.window = event.window.windowID, .message = std::move(message)});
         break;
       }
       case SDL_EVENT_WINDOW_MOUSE_LEAVE: {
         Message message = mouse_message(msg_mouse_moved, -1, -1, {}, context);
         (void)message.add_bool("be:exited", true);
-        translated.push_back({event.window.windowID, std::move(message)});
+        translated.push_back(
+            {.window = event.window.windowID, .message = std::move(message)});
         break;
       }
       case SDL_EVENT_WINDOW_CLOSE_REQUESTED: {
         // the user's request, which a window that is not closable ignores
         Message message = stamped(msg_quit_requested, context);
         (void)message.add_bool(user_close_field, true);
-        translated.push_back({event.window.windowID, std::move(message)});
+        translated.push_back(
+            {.window = event.window.windowID, .message = std::move(message)});
         break;
       }
       case SDL_EVENT_DROP_BEGIN:
-        translated.push_back(
-            {event.drop.windowID, stamped(msg_drop_begin, context)});
+        translated.push_back({.window = event.drop.windowID,
+                              .message = stamped(msg_drop_begin, context)});
         break;
       case SDL_EVENT_DROP_POSITION:
       case SDL_EVENT_DROP_FILE:
       case SDL_EVENT_DROP_TEXT:
       case SDL_EVENT_DROP_COMPLETE:
-        translated.push_back(
-            {event.drop.windowID, sdl_drop_message(event, context)});
+        translated.push_back({.window = event.drop.windowID,
+                              .message = sdl_drop_message(event, context)});
         break;
       case SDL_EVENT_QUIT:
         // SIGINT, SIGTERM or the session ending: the application is
         // asked to quit (Haiku: B_QUIT_REQUESTED to be_app), and with
         // it its windows
-        translated.push_back(
-            {application_event, stamped(msg_quit_requested, context)});
+        translated.push_back({.window = application_event,
+                              .message = stamped(msg_quit_requested, context)});
         break;
       case SDL_EVENT_SYSTEM_THEME_CHANGED:
         // the user switched the system to light or dark:
         // the application takes its colors anew
         translated.push_back(
-            {application_event,
-             stamped(extension::system_colors_changed, context)});
+            {.window = application_event,
+             .message = stamped(extension::system_colors_changed, context)});
         break;
       default:
         break;

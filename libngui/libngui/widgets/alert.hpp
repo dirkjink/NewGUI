@@ -94,6 +94,8 @@ class LIBNGUI_EXPORT Alert : public Window {
 
   /// What it is about.
   /// \return What it is about; AlertType::info by default.
+  // The alert's kind, not the window's, whose type() stays reachable.
+  // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
   [[nodiscard]] AlertType type() const;
   /// What it is about; its icon, unless set_icon() gave one.
   /// \param type What it is about.

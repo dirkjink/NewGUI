@@ -386,15 +386,14 @@ bool Window::handle_key_down(std::string_view bytes, ModifierFlags modifiers) {
   }
 
   // Special handling for Command+q
-  if (modifiers.has(Modifier::command)) {
+  if (modifiers.has(Modifier::command) && !shortcuts_->quit_removed() &&
+      key == 'Q') {
     // Command+q has been pressed, so, we will quit
     // the shortcut mechanism doesn't allow handlers outside the window
-    if (!shortcuts_->quit_removed() && key == 'Q') {
-      Message message(msg_quit_requested);
-      (void)message.add_bool("shortcut", true);
-      (void)app_messenger().send_message(message);
-      return true;
-    }
+    Message message(msg_quit_requested);
+    (void)message.add_bool("shortcut", true);
+    (void)app_messenger().send_message(message);
+    return true;
   }
 
   // Handle shortcuts

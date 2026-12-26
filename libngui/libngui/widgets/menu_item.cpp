@@ -332,10 +332,8 @@ void MenuItem::draw(look::DrawContext& context) {
 
   // draw extra symbols
   const MenuLayout layout = super_->layout();
-  if (layout != MenuLayout::in_row) {
-    if (is_marked()) {
-      draw_mark_symbol(context);
-    }
+  if (layout != MenuLayout::in_row && is_marked()) {
+    draw_mark_symbol(context);
   }
 
   if (layout == MenuLayout::in_column) {
@@ -560,7 +558,7 @@ void MenuItem::draw_shortcut_symbol(look::DrawContext& context, bool submenus) {
   shaped.draw(context.canvas, {where.x, where.y + ascent},
               gfx::Paint{.color = high_color(context)});
 
-  where.y += (frame.height() - 12) / 2 - 1;
+  where.y += ((frame.height() - 12) / 2) - 1;
   where.x -= 4;
 
   // The symbols are images and do not follow the text color (as in Haiku).

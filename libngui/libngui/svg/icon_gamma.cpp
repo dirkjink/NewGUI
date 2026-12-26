@@ -77,9 +77,9 @@ std::optional<std::string> linear_hex(std::string_view value) {
     int byte = 0;
     if (short_form) {
       const int digit = hex_digit(value[1 + component]);
-      byte = digit * 16 + digit;
+      byte = (digit * 16) + digit;
     } else {
-      byte = hex_digit(value[1 + (component * 2)]) * 16 +
+      byte = (hex_digit(value[1 + (component * 2)]) * 16) +
              hex_digit(value[2 + (component * 2)]);
     }
     // the alpha stays
@@ -145,7 +145,7 @@ std::optional<std::string> linear_rgb(std::string_view value) {
         return std::nullopt;
       }
       inner.remove_prefix(1);
-      result += ",";
+      result += ',';
     }
   }
   // the alpha, if any, stays as written

@@ -621,10 +621,9 @@ widgets::MenuItem* MenuTracker::hover_bar(widgets::Menu* deepest) {
   if (deepest != nullptr && !over_bar && !key_navigation_ &&
       deepest->selected_ != nullptr &&
       (deepest->selected_->submenu() == nullptr ||
-       !deepest->selected_->submenu()->is_shown())) {
-    if (!select_item(deepest, nullptr)) {
-      return nullptr;
-    }
+       !deepest->selected_->submenu()->is_shown()) &&
+      !select_item(deepest, nullptr)) {
+    return nullptr;
   }
 
   if (item != nullptr) {
@@ -658,10 +657,8 @@ void MenuTracker::update_state_close(widgets::Menu* level,
       extra_rect_.reset();
       set_sticky(true);
     } else {
-      if (item != level->selected_) {
-        if (!select_item(level, item, false)) {
-          return;
-        }
+      if (item != level->selected_ && !select_item(level, item, false)) {
+        return;
       }
       stop(item);
       return;
@@ -977,10 +974,8 @@ bool MenuTracker::open_or_choose(widgets::Menu* menu, widgets::MenuItem* item) {
     return true;
   }
 
-  if (item != menu->selected_) {
-    if (!select_item(menu, item, false)) {
-      return true;
-    }
+  if (item != menu->selected_ && !select_item(menu, item, false)) {
+    return true;
   }
   stop(item);
   return true;
@@ -1090,8 +1085,8 @@ bool MenuTracker::in_navigation_area(const widgets::Menu* menu,
       p2 = {below.x0, below.y1};
     }
   }
-  return (p1.y - p2.y) * position.x + (p2.x - p1.x) * position.y +
-             (p1.x - p2.x) * p1.y + (p2.y - p1.y) * p1.x >=
+  return ((p1.y - p2.y) * position.x) + ((p2.x - p1.x) * position.y) +
+             ((p1.x - p2.x) * p1.y) + ((p2.y - p1.y) * p1.x) >=
          0;
 }
 

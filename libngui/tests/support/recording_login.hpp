@@ -125,8 +125,7 @@ inline std::vector<std::byte> read_bytes(const std::filesystem::path& path) {
 inline bool contains(const std::vector<std::byte>& bytes,
                      std::string_view text) {
   const auto* data = ngui::details::byte_pointer<char>(bytes.data());
-  return std::string_view(data, bytes.size()).find(text) !=
-         std::string_view::npos;
+  return std::string_view(data, bytes.size()).contains(text);
 }
 
 inline std::filesystem::path temporary_file(const char* name) {

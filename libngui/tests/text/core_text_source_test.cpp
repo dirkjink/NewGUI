@@ -101,7 +101,7 @@ TEST(CoreTextSourceTest, ItListsAndFindsTheSystemsFonts) {
   std::set<std::pair<std::string, std::string>> seen;
   for (const SourceFont& font : fonts) {
     EXPECT_TRUE(seen.emplace(font.family, font.style).second) << font.family;
-    EXPECT_FALSE(font.family.starts_with(".")) << font.family;
+    EXPECT_FALSE(font.family.starts_with('.')) << font.family;
   }
   ASSERT_TRUE(latin.has_value());
   // NOLINTBEGIN(bugprone-unchecked-optional-access): ASSERT_TRUE checked them

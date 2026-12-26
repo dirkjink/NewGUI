@@ -106,7 +106,7 @@ struct Xlib {
 
 // The functions, loaded once; nullptr without the library. Any thread.
 inline const Xlib* load_xlib() {
-  static const Xlib* const library = []() -> const Xlib* {
+  static const Xlib* const library = [] -> const Xlib* {
     static Xlib functions;
     return functions.load() ? &functions : nullptr;
   }();

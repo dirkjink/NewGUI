@@ -142,7 +142,7 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
 // and the button that is pressed.
 class ScrollBar::Private {
  public:
-  Private() : scroll_bar_info(get_scroll_bar_info()), button_down(noarrow) {
+  Private() : scroll_bar_info(get_scroll_bar_info()) {
     scroll_bar_info.min_knob_size = static_cast<std::int32_t>(
         static_cast<float>(scroll_bar_info.min_knob_size) *
         (text::TextSystem::get_default().font_size(text::FontRole::plain) /
@@ -165,7 +165,7 @@ class ScrollBar::Private {
 
   bool border_highlighted{false};
 
-  std::int8_t button_down;
+  std::int8_t button_down{noarrow};
 
   // NewGUI: an overlay scroll bar (18.15) is shown until then (never yet
   // without), and while the mouse is on it
@@ -894,9 +894,9 @@ bool ScrollBar::double_arrows() const {
   const auto min_knob_size =
       static_cast<float>(private_data_->scroll_bar_info.min_knob_size);
   if (orientation_ == layout::Orientation::horizontal) {
-    return bounds.width() - 1 > bounds.height() * 4 + min_knob_size * 2;
+    return bounds.width() - 1 > (bounds.height() * 4) + (min_knob_size * 2);
   }
-  return bounds.height() - 1 > bounds.width() * 4 + min_knob_size * 2;
+  return bounds.height() - 1 > (bounds.width() * 4) + (min_knob_size * 2);
 }
 
 void ScrollBar::update_thumb_frame() {
@@ -1164,11 +1164,11 @@ gfx::Size ScrollBar::minimum_size() const {
   // NewGUI: without arrows (18.13) the thumb's room alone
   const float arrows = this->arrows() ? 1.0F : 0.0F;
   if (orientation_ == layout::Orientation::horizontal) {
-    min_size.w = arrows * 2 * v_scroll_bar_width + 2 * min_knob_size + 1;
+    min_size.w = (arrows * 2 * v_scroll_bar_width) + (2 * min_knob_size) + 1;
     min_size.h = breadth;
   } else {
     min_size.w = breadth;
-    min_size.h = arrows * 2 * h_scroll_bar_height + 2 * min_knob_size + 1;
+    min_size.h = (arrows * 2 * h_scroll_bar_height) + (2 * min_knob_size) + 1;
   }
 
   return min_size;

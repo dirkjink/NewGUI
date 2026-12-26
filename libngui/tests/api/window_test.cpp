@@ -518,8 +518,9 @@ class FontsTextSystem : public FixedTextSystem {
     {
       const std::scoped_lock lock(lock_);
       if (loaded_ != 0 && fonts_.size() == 2) {
-        fonts_.push_back(
-            {loaded_, text::FontRole::plain, std::as_bytes(std::span(bytes))});
+        fonts_.push_back({.id = loaded_,
+                          .role = text::FontRole::plain,
+                          .data = std::as_bytes(std::span(bytes))});
       }
     }
     return FixedTextSystem::shape(text, role);

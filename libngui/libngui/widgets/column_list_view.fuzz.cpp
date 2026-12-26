@@ -49,7 +49,7 @@ void collect(ngui::widgets::ColumnListView& list, ngui::widgets::Row* parent,
              bool visible, std::vector<Shown>* rows) {
   for (std::int32_t i = 0; i < list.count_rows(parent); i++) {
     ngui::widgets::Row* row = list.row_at(i, parent);
-    rows->push_back({row, parent, visible});
+    rows->push_back({.row = row, .parent = parent, .visible = visible});
     collect(list, row, visible && row->is_expanded(), rows);
   }
 }
@@ -258,7 +258,7 @@ LIBNGUI_FUZZ_TARGET(ColumnListView) {
         before.empty() ? nullptr : before[arg % before.size()].row;
     ngui::widgets::Row* other =
         before.empty() ? nullptr
-                       : before[(op / 16U + arg / 16U) % before.size()].row;
+                       : before[((op / 16U) + (arg / 16U)) % before.size()].row;
 
     // When
     apply(list, op, arg, some, other);

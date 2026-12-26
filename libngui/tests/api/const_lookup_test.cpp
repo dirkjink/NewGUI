@@ -239,8 +239,8 @@ TEST(ConstLookupTest, AConstColumnListGivesConstRowsAndColumns) {
   const widgets::Row* second_selected = read.next_selected(first_selected);
 
   // Then
-  using Row = widgets::Row;
-  using Column = widgets::Column;
+  using widgets::Column;
+  using widgets::Row;
   static_assert(std::is_same_v<decltype(list.row_at(0)), Row*>);
   static_assert(std::is_same_v<decltype(list.next_selected()), Row*>);
   static_assert(std::is_same_v<decltype(read.row_at(0)), const Row*>);

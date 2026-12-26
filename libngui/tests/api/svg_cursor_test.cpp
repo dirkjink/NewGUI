@@ -305,7 +305,7 @@ TEST(SvgCursorTest, ACursorFromSvgHasTheHotspotTheSvgMarks) {
   const auto pixel = [](const platform::extension::CursorImage& image, int x,
                         int y) {
     const std::size_t at =
-        (static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width) +
+        ((static_cast<std::size_t>(y) * static_cast<std::size_t>(image.width)) +
          static_cast<std::size_t>(x)) *
         4;
     return std::array<std::uint8_t, 4>{image.rgba[at], image.rgba[at + 1],
