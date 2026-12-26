@@ -80,6 +80,7 @@ option(LIBNGUI_WITH_BLEND2D "Build with Blend2D (vcpkg feature blend2d)" OFF)
 option(LIBNGUI_WITH_SDL3 "Build the SDL3 platform (vcpkg feature sdl3)" OFF)
 option(LIBNGUI_WITH_TEXT "Build the text subsystem (vcpkg feature text)" OFF)
 option(LIBNGUI_WITH_SVG "Build the vector icon renderer (vcpkg feature svg)" OFF)
+option(LIBNGUI_WITH_SOUND "Interface sounds (ADR-163); OFF leaves them out, the API stays" ON)
 # Off on macOS for now: Apple's ld -r leaves two of SDL's symbols global
 # there (ADR-120, implementation status). Remove the exception once
 # cmake/NguiHideSdl.cmake hides all of them.
@@ -284,6 +285,7 @@ target_sources(libngui
         libngui/widgets/separator.cpp
         libngui/gfx/shape.cpp
         libngui/widgets/slider.cpp
+        $<IF:$<BOOL:${LIBNGUI_WITH_SOUND}>,libngui/sound/sound.cpp,libngui/sound/null_sound.cpp>
         libngui/layout/space_layout_item.cpp
         libngui/widgets/spinner.cpp
         libngui/layout/split_layout.cpp
@@ -480,6 +482,7 @@ target_sources(libngui
         libngui/gfx/polygon.hpp
         libngui/widgets/pop_up_menu.hpp
         libngui/print/print_job.hpp
+        libngui/sound/sound.hpp
         libngui/property_info.hpp
         libngui/widgets/radio_button.hpp
         libngui/widgets/range.hpp
@@ -587,6 +590,7 @@ target_sources(libngui
         libngui/private/message_fields.hpp
         libngui/private/foundation/mime_table.hpp
         libngui/private/platform_event.hpp
+        libngui/sound/private/user_input.hpp
         libngui/print/private/print_panels.hpp
         libngui/private/foundation/process_info.hpp
         libngui/private/foundation/read_file.hpp
@@ -812,6 +816,7 @@ if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING)
             libngui/test/render.cpp
             libngui/test/report.cpp
             libngui/test/snapshot.cpp
+            libngui/test/sound_recorder.cpp
         HEADERS
             libngui/test/driver.hpp
             libngui/test/image.hpp
@@ -819,7 +824,8 @@ if(libngui_tests OR LIBNGUI_BUILD_TESTKIT OR LIBNGUI_FUZZING)
             libngui/test/lint.hpp
             libngui/test/look_calls.hpp
             libngui/test/render.hpp
-            libngui/test/snapshot.hpp)
+            libngui/test/snapshot.hpp
+            libngui/test/sound_recorder.hpp)
     target_link_libraries(libngui_testkit PUBLIC ngui::remote PRIVATE PNG::PNG)
     list(APPEND libngui_installed_targets libngui_testkit)
 endif()

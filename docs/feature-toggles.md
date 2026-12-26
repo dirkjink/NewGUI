@@ -52,6 +52,7 @@ An option that is ON turns its vcpkg feature on (section 1). `ngui::remote` (rem
 | Option | Default | Effect | Defined at |
 |---|---|---|---|
 | `LIBNGUI_HIDE_SDL` | ON, OFF on macOS | hides SDL's symbols from applications that use `ngui::sdl3` (ADR-120) | `libngui/CMakeLists.txt` |
+| `LIBNGUI_WITH_SOUND` | ON | interface sounds in `ngui::ngui` (ADR-163); OFF compiles `sound/null_sound.cpp` in place of `sound/sound.cpp`: the API stays and does nothing (`sound::is_available()`); off in the CI job "Default options" | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTS` | ON when NewGUI is the top-level project | unit, fuzz-regression and functional tests | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTKIT` | OFF | the test kit `ngui::testkit` for applications | `libngui/CMakeLists.txt` |
 | `LIBNGUI_BUILD_TESTKIT_MAIN` | ON | with the test kit, also `ngui::testkit_main` (needs GoogleTest) | `libngui/CMakeLists.txt` |
@@ -151,6 +152,7 @@ Except where noted, the code is in `libngui/libngui/application.cpp`.
 | `NGUI_COMMAND_KEY` | `ctrl`, `alt` | `Application` constructor | `Application::set_command_key()` | a warning, ignored | `command_key_from_environment()` |
 | `NGUI_REMOTE_CONTROL` | a switch | `Application` constructor | `Application::enable_remote_control()` | a warning, off; without `remote::install()` a message on stderr | `Application` constructor |
 | `NGUI_RECORD` | file name | `Application` constructor | `Application::start_recording(file)` | an error on stderr, also without `remote::install()` | `:369-378` |
+| `NGUI_SOUND` | a switch, on if unset | once, at the first use of `ngui::sound` | `sound::set_enabled()`; `NGUI_SOUND=0` takes precedence | a warning, ignored | `sound/sound.cpp` |
 | `NGUI_TRACE_FRAME` | a switch | once, at first use | none | a warning, off | `frame_trace.cpp` |
 | `NGUI_ICON_DIR` | directory of the system icons | at each icon lookup without a directory set in code | `IconUtils::set_system_icon_directory()`, which takes precedence | an icon is not found | `gfx/icon_utils.cpp:318-326` |
 | `NGUI_LANGUAGE` | list of languages, before `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`; `x-pseudo` for pseudo-localization | when the preferred languages are first needed | `LocaleRoster::set_preferred_languages()` | the next variable in the list | `locale/languages.cpp:131` |

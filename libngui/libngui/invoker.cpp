@@ -7,6 +7,7 @@
 #include <libngui/error.hpp>
 #include <libngui/handler.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/sound/private/user_input.hpp>
 
 #include <cstdint>
 #include <expected>
@@ -60,7 +61,11 @@ std::expected<void, Error> Invoker::invoke(const Message* message) {
   if (sent == nullptr) {
     return failure(ErrorCode::invalid_argument, "no message to send");
   }
-  return target_.send_message(*sent, reply_to_);
+  std::expected<void, Error> result = target_.send_message(*sent, reply_to_);
+  if (result.has_value()) {
+    sound::details::message_sent(sent->what);
+  }
+  return result;
 }
 
 }  // namespace ngui

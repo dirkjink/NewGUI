@@ -1,10 +1,10 @@
 # ADR-163: Sounds are assigned to messages
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-26  
 **Deciders:** Maintainer  
 **Related:** ADR-016 (replaceable defaults), ADR-067 (hidden typing, where Haiku beeps), ADR-075 (system libraries
-loaded at run time), ADR-150 (hooks may destroy), ADR-154 (a library a program opts in to)
+loaded at run time), ADR-154 (a library a program opts in to)
 
 ## Context
 
@@ -29,15 +29,17 @@ The options:
 
 ## Decision
 
-Option 3. Names are provisional until the first pull request.
+Option 3.
 
 ```cpp
 sound::assign(msg_delete, sound::Cue::removed);
-sound::assign(msg_save, sound::Effect::load(path));  // a WAV file of the program
-sound::play(sound::Cue::done);                       // the program knows that it worked
+sound::assign(msg_save, sound::Cue::done);
+sound::play(sound::Cue::error);  // only the program knows that it did not work
 ```
 
 ### What sounds
+
+Programs assign the cues below. Files of their own come with the player that can decode them.
 
 The first of these that applies:
 
@@ -49,13 +51,14 @@ There is no sound for a press, a menu that opens or the mouse over a widget. A p
 
 ### When it sounds
 
-- **As the message is sent**, not as it is received: a busy receiver would delay the sound.
-- **Only for the user.** The window marks the time in which it dispatches a mouse or key event, and `invoke()` plays an
-  assigned sound only within it. Scripting and calls from the program's own code are silent; `sound::play()` always
-  plays.
+- **As the message is sent**, not as it is received: a busy receiver would delay the sound. A message that could not
+  be sent is silent.
+- **Only for the user.** The looper marks the time in which it filters and dispatches a mouse or key event, the window
+  that of an item chosen in the system's menu bar and of an action of assistive technology. `Invoker::invoke()` plays an
+  assigned sound only within it. Scripting and calls from the program's own code are silent; `sound::play()` does not
+  ask who is behind it.
 - **At most one sound per input event**, and none for the repeats of a held key. The same sound does not start again
   within 50 ms.
-- **Before the message is sent**, because the widget may be gone afterwards (ADR-150).
 
 ### The cues
 
@@ -144,8 +147,7 @@ case with a stand-in library, as `tests/print/fake_cups.cpp` does for CUPS.
 
 - A program has to assign its sounds; NewGUI cannot know what a message means.
 - `what` is unique only within a program. Two parts of it that use the same code share the sound.
-- The mark for the user's input is new state in the dispatch of a window, and every path of input has to set it, also
-  the system menu bar of macOS.
+- The mark for the user's input is new state of each thread that dispatches, and every path of input has to set it.
 - `sound::play()` can stay silent although the program did everything right, because the system's setting says so.
 - On Linux a system with ALSA only has no sounds, and the player needs a thread of its own, because
   `libpulse-simple` blocks.
