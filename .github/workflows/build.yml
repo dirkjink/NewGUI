@@ -311,10 +311,11 @@ jobs:
   # (.github/scripts/tidy-changed.py: a build file of a program
   # package or of a library's tests adds that directory's files; one
   # of the root or a library, .clang-tidy, the presets or vcpkg build the
-  # whole preset, 75 to 130 minutes, hence the limit of 180; changed comments
-  # in CMake files count for nothing). The whole run for a push to main is
-  # tidy.yml's: here it would hold this workflow's concurrency group for two
-  # hours, and most states of main would never be built as a whole.
+  # whole preset, 30 to 40 minutes; the limit of 180 is from clang-tidy 20,
+  # which took 75 to 130; changed comments in CMake files count for
+  # nothing). The whole run for a push to main is tidy.yml's: here it would
+  # hold this workflow's concurrency group for that time, and fewer states of
+  # main would be built as a whole.
   presets:
     name: Preset ${{ matrix.preset }} (gcc-13)
     needs: changes

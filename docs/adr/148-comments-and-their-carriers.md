@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-12-19  
-**Last updated:** 2026-12-20  
+**Last updated:** 2026-12-26  
 **Deciders:** Maintainer  
 **Related:** ADR-138 (the failure contract the ownership terms rest on), ADR-134 (the migration that renamed
 identifiers and left prose behind), ADR-137 (`[[nodiscard]]` as a carrier), ADR-019 (loopers are detached),
@@ -93,7 +93,8 @@ three labels of a test's rationale block. Two more mark reasoning that has no ot
 - **clang-tidy (QA-4):** the job "Preset tidy" runs on Linux and lints what a Linux build compiles. Sources that
   only Windows or macOS compile (nine Windows files, thirteen Objective-C++ files) and the native branches of
   shared sources are outside it. They are covered by the warnings-as-errors builds of their platforms and by
-  clang-format. A lint job per platform is not added while the Linux one takes over an hour.
+  clang-format. A lint job per platform was not added because the Linux one took over an hour. Since clang-tidy 23
+  (2026-12-26) that one takes 30 to 40 minutes, so this reason is gone; whether to add such jobs is open.
 
 ## Consequences
 
