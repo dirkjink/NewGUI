@@ -5,10 +5,10 @@
 # clang-tidy over every file a Linux build compiles (preset "tidy"), for main
 # and weekly. A pull request is analyzed by build.yml, only the files it can
 # affect; what that selection misses surfaces here. A workflow with a
-# concurrency group of its own, because the run takes 75 to 130 minutes: in
-# build.yml's group it held back all other jobs, and a waiting run is
-# replaced by the next push. Here too a push replaces the run that waits, not
-# the one under way.
+# concurrency group of its own, because the run takes 30 to 40 minutes (75 to
+# 130 with clang-tidy 20): in build.yml's group it held back all other jobs,
+# and a waiting run is replaced by the next push. Here too a push replaces the
+# run that waits, not the one under way.
 #
 # All actions are pinned to commit SHAs, as in build.yml.
 
