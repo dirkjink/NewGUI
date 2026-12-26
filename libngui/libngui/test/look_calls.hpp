@@ -390,17 +390,19 @@ struct LookCall {
        look::ListKind::sidebar_list, look::ListKind::sidebar_outline});
   for (std::size_t i = 0; i < std::size(kinds); i++) {
     const look::ListKind kind = kinds.at(i);
-    calls.push_back(
-        {row_names.at(i), [=, &look](look::DrawContext& c, gfx::Rect& r,
-                                     look::ControlStateFlags f) {
-           look.draw_list_row(c, {r.x0, r.y0, r.x1, r.y0 + 24}, panel, f, kind);
-         }});
-    calls.push_back(
-        {latch_names.at(i), [=, &look](look::DrawContext& c, gfx::Rect& r,
-                                       look::ControlStateFlags f) {
-           look.draw_list_latch(c, {r.x0, r.y0, r.x0 + 14, r.y0 + 14}, panel,
-                                true, f, kind);
-         }});
+    calls.push_back({.name = row_names.at(i),
+                     .draw = [=, &look](look::DrawContext& c, gfx::Rect& r,
+                                        look::ControlStateFlags f) {
+                       look.draw_list_row(c, {r.x0, r.y0, r.x1, r.y0 + 24},
+                                          panel, f, kind);
+                     }});
+    calls.push_back({.name = latch_names.at(i),
+                     .draw = [=, &look](look::DrawContext& c, gfx::Rect& r,
+                                        look::ControlStateFlags f) {
+                       look.draw_list_latch(c,
+                                            {r.x0, r.y0, r.x0 + 14, r.y0 + 14},
+                                            panel, true, f, kind);
+                     }});
   }
   static const auto well_names = std::to_array<const char*>(
       {"DrawColorWell Default", "DrawColorWell Minimal",
@@ -411,8 +413,9 @@ struct LookCall {
   for (std::size_t i = 0; i < std::size(styles); i++) {
     const look::ColorWellStyle style = styles.at(i);
     calls.push_back(
-        {well_names.at(i), [=, &look](look::DrawContext& c, gfx::Rect& r,
-                                      look::ControlStateFlags f) {
+        {.name = well_names.at(i),
+         .draw = [=, &look](look::DrawContext& c, gfx::Rect& r,
+                            look::ControlStateFlags f) {
            const gfx::Size size = look.color_well_size(c.text, style);
            look.draw_color_well(c, {r.x0, r.y0, r.x0 + size.w, r.y0 + size.h},
                                 panel, red, style, f);

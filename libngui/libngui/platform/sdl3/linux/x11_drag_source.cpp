@@ -423,7 +423,11 @@ bool request_of(const Xlib& x, const XSelectionRequestEvent& request) {
       (void)x.change_property(drag.display, request.requestor, property,
                               drag.atoms.incr, 32, PropModeReplace,
                               property_data(&size), 1);
-      drag.transfers.push_back({request.requestor, property, i, 0, selected});
+      drag.transfers.push_back({.requestor = request.requestor,
+                                .property = property,
+                                .type = i,
+                                .offset = 0,
+                                .selected = selected});
     } else {
       (void)x.change_property(
           drag.display, request.requestor, property, type, 8, PropModeReplace,

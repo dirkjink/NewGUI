@@ -258,10 +258,10 @@ void SdlWindow::set_text_input_area(gfx::Rect rect, std::int32_t cursor) {
     if (state->guarded.window == nullptr) {
       return;
     }
-    const SDL_Rect area{static_cast<int>(std::lround(rect.x0)),
-                        static_cast<int>(std::lround(rect.y0)),
-                        static_cast<int>(std::lround(rect.width())),
-                        static_cast<int>(std::lround(rect.height()))};
+    const SDL_Rect area{.x = static_cast<int>(std::lround(rect.x0)),
+                        .y = static_cast<int>(std::lround(rect.y0)),
+                        .w = static_cast<int>(std::lround(rect.width())),
+                        .h = static_cast<int>(std::lround(rect.height()))};
     (void)SDL_SetTextInputArea(state->guarded.window, &area, cursor);
   });
 }

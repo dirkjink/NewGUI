@@ -68,7 +68,7 @@ class OverlayLook : public StubLook {
                                look::ControlStateFlags flags,
                                layout::Orientation /*orientation*/,
                                float opacity) const override {
-    drawn().push_back({opacity, flags});
+    drawn().push_back({.opacity = opacity, .flags = flags});
   }
 };
 

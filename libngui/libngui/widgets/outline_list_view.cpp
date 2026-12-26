@@ -944,7 +944,7 @@ void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
     blocks.clear();
     for (std::int32_t i = range.begin; i < range.end;) {
       const std::int32_t block_end = i + subtree_size.at(full_list_item_at(i));
-      blocks.push_back({i, block_end});
+      blocks.push_back({.begin = i, .end = block_end});
       i = block_end;
     }
 
@@ -972,7 +972,7 @@ void OutlineListView::sort_range(std::int32_t begin, std::int32_t end,
     for (const Block& block : blocks) {
       const std::int32_t size = block.end - block.begin;
       if (size > 1) {
-        ranges.push_back({i + 1, i + size});
+        ranges.push_back({.begin = i + 1, .end = i + size});
       }
       i += size;
     }
@@ -1012,7 +1012,8 @@ void OutlineListView::restructure(
       ancestors.pop_back();
     }
     const bool visible = ancestors.empty() || ancestors.back().shows_subitems;
-    ancestors.push_back({item->level_, visible && item->is_expanded()});
+    ancestors.push_back({.level = item->level_,
+                         .shows_subitems = visible && item->is_expanded()});
 
     if (visible) {
       visible_items.push_back(item);

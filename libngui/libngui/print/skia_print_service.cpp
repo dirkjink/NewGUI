@@ -184,8 +184,10 @@ std::vector<PrinterInfo> SkiaPrintService::printers() const {
   std::vector<PrinterInfo> printers = system_printers(data_->options);
   const bool has_default = std::ranges::any_of(
       printers, [](const PrinterInfo& printer) { return printer.is_default; });
-  printers.push_back(
-      {std::string(pdf_file_printer), "PDF file", !has_default, true});
+  printers.push_back({.name = std::string(pdf_file_printer),
+                      .description = "PDF file",
+                      .is_default = !has_default,
+                      .writes_file = true});
   return printers;
 }
 

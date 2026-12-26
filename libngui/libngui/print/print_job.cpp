@@ -97,7 +97,7 @@ struct PrintJob::Data {
 
 PrintPage& PrintJob::Data::current_page(gfx::Size size) {
   if (!page_open) {
-    pages.push_back({size, {}});
+    pages.push_back({.size = size, .placements = {}});
     page_open = true;
   }
   return pages.back();
@@ -257,10 +257,11 @@ std::expected<void, Error> PrintJob::draw_list(gfx::DisplayListRef list,
     return failure(ErrorCode::invalid_argument, "the job is not begun");
   }
   PrintPage& page = data_->current_page({paper.width(), paper.height()});
-  page.placements.push_back({std::move(list),
-                             area,
-                             {printable.x0 + where.x, printable.y0 + where.y},
-                             points_per_pixel});
+  page.placements.push_back(
+      {.list = std::move(list),
+       .area = area,
+       .at = {printable.x0 + where.x, printable.y0 + where.y},
+       .points_per_pixel = points_per_pixel});
   return {};
 }
 

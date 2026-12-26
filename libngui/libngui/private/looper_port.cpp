@@ -421,7 +421,10 @@ void LooperThreads::starting(std::uint64_t serial, Messenger looper,
                              std::string name) {
   LooperThreadList& list = thread_list();
   const std::scoped_lock lock(list.lock);
-  list.threads.push_back({serial, std::move(looper), std::move(name), false});
+  list.threads.push_back({.serial = serial,
+                          .looper = std::move(looper),
+                          .name = std::move(name),
+                          .asked = false});
   // a quit_all() under way quits it as well
   list.changed.notify_all();
 }

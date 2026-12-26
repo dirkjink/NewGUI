@@ -119,14 +119,15 @@ platform::extension::WindowFrameLayout LookFrame::layout(gfx::Size size) const {
     const gfx::Rect button = decorator_->button_rect(region);
     if (button.x1 > button.x0 && button.y1 > button.y0) {
       layout.areas.push_back(
-          {moved(button), platform::extension::WindowFrameHit::normal});
+          {.rect = moved(button),
+           .hit = platform::extension::WindowFrameHit::normal});
     }
   }
   if (const gfx::Rect corner = decorator_->resize_rect();
       corner.x1 > corner.x0 && corner.y1 > corner.y0) {
     layout.areas.push_back(
-        {moved(corner),
-         platform::extension::WindowFrameHit::resize_bottom_right});
+        {.rect = moved(corner),
+         .hit = platform::extension::WindowFrameHit::resize_bottom_right});
   }
   // NewGUI (18.9): the borders and corners that resize, before the
   // frame's parts that move
@@ -135,12 +136,13 @@ platform::extension::WindowFrameLayout LookFrame::layout(gfx::Size size) const {
          decorator_->resize_areas()) {
       if (const std::optional<platform::extension::WindowFrameHit> hit =
               resize_hit(area.region)) {
-        layout.areas.push_back({moved(area.rect), *hit});
+        layout.areas.push_back({.rect = moved(area.rect), .hit = *hit});
       }
     }
   }
   for (const gfx::Rect& area : layout.shape) {
-    layout.areas.push_back({area, platform::extension::WindowFrameHit::move});
+    layout.areas.push_back(
+        {.rect = area, .hit = platform::extension::WindowFrameHit::move});
   }
   return layout;
 }

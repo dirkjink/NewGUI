@@ -141,8 +141,8 @@ std::expected<void, Error> SdlPlatform::show_file_dialog(
     request->patterns.push_back(pattern);
   }
   for (std::size_t i = 0; i < request->names.size(); i++) {
-    request->filters.push_back(
-        {request->names[i].c_str(), request->patterns[i].c_str()});
+    request->filters.push_back({.name = request->names[i].c_str(),
+                                .pattern = request->patterns[i].c_str()});
   }
   request->done = std::move(done);
 

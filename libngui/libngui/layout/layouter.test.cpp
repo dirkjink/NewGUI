@@ -47,7 +47,8 @@ std::vector<Placed> lay_out(layout::details::Layouter& layouter, float size,
   std::vector<Placed> placed;
   placed.reserve(static_cast<std::size_t>(count));
   for (std::int32_t i = 0; i < count; i++) {
-    placed.push_back({info->element_location(i), info->element_size(i)});
+    placed.push_back(
+        {.location = info->element_location(i), .size = info->element_size(i)});
   }
   return placed;
 }

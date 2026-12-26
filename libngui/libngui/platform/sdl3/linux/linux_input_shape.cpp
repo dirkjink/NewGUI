@@ -357,10 +357,11 @@ bool set_input_shape_x11(void* display, std::uint64_t window,
     rectangles.reserve(input.size());
     for (const gfx::Rect& rect : input) {
       const WholeRect area = to_whole(rect);
-      rectangles.push_back({static_cast<short>(area.x),
-                            static_cast<short>(area.y),
-                            static_cast<unsigned short>(area.width),
-                            static_cast<unsigned short>(area.height)});
+      rectangles.push_back(
+          {.x = static_cast<short>(area.x),
+           .y = static_cast<short>(area.y),
+           .width = static_cast<unsigned short>(area.width),
+           .height = static_cast<unsigned short>(area.height)});
     }
     shape->combine_rectangles(
         x_display, x_window, ShapeInput, 0, 0, rectangles.data(),

@@ -44,7 +44,9 @@ std::expected<void, Error> BackendRegistry::add(std::string name, int priority,
     return failure(ErrorCode::already_exists,
                    "the backend \"" + name + "\" is registered");
   }
-  entries_.push_back({std::move(name), priority, std::move(factory)});
+  entries_.push_back({.name = std::move(name),
+                      .priority = priority,
+                      .factory = std::move(factory)});
   // Highest priority first; equal priorities keep the order of
   // registration.
   std::ranges::stable_sort(entries_, std::greater<>(), &Entry::priority);

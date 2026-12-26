@@ -256,7 +256,10 @@ void Window::update_modal() {
     return modal.window == this;
   });
   if (is_modal() && !is_hidden()) {
-    registry.modal.push_back({this, Messenger(this), feel_, subset_});
+    registry.modal.push_back({.window = this,
+                              .messenger = Messenger(this),
+                              .feel = feel_,
+                              .subset = subset_});
   }
 }
 
@@ -301,7 +304,9 @@ std::vector<details::WindowEntry> details::window_entries() {
   std::vector<details::WindowEntry> entries;
   entries.reserve(registry.windows.size());
   for (const details::WindowRecord& record : registry.windows) {
-    entries.push_back({record.messenger, record.title, record.serial});
+    entries.push_back({.messenger = record.messenger,
+                       .title = record.title,
+                       .serial = record.serial});
   }
   return entries;
 }

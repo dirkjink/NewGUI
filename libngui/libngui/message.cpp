@@ -356,8 +356,10 @@ std::vector<FieldInfo> Message::fields(TypeCode type) const {
   std::vector<FieldInfo> fields;
   for (const Field& field : fields_) {
     if (matches(type, field.type)) {
-      fields.push_back({field.name, field.type,
-                        static_cast<std::int32_t>(field.items.size())});
+      fields.push_back(
+          {.name = field.name,
+           .type = field.type,
+           .count = static_cast<std::int32_t>(field.items.size())});
     }
   }
   return fields;
@@ -465,7 +467,7 @@ std::expected<void, Error> Message::add(std::string_view name, TypeCode type,
   }
   Field* field = find_field(name);
   if (field == nullptr) {
-    fields_.push_back({std::string(name), type, {}});
+    fields_.push_back({.name = std::string(name), .type = type, .items = {}});
     field = &fields_.back();
   } else if (field->type != type) {
     return std::unexpected(wrong_type(name));

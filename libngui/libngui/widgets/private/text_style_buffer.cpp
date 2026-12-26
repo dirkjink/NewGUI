@@ -199,7 +199,8 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
   if (runs_.empty()) {
     // the first run: the font and color as given
-    runs_.push_back({from_offset, TextStyle{.font = *font, .color = *color}});
+    runs_.push_back({.offset = from_offset,
+                     .style = TextStyle{.font = *font, .color = *color}});
     return;
   }
 
@@ -227,7 +228,8 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
     if (style != run_desc.style) {
       if (offset > run_desc.offset) {
-        runs_.insert(runs_.begin() + run_index + 1, {offset, style});
+        runs_.insert(runs_.begin() + run_index + 1,
+                     {.offset = offset, .style = style});
         run_index++;
       } else {
         runs_[static_cast<std::size_t>(run_index)].style = style;
@@ -235,7 +237,7 @@ void TextStyleBuffer::set_style_range(std::int32_t from_offset,
 
       if (to_offset < run_end) {
         runs_.insert(runs_.begin() + run_index + 1,
-                     {to_offset, run_desc.style});
+                     {.offset = to_offset, .style = run_desc.style});
       }
     }
 

@@ -545,7 +545,8 @@ std::vector<text::TextStyleRun> TextView::layout_runs() const {
   std::vector<text::TextStyleRun> runs;
   if (styles_->num_runs() == 0) {
     const details::TextStyle& style = styles_->null_style();
-    runs.push_back({0, style.font.spec(), style.color});
+    runs.push_back(
+        {.start = 0, .font = style.font.spec(), .color = style.color});
     return runs;
   }
 
@@ -553,8 +554,9 @@ std::vector<text::TextStyleRun> TextView::layout_runs() const {
     const details::TextStyleRunEntry& run = styles_->run_at(i);
     // the first run from the start
     const std::int32_t start = i == 0 ? 0 : std::max(run.offset, 0);
-    runs.push_back({static_cast<std::size_t>(start), run.style.font.spec(),
-                    run.style.color});
+    runs.push_back({.start = static_cast<std::size_t>(start),
+                    .font = run.style.font.spec(),
+                    .color = run.style.color});
   }
   return runs;
 }
@@ -603,8 +605,9 @@ TextRunArray TextView::resolved_runs(
     const std::vector<details::TextStyleRunEntry>& runs) const {
   TextRunArray run_array;
   for (const details::TextStyleRunEntry& run : runs) {
-    run_array.push_back(
-        {run.offset, run.style.font, resolved_color(run.style.color)});
+    run_array.push_back({.offset = run.offset,
+                         .font = run.style.font,
+                         .color = resolved_color(run.style.color)});
   }
   return run_array;
 }

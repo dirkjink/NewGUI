@@ -485,7 +485,7 @@ void ColumnListView::resize_column_to_preferred(std::int32_t index) {
   std::vector<Pending> pending;
   pending.reserve(rows_.size());
   for (std::unique_ptr<Row> const& row : rows_) {
-    pending.push_back({row.get(), 0});
+    pending.push_back({.row = row.get(), .level = 0});
   }
   while (!pending.empty()) {
     const Pending current = pending.back();
@@ -499,7 +499,7 @@ void ColumnListView::resize_column_to_preferred(std::int32_t index) {
       width = std::max(width, field_width);
     }
     for (std::unique_ptr<Row> const& child : current.row->children_) {
-      pending.push_back({child.get(), current.level + 1});
+      pending.push_back({.row = child.get(), .level = current.level + 1});
     }
   }
 

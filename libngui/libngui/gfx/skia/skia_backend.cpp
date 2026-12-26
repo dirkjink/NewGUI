@@ -282,7 +282,7 @@ void fit_gpu_surface(SkiaSurface& surface, Size device, bool linear) {
 #endif
 
 SkColor4f to_sk_color(const Color& color) {
-  return {color.r, color.g, color.b, color.a};
+  return {.fR = color.r, .fG = color.g, .fB = color.b, .fA = color.a};
 }
 
 // Butt for any other value, as a record read from bytes may hold one.

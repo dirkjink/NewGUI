@@ -426,7 +426,7 @@ TEST(DisplayListTest, ItemsAndClipPartsCountAsOperations) {
   std::vector<Line> many_lines;
   for (int i = 0; i < 1024; i++) {
     const auto y = static_cast<float>(i);
-    many_lines.push_back({{0, y}, {1, y}, red});
+    many_lines.push_back({.p0 = {0, y}, .p1 = {1, y}, .color = red});
   }
   details::DisplayListBuilder lines_builder({0, 0, 1, 1});
   lines_builder.draw_lines(lines_builder.add_clip(Region(

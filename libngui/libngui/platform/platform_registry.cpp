@@ -47,7 +47,9 @@ std::expected<void, Error> PlatformRegistry::add(std::string name, int priority,
     return failure(ErrorCode::already_exists,
                    "the platform \"" + name + "\" is registered");
   }
-  entries_.push_back({std::move(name), priority, std::move(factory)});
+  entries_.push_back({.name = std::move(name),
+                      .priority = priority,
+                      .factory = std::move(factory)});
   std::ranges::stable_sort(entries_, std::ranges::greater(), &Entry::priority);
   return {};
 }

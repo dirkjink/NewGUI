@@ -49,7 +49,9 @@ std::vector<LabelRun> runs_of(const look::ControlLook& look, gfx::Color base,
     for (const gfx::Op op : list.ops()) {
       if (op.code() == gfx::OpCode::draw_glyph_run) {
         const auto& record = op.as<gfx::GlyphRunRecord>();
-        runs.push_back({op.false_bold_width(), record.color, record.origin});
+        runs.push_back({.bold = op.false_bold_width(),
+                        .color = record.color,
+                        .origin = record.origin});
       } else if (op.code() == gfx::OpCode::draw_list) {
         self(self, *list.children()[op.as<gfx::ListRecord>().child]);
       }

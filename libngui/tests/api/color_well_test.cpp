@@ -545,7 +545,8 @@ class WellLook : public StubLook {
                        const gfx::Color& /*base*/, const gfx::Color& color,
                        look::ColorWellStyle style,
                        look::ControlStateFlags flags) const override {
-    wells().push_back({rect, color, style, flags});
+    wells().push_back(
+        {.rect = rect, .color = color, .style = style, .flags = flags});
   }
 };
 

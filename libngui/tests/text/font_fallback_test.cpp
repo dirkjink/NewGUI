@@ -52,7 +52,9 @@ class TestSource : public FontSource {
       char32_t code_point, const text::FontFamilyStyle& like) const override {
     {
       const std::scoped_lock lock(lock_);
-      requests_->push_back({code_point, like.family, like.style});
+      requests_->push_back({.code_point = code_point,
+                            .family = like.family,
+                            .style = like.style});
     }
     if (code_point >= 0x4e00 && code_point <= 0x9fff) {
       return FontLocation{.path = collection, .face_index = 0};

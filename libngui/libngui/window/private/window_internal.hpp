@@ -164,10 +164,11 @@ ViewType* view_at(ViewType* view, gfx::Point point) {
     if (!rect.is_finite()) {
       continue;
     }
-    areas.push_back({device(std::floor(static_cast<double>(rect.x0) * scale)),
-                     device(std::floor(static_cast<double>(rect.y0) * scale)),
-                     device(std::ceil(static_cast<double>(rect.x1) * scale)),
-                     device(std::ceil(static_cast<double>(rect.y1) * scale))});
+    areas.push_back(
+        {.x0 = device(std::floor(static_cast<double>(rect.x0) * scale)),
+         .y0 = device(std::floor(static_cast<double>(rect.y0) * scale)),
+         .x1 = device(std::ceil(static_cast<double>(rect.x1) * scale)),
+         .y1 = device(std::ceil(static_cast<double>(rect.y1) * scale))});
   }
   return window.present(*pixels, areas);
 }

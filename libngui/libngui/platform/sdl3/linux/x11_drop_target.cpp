@@ -330,8 +330,8 @@ void selection_of(const Xlib& x, const XSelectionEvent& selection,
       if (value->data != nullptr && value->format == 8 && !value->more) {
         const std::span<const std::byte> bytes = bytes_of(*value);
         target.items.push_back(
-            {target.pending.front().second,
-             std::vector<std::byte>(bytes.begin(), bytes.end())});
+            {.type = target.pending.front().second,
+             .data = std::vector<std::byte>(bytes.begin(), bytes.end())});
       }
     }
   }
@@ -357,7 +357,8 @@ void piece_of(const Xlib& x, const XPropertyEvent& property, Target& target) {
   target.incremental = false;
   if (std::optional<std::vector<std::byte>> all = target.incoming.release();
       all.has_value()) {
-    target.items.push_back({target.pending.front().second, *std::move(all)});
+    target.items.push_back(
+        {.type = target.pending.front().second, .data = *std::move(all)});
   }
   target.pending.pop_front();
   request_next(x, property.window, target);

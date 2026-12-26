@@ -277,8 +277,11 @@ class FontconfigSource final : public FontSource {
       (void)fc_->pattern_get_integer(font, spacing_object, 0, &spacing);
       const FontFaceFlags face = details::face_of_weight(
           weight, fontconfig_weights, slant >= slant_italic);
-      list.push_back(
-          {std::move(*found), family, style, face, spacing >= spacing_mono});
+      list.push_back({.location = std::move(*found),
+                      .family = family,
+                      .style = style,
+                      .face = face,
+                      .fixed = spacing >= spacing_mono});
     }
     std::ranges::sort(list, [](const SourceFont& a, const SourceFont& b) {
       return std::tie(a.family, a.style) < std::tie(b.family, b.style);

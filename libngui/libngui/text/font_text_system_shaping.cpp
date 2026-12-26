@@ -58,8 +58,8 @@ std::vector<CodePoint> decoded_code_points(std::string_view text) {
       hb_buffer_get_glyph_infos(buffer.get(), &count);
   code_points.reserve(count);
   for (const hb_glyph_info_t& info : std::span(infos, count)) {
-    code_points.push_back(
-        {static_cast<char32_t>(info.codepoint), info.cluster});
+    code_points.push_back({.value = static_cast<char32_t>(info.codepoint),
+                           .offset = info.cluster});
   }
   return code_points;
 }
@@ -105,7 +105,9 @@ bool has_right_to_left(std::string_view text) {
 class BidiText {
  public:
   explicit BidiText(std::string_view text)
-      : sequence_{SBStringEncodingUTF8, text.data(), text.size()},
+      : sequence_{.stringEncoding = SBStringEncodingUTF8,
+                  .stringBuffer = text.data(),
+                  .stringLength = text.size()},
         algorithm_(SBAlgorithmCreate(&sequence_)),
         size_(text.size()) {}
 
@@ -180,9 +182,11 @@ class Bidi {
     }
     for (const SBRun& item :
          std::span(SBLineGetRunsPtr(line), SBLineGetRunCount(line))) {
-      runs.push_back({item.offset, item.offset + item.length,
-                      (item.level & 1) != 0 ? TextDirection::right_to_left
-                                            : TextDirection::left_to_right});
+      runs.push_back({.start = item.offset,
+                      .end = item.offset + item.length,
+                      .direction = (item.level & 1) != 0
+                                       ? TextDirection::right_to_left
+                                       : TextDirection::left_to_right});
     }
     SBLineRelease(line);
     return runs;
@@ -373,7 +377,9 @@ ShapedText FontTextSystem::do_shape(std::string_view text,
   // other (UAX #9; left to right without right-to-left characters).
   std::vector<DirectionRun> runs;
   if (!has_right_to_left(text)) {
-    runs.push_back({0, text.size(), TextDirection::left_to_right});
+    runs.push_back({.start = 0,
+                    .end = text.size(),
+                    .direction = TextDirection::left_to_right});
   } else {
     // the types of the whole text once, not again for each paragraph
     const BidiText types(text);
@@ -382,7 +388,9 @@ ShapedText FontTextSystem::do_shape(std::string_view text,
       const Bidi bidi(types, paragraph);
       const std::size_t end = bidi.paragraph_end();
       if (end <= paragraph) {
-        runs.push_back({paragraph, text.size(), TextDirection::left_to_right});
+        runs.push_back({.start = paragraph,
+                        .end = text.size(),
+                        .direction = TextDirection::left_to_right});
         break;
       }
       for (const DirectionRun& run : bidi.line(paragraph, end)) {
@@ -461,7 +469,7 @@ void FontTextSystem::shape_range(ShapedText* shaped,
   std::size_t begin = run.start;
   for (const auto& [end, font] :
        itemize(text.substr(run.start, run.end - run.start), primary)) {
-    pieces.push_back({begin, run.start + end, font});
+    pieces.push_back({.begin = begin, .end = run.start + end, .font = font});
     begin = run.start + end;
   }
   if (right_to_left) {
@@ -500,7 +508,8 @@ void FontTextSystem::shape_range(ShapedText* shaped,
       x += whole_pixels ? std::round(advance) : advance;
     }
     *pen += x;
-    fonts->push_back({piece.font->file.id, shaped->glyphs.size()});
+    fonts->push_back(
+        {.font = piece.font->file.id, .end = shaped->glyphs.size()});
   }
 }
 

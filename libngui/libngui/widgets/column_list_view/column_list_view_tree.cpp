@@ -339,10 +339,13 @@ const std::vector<ColumnListView::VisibleRow>& ColumnListView::visible_rows()
     // NewGUI (18.17): as high as the look makes the row
     const float height = look().list_row_height(row->height_);
     visible_rows_.push_back(
-        {row, top, static_cast<std::int32_t>(stack.size()) - 1, height});
+        {.row = row,
+         .top = top,
+         .level = static_cast<std::int32_t>(stack.size()) - 1,
+         .height = height});
     top += height;
     if (row->is_expanded_ && !row->children_.empty()) {
-      stack.push_back({&row->children_, 0});
+      stack.push_back({.rows = &row->children_, .next = 0});
     }
   }
 

@@ -364,7 +364,11 @@ TEST_F(RecordingFilesTest, ASavedRecordingIsPrivate) {
                      .windows = {{"Main"}}};
   Message key(msg_key_down);
   (void)key.add_string("bytes", "s");
-  recording.events.push_back({250ms, 0, -1, false, key});
+  recording.events.push_back({.time = 250ms,
+                              .window = 0,
+                              .popup = -1,
+                              .masked = false,
+                              .message = key});
   const std::filesystem::path old = temporary_file("ngui-private-old");
   const std::filesystem::path fresh = temporary_file("ngui-private-new");
   std::error_code ignored;
