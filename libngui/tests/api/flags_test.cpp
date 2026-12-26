@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <type_traits>
 
+// In a named namespace, as the enumerations of the library and of programs.
+// NOLINTBEGIN(misc-use-internal-linkage)
 namespace test_flags {
 
 enum class State : std::uint32_t {
@@ -29,6 +31,7 @@ LIBNGUI_FLAG_ENUM(Border)
 enum class NotOptedIn : std::uint8_t { a = 1 };
 
 }  // namespace test_flags
+// NOLINTEND(misc-use-internal-linkage)
 
 namespace {
 

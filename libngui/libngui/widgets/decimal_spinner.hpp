@@ -131,6 +131,8 @@ class LIBNGUI_EXPORT DecimalSpinner : public AbstractSpinner {
 
   /// The value (it hides Control's int32 value()).
   /// \return The value, within the range.
+  // Hides Control's on purpose, as documented.
+  // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
   [[nodiscard]] double value() const;
   /// As set_value(double).
   /// \param value The new value, converted to double.

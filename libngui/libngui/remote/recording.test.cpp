@@ -894,6 +894,8 @@ ToolRun run_replay(const std::string& arguments) {
   // two: quoted once more, the tool's and the file's quotes stay
   FILE* pipe = _popen(("\"" + command + "\"").c_str(), "r");
 #  else
+  // The command is the test's own.
+  // NOLINTNEXTLINE(bugprone-command-processor)
   FILE* pipe = popen(command.c_str(), "r");
 #  endif
   ToolRun run{.output = {}, .status = -1};

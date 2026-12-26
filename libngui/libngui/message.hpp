@@ -1667,6 +1667,8 @@ class LIBNGUI_EXPORT Message {
 
   struct Field {
     std::string name;
+    // add() sets it; there is no type code for "none".
+    // NOLINTNEXTLINE(bugprone-invalid-enum-default-initialization)
     TypeCode type{};
     // Invariant: never empty, a field exists only while it has an item.
     // FieldInfo::count ("at least 1") and the item-0 forms of replace_*() and

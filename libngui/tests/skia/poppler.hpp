@@ -44,6 +44,8 @@ inline Image raster(std::span<const std::byte> bytes, int dpi, int page = 1) {
                               " -f " + std::to_string(page) + " -l " +
                               std::to_string(page) + " \"" + pdf.string() +
                               "\" \"" + png.string() + "\"";
+  // The command is the test's own.
+  // NOLINTNEXTLINE(bugprone-command-processor)
   if (std::system(command.c_str()) != 0) {
     return {};
   }
@@ -73,6 +75,8 @@ inline std::string text_of(std::span<const std::byte> bytes) {
   const std::string command = std::string("\"") + LIBNGUI_TEST_PDFTOTEXT +
                               "\" \"" + pdf.string() + "\" \"" + text.string() +
                               "\"";
+  // The command is the test's own.
+  // NOLINTNEXTLINE(bugprone-command-processor)
   if (std::system(command.c_str()) != 0) {
     return {};
   }

@@ -602,6 +602,8 @@ HeyRun run_hey(const std::string& arguments) {
 #  if LIBNGUI_IS(OS_WINDOWS)
   FILE* pipe = _popen(command.c_str(), "r");
 #  else
+  // The command is the test's own.
+  // NOLINTNEXTLINE(bugprone-command-processor)
   FILE* pipe = popen(command.c_str(), "r");
 #  endif
   HeyRun run{.output = {}, .status = -1};

@@ -36,6 +36,8 @@ namespace {
 // printed on both streams.
 std::pair<int, std::string> run_shell(const std::string& command) {
   std::string output;
+  // The command is the test's own.
+  // NOLINTNEXTLINE(bugprone-command-processor)
   FILE* pipe = popen((command + " 2>&1").c_str(), "r");
   if (pipe == nullptr) {
     return {-1, output};
