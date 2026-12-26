@@ -258,8 +258,8 @@ void Spinner::set_value_from_text() {
     text.remove_prefix(1);
   }
   std::int64_t value = 0;
-  const std::from_chars_result result =
-      std::from_chars(text.data(), text.data() + text.size(), value);
+  const std::from_chars_result result = std::from_chars(
+      std::to_address(text.begin()), std::to_address(text.end()), value);
   // NewGUI: text that is no number keeps the value and shows it again, as
   // in DecimalSpinner (atol() made it 0)
   if (result.ec == std::errc::invalid_argument) {

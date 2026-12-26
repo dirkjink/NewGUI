@@ -50,7 +50,7 @@ LIBNGUI_FUZZ_TARGET(ControlIcon) {
   ngui::gfx::Bitmap bitmap({0, 0, width, height}, space);
   if (bitmap.is_valid() && !bitmap.bits().empty()) {
     const std::size_t size = std::min(bitmap.bits().size(), data.size() - 4);
-    std::memcpy(bitmap.bits().data(), data.data() + 4, size);
+    std::memcpy(bitmap.bits().data(), data.subspan(4).data(), size);
   }
   FuzzControl control;
 

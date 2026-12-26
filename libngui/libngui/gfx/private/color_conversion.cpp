@@ -409,7 +409,7 @@ bool read_pixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
         return false;
       }
       std::uint16_t value = 0;
-      std::memcpy(&value, buffer.data() + cursor.byte, 2);
+      std::memcpy(&value, buffer.subspan(cursor.byte).data(), 2);
       *pixel = value;
       cursor.byte += 2;
       return true;
@@ -419,7 +419,7 @@ bool read_pixel(std::span<const std::uint8_t> buffer, Cursor& cursor,
         return false;
       }
       std::uint32_t value = 0;
-      std::memcpy(&value, buffer.data() + cursor.byte, 4);
+      std::memcpy(&value, buffer.subspan(cursor.byte).data(), 4);
       *pixel = value;
       cursor.byte += 4;
       return true;
@@ -481,7 +481,7 @@ bool write_pixel(std::span<std::uint8_t> buffer, Cursor& cursor,
         return false;
       }
       const auto value = static_cast<std::uint16_t>(pixel);
-      std::memcpy(buffer.data() + cursor.byte, &value, 2);
+      std::memcpy(buffer.subspan(cursor.byte).data(), &value, 2);
       cursor.byte += 2;
       return true;
     }
@@ -489,7 +489,7 @@ bool write_pixel(std::span<std::uint8_t> buffer, Cursor& cursor,
       if (cursor.byte + 4 > buffer.size()) {
         return false;
       }
-      std::memcpy(buffer.data() + cursor.byte, &pixel, 4);
+      std::memcpy(buffer.subspan(cursor.byte).data(), &pixel, 4);
       cursor.byte += 4;
       return true;
     }
@@ -554,7 +554,8 @@ void copy_rows(const ConvertBuffers& buffers, std::int64_t rows,
     if (count <= 0) {
       break;
     }
-    std::memcpy(buffers.dest.data() + dst, buffers.source.data() + src,
+    std::memcpy(buffers.dest.subspan(static_cast<std::size_t>(dst)).data(),
+                buffers.source.subspan(static_cast<std::size_t>(src)).data(),
                 static_cast<std::size_t>(count));
   }
 }

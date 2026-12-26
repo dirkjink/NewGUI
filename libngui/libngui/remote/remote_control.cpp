@@ -221,8 +221,9 @@ std::vector<Endpoint> list_applications(
     std::int64_t process = 0;
     const std::string_view digits = stem.substr(dash + 1);
     const auto [end, parsed] =
-        std::from_chars(digits.data(), digits.data() + digits.size(), process);
-    if (parsed != std::errc() || end != digits.data() + digits.size() ||
+        std::from_chars(std::to_address(digits.begin()),
+                        std::to_address(digits.end()), process);
+    if (parsed != std::errc() || end != std::to_address(digits.end()) ||
         !is_running(process)) {
       continue;
     }

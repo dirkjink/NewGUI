@@ -48,8 +48,9 @@ LIBNGUI_FUZZ_TARGET(TextLayout) {
       static_cast<ngui::layout::HorizontalAlignment>((data[0] >> 1) % 3);
   options.width = static_cast<float>(data[1]);
   options.hide_text = (data[2] & 0x80) != 0;
-  const std::string text(ngui::details::byte_pointer<char>(data.data() + 3),
-                         data.size() - 3);
+  const std::string text(
+      ngui::details::byte_pointer<char>(data.subspan(3).data()),
+      data.size() - 3);
   // the second run in another role, at 6 to 34 pixels
   const ngui::text::FontSpec second = {
       .font =

@@ -46,8 +46,8 @@ LIBNGUI_FUZZ_TARGET(Cursor) {
   const auto space = static_cast<gfx::ColorSpace>(data[2] % 15);
   float hotspot_x = 0;
   float hotspot_y = 0;
-  std::memcpy(&hotspot_x, data.data() + 3, 4);
-  std::memcpy(&hotspot_y, data.data() + 7, 4);
+  std::memcpy(&hotspot_x, data.subspan(3).data(), 4);
+  std::memcpy(&hotspot_y, data.subspan(7).data(), 4);
   gfx::Bitmap bitmap({0, 0, width, height}, space);
   if (bitmap.is_valid()) {
     const std::span<const std::uint8_t> pixels = data.subspan(11);
