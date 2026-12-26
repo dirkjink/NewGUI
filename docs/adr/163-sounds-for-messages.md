@@ -1,0 +1,115 @@
+# ADR-163: Sounds are assigned to messages
+
+**Status:** Proposed  
+**Date:** 2026-12-26  
+**Deciders:** Maintainer  
+**Related:** ADR-016 (replaceable defaults), ADR-067 (hidden typing, where Haiku beeps), ADR-075 (system libraries
+loaded at run time), ADR-150 (hooks may destroy), ADR-154 (a library a program opts in to)
+
+## Context
+
+NewGUI makes no sound. Haiku plays one for an alert and beeps where typing or pasting has no effect; the port marks the
+places in `TextView` with "no beep()". A program that wants feedback for its actions has to add a call to each handler.
+
+Sounds could follow the widget: one for a button, one for a check box. That says little. A button that deletes and one
+that saves would sound the same, and the same command would sound different from a button and from a menu.
+
+What an action means is in its message. Buttons, menu items and lists send theirs through `Invoker::invoke()`, so one
+place sees them all. Three facts limit what the message alone can do:
+
+- Some events have no message: an alert appears, a key has no effect at the end of a text.
+- `invoke()` also runs without the user, from the program or through scripting (ADR-082).
+- Whether an action succeeded is not known when its message is sent.
+
+The options:
+
+1. **By widget.** Little to build, little to tell apart.
+2. **A field in the message.** It would be copied, recorded and sent to other programs, whom it does not concern.
+3. **A table from the message's `what` to a sound**, and named cues for the events without a message.
+
+## Decision
+
+Option 3. Names are provisional until the first pull request.
+
+```cpp
+sound::assign(msg_delete, sound::Cue::removed);
+sound::assign(msg_save, sound::Effect::load(path));  // a WAV file of the program
+sound::play(sound::Cue::done);                       // the program knows that it worked
+```
+
+### What sounds
+
+The first of these that applies:
+
+1. the sound the program assigned to the message's `what`,
+2. the cue of the event: an alert by its type, `limit` where typing, cutting or pasting has no effect,
+3. nothing.
+
+There is no sound for a press, a menu that opens or the mouse over a widget. A program assigns what it wants to hear.
+
+### When it sounds
+
+- **As the message is sent**, not as it is received: a busy receiver would delay the sound.
+- **Only for the user.** The window marks the time in which it dispatches a mouse or key event, and `invoke()` plays an
+  assigned sound only within it. Scripting and calls from the program's own code are silent; `sound::play()` always
+  plays.
+- **At most one sound per input event**, and none for the repeats of a held key. The same sound does not start again
+  within 50 ms.
+- **Before the message is sent**, because the widget may be gone afterwards (ADR-150).
+
+### The cues
+
+| Cue | Meaning |
+|---|---|
+| `notice` | something to read |
+| `warning` | look here before going on |
+| `error` | it did not work |
+| `done` | it worked |
+| `removed` | something is gone |
+| `limit` | no further here |
+
+Names say what a cue means, not how it sounds. The sounds are made by a script in the repository, so that they are under
+the project's license and their origin is known. The maintainer chose the first set by ear on 2026-12-26. The sounds of
+GNUstep, considered as a start, are under the LGPL, and their history does not say where they come from.
+
+### Who plays
+
+- **The core has an interface**, `sound::Player`, with a replaceable default as in ADR-016. Without a player everything
+  is silent, and that is the default. A program opts in by installing one.
+- **`play()` returns at once and is thread-safe**: every window has its own thread. A player that cannot keep up drops
+  sounds and does not queue them.
+- **No audio device is not an error.** The player stays silent.
+- **The player of the SDL3 platform** decodes WAV and mixes with SDL.
+- **The test kit has a player** that records what would have sounded.
+- **Volume and an on/off switch** belong to the player, for the whole program.
+
+A sound never carries information alone: what it says is also on the screen.
+
+## Open questions
+
+- **Output on Linux.** The SDL of NewGUI is built with audio, but on Linux without a driver for a device: vcpkg's
+  features `alsa`, `pulseaudio` and `pipewire` are off, and each brings its library as a dependency. The alternative is
+  to load the system's `libpulse-simple` at run time, as printing does with CUPS (ADR-075); PipeWire offers that
+  interface too. To be measured before the third pull request; the second way is preferred.
+- **The system's settings.** Whether the switch follows a "no interface sounds" of the desktop.
+
+## Consequences
+
+**Positive:**
+
+- The same command sounds the same from a button, a menu and a shortcut, and different commands can be told apart.
+- One place in the library plays the sounds of all messages; widgets need no code of their own for them.
+- Existing programs stay silent and do not change.
+
+**Negative:**
+
+- A program has to assign its sounds; NewGUI cannot know what a message means.
+- `what` is unique only within a program. Two parts of it that use the same code share the sound.
+- The mark for the user's input is new state in the dispatch of a window, and every path of input has to set it, also
+  the system menu bar of macOS.
+- On Linux the output needs a further dependency, at build time or at run time.
+
+**Neutral:**
+
+- Three pull requests: the interface with the table and the test player; the cues of `Alert` and `TextView`; the player
+  of SDL3 with the sounds and a switch in the demo.
