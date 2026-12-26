@@ -404,10 +404,8 @@ void TextView::make_editable(bool editable) {
   // the style set_font_and_color() gave the caret still styles what is
   // typed next.
 
-  if (window() != nullptr && active_) {
-    if (!editable_ && !selectable_) {
-      hide_caret();
-    }
+  if (window() != nullptr && active_ && !editable_ && !selectable_) {
+    hide_caret();
   }
   invalidate();
 }

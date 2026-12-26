@@ -74,15 +74,13 @@ void fixup_mode(const TextStyle& first_style, const TextStyle& other_style,
       mode &= ~text::FontModeFlags(text::FontMode::family_and_style);
     }
   }
-  if (mode.has(text::FontMode::face)) {
-    if (first_style.font.face() != other_style.font.face()) {
-      mode &= ~text::FontModeFlags(text::FontMode::face);
-    }
+  if (mode.has(text::FontMode::face) &&
+      first_style.font.face() != other_style.font.face()) {
+    mode &= ~text::FontModeFlags(text::FontMode::face);
   }
-  if (mode.has(text::FontMode::size)) {
-    if (first_style.font.size() != other_style.font.size()) {
-      mode &= ~text::FontModeFlags(text::FontMode::size);
-    }
+  if (mode.has(text::FontMode::size) &&
+      first_style.font.size() != other_style.font.size()) {
+    mode &= ~text::FontModeFlags(text::FontMode::size);
   }
   if (first_style.color != other_style.color) {
     same_color = false;
@@ -305,23 +303,21 @@ void TextStyleBuffer::remove_style_range(std::int32_t from_offset,
     runs_[static_cast<std::size_t>(to_index + 1)].offset = from_offset;
   }
 
-  if (from_index < num_runs() - 1) {
-    if (runs_[static_cast<std::size_t>(from_index)].offset
-        // A valid index in int.
-        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        == runs_[static_cast<std::size_t>(from_index + 1)].offset) {
-      remove_runs(from_index);
-      from_index--;
-    }
+  if (from_index < num_runs() - 1 &&
+      runs_[static_cast<std::size_t>(from_index)].offset
+          // A valid index in int.
+          // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+          == runs_[static_cast<std::size_t>(from_index + 1)].offset) {
+    remove_runs(from_index);
+    from_index--;
   }
 
-  if (from_index >= 0 && from_index < num_runs() - 1) {
-    if (runs_[static_cast<std::size_t>(from_index)].style
-        // A valid index in int.
-        // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
-        == runs_[static_cast<std::size_t>(from_index + 1)].style) {
-      remove_runs(from_index + 1);
-    }
+  if (from_index >= 0 && from_index < num_runs() - 1 &&
+      runs_[static_cast<std::size_t>(from_index)].style
+          // A valid index in int.
+          // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
+          == runs_[static_cast<std::size_t>(from_index + 1)].style) {
+    remove_runs(from_index + 1);
   }
 }
 

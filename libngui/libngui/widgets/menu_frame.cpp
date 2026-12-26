@@ -335,12 +335,11 @@ void Menu::select_item(MenuItem* item, bool show_submenu,
   if (selected_ != nullptr && show_submenu && selected_->is_enabled()) {
     submenu_opening(selected_);
     Menu* sub_menu = selected_->submenu();
-    if (sub_menu != nullptr && !sub_menu->is_shown()) {
-      if (!sub_menu->show_menu(select_first_item)) {
-        // something went wrong, deselect the item
-        selected_->select(false);
-        selected_ = nullptr;
-      }
+    if (sub_menu != nullptr && !sub_menu->is_shown() &&
+        !sub_menu->show_menu(select_first_item)) {
+      // something went wrong, deselect the item
+      selected_->select(false);
+      selected_ = nullptr;
     }
   }
 }

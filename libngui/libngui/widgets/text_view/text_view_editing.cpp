@@ -228,12 +228,10 @@ bool TextView::message_dropped(Message* message, gfx::Point where) {
   drop_offset = std::min(drop_offset, text_length());
 
   // if this view initiated the drag, move instead of copy
-  if (internal_drop) {
-    // dropping onto itself?
-    if (drop_offset >= selection_->start() &&
-        drop_offset <= selection_->end()) {
-      return true;
-    }
+  if (internal_drop && drop_offset >= selection_->start() &&
+      drop_offset <= selection_->end()) {
+    // dropping onto itself
+    return true;
   }
 
   const auto data = message->find_data("text/plain", TypeCode::mime);

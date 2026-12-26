@@ -452,12 +452,11 @@ details::LayoutInfo* TwoDimensionalLayout::CompoundLayouter::get_layout_info() {
 
 void TwoDimensionalLayout::CompoundLayouter::add_local_layouter(
     LocalLayouter* local_layouter) {
-  if (local_layouter != nullptr) {
-    if (std::ranges::find(local_layouters_, local_layouter) ==
-        local_layouters_.end()) {
-      local_layouters_.push_back(local_layouter);
-      invalidate_layout();
-    }
+  if (local_layouter != nullptr &&
+      std::ranges::find(local_layouters_, local_layouter) ==
+          local_layouters_.end()) {
+    local_layouters_.push_back(local_layouter);
+    invalidate_layout();
   }
 }
 

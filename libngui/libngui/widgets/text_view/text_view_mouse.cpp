@@ -341,11 +341,10 @@ void TextView::drag_caret(std::int32_t offset) {
 
   // do we have a new location?
   // NewGUI: draw() draws it, so only the offset changes here
-  if (offset != -1 && active_) {
+  if (offset != -1 && active_ && offset >= selection_->start() &&
+      offset <= selection_->end()) {
     // ignore if offset is within active selection
-    if (offset >= selection_->start() && offset <= selection_->end()) {
-      offset = -1;
-    }
+    offset = -1;
   }
 
   if (offset != drag_offset_) {

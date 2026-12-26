@@ -332,10 +332,8 @@ void MenuItem::draw(look::DrawContext& context) {
 
   // draw extra symbols
   const MenuLayout layout = super_->layout();
-  if (layout != MenuLayout::in_row) {
-    if (is_marked()) {
-      draw_mark_symbol(context);
-    }
+  if (layout != MenuLayout::in_row && is_marked()) {
+    draw_mark_symbol(context);
   }
 
   if (layout == MenuLayout::in_column) {

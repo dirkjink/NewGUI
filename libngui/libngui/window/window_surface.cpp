@@ -386,10 +386,8 @@ void Window::update() {
 
   if (draw_main && platform_draws) {
     present_main_list(caps, text);
-  } else if (draw_main) {
-    if (!draw_main_surface(caps, text)) {
-      return;
-    }
+  } else if (draw_main && !draw_main_surface(caps, text)) {
+    return;
   }
 
   // a draw() may open or close popups, its own too (PopupSurfaces::for_each()):

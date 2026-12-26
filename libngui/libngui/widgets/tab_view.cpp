@@ -173,17 +173,15 @@ void Tab::select(View* owner) {
 void Tab::deselect() {
   selected_ = false;
 
-  if (view_ != nullptr) {
-    // NOTE: Views are not added/removed, if there is layout,
-    // they are made visible/invisible in that case.
-    if (!is_layouted(view_) && view_->parent() != nullptr) {
-      // the view's detach hooks may destroy the tab (ADR-150), and the view
-      // with it
-      const std::weak_ptr<const bool> alive = alive_;
-      std::unique_ptr<View> removed = view_->remove_self();
-      if (!alive.expired()) {
-        owned_view_ = std::move(removed);
-      }
+  // NOTE: Views are not added/removed, if there is layout,
+  // they are made visible/invisible in that case.
+  if (view_ != nullptr && !is_layouted(view_) && view_->parent() != nullptr) {
+    // the view's detach hooks may destroy the tab (ADR-150), and the view
+    // with it
+    const std::weak_ptr<const bool> alive = alive_;
+    std::unique_ptr<View> removed = view_->remove_self();
+    if (!alive.expired()) {
+      owned_view_ = std::move(removed);
     }
   }
 }

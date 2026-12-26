@@ -84,9 +84,7 @@ Separator::Separator(std::unique_ptr<View> label_view,
 void Separator::draw(look::DrawContext& context) {
   gfx::Color bg_color = context.palette.get(look::ColorRole::panel_background);
   if (const View* parent = this->parent()) {
-    if (parent->view_color().has_value()) {
-      bg_color = *parent->view_color();
-    }
+    bg_color = parent->view_color().value_or(bg_color);
   }
 
   gfx::Canvas& canvas = context.canvas;

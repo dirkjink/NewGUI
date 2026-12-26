@@ -688,11 +688,9 @@ void TextView::select(std::int32_t start_offset, std::int32_t end_offset) {
   hide_caret();
 
   if (start_offset == end_offset) {
-    if (!selection_->is_empty()) {
+    if (!selection_->is_empty() && active_) {
       // unhilite the selection
-      if (active_) {
-        highlight(selection_->start(), selection_->end());
-      }
+      highlight(selection_->start(), selection_->end());
     }
     selection_->collapse_to(start_offset);
     show_caret();
