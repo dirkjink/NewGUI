@@ -616,7 +616,7 @@ TEST(SdlX11DragDropTest, ATypeThatIsNoAtomIsLeftOutOfTheDrop) {
                               40, &root_x, &root_y, &child);
   // One drag from the position to the end of the drop; the text the view
   // got, empty if the drop did not end or brought none.
-  const auto drop = [&]() -> std::string {
+  const auto drop = [&] -> std::string {
     {
       const std::scoped_lock guard(lock);
       dropped = Message();
