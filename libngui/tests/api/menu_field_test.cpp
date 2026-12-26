@@ -358,7 +358,7 @@ TEST(MenuFieldTest, KeysFocusAndAssistiveTechnology) {
   ASSERT_TRUE(driver.wait_for_idle().has_value());
   const test::WindowRef ref = driver.window("Field");
   const test::ViewRef field = ref.find("size");
-  const auto popups = [&ref]() {
+  const auto popups = [&ref] {
     std::int32_t count = -1;
     (void)ref.find("size").run(
         [&](View& view) { count = view.window()->count_popups(); });

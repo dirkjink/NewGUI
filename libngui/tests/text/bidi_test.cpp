@@ -654,7 +654,7 @@ template <typename Call>
 bool returns_in_time(Call call) {
   const auto returned = std::make_shared<std::promise<void>>();
   const std::future<void> done = returned->get_future();
-  std::thread([returned, call = std::move(call)]() mutable {
+  std::thread([returned, call = std::move(call)] mutable {
     call();
     returned->set_value();
   }).detach();

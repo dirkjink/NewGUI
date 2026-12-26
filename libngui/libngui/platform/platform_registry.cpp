@@ -28,7 +28,7 @@ PlatformRegistry& PlatformRegistry::get_default() {
     // only by name: a program without a display must not run unseen
     (void)defaults->add(
         "headless", -1,
-        []() -> std::expected<std::unique_ptr<extension::Platform>, Error> {
+        [] -> std::expected<std::unique_ptr<extension::Platform>, Error> {
           return std::make_unique<HeadlessPlatform>();
         });
     return defaults;

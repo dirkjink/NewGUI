@@ -169,7 +169,7 @@ struct Fontconfig {
 
 // The library, or nullptr if it or a function is missing.
 const Fontconfig* library() {
-  static const Fontconfig* const library = []() -> const Fontconfig* {
+  static const Fontconfig* const library = [] -> const Fontconfig* {
     static Fontconfig functions;
     return functions.load() ? &functions : nullptr;
   }();

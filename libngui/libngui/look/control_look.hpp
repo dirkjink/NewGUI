@@ -126,7 +126,7 @@ enum class KnobStyle : std::uint8_t {
 
 /// Distances from the four sides of a rectangle, in logical pixels (in gfx,
 /// since the layouts give them back too).
-using Insets = gfx::Insets;
+using gfx::Insets;
 
 /// The conformance a look needs from the backend (specification 21.4).
 enum class ConformanceLevel : std::uint8_t {

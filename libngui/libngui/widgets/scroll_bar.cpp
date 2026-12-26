@@ -142,7 +142,7 @@ std::expected<void, Error> set_scroll_bar_info(const ScrollBarInfo& info) {
 // and the button that is pressed.
 class ScrollBar::Private {
  public:
-  Private() : scroll_bar_info(get_scroll_bar_info()), button_down(noarrow) {
+  Private() : scroll_bar_info(get_scroll_bar_info()) {
     scroll_bar_info.min_knob_size = static_cast<std::int32_t>(
         static_cast<float>(scroll_bar_info.min_knob_size) *
         (text::TextSystem::get_default().font_size(text::FontRole::plain) /
@@ -165,7 +165,7 @@ class ScrollBar::Private {
 
   bool border_highlighted{false};
 
-  std::int8_t button_down;
+  std::int8_t button_down{noarrow};
 
   // NewGUI: an overlay scroll bar (18.15) is shown until then (never yet
   // without), and while the mouse is on it

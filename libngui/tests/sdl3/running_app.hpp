@@ -32,7 +32,7 @@ class RunningApp {
   explicit RunningApp(std::function<void(bool)> app_activated = {}) {
     std::promise<platform::SdlPlatform*> started;
     thread_ = std::thread(
-        [this, &started, app_activated = std::move(app_activated)]() mutable {
+        [this, &started, app_activated = std::move(app_activated)] mutable {
           auto platform = platform::SdlPlatform::create();
           if (!platform.has_value()) {
             started.set_value(nullptr);

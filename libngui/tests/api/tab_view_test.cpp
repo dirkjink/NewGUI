@@ -799,7 +799,7 @@ TEST(TabViewTest, ALayoutedTabWithoutAViewHasACardOfItsOwn) {
   auto* cards =
       dynamic_cast<layout::CardLayout*>(tabs.container_view()->get_layout());
   ASSERT_NE(cards, nullptr);
-  const auto shown = [cards]() -> std::string {
+  const auto shown = [cards] -> std::string {
     layout::LayoutItem* item = cards->visible_item();
     if (item == nullptr) {
       return "no card";

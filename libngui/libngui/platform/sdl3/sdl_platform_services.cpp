@@ -308,7 +308,7 @@ std::expected<void, Error> SdlPlatform::show_notification(
 
 std::expected<void, Error> SdlPlatform::set_clipboard(
     const extension::ClipboardData& data) {
-  return data_->main_thread.on_main([&data]() -> std::expected<void, Error> {
+  return data_->main_thread.on_main([&data] -> std::expected<void, Error> {
     bool done = false;
     if (data.empty()) {
       done = SDL_ClearClipboardData();
@@ -358,7 +358,7 @@ std::expected<void, Error> SdlPlatform::set_clipboard(
 
 std::expected<extension::ClipboardData, Error> SdlPlatform::clipboard() const {
   return data_->main_thread.on_main(
-      []() -> std::expected<extension::ClipboardData, Error> {
+      [] -> std::expected<extension::ClipboardData, Error> {
         extension::ClipboardData result;
         if (SDL_HasClipboardText()) {
           char* text = SDL_GetClipboardText();

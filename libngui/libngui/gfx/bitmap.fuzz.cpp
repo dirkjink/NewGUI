@@ -22,9 +22,7 @@ class Bytes : public test::FuzzBytes {
   using FuzzBytes::FuzzBytes;
 
   // A signed small value, -32 .. 95.
-  float coordinate() {
-    return static_cast<float>(static_cast<int>(next() % 128) - 32);
-  }
+  float coordinate() { return static_cast<float>((next() % 128) - 32); }
 };
 
 gfx::ColorSpace space_from(std::uint8_t byte) {

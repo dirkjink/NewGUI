@@ -259,7 +259,7 @@ Laid lay_out(std::string_view character, const FontSpec& spec) {
     const std::span<const gfx::PathVerb> verbs = outline->verbs();
     const std::span<const gfx::Point> points = outline->points();
     std::size_t point = 0;
-    const auto next = [&]() {
+    const auto next = [&] {
       const gfx::Point p = points[point++];
       return gfx::Point{p.x + at.x, p.y + at.y};
     };

@@ -406,7 +406,7 @@ TEST(WindowFramesTest, TheFrameFollowsTheLook) {
   // Given
   const LookFrames frames;
   FramedApp app;
-  const auto tab_width = [&app]() {
+  const auto tab_width = [&app] {
     const gfx::Rect tab = app.platform()->frame_layout().shape.back();
     return tab.x1 - tab.x0;
   };
@@ -450,7 +450,7 @@ TEST(WindowFramesTest, TheFrameCanBeAnotherLooksThanTheControls) {
   float after_be = 0;
   {
     FramedApp app;
-    const auto tab_width = [&app]() {
+    const auto tab_width = [&app] {
       const gfx::Rect bar = app.platform()->frame_layout().shape.back();
       return bar.x1 - bar.x0;
     };
@@ -840,7 +840,7 @@ TEST(WindowFramesTest, TheFrameShowsWhatTheMouseIsOver) {
   const LookFrames frames;
   const StubFrame look;
   FramedApp app;
-  const auto drawn = []() { return StubDecorator::last_drawn_hover().load(); };
+  const auto drawn = [] { return StubDecorator::last_drawn_hover().load(); };
 
   // When
   app.mouse(msg_mouse_moved, {12, -12}, 0);

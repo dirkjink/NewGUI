@@ -83,7 +83,7 @@ struct WaylandClient {
   void* library = nullptr;
   wl_proxy* (*marshal_flags)(wl_proxy*, std::uint32_t, const wl_interface*,
                              std::uint32_t, std::uint32_t, ...) = nullptr;
-  int (*add_listener)(wl_proxy*, void (**)(void), void*) = nullptr;
+  int (*add_listener)(wl_proxy*, void (**)(), void*) = nullptr;
   std::uint32_t (*get_version)(wl_proxy*) = nullptr;
   void* (*create_wrapper)(void*) = nullptr;
   void (*wrapper_destroy)(void*) = nullptr;
@@ -215,7 +215,7 @@ wl_proxy* bind_compositor(const WaylandClient& client, wl_display* display) {
   // NOLINTBEGIN(cppcoreguidelines-pro-type-const-cast,cppcoreguidelines-pro-type-reinterpret-cast)
   (void)client.add_listener(
       registry,
-      reinterpret_cast<void (**)(void)>(
+      reinterpret_cast<void (**)()>(
           const_cast<RegistryListener*>(&registry_listener)),
       &globals);
   // NOLINTEND(cppcoreguidelines-pro-type-const-cast,cppcoreguidelines-pro-type-reinterpret-cast)

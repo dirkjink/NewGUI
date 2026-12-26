@@ -29,7 +29,7 @@ using namespace ngui;
 // with all of them but the one named.
 std::vector<std::pair<std::string, bool gfx::extension::Caps::*>>
 extended_caps() {
-  using Caps = gfx::extension::Caps;
+  using gfx::extension::Caps;
   return {{"gpu_surfaces", &Caps::gpu_surfaces},
           {"bezier_paths", &Caps::bezier_paths},
           {"concave_polygons", &Caps::concave_polygons},

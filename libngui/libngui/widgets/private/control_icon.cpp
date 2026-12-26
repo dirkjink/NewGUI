@@ -310,7 +310,7 @@ std::expected<void, Error> ControlIcon::make_bitmaps(const gfx::Bitmap& bitmap,
                                                      IconFlags flags) {
   const gfx::Rect bounds = bitmap.bounds();
   const gfx::Size size = bitmap.logical_size();
-  const auto make = [&bounds, size]() {
+  const auto make = [&bounds, size] {
     auto made = std::make_unique<gfx::Bitmap>(bounds, gfx::ColorSpace::rgba32);
     made->set_logical_size(size);
     return made->is_valid() ? std::move(made) : nullptr;

@@ -753,7 +753,7 @@ void ColorControl::key_down(std::string_view bytes) {
     Rgb color = from_value(value());
 
     const bool go_faster = is_fast_key_repeat(window());
-    const auto component = [&color, this]() -> std::uint8_t* {
+    const auto component = [&color, this] -> std::uint8_t* {
       if (focused_ramp_ >= 1 && focused_ramp_ <= 3) {
         return &color.at(static_cast<std::size_t>(focused_ramp_ - 1));
       }

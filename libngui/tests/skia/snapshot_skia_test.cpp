@@ -317,7 +317,7 @@ TEST(SnapshotSkiaTest, TheAccentColorMatchesItsSnapshots) {
   for (const LookVariant& variant : look_variants) {
     const CurrentLook current(variant.look);
     {
-      FormApp app([]() -> std::unique_ptr<Window> {
+      FormApp app([] -> std::unique_ptr<Window> {
         return std::make_unique<AccentWindow>();
       });
 
@@ -427,7 +427,7 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
   // Given
   FormApp app;
   WindowRef window = app.window();
-  const auto shown = [&app]() -> Image {
+  const auto shown = [&app] -> Image {
     for (const platform::HeadlessWindow* platform_window :
          app.drive().platform().windows()) {
       const auto frame = platform_window->last_frame();
@@ -441,7 +441,7 @@ TEST(SnapshotSkiaTest, PartialFramesShowWhatFullFramesShow) {
     }
     return {};
   };
-  const auto whole = [&window]() {
+  const auto whole = [&window] {
     const auto snapshot = window.snapshot();
     return snapshot.has_value() ? Image::from_bitmap(*snapshot) : Image();
   };

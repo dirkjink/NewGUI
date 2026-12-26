@@ -122,7 +122,7 @@ std::expected<void, Error> SdlPlatform::add_to_registry(
     PlatformRegistry& registry, int priority) {
   return registry.add(
       "sdl3", priority,
-      []() -> std::expected<std::unique_ptr<extension::Platform>, Error> {
+      [] -> std::expected<std::unique_ptr<extension::Platform>, Error> {
         auto platform = create();
         if (!platform.has_value()) {
           return std::unexpected(platform.error());
@@ -328,8 +328,8 @@ std::expected<std::unique_ptr<extension::PlatformWindow>, Error>
 SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
   const std::shared_ptr<details::PlatformState> data = data_;
   return data_->main_thread.on_main(
-      [data, spec]()
-          -> std::expected<std::unique_ptr<extension::PlatformWindow>, Error> {
+      [data, spec]
+      -> std::expected<std::unique_ptr<extension::PlatformWindow>, Error> {
         auto parent = parent_of(spec);
         if (!parent.has_value()) {
           return std::unexpected(std::move(parent).error());
