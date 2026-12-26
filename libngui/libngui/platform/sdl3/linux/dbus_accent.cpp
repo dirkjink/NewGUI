@@ -40,7 +40,7 @@ constexpr int read_timeout_ms = 1000;
 // wraps it twice); std::nullopt for another value or a component outside 0
 // to 1.
 std::optional<gfx::Color> color_of(const dbus::Library& dbus,
-                                   DBusMessageIter* value) {
+                                   const DBusMessageIter* value) {
   DBusMessageIter iter = *value;
   while (dbus.iter_arg_type(&iter) == DBUS_TYPE_VARIANT) {
     DBusMessageIter inner;

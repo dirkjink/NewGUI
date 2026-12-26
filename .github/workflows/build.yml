@@ -336,13 +336,16 @@ jobs:
           persist-credentials: false
           fetch-depth: ${{ matrix.preset == 'tidy' && '0' || '1' }}
 
-      # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md; the
-      # preset calls the unversioned name, which the image may not provide.
+      # clang-tidy 23 from PyPI, as tested in docs/TOOLSET.md: the Ubuntu
+      # archive ends at 20. Hash-pinned, in a virtual environment (PEP 668)
+      # that comes first in PATH, where the preset finds it.
       - name: Install clang-tidy
         if: matrix.preset == 'tidy'
         run: |
-          .github/scripts/apt-install.sh clang-tidy-20
-          clang-tidy-20 --version
+          python3 -m venv "$RUNNER_TEMP/tidy"
+          "$RUNNER_TEMP/tidy/bin/pip" install --require-hashes -r .github/tidy-requirements.txt
+          "$RUNNER_TEMP/tidy/bin/clang-tidy" --version
+          echo "$RUNNER_TEMP/tidy/bin" >> "$GITHUB_PATH"
 
       - name: Install Xlib's headers
         if: matrix.preset != 'tidy'
@@ -384,9 +387,9 @@ jobs:
               # once: the job "linux" runs them in Release.
               ctest --preset multi-debug ;;
             tidy)
-              cmake --preset tidy -DCMAKE_C_CLANG_TIDY=clang-tidy-20 -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+              cmake --preset tidy
               python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
-                --base "$BASE" --head "$HEAD" --clang-tidy clang-tidy-20 ;;
+                --base "$BASE" --head "$HEAD" ;;
             *)
               cmake --preset "$PRESET" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --build --preset "$PRESET"

@@ -27,12 +27,13 @@ vcpkg.json and build files change neither the flags nor the dependencies
 of the real build.
 
 A change to the build or to clang-tidy's configuration can change the
-findings of every file; then the script builds the whole preset as before
-(cmake --build <build dir>, with CMAKE_C_CLANG_TIDY and
-CMAKE_CXX_CLANG_TIDY set at configure time). These are .clang-tidy, CMakePresets.json, the vcpkg manifest and
-configuration, overlay ports, this script and the layout discovery it
-uses (layout.py), and the build files of the root or of a library package
-(below).
+findings of every file; then the script builds the whole preset as
+before (cmake --build <build dir>, with CMAKE_C_CLANG_TIDY and
+CMAKE_CXX_CLANG_TIDY set at configure time). These are .clang-tidy, the
+version of clang-tidy (.github/tidy-requirements.txt),
+CMakePresets.json, the vcpkg manifest and configuration, overlay ports,
+this script and the layout discovery it uses (layout.py), and the build
+files of the root or of a library package (below).
 
 A build file is a CMakeLists.txt, a *.cmake, or a file CMake configures
 (two suffixes, the last .in: version.hpp.in, libfoo-config.cmake.in; a
@@ -68,7 +69,7 @@ during the build are built first, with their generators, because the
 translation units analyzed here include them; nothing else is built.
 
 Usage: python3 .github/scripts/tidy-changed.py --build-dir build/tidy
-           --base <base sha> --head <head sha> [--clang-tidy clang-tidy-20]
+           --base <base sha> --head <head sha> [--clang-tidy clang-tidy]
            [--jobs N]
 
 Exits 0 when every analyzed file is clean (or nothing needs analyzing), 1
@@ -106,6 +107,8 @@ GENERATED = "generated"
 GLOBAL_PATTERNS = [
     ".clang-tidy",
     "*/.clang-tidy",
+    # The version of clang-tidy.
+    ".github/tidy-requirements.txt",
     "CMakePresets.json",
     "CMakePresets.policy.json",
     "CMakeUserPresets.json",

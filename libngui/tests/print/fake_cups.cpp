@@ -196,6 +196,8 @@ Dest* cupsGetNamedDest(void* /* http*/, const char* name,
 }
 
 int cupsCreateJob(void* /* http*/, const char* name, const char* title,
+                  // CUPS gives the signature.
+                  // NOLINTNEXTLINE(misc-const-correctness)
                   int count, Option* options) {
   if (std::strcmp(name, "Broken") == 0) {
     last_error() = "the printer is broken";

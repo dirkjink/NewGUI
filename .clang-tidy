@@ -27,6 +27,26 @@
 #   of GCC 13, NewGUI's oldest compiler (docs/TOOLSET.md), does not have.
 # - performance-enum-size: the flag types are std::uint32_t as in Haiku and
 #   travel in Messages; a smaller type would change the API and the ABI.
+# Left out since clang-tidy 23, which brought them or widened them:
+# - bugprone-exception-escape, bugprone-throwing-static-initialization: they
+#   report every allocation in main(), a destructor or a constant of a test;
+#   running out of memory ends the program anyway (ADR-151).
+# - bugprone-signed-bitwise: C++20 defines shifts of signed values, and the
+#   bytes and masks it reports are never negative.
+# - cppcoreguidelines-explicit-constructor, misc-explicit-constructor: the
+#   same check as google-explicit-constructor below, reported three times.
+# - misc-multiple-inheritance: a Control is a View and an Invoker, as in
+#   Haiku.
+# - misc-override-with-different-visibility: tests make protected hooks
+#   public to call them.
+# - modernize-use-string-view: it changes results that callers join with
+#   std::string, and operator+ takes a std::string_view only from C++26 on.
+# - readability-trailing-comma: clang-format decides the layout, and a comma
+#   at the end makes it put every element on a line of its own.
+# - readability-trivial-switch: switch (message->what) stays a switch with
+#   one message too, as more are added there.
+# - readability-use-concise-preprocessor-directives: it wants #elifdef in
+#   public headers, which other compilers and tools may not know.
 # Taken on by name from a group that is not: google-explicit-constructor and
 # google-readability-casting check the "MUST" rules CODE-26 (explicit
 # single-argument constructors) and CODE-27 (no C-style casts), which no
@@ -56,7 +76,18 @@ Checks: >
   -portability-avoid-pragma-once,
   -readability-magic-numbers,
   -readability-identifier-length,
-  -readability-redundant-member-init
+  -readability-redundant-member-init,
+  -bugprone-exception-escape,
+  -bugprone-signed-bitwise,
+  -bugprone-throwing-static-initialization,
+  -cppcoreguidelines-explicit-constructor,
+  -misc-explicit-constructor,
+  -misc-multiple-inheritance,
+  -misc-override-with-different-visibility,
+  -modernize-use-string-view,
+  -readability-trailing-comma,
+  -readability-trivial-switch,
+  -readability-use-concise-preprocessor-directives
 WarningsAsErrors: '*'
 # P1204R0 layout: sources live in <pkg>/<pkg>/, generated headers in
 # <build>/<pkg>/<pkg>/, and the headers of tests and fuzz targets in
@@ -71,6 +102,11 @@ HeaderFilterRegex: '.*/([a-z0-9_]+)/(\1|tests|fuzz)/.*'
 # all code; the few names that C libraries or the standard dictate turn the
 # check off with NOLINT.
 CheckOptions:
+  # The loop variable of Google Benchmark: for (auto _ : state).
+  misc-const-correctness.AllowedTypes: 'StateIterator::Value'
+  # (std::numeric_limits<T>::max)() in public headers: the parentheses keep
+  # the macros of <windows.h> away (ADR-129).
+  readability-redundant-parentheses.AllowedDecls: 'max;min'
   # De Morgan turns !(x >= 0.0F && x <= 1.0F) into x < 0.0F || x > 1.0F,
   # which lets NaN through: the checks of the geometry types rely on it.
   readability-simplify-boolean-expr.SimplifyDeMorgan: false

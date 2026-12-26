@@ -49,12 +49,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md;
-      # the window system's headers as in build.yml's job "presets".
+      # Both as in build.yml's job "presets".
       - name: Install clang-tidy and the window system headers
         run: |
-          .github/scripts/apt-install.sh clang-tidy-20 libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libxtst-dev libxfixes-dev
-          clang-tidy-20 --version
+          .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libxtst-dev libxfixes-dev
+          python3 -m venv "$RUNNER_TEMP/tidy"
+          "$RUNNER_TEMP/tidy/bin/pip" install --require-hashes -r .github/tidy-requirements.txt
+          "$RUNNER_TEMP/tidy/bin/clang-tidy" --version
+          echo "$RUNNER_TEMP/tidy/bin" >> "$GITHUB_PATH"
 
       # the cache of build.yml's job "skia", so that Skia is built once
       - name: Set up vcpkg
@@ -65,7 +67,7 @@ jobs:
       - name: Configure and analyze
         run: |
           cmake --version
-          cmake --preset tidy -DCMAKE_C_CLANG_TIDY=clang-tidy-20 -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+          cmake --preset tidy
           cmake --build --preset tidy
 
       # vcpkg's new packages for later runs, also when the step failed

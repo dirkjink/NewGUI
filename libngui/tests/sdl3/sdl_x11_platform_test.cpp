@@ -286,7 +286,7 @@ TEST(SdlX11PlatformTest, AnImagesHotSpotIsKeptWithinIt) {
       app.on_main([] { return static_cast<void*>(SDL_GetCursor()); })};
   for (const gfx::Point hotspot :
        {gfx::Point{2, 9}, gfx::Point{-1, -1e30F}, gfx::Point{nan, infinite}}) {
-    auto image = std::make_shared<extension::CursorImage>();
+    const auto image = std::make_shared<extension::CursorImage>();
     image->width = 2;
     image->height = 2;
     image->hotspot = hotspot;
