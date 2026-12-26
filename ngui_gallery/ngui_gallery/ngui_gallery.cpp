@@ -342,7 +342,7 @@ class GalleryApp : public Application {
 
 // The directory of the program, from its first argument, as an absolute
 // path: the icons lie beside the program.
-std::filesystem::path program_directory(int argc, char** argv) {
+std::filesystem::path program_directory(int argc, char* const* argv) {
   if (argc < 1) {
     return {};
   }

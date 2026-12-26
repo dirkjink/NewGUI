@@ -173,6 +173,8 @@ bool answer_of(const Xlib& x, const XSelectionEvent& answer) {
 // SDL's X11 event hook: the XDND messages of the windows that take drops,
 // the data they asked for, and the drag out of the application; everything
 // else goes on to SDL.
+// SDL gives the signature.
+// NOLINTNEXTLINE(misc-const-correctness)
 bool SDLCALL hook(void* /* userdata*/, XEvent* event) noexcept {
   const Xlib* x = load_xlib();
   if (x == nullptr) {

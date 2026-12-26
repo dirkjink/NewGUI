@@ -112,7 +112,7 @@ FontFaceFlags face_of(hb_font_t* font) {
 }
 
 // Whether a face is monospaced: isFixedPitch of its post table.
-bool is_fixed_pitch(hb_face_t* face) {
+bool is_fixed_pitch(const hb_face_t* face) {
   const HbBlob post(hb_face_reference_table(face, HB_TAG('p', 'o', 's', 't')));
   unsigned int length = 0;
   const char* bytes = hb_blob_get_data(post.get(), &length);
@@ -481,6 +481,8 @@ void line_to(hb_draw_funcs_t* /*unused*/, void* data,
 // A quadratic curve is the cubic one with its control points two thirds of
 // the way from the ends to the quadratic control point.
 void quadratic_to(hb_draw_funcs_t* /*unused*/, void* data,
+                  // HarfBuzz gives the signature.
+                  // NOLINTNEXTLINE(misc-const-correctness)
                   hb_draw_state_t* state, float control_x, float control_y,
                   float x, float y, void* /*unused*/) {
   auto* drawing = static_cast<OutlineDrawing*>(data);
