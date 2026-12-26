@@ -37,7 +37,8 @@ updates:
         patterns:
           - github/codeql-action*
   # The hash-pinned Python tools: codespell and reuse for the build workflow
-  # (.github/requirements.txt), Zensical and gcovr for the docs
+  # (.github/requirements.txt), clang-tidy for its preset "tidy"
+  # (.github/tidy-requirements.txt), Zensical and gcovr for the docs
   # workflow (.github/docs-requirements.txt), MkDocs Material for its check
   # (.github/mkdocs-requirements.txt), and the converters of Haiku's
   # icons and cursors (numpy, shapely, Pillow; requirements.in compiled to

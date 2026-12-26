@@ -29,7 +29,7 @@ The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=O
 
 | Tool | Supported | Tested | Lower bound because |
 | --- | --- | --- | --- |
-| clang-tidy | 20 | 20.1.2 (CI: preset `tidy`; locally) | The version with which the workspace is free of findings |
+| clang-tidy | 23 | 23.1.8 (pinned in `.github/tidy-requirements.txt`; CI: preset `tidy`; locally) | In 20, `misc-const-correctness` does not look at pointers and parameters; the version with which the workspace is free of findings |
 | codespell | 2.3 or newer | 2.4.3 (pinned in `.github/requirements.txt`; CI and locally) | 2.2.6 does not know the comment `codespell:ignore` |
 | reuse | 6.3 or newer | 6.3.0 (pinned in `.github/requirements.txt`; CI and locally) | The version the statements were checked with (REUSE specification 3.3, ADR-158) |
 | libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`) | The version of the fuzz workflow; GCC has no libFuzzer, its test runs replay the corpora instead |
@@ -56,7 +56,7 @@ The docs site (preset `docs`, `.github/workflows/docs.yml`). The Python tools ar
 | Windows (Windows Server 2022) | `windows-2022`, version 20261129.381.1 | tested in CI, Skia job outside the required check |
 | macOS (macOS 15, Apple Silicon) | `macos-15-arm64`, version 20261130.0572.1 (macOS 15.8.2) | tested in CI, temporarily only as a warning in the required check |
 
-The runner images change weekly; their software lists are linked from the start of every job log (*Runner Image*, *Included Software*). GCC 13 and 14 come with the Ubuntu image; Clang 19 and 20 and clang-tidy 20 are installed by the jobs from the Ubuntu archive.
+The runner images change weekly; their software lists are linked from the start of every job log (*Runner Image*, *Included Software*). GCC 13 and 14 come with the Ubuntu image; Clang 19 and 20 are installed by the jobs from the Ubuntu archive, clang-tidy 23 from PyPI: `pip install --require-hashes -r .github/tidy-requirements.txt`, best in a virtual environment.
 
 ## Changing a version
 
