@@ -236,7 +236,11 @@ void ColorWell::close_picker() {
 
 bool ColorWell::is_picker_open() const { return picker_ != nullptr; }
 
-ColorControl* ColorWell::picker() const {
+ColorControl* ColorWell::picker() {
+  return picker_ != nullptr ? picker_->control() : nullptr;
+}
+
+const ColorControl* ColorWell::picker() const {
   return picker_ != nullptr ? picker_->control() : nullptr;
 }
 
@@ -509,7 +513,11 @@ void ColorWell::set_modification_message(std::unique_ptr<Message> message) {
   modification_message_ = std::move(message);
 }
 
-Message* ColorWell::modification_message() const {
+Message* ColorWell::modification_message() {
+  return modification_message_.get();
+}
+
+const Message* ColorWell::modification_message() const {
   return modification_message_.get();
 }
 

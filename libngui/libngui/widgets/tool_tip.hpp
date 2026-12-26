@@ -61,7 +61,11 @@ class LIBNGUI_EXPORT ToolTip {
   /// The content view; while shown, a child of the popup.
   /// \return The content view, owned by the tooltip (a child of the popup while
   /// shown).
-  [[nodiscard]] View* view() const;
+  [[nodiscard]] View* view();
+  /// As above, for a tooltip that is only read (ADR-162).
+  /// \return The content view, owned by the tooltip (a child of the popup while
+  /// shown).
+  [[nodiscard]] const View* view() const;
 
   /// A sticky tooltip follows the mouse and stays when a key is pressed; it
   /// hides when the mouse leaves the view.

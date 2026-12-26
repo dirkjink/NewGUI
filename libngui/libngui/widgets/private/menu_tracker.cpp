@@ -502,7 +502,11 @@ widgets::Menu* MenuTracker::deepest_shown_menu() const {
 // NewGUI: the menu that \a menu was opened from in this tracking, none for
 // the root: a pop-up menu that has a supermenu (a MenuField's menu opened
 // with go()) is tracked on its own, its supermenu is left alone.
-widgets::Menu* MenuTracker::outer(const widgets::Menu* menu) const {
+widgets::Menu* MenuTracker::outer(widgets::Menu* menu) const {
+  return menu == root_ ? nullptr : menu->supermenu();
+}
+
+const widgets::Menu* MenuTracker::outer(const widgets::Menu* menu) const {
   return menu == root_ ? nullptr : menu->supermenu();
 }
 
@@ -907,7 +911,7 @@ bool MenuTracker::select_next_item(widgets::Menu* menu, widgets::MenuItem* item,
   return true;
 }
 
-widgets::MenuItem* MenuTracker::next_item(const widgets::Menu* menu,
+widgets::MenuItem* MenuTracker::next_item(widgets::Menu* menu,
                                           widgets::MenuItem* item,
                                           bool forward) const {
   // NewGUI: of a menu bar the items that fit, then "»"

@@ -192,7 +192,7 @@ class WrapItem : public layout::AbstractLayoutItem {
     }
   }
 
-  bool is_visible() override { return visible_; }
+  [[nodiscard]] bool is_visible() const override { return visible_; }
 
   void set_visible(bool visible) override { visible_ = visible; }
 

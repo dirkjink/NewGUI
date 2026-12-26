@@ -242,7 +242,7 @@ void AbstractLayout::set_frame(gfx::Rect frame) {
   }
 }
 
-bool AbstractLayout::is_visible() {
+bool AbstractLayout::is_visible() const {
   return explicit_data_->is_visible(ancestors_visible());
 }
 

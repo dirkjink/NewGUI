@@ -801,7 +801,9 @@ void Slider::set_modification_message(std::unique_ptr<Message> message) {
   modification_message_ = std::move(message);
 }
 
-Message* Slider::modification_message() const {
+Message* Slider::modification_message() { return modification_message_.get(); }
+
+const Message* Slider::modification_message() const {
   return modification_message_.get();
 }
 

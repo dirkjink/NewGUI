@@ -54,7 +54,7 @@ class SplitLayout : public AbstractLayout {
                        float weight);
 
   float item_weight(std::int32_t index) const;
-  float item_weight(LayoutItem* item) const;
+  float item_weight(const LayoutItem* item) const;
   void set_item_weight(std::int32_t index, float weight, bool invalidate);
   void set_item_weight(LayoutItem* item, float weight);
 

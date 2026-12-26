@@ -86,7 +86,7 @@ float SplitView::item_weight(std::int32_t index) const {
   return split_layout_->item_weight(index);
 }
 
-float SplitView::item_weight(LayoutItem* item) const {
+float SplitView::item_weight(const LayoutItem* item) const {
   return split_layout_->item_weight(item);
 }
 

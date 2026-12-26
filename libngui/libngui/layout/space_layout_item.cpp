@@ -114,7 +114,7 @@ void SpaceLayoutItem::set_explicit_alignment(layout::Alignment alignment) {
   }
 }
 
-bool SpaceLayoutItem::is_visible() { return visible_; }
+bool SpaceLayoutItem::is_visible() const { return visible_; }
 
 // NewGUI: hiding a space changes the layout, as hiding a view does; Haiku
 // only stored the flag.

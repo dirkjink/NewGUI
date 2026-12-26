@@ -129,13 +129,22 @@ class LIBNGUI_EXPORT MenuField : public View {
 
   /// The menu.
   /// \return The menu, owned by the field; nullptr if it was made without one.
-  [[nodiscard]] Menu* menu() const;
+  [[nodiscard]] Menu* menu();
+  /// As above, for a field that is only read (ADR-162).
+  /// \return The menu, owned by the field; nullptr if it was made without one.
+  [[nodiscard]] const Menu* menu() const;
   /// The menu bar inside the field.
   /// \return The menu bar, owned by the field.
-  [[nodiscard]] MenuBar* menu_bar() const;
+  [[nodiscard]] MenuBar* menu_bar();
+  /// As above, for a field that is only read (ADR-162).
+  /// \return The menu bar, owned by the field.
+  [[nodiscard]] const MenuBar* menu_bar() const;
   /// The bar's item, which shows the chosen label.
   /// \return The item, owned by the menu bar; nullptr if the field has no menu.
-  [[nodiscard]] MenuItem* menu_item() const;
+  [[nodiscard]] MenuItem* menu_item();
+  /// As above, for a field that is only read (ADR-162).
+  /// \return The item, owned by the menu bar; nullptr if the field has no menu.
+  [[nodiscard]] const MenuItem* menu_item() const;
 
   /// The label left of the menu.
   /// \param label The new label; empty for none.

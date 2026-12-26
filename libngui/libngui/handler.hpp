@@ -146,7 +146,11 @@ class LIBNGUI_EXPORT Handler {
   /// Its filters, in order.
   /// \return The filters in the order they run; owned by the handler. Empty if
   /// there are none.
-  [[nodiscard]] std::vector<MessageFilter*> filter_list() const;
+  [[nodiscard]] std::vector<MessageFilter*> filter_list();
+  /// As above, for a handler that is only read (ADR-162).
+  /// \return The filters in the order they run; owned by the handler. Empty if
+  /// there are none.
+  [[nodiscard]] std::vector<const MessageFilter*> filter_list() const;
 
  private:
   friend class Looper;

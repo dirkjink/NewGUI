@@ -219,13 +219,19 @@ void TextField::mark_as_invalid(bool invalid) {
   }
 }
 
-TextView* TextField::text_view() const { return text_; }
+TextView* TextField::text_view() { return text_; }
+
+const TextView* TextField::text_view() const { return text_; }
 
 void TextField::set_modification_message(std::unique_ptr<Message> message) {
   modification_message_ = std::move(message);
 }
 
-Message* TextField::modification_message() const {
+Message* TextField::modification_message() {
+  return modification_message_.get();
+}
+
+const Message* TextField::modification_message() const {
   return modification_message_.get();
 }
 

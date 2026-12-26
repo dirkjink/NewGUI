@@ -45,9 +45,8 @@ Option 3, for what an object owns.
   their layout on demand, and `const` would ask for a `mutable` cache in each. `TextSystem::add_font()` stays `const`,
   which there means thread-safe, as its documentation says.
 
-The view tree of `View` and `Window`, `Clipboard::data()` and `OptionPopUp::menu_field()` follow the rule with this
-record. Menus, lists, layouts, the default button and the menu bar of a window, and the messages of the controls follow
-in pull requests of their own; until then their lookups are as before.
+The rule covers views and windows, menus, lists, layouts, the parts of the widgets, their messages, the filters of a
+handler and the clipboard.
 
 ## Consequences
 
@@ -59,7 +58,8 @@ in pull requests of their own; until then their lookups are as before.
 **Negative:**
 
 - Code that changed a view through a `const` one no longer compiles. It takes the object without `const`.
-- An override of `TextView::accepts_drop()` or `TextView::can_end_line()` has to be `const` as well.
+- An override of `TextView::accepts_drop()`, `TextView::can_end_line()` or `LayoutItem::is_visible()` has to be `const`
+  as well.
 - Each pair is documented twice.
 
 **Neutral:**

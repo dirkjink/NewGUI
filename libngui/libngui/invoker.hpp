@@ -52,7 +52,10 @@ class LIBNGUI_EXPORT Invoker {
   void set_message(std::unique_ptr<Message> message);
   /// The message, nullptr if none.
   /// \return The message, still owned by the invoker; nullptr if none.
-  [[nodiscard]] Message* message() const;
+  [[nodiscard]] Message* message();
+  /// As above, for a invoker that is only read (ADR-162).
+  /// \return The message, still owned by the invoker; nullptr if none.
+  [[nodiscard]] const Message* message() const;
   /// What of the message, 0 if none.
   /// \return The message's what code; 0 if there is no message.
   [[nodiscard]] std::uint32_t command() const;

@@ -336,7 +336,11 @@ const View* Window::root_view() const { return root_.get(); }
 
 const look::ControlLook& Window::look() const { return *look_; }
 
-widgets::Button* Window::default_button() const { return default_button_; }
+widgets::Button* Window::default_button() { return default_button_; }
+
+const widgets::Button* Window::default_button() const {
+  return default_button_;
+}
 
 void Window::set_default_button(widgets::Button* button) {
   // Ported from Haiku: src/kits/interface/Window.cpp (commit b1d497bb69).

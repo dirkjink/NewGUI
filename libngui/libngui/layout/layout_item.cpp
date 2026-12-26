@@ -28,7 +28,9 @@ LayoutItem::LayoutItem() = default;
 
 LayoutItem::~LayoutItem() = default;
 
-Layout* LayoutItem::layout() const { return layout_; }
+Layout* LayoutItem::layout() { return layout_; }
+
+const Layout* LayoutItem::layout() const { return layout_; }
 
 std::unique_ptr<LayoutItem> LayoutItem::remove_self() {
   return layout() != nullptr ? layout()->remove_item(this) : nullptr;

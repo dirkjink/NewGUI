@@ -113,7 +113,7 @@ class SplitLayout::SplitterItem : public LayoutItem {
     // not allowed
   }
 
-  bool is_visible() override { return true; }
+  [[nodiscard]] bool is_visible() const override { return true; }
 
   void set_visible(bool /* visible*/) override {
     // not allowed
@@ -229,7 +229,7 @@ float SplitLayout::item_weight(std::int32_t index) const {
   return item_weight(item_at(index));
 }
 
-float SplitLayout::item_weight(LayoutItem* item) const {
+float SplitLayout::item_weight(const LayoutItem* item) const {
   if (ItemLayoutInfo* info = item_layout_info(item)) {
     return info->weight;
   }
@@ -306,7 +306,7 @@ bool SplitLayout::is_item_collapsed(std::int32_t index) const {
   // its visibility, which the next layout pass takes over. Haiku read the
   // state of the last pass, so the getter did not follow the setter until
   // the split view was laid out.
-  LayoutItem* item = item_at(index);
+  const LayoutItem* item = item_at(index);
   return item != nullptr && !item->is_visible();
 }
 

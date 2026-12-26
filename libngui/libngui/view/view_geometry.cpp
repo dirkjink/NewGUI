@@ -226,7 +226,20 @@ void View::scroll_to(gfx::Point where) {
   }
 }
 
-widgets::ScrollBar* View::scroll_bar(layout::Orientation direction) const {
+widgets::ScrollBar* View::scroll_bar(layout::Orientation direction) {
+  switch (direction) {
+    case layout::Orientation::vertical:
+      return ver_scroller_;
+
+    case layout::Orientation::horizontal:
+      return hor_scroller_;
+  }
+
+  return nullptr;
+}
+
+const widgets::ScrollBar* View::scroll_bar(
+    layout::Orientation direction) const {
   switch (direction) {
     case layout::Orientation::vertical:
       return ver_scroller_;

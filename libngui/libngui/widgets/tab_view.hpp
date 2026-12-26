@@ -106,7 +106,11 @@ class LIBNGUI_EXPORT Tab {
   /// Its view, or nullptr.
   /// \return Its view, owned by the tab or by the tab view's container; nullptr
   /// if it has none.
-  [[nodiscard]] View* view() const;
+  [[nodiscard]] View* view();
+  /// As above, for a tab that is only read (ADR-162).
+  /// \return Its view, owned by the tab or by the tab view's container; nullptr
+  /// if it has none.
+  [[nodiscard]] const View* view() const;
 
   /// The focus line under the label.
   /// \param context The canvas, look and environment to draw with.
@@ -280,7 +284,11 @@ class LIBNGUI_EXPORT TabView : public View {
   /// Tab \a index, or nullptr.
   /// \param index The tab's index, from 0.
   /// \return The tab, owned by the tab view; nullptr for an index out of range.
-  [[nodiscard]] Tab* tab_at(std::int32_t index) const;
+  [[nodiscard]] Tab* tab_at(std::int32_t index);
+  /// As above, for a view that is only read (ADR-162).
+  /// \param index The tab's index, from 0.
+  /// \return The tab, owned by the tab view; nullptr for an index out of range.
+  [[nodiscard]] const Tab* tab_at(std::int32_t index) const;
 
   /// How wide the tabs are.
   /// \param width A fixed width, all as wide as the widest label, or each as
@@ -319,7 +327,10 @@ class LIBNGUI_EXPORT TabView : public View {
 
   /// The view the pages are shown in.
   /// \return The container view, owned by the tab view.
-  [[nodiscard]] View* container_view() const;
+  [[nodiscard]] View* container_view();
+  /// As above, for a view that is only read (ADR-162).
+  /// \return The container view, owned by the tab view.
+  [[nodiscard]] const View* container_view() const;
   /// The number of tabs.
   /// \return The number of tabs.
   [[nodiscard]] std::int32_t count_tabs() const;
@@ -327,7 +338,12 @@ class LIBNGUI_EXPORT TabView : public View {
   /// \param tab_index The tab's index, from 0.
   /// \return The tab's view; nullptr for an index out of range or a tab without
   /// a view.
-  [[nodiscard]] View* view_for_tab(std::int32_t tab_index) const;
+  [[nodiscard]] View* view_for_tab(std::int32_t tab_index);
+  /// As above, for a view that is only read (ADR-162).
+  /// \param tab_index The tab's index, from 0.
+  /// \return The tab's view; nullptr for an index out of range or a tab without
+  /// a view.
+  [[nodiscard]] const View* view_for_tab(std::int32_t tab_index) const;
   /// The index of \a tab, or -1.
   /// \param tab The tab to look for; may be nullptr.
   /// \return Its index, from 0; -1 if it is not a tab of this view.

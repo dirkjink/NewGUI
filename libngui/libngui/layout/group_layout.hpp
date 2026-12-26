@@ -135,7 +135,7 @@ class LIBNGUI_EXPORT GroupLayout : public TwoDimensionalLayout {
   void get_item_dimensions(LayoutItem* item, Dimensions* dimensions) override;
 
  private:
-  [[nodiscard]] float weight(LayoutItem* item) const;
+  [[nodiscard]] float weight(const LayoutItem* item) const;
 
   layout::Orientation orientation_;
   std::vector<std::pair<LayoutItem*, float>> weights_;

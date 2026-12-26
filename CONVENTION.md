@@ -339,7 +339,7 @@ later. They apply to all code, ported code included.
 12. **`const`** reaches what an object owns: a lookup of a child, an item or a
     message is a pair, `T* f()` and `const T* f() const`, without a
     `const_cast`. A reference to something else (`View::window()`) stays
-    `T* f() const` (ADR-162; menus, lists and layouts follow).
+    `T* f() const` (ADR-162).
 
 ### N3. Code ported from Haiku
 

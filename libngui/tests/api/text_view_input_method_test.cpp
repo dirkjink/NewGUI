@@ -153,7 +153,7 @@ TEST(TextViewInputMethodTest,
   // Given
   test::FixedTextSystem fixed;
   const ngui::test::ScopedDefault<text::TextSystem> scoped_text(&fixed);
-  const widgets::TextField field({0, 0, 200, 30}, "field", "", "ab", nullptr);
+  widgets::TextField field({0, 0, 200, 30}, "field", "", "ab", nullptr);
   widgets::TextView* view = field.text_view();
   view->select(2, 2);
   const std::string enter(1, keys::enter);

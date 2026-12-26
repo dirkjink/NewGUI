@@ -114,10 +114,16 @@ class LIBNGUI_EXPORT MenuItem : public Invoker {
       ModifierFlags* modifiers = nullptr) const;
   /// The submenu, or nullptr.
   /// \return The submenu, owned by the item; nullptr if there is none.
-  [[nodiscard]] Menu* submenu() const;
+  [[nodiscard]] Menu* submenu();
+  /// As above, for a item that is only read (ADR-162).
+  /// \return The submenu, owned by the item; nullptr if there is none.
+  [[nodiscard]] const Menu* submenu() const;
   /// The menu it is in, or nullptr.
   /// \return The menu that owns the item; nullptr if it is in none.
-  [[nodiscard]] Menu* menu() const;
+  [[nodiscard]] Menu* menu();
+  /// As above, for a item that is only read (ADR-162).
+  /// \return The menu that owns the item; nullptr if it is in none.
+  [[nodiscard]] const Menu* menu() const;
   /// Where it is in its menu.
   /// \return The item's frame, in the coordinates of its menu.
   [[nodiscard]] gfx::Rect frame() const;

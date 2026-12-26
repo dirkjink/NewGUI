@@ -58,7 +58,7 @@ class FieldLayoutItem final : public layout::AbstractLayoutItem {
             frame_.y1 - parent.y0};
   }
 
-  bool is_visible() override {
+  [[nodiscard]] bool is_visible() const override {
     return parent_ != nullptr && !parent_->is_hidden();
   }
 

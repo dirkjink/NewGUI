@@ -48,7 +48,11 @@ class LIBNGUI_EXPORT LayoutItem {
   /// The layout it belongs to, or nullptr.
   /// \return The layout the item belongs to, which owns it; nullptr if it is in
   /// none.
-  [[nodiscard]] Layout* layout() const;
+  [[nodiscard]] Layout* layout();
+  /// As above, for a item that is only read (ADR-162).
+  /// \return The layout the item belongs to, which owns it; nullptr if it is in
+  /// none.
+  [[nodiscard]] const Layout* layout() const;
   /// Takes the item out of its layout and gives it back; nullptr if it has
   /// none.
   /// \return The item itself, now owned by the caller; nullptr if it was in no
@@ -104,7 +108,7 @@ class LIBNGUI_EXPORT LayoutItem {
 
   /// Whether it is shown; hidden items take no space.
   /// \return true if the item is shown, false if it is hidden.
-  virtual bool is_visible() = 0;
+  [[nodiscard]] virtual bool is_visible() const = 0;
   /// Shows or hides it.
   /// \param visible true to show the item, false to hide it.
   virtual void set_visible(bool visible) = 0;

@@ -44,7 +44,7 @@ void ViewLayoutItem::set_explicit_alignment(layout::Alignment alignment) {
   view_->set_explicit_alignment(alignment);
 }
 
-bool ViewLayoutItem::is_visible() {
+bool ViewLayoutItem::is_visible() const {
   const int show_level = view_->hide_level_;
   return show_level - (ancestors_visible_ ? 0 : 1) <= 0;
 }

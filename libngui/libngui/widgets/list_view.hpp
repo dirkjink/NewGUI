@@ -200,14 +200,22 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// The selection message, or nullptr.
   /// \return The selection message, owned by the list; nullptr if there is
   /// none.
-  [[nodiscard]] Message* selection_message() const;
+  [[nodiscard]] Message* selection_message();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The selection message, owned by the list; nullptr if there is
+  /// none.
+  [[nodiscard]] const Message* selection_message() const;
   /// Its what, or 0.
   /// \return The what of the selection message; 0 if there is none.
   [[nodiscard]] std::uint32_t selection_command() const;
   /// The invocation message, or nullptr.
   /// \return The invocation message, owned by the list; nullptr if there is
   /// none.
-  [[nodiscard]] Message* invocation_message() const;
+  [[nodiscard]] Message* invocation_message();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The invocation message, owned by the list; nullptr if there is
+  /// none.
+  [[nodiscard]] const Message* invocation_message() const;
   /// Its what, or 0.
   /// \return The what of the invocation message; 0 if there is none.
   [[nodiscard]] std::uint32_t invocation_command() const;
@@ -224,7 +232,11 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// Item \a index, or nullptr.
   /// \param index The item's index, from 0.
   /// \return The item, owned by the list; nullptr if \a index is out of range.
-  [[nodiscard]] ListItem* item_at(std::int32_t index) const;
+  [[nodiscard]] ListItem* item_at(std::int32_t index);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param index The item's index, from 0.
+  /// \return The item, owned by the list; nullptr if \a index is out of range.
+  [[nodiscard]] const ListItem* item_at(std::int32_t index) const;
   /// The item at \a point, or -1.
   /// \param point A point in the list view's coordinates; only its y counts.
   /// \return The index of the item at \a point, from 0; -1 if there is none.
@@ -235,10 +247,16 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] std::int32_t index_of(const ListItem* item) const;
   /// The first item, or nullptr.
   /// \return The first item, owned by the list; nullptr for an empty list.
-  [[nodiscard]] ListItem* first_item() const;
+  [[nodiscard]] ListItem* first_item();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The first item, owned by the list; nullptr for an empty list.
+  [[nodiscard]] const ListItem* first_item() const;
   /// The last item, or nullptr.
   /// \return The last item, owned by the list; nullptr for an empty list.
-  [[nodiscard]] ListItem* last_item() const;
+  [[nodiscard]] ListItem* last_item();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The last item, owned by the list; nullptr for an empty list.
+  [[nodiscard]] const ListItem* last_item() const;
   /// Whether \a item is in the list.
   /// \param item The item to look for; may be nullptr.
   /// \return true if \a item is in the list, false otherwise.
@@ -248,7 +266,10 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] std::int32_t count_items() const;
   /// All items in order (Haiku's Items(), the array of the list).
   /// \return The items, owned by the list; valid until the list changes.
-  [[nodiscard]] std::span<ListItem* const> items() const;
+  [[nodiscard]] std::span<ListItem* const> items();
+  /// As above, for a list that is only read (ADR-162).
+  /// \return The items, owned by the list; valid until the list changes.
+  [[nodiscard]] std::span<const ListItem* const> items() const;
   /// Destroys all items. Deselects them first and notifies if one was
   /// selected (hook, then message, before the items leave).
   virtual void make_empty();
@@ -260,7 +281,13 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   /// \param function Called with each item, owned by the list; returns true to
   /// stop. An empty one is a programming error: it asserts and nothing
   /// happens (ADR-138).
-  void do_for_each(const std::function<bool(ListItem* item)>& function) const;
+  void do_for_each(const std::function<bool(ListItem* item)>& function);
+  /// As above, for a list that is only read (ADR-162).
+  /// \param function Called with each item, owned by the list; returns true to
+  /// stop. An empty one is a programming error: it asserts and nothing
+  /// happens (ADR-138).
+  void do_for_each(
+      const std::function<bool(const ListItem* item)>& function) const;
 
   /// Redraws the view, which NewGUI records whole (Haiku: item \a index only).
   /// \param index The item's index, from 0; NewGUI redraws the whole view.
@@ -515,7 +542,7 @@ class LIBNGUI_EXPORT ListView : public View, public Invoker {
   [[nodiscard]] std::int32_t calc_last_selected(std::int32_t before) const;
   void update_selection_range();
   void notify_selection();
-  void recalc_item_tops(std::int32_t start, std::int32_t end = -1) const;
+  void recalc_item_tops(std::int32_t start, std::int32_t end = -1);
   void do_selection(std::int32_t index);
   void do_multiple_selection(std::int32_t index, const ListItem& item,
                              ModifierFlags modifiers);

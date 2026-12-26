@@ -120,7 +120,9 @@ ToolTip::ToolTip(std::unique_ptr<View> view)
 
 ToolTip::~ToolTip() = default;
 
-View* ToolTip::view() const { return view_; }
+View* ToolTip::view() { return view_; }
+
+const View* ToolTip::view() const { return view_; }
 
 void ToolTip::set_sticky(bool enable) { is_sticky_ = enable; }
 

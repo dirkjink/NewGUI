@@ -82,7 +82,7 @@ class LIBNGUI_EXPORT AbstractLayout : public Layout {
 
   /// Whether the owner, or the layout, is shown.
   /// \return true if the owner, or the layout without one, is visible.
-  bool is_visible() override;
+  [[nodiscard]] bool is_visible() const override;
   /// Shows or hides the owner, or the layout.
   /// \param visible true to show, false to hide.
   void set_visible(bool visible) override;

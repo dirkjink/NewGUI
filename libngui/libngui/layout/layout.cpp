@@ -69,9 +69,13 @@ Layout::~Layout() {
   }
 }
 
-View* Layout::owner() const { return owner_; }
+View* Layout::owner() { return owner_; }
 
-View* Layout::target_view() const { return target_; }
+const View* Layout::owner() const { return owner_; }
+
+View* Layout::target_view() { return target_; }
+
+const View* Layout::target_view() const { return target_; }
 
 View* Layout::view() { return owner_; }
 
@@ -275,7 +279,14 @@ std::unique_ptr<LayoutItem> Layout::remove_item(std::int32_t index) {
   return item;
 }
 
-LayoutItem* Layout::item_at(std::int32_t index) const {
+LayoutItem* Layout::item_at(std::int32_t index) {
+  if (index < 0 || index >= count_items()) {
+    return nullptr;
+  }
+  return items_[static_cast<std::size_t>(index)].get();
+}
+
+const LayoutItem* Layout::item_at(std::int32_t index) const {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }

@@ -185,7 +185,7 @@ TEST(ColumnTypesTest, FieldsSortAndMeasureByTheirValues) {
 }
 
 // The rows of \a list recorded anew, as a dump.
-std::string recorded_rows(const widgets::ColumnListView& list) {
+std::string recorded_rows(widgets::ColumnListView& list) {
   const test::FixedTextSystem text;
   const gfx::extension::Caps caps;
   const look::Palette palette = look::Palette::current();

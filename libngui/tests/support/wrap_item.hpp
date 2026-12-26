@@ -34,7 +34,7 @@ class WrapItem : public layout::AbstractLayoutItem {
     }
   }
 
-  bool is_visible() override { return visible; }
+  [[nodiscard]] bool is_visible() const override { return visible; }
 
   void set_visible(bool shown) override { visible = shown; }
 

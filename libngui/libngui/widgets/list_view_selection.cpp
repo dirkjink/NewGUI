@@ -59,13 +59,21 @@ void ListView::set_invocation_message(std::unique_ptr<Message> message) {
   Invoker::set_message(std::move(message));
 }
 
-Message* ListView::invocation_message() const { return Invoker::message(); }
+Message* ListView::invocation_message() { return Invoker::message(); }
+
+const Message* ListView::invocation_message() const {
+  return Invoker::message();
+}
 
 std::uint32_t ListView::invocation_command() const {
   return Invoker::command();
 }
 
-Message* ListView::selection_message() const { return select_message_.get(); }
+Message* ListView::selection_message() { return select_message_.get(); }
+
+const Message* ListView::selection_message() const {
+  return select_message_.get();
+}
 
 std::uint32_t ListView::selection_command() const {
   if (select_message_ != nullptr) {
@@ -120,11 +128,19 @@ std::int32_t ListView::index_of(gfx::Point point) const {
   return -1;
 }
 
-ListItem* ListView::first_item() const {
+ListItem* ListView::first_item() {
   return list_.empty() ? nullptr : list_.front();
 }
 
-ListItem* ListView::last_item() const {
+const ListItem* ListView::first_item() const {
+  return list_.empty() ? nullptr : list_.front();
+}
+
+ListItem* ListView::last_item() {
+  return list_.empty() ? nullptr : list_.back();
+}
+
+const ListItem* ListView::last_item() const {
   return list_.empty() ? nullptr : list_.back();
 }
 
@@ -136,7 +152,9 @@ std::int32_t ListView::count_items() const {
   return static_cast<std::int32_t>(list_.size());
 }
 
-std::span<ListItem* const> ListView::items() const { return list_; }
+std::span<ListItem* const> ListView::items() { return list_; }
+
+std::span<const ListItem* const> ListView::items() const { return list_; }
 
 void ListView::make_empty() {
   if (owned_.empty()) {
@@ -164,7 +182,23 @@ void ListView::make_empty() {
 bool ListView::is_empty() const { return list_.empty(); }
 
 void ListView::do_for_each(
-    const std::function<bool(ListItem* item)>& function) const {
+    const std::function<bool(ListItem* item)>& function) {
+  assert(function && "ListView::do_for_each() without a function");
+  if (!function) {
+    return;
+  }
+
+  // NewGUI: an index loop, as Haiku's BList::DoForEach(): the function
+  // may add or remove items
+  for (std::int32_t i = 0; i < count_items(); i++) {
+    if (function(item_at(i))) {
+      break;
+    }
+  }
+}
+
+void ListView::do_for_each(
+    const std::function<bool(const ListItem* item)>& function) const {
   assert(function && "ListView::do_for_each() without a function");
   if (!function) {
     return;
@@ -228,7 +262,7 @@ void ListView::select(std::int32_t start, std::int32_t finish, bool extend) {
 }
 
 bool ListView::is_item_selected(std::int32_t index) const {
-  ListItem* item = item_at(index);
+  const ListItem* item = item_at(index);
   if (item != nullptr) {
     return item->is_selected();
   }
@@ -351,7 +385,7 @@ gfx::Rect ListView::item_frame(std::int32_t index) const {
     frame.y0 = 0;
     frame.y1 = 0;
   } else {
-    ListItem* item = item_at(index);
+    const ListItem* item = item_at(index);
     frame.y0 = item->top();
     frame.y1 = item->bottom() + 1;
   }
@@ -752,7 +786,7 @@ std::unique_ptr<ListItem> ListView::do_replace_item(
   return replaced;
 }
 
-void ListView::recalc_item_tops(std::int32_t start, std::int32_t end) const {
+void ListView::recalc_item_tops(std::int32_t start, std::int32_t end) {
   std::int32_t count = count_items();
   if ((start < 0) || (start >= count)) {
     return;

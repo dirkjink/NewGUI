@@ -211,7 +211,17 @@ void GridLayout::set_max_row_height(std::int32_t row, float height) {
   }
 }
 
-LayoutItem* GridLayout::item_at(std::int32_t column, std::int32_t row) const {
+LayoutItem* GridLayout::item_at(std::int32_t column, std::int32_t row) {
+  if (column < 0 || column >= count_columns() || row < 0 ||
+      row >= count_rows()) {
+    return nullptr;
+  }
+
+  return grid_[static_cast<std::size_t>(column)][static_cast<std::size_t>(row)];
+}
+
+const LayoutItem* GridLayout::item_at(std::int32_t column,
+                                      std::int32_t row) const {
   if (column < 0 || column >= count_columns() || row < 0 ||
       row >= count_rows()) {
     return nullptr;

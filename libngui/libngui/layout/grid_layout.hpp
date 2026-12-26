@@ -129,8 +129,14 @@ class LIBNGUI_EXPORT GridLayout : public TwoDimensionalLayout {
   /// \param row The row of the cell, from 0.
   /// \return The item covering the cell, owned by the layout; nullptr for an
   /// empty cell or one out of range.
-  [[nodiscard]] LayoutItem* item_at(std::int32_t column,
-                                    std::int32_t row) const;
+  [[nodiscard]] LayoutItem* item_at(std::int32_t column, std::int32_t row);
+  /// As above, for a layout that is only read (ADR-162).
+  /// \param column The column of the cell, from 0.
+  /// \param row The row of the cell, from 0.
+  /// \return The item covering the cell, owned by the layout; nullptr for an
+  /// empty cell or one out of range.
+  [[nodiscard]] const LayoutItem* item_at(std::int32_t column,
+                                          std::int32_t row) const;
 
   using Layout::add_item;
   using Layout::add_view;

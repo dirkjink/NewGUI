@@ -176,7 +176,7 @@ void GroupLayout::get_item_dimensions(LayoutItem* item,
   }
 }
 
-float GroupLayout::weight(LayoutItem* item) const {
+float GroupLayout::weight(const LayoutItem* item) const {
   for (const auto& entry : weights_) {
     if (entry.first == item) {
       return entry.second;

@@ -216,12 +216,21 @@ class LIBNGUI_EXPORT Menu : public View {
   /// Item \a index, or nullptr.
   /// \param index The item's index, from 0.
   /// \return The item, owned by the menu; nullptr if \a index is out of range.
-  [[nodiscard]] MenuItem* item_at(std::int32_t index) const;
+  [[nodiscard]] MenuItem* item_at(std::int32_t index);
+  /// As above, for a menu that is only read (ADR-162).
+  /// \param index The item's index, from 0.
+  /// \return The item, owned by the menu; nullptr if \a index is out of range.
+  [[nodiscard]] const MenuItem* item_at(std::int32_t index) const;
   /// The submenu of item \a index, or nullptr.
   /// \param index The item's index, from 0.
   /// \return The submenu, owned by its item; nullptr if \a index is out of
   /// range or the item has none.
-  [[nodiscard]] Menu* submenu_at(std::int32_t index) const;
+  [[nodiscard]] Menu* submenu_at(std::int32_t index);
+  /// As above, for a menu that is only read (ADR-162).
+  /// \param index The item's index, from 0.
+  /// \return The submenu, owned by its item; nullptr if \a index is out of
+  /// range or the item has none.
+  [[nodiscard]] const Menu* submenu_at(std::int32_t index) const;
   /// The index of \a item, or -1.
   /// \param item The item to look for.
   /// \return Its index, from 0; -1 if it is not in this menu.
@@ -234,22 +243,32 @@ class LIBNGUI_EXPORT Menu : public View {
   /// \param label The label, compared exactly.
   /// \return The first item with \a label, depth first; nullptr if there is
   /// none.
-  [[nodiscard]] MenuItem* find_item(std::string_view label) const;
+  [[nodiscard]] MenuItem* find_item(std::string_view label);
+  /// As above, for a menu that is only read (ADR-162).
+  /// \param label The label, compared exactly.
+  /// \return The first item with \a label, depth first; nullptr if there is
+  /// none.
+  [[nodiscard]] const MenuItem* find_item(std::string_view label) const;
   /// The item whose message is \a command, also in submenus.
   /// \param command The `what` of the item's message.
   /// \return The first item whose message has \a command, depth first; nullptr
   /// if there is none.
-  [[nodiscard]] MenuItem* find_item(std::uint32_t command) const;
+  [[nodiscard]] MenuItem* find_item(std::uint32_t command);
+  /// As above, for a menu that is only read (ADR-162).
+  /// \param command The `what` of the item's message.
+  /// \return The first item whose message has \a command, depth first; nullptr
+  /// if there is none.
+  [[nodiscard]] const MenuItem* find_item(std::uint32_t command) const;
 
   /// Sends the messages of all items to \a handler.
   /// \param handler The target, not owned; as MenuItem::set_target() takes it.
   /// \return Nothing; the error of Invoker::set_target() if \a handler is in
   /// no looper (every item is set all the same, with an invalid target).
   [[nodiscard]] std::expected<void, Error> set_target_for_items(
-      const Handler* handler) const;
+      const Handler* handler);
   /// Sends the messages of all items to \a messenger.
   /// \param messenger The target.
-  void set_target_for_items(Messenger messenger) const;
+  void set_target_for_items(Messenger messenger);
 
   /// Enables or disables the menu and its superitem.
   /// \param enable true to enable the menu, false to disable it.
@@ -294,7 +313,10 @@ class LIBNGUI_EXPORT Menu : public View {
 
   /// The first marked item, or nullptr.
   /// \return The item, owned by the menu; nullptr if none is marked.
-  [[nodiscard]] MenuItem* find_marked() const;
+  [[nodiscard]] MenuItem* find_marked();
+  /// As above, for a menu that is only read (ADR-162).
+  /// \return The item, owned by the menu; nullptr if none is marked.
+  [[nodiscard]] const MenuItem* find_marked() const;
   /// The index of the first marked item, or -1.
   /// \return The index, from 0; -1 if none is marked.
   [[nodiscard]] std::int32_t find_marked_index() const;
@@ -302,10 +324,17 @@ class LIBNGUI_EXPORT Menu : public View {
   /// The menu of its superitem, or nullptr.
   /// \return The menu its superitem is in; nullptr if it has no superitem or
   /// that item is in no menu.
-  [[nodiscard]] Menu* supermenu() const;
+  [[nodiscard]] Menu* supermenu();
+  /// As above, for a menu that is only read (ADR-162).
+  /// \return The menu its superitem is in; nullptr if it has no superitem or
+  /// that item is in no menu.
+  [[nodiscard]] const Menu* supermenu() const;
   /// The item that opens it, or nullptr.
   /// \return The item, which owns this menu; nullptr if it has none.
-  [[nodiscard]] MenuItem* superitem() const;
+  [[nodiscard]] MenuItem* superitem();
+  /// As above, for a menu that is only read (ADR-162).
+  /// \return The item, which owns this menu; nullptr if it has none.
+  [[nodiscard]] const MenuItem* superitem() const;
 
   /// The space around each item's content. Until it is set, the look's
   /// (look::ControlLook::menu_item_margins()), also after a change of look.
@@ -452,17 +481,17 @@ class LIBNGUI_EXPORT Menu : public View {
   void compute_row_layout(bool best_fit, bool move_items, gfx::Rect& frame);
   void compute_matrix_layout(gfx::Rect& frame) const;
   void cache_font_info();
-  void item_marked(MenuItem* item) const;
-  void install(Window* target) const;
-  void uninstall() const;
-  void calc_triggers() const;
+  void item_marked(MenuItem* item);
+  void install(Window* target);
+  void uninstall();
+  void calc_triggers();
 
   bool show_menu(bool select_first_item = false, Window* window = nullptr);
   void hide_menu();
   [[nodiscard]] bool is_shown() const;
   void select_item(MenuItem* item, bool show_submenu = true,
                    bool select_first_item = false);
-  [[nodiscard]] MenuItem* hit_test_items(gfx::Point where) const;
+  [[nodiscard]] MenuItem* hit_test_items(gfx::Point where);
   gfx::Rect calc_frame(gfx::Point where, bool* scroll_on = nullptr);
   [[nodiscard]] Window* root_window() const;
 
@@ -477,7 +506,8 @@ class LIBNGUI_EXPORT Menu : public View {
   [[nodiscard]] virtual std::int32_t shown_item_count() const;
   // An item drawn and hit-tested after those, not one of the items
   // (MenuBar::overflow_item()); nullptr for none.
-  [[nodiscard]] virtual MenuItem* trailing_item() const;
+  [[nodiscard]] virtual const MenuItem* trailing_item() const;
+  [[nodiscard]] virtual MenuItem* trailing_item();
   // Before the submenu of \a item opens.
   virtual void submenu_opening(MenuItem* item);
 

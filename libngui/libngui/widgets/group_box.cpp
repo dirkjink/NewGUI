@@ -166,7 +166,9 @@ std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {
 
 const std::string& GroupBox::label() const { return label_; }
 
-View* GroupBox::label_view() const { return label_view_; }
+View* GroupBox::label_view() { return label_view_; }
+
+const View* GroupBox::label_view() const { return label_view_; }
 
 void GroupBox::draw(look::DrawContext& context) {
   validate_layout_data();

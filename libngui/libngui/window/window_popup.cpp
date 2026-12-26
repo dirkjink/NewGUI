@@ -214,7 +214,14 @@ std::int32_t Window::count_popups() const {
   return static_cast<std::int32_t>(popups_->list().size());
 }
 
-View* Window::popup_at(std::int32_t index) const {
+View* Window::popup_at(std::int32_t index) {
+  if (index < 0 || index >= count_popups()) {
+    return nullptr;
+  }
+  return popups_->list()[static_cast<std::size_t>(index)]->root.get();
+}
+
+const View* Window::popup_at(std::int32_t index) const {
   if (index < 0 || index >= count_popups()) {
     return nullptr;
   }

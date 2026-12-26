@@ -69,6 +69,30 @@
 
 namespace ngui::widgets {
 
+namespace {
+
+// The first item for which \a wanted holds in \a menu and its submenus, depth
+// first; written once for Menu and const Menu: the item is as const as the menu
+// (ADR-162).
+template <typename MenuType, typename Wanted>
+auto find_item_in(MenuType& menu, const Wanted& wanted)
+    -> decltype(menu.item_at(0)) {
+  for (std::int32_t i = 0; i < menu.count_items(); i++) {
+    auto* item = menu.item_at(i);
+    if (wanted(*item)) {
+      return item;
+    }
+    if (auto* submenu = item->submenu(); submenu != nullptr) {
+      if (auto* found = find_item_in(*submenu, wanted)) {
+        return found;
+      }
+    }
+  }
+  return nullptr;
+}
+
+}  // namespace
+
 Menu::Menu(std::string_view name, MenuLayout layout)
     : View({0, 0, 0, 0}, name, follow_left_top, ViewFlag::will_draw),
       layout_(layout) {
@@ -105,7 +129,9 @@ void Menu::items_laid_out() {}
 
 std::int32_t Menu::shown_item_count() const { return count_items(); }
 
-MenuItem* Menu::trailing_item() const { return nullptr; }
+const MenuItem* Menu::trailing_item() const { return nullptr; }
+
+MenuItem* Menu::trailing_item() { return nullptr; }
 
 void Menu::submenu_opening(MenuItem* /*item*/) {}
 
@@ -399,15 +425,27 @@ bool Menu::has_item(const MenuItem* item) const {
   return item != nullptr && index_of(item) >= 0;
 }
 
-MenuItem* Menu::item_at(std::int32_t index) const {
+MenuItem* Menu::item_at(std::int32_t index) {
   if (index < 0 || index >= count_items()) {
     return nullptr;
   }
   return items_[static_cast<std::size_t>(index)].get();
 }
 
-Menu* Menu::submenu_at(std::int32_t index) const {
+const MenuItem* Menu::item_at(std::int32_t index) const {
+  if (index < 0 || index >= count_items()) {
+    return nullptr;
+  }
+  return items_[static_cast<std::size_t>(index)].get();
+}
+
+Menu* Menu::submenu_at(std::int32_t index) {
   MenuItem* item = item_at(index);
+  return item != nullptr ? item->submenu() : nullptr;
+}
+
+const Menu* Menu::submenu_at(std::int32_t index) const {
+  const MenuItem* item = item_at(index);
   return item != nullptr ? item->submenu() : nullptr;
 }
 
@@ -434,44 +472,29 @@ std::int32_t Menu::index_of(const Menu* submenu) const {
   return -1;
 }
 
-MenuItem* Menu::find_item(std::string_view label) const {
-  for (std::int32_t i = 0; i < count_items(); i++) {
-    MenuItem* item = item_at(i);
-    if (item->label() == label) {
-      return item;
-    }
-
-    if (item->submenu() != nullptr) {
-      item = item->submenu()->find_item(label);
-      if (item != nullptr) {
-        return item;
-      }
-    }
-  }
-
-  return nullptr;
+MenuItem* Menu::find_item(std::string_view label) {
+  return find_item_in(
+      *this, [label](const MenuItem& item) { return item.label() == label; });
 }
 
-MenuItem* Menu::find_item(std::uint32_t command) const {
-  for (std::int32_t i = 0; i < count_items(); i++) {
-    MenuItem* item = item_at(i);
-    if (item->message() != nullptr && item->command() == command) {
-      return item;
-    }
-
-    if (item->submenu() != nullptr) {
-      item = item->submenu()->find_item(command);
-      if (item != nullptr) {
-        return item;
-      }
-    }
-  }
-
-  return nullptr;
+const MenuItem* Menu::find_item(std::string_view label) const {
+  return find_item_in(
+      *this, [label](const MenuItem& item) { return item.label() == label; });
 }
 
-std::expected<void, Error> Menu::set_target_for_items(
-    const Handler* handler) const {
+MenuItem* Menu::find_item(std::uint32_t command) {
+  return find_item_in(*this, [command](const MenuItem& item) {
+    return item.message() != nullptr && item.command() == command;
+  });
+}
+
+const MenuItem* Menu::find_item(std::uint32_t command) const {
+  return find_item_in(*this, [command](const MenuItem& item) {
+    return item.message() != nullptr && item.command() == command;
+  });
+}
+
+std::expected<void, Error> Menu::set_target_for_items(const Handler* handler) {
   std::expected<void, Error> result;
   for (std::int32_t i = 0; i < count_items(); i++) {
     if (auto targeted = item_at(i)->set_target(handler); !targeted) {
@@ -483,7 +506,7 @@ std::expected<void, Error> Menu::set_target_for_items(
 
 void
 // NOLINTNEXTLINE(performance-unnecessary-value-param): Haiku's API
-Menu::set_target_for_items(Messenger messenger) const {
+Menu::set_target_for_items(Messenger messenger) {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->set_target(messenger);
   }
@@ -546,21 +569,15 @@ bool Menu::is_redraw_after_sticky() { return false; }
 
 float Menu::max_content_width() const { return max_content_width_; }
 
-MenuItem* Menu::find_marked() const {
-  for (std::int32_t i = 0; i < count_items(); i++) {
-    MenuItem* item = item_at(i);
+MenuItem* Menu::find_marked() { return item_at(find_marked_index()); }
 
-    if (item->is_marked()) {
-      return item;
-    }
-  }
-
-  return nullptr;
+const MenuItem* Menu::find_marked() const {
+  return item_at(find_marked_index());
 }
 
 std::int32_t Menu::find_marked_index() const {
   for (std::int32_t i = 0; i < count_items(); i++) {
-    MenuItem* item = item_at(i);
+    const MenuItem* item = item_at(i);
 
     if (item->is_marked()) {
       return i;
@@ -570,9 +587,13 @@ std::int32_t Menu::find_marked_index() const {
   return -1;
 }
 
-Menu* Menu::supermenu() const { return super_; }
+Menu* Menu::supermenu() { return super_; }
 
-MenuItem* Menu::superitem() const { return superitem_; }
+const Menu* Menu::supermenu() const { return super_; }
+
+MenuItem* Menu::superitem() { return superitem_; }
+
+const MenuItem* Menu::superitem() const { return superitem_; }
 
 void Menu::set_item_margins(float left, float top, float right, float bottom) {
   item_margins_ = {.left = left, .top = top, .right = right, .bottom = bottom};
@@ -814,7 +835,7 @@ void Menu::cache_font_info() {
   font_height_ = std::ceil(fh.ascent + fh.descent + fh.leading);
 }
 
-void Menu::item_marked(MenuItem* item) const {
+void Menu::item_marked(MenuItem* item) {
   if (is_radio_mode()) {
     for (std::int32_t i = 0; i < count_items(); i++) {
       if (item_at(i) != item) {
@@ -828,13 +849,13 @@ void Menu::item_marked(MenuItem* item) const {
   }
 }
 
-void Menu::install(Window* target) const {
+void Menu::install(Window* target) {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->install(target);
   }
 }
 
-void Menu::uninstall() const {
+void Menu::uninstall() {
   for (std::int32_t i = 0; i < count_items(); i++) {
     item_at(i)->uninstall();
   }

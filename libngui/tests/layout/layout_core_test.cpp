@@ -64,7 +64,7 @@ class MinimalLayout : public layout::Layout {
   void set_explicit_max_size(gfx::Size /*size*/) override {}
   void set_explicit_preferred_size(gfx::Size /*size*/) override {}
   void set_explicit_alignment(layout::Alignment /*alignment*/) override {}
-  bool is_visible() override { return true; }
+  [[nodiscard]] bool is_visible() const override { return true; }
   void set_visible(bool /*visible*/) override {}
   gfx::Rect frame() override { return {0, 0, 1, 1}; }
   void set_frame(gfx::Rect /*frame*/) override {}
