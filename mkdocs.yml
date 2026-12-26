@@ -203,6 +203,7 @@ nav:
           - "ADR-081: Accessibility through AccessKit-C": adr/081-accessibility.md
           - "ADR-119: The application ID for the desktop": adr/119-application-id.md
           - "ADR-120: SDL hidden from applications": adr/120-sdl-hidden-from-applications.md
+          - "ADR-163: Sounds are assigned to messages": adr/163-sounds-for-messages.md
       - Automation, export and tests:
           - "ADR-082: Haiku's scripting protocol in the core": adr/082-scripting.md
           - "ADR-083: Remote control over a local socket": adr/083-remote-control.md
