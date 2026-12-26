@@ -81,9 +81,25 @@ GNUstep, considered as a start, are under the LGPL, and their history does not s
 - **No audio device is not an error.** The player stays silent.
 - **The player of the SDL3 platform** decodes WAV and mixes with SDL.
 - **The test kit has a player** that records what would have sounded.
-- **Volume and an on/off switch** belong to the player, for the whole program.
+- **The volume** belongs to the player, for the whole program.
 
 A sound never carries information alone: what it says is also on the screen.
+
+### Switching it off
+
+There are two switches, for two different people.
+
+- **At run time**, for the user: `sound::set_enabled(false)` silences the whole program at once, also `sound::play()`,
+  and ends a sound that is playing. It is thread-safe, can be called at any time and keeps the assignments and the
+  player, so that `set_enabled(true)` brings everything back. A program puts it behind its own setting. The environment
+  variable `NGUI_SOUND=0` keeps a program silent whatever it calls.
+- **At compile time**, for who builds the library: the CMake option `LIBNGUI_WITH_SOUND`, on by default. With `OFF` the
+  library contains no player, no sounds and no code that loads an audio library.
+
+The API does not depend on the option. Without sound its functions do nothing, `sound::is_available()` returns `false`
+and `set_enabled(true)` has no effect, so a program compiles and links against both variants without an `#if`. The
+public headers are the same for both, which keeps a program and a library built with different settings from
+disagreeing about a class. One job of the CI builds and tests with `OFF`.
 
 ## Open questions
 
@@ -91,7 +107,7 @@ A sound never carries information alone: what it says is also on the screen.
   features `alsa`, `pulseaudio` and `pipewire` are off, and each brings its library as a dependency. The alternative is
   to load the system's `libpulse-simple` at run time, as printing does with CUPS (ADR-075); PipeWire offers that
   interface too. To be measured before the third pull request; the second way is preferred.
-- **The system's settings.** Whether the switch follows a "no interface sounds" of the desktop.
+- **The system's settings.** Whether the switch at run time follows a "no interface sounds" of the desktop.
 
 ## Consequences
 
@@ -108,8 +124,10 @@ A sound never carries information alone: what it says is also on the screen.
 - The mark for the user's input is new state in the dispatch of a window, and every path of input has to set it, also
   the system menu bar of macOS.
 - On Linux the output needs a further dependency, at build time or at run time.
+- The compile-time option makes two variants of the library, which ADR-154 avoided for remote control. Here the
+  difference is only whether something is heard.
 
 **Neutral:**
 
-- Three pull requests: the interface with the table and the test player; the cues of `Alert` and `TextView`; the player
-  of SDL3 with the sounds and a switch in the demo.
+- Three pull requests: the interface with the table, both switches and the test player; the cues of `Alert` and
+  `TextView`; the player of SDL3 with the sounds and a switch in the demo.
