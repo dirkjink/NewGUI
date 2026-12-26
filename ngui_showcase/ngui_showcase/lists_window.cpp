@@ -20,6 +20,7 @@
 #include <libngui/layout/split_view.hpp>
 #include <libngui/locale/catalog.hpp>
 #include <libngui/message.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/column_list_view.hpp>
@@ -142,7 +143,11 @@ class ListsWindow : public ShowcaseWindow {
         if (const std::int32_t index = items_->current_selection();
             index >= 0) {
           (void)items_->remove_item(index);
+          // not assigned to msg_remove: only here it is known that one went
+          sound::play(sound::Cue::removed);
           set_status(LIBNGUI_TRANSLATE("Removed an item."));
+        } else {
+          sound::play(sound::Cue::limit);
         }
         return;
       default:

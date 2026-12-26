@@ -155,7 +155,12 @@ SdlPlatform::~SdlPlatform() {
   data_->main_thread.run_work();
   data_->cursors.destroy();
   details::release_native_input_shapes();
-  SDL_Quit();
+  if (SDL_WasInit(SDL_INIT_AUDIO) != 0) {
+    // an SdlSoundPlayer goes on using SDL's audio
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+  } else {
+    SDL_Quit();
+  }
 }
 
 std::string_view SdlPlatform::name() const { return "sdl3"; }

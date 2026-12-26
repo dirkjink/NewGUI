@@ -5,8 +5,8 @@
 #pragma once
 
 // The system's libdbus on Linux, loaded with dlopen() as SDL loads it;
-// NewGUI builds against its headers only. For the desktop's notifications
-// and its accent color.
+// NewGUI builds against its headers only. For the desktop's notifications,
+// its accent color and its setting for interface sounds.
 
 #include <libngui/error.hpp>
 
@@ -62,5 +62,15 @@ const Library* load();
 /// otherwise try to launch one through X11).
 [[nodiscard]] std::expected<DBusConnection*, Error> connect_session(
     const Library& dbus);
+
+/// Asks the desktop's portal for the setting \a key of \a name (Read of
+/// org.freedesktop.portal.Settings) and waits at most \a timeout_ms for the
+/// answer, whose value comes in two variants; the caller releases it
+/// (message_unref()). nullptr if there is no portal, no such setting or no
+/// answer.
+[[nodiscard]] DBusMessage* read_portal_setting(const Library& dbus,
+                                               DBusConnection* connection,
+                                               const char* name,
+                                               const char* key, int timeout_ms);
 
 }  // namespace ngui::platform::details::dbus

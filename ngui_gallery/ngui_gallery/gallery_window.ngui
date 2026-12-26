@@ -47,6 +47,9 @@ component GalleryContent : VGroup {
       MenuItem { label: _("As icons"); message: 'GSHW'; }
       SeparatorItem {}
       MenuItem { label: _("Show hidden files"); message: 'GSHW'; }
+      SeparatorItem {}
+      // C++ marks it while sounds are on and disables it without a player.
+      MenuItem { label: _("Sounds"); message: 'GSND'; }
     }
     Menu go_menu {
       label: _("Go");
@@ -340,7 +343,7 @@ component GalleryContent : VGroup {
             HGroup {
               Glue {}
               Button revert_button { label: _("Revert"); message: 'GSHW'; enabled: false; }
-              Button apply_button { label: _("Apply"); message: 'GSHW'; default: true; }
+              Button apply_button { label: _("Apply"); message: 'GAPL'; default: true; }
             }
           }
 

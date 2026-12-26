@@ -96,6 +96,9 @@ inline constexpr std::uint32_t msg_plugin_loaded = ngui::four_char_code("PLGL");
 /// scheme may equal the explicit one): the application tells every window
 /// (msg_mark_colors), which only hears msg_colors_updated for a change.
 inline constexpr std::uint32_t msg_colors_chosen = ngui::four_char_code("CLCH");
+/// Switches the sounds of the program (ngui::sound) on or off; the application
+/// tells every window (msg_mark_sounds).
+inline constexpr std::uint32_t msg_toggle_sounds = ngui::four_char_code("SNDS");
 /// A synchronous question to the application; its reply carries the int32
 /// "windows" and the string "looks".
 inline constexpr std::uint32_t msg_app_status = ngui::four_char_code("STAT");
@@ -114,6 +117,8 @@ inline constexpr std::uint32_t msg_looks_registered =
     ngui::four_char_code("LKRG");
 /// The color settings changed: the menu "Colors" marks them anew.
 inline constexpr std::uint32_t msg_mark_colors = ngui::four_char_code("MKCL");
+/// Sounds were switched on or off: the menu "Showcase" marks it anew.
+inline constexpr std::uint32_t msg_mark_sounds = ngui::four_char_code("MKSN");
 /// Makes the look in the string "id" the application's.
 inline constexpr std::uint32_t msg_switch_look = ngui::four_char_code("LOOK");
 /// Shows the colors of the int32 "scheme" (ngui::ColorScheme).

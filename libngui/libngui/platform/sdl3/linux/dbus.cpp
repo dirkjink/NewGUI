@@ -97,4 +97,28 @@ std::expected<DBusConnection*, Error> connect_session(const Library& dbus) {
   return connection;
 }
 
+DBusMessage* read_portal_setting(const Library& dbus,
+                                 DBusConnection* connection, const char* name,
+                                 const char* key, int timeout_ms) {
+  DBusMessage* call = dbus.new_method_call(
+      "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+      "org.freedesktop.portal.Settings", "Read");
+  if (call == nullptr) {
+    return nullptr;
+  }
+  DBusMessageIter args;
+  dbus.iter_init_append(call, &args);
+  (void)dbus.append_basic(&args, DBUS_TYPE_STRING,
+                          static_cast<const void*>(&name));
+  (void)dbus.append_basic(&args, DBUS_TYPE_STRING,
+                          static_cast<const void*>(&key));
+  DBusError error;
+  dbus.error_init(&error);
+  DBusMessage* reply =
+      dbus.send_with_reply_and_block(connection, call, timeout_ms, &error);
+  dbus.message_unref(call);
+  dbus.error_free(&error);
+  return reply;
+}
+
 }  // namespace ngui::platform::details::dbus

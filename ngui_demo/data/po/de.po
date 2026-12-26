@@ -304,6 +304,10 @@ msgctxt "Demo"
 msgid "Linear blending"
 msgstr "Lineares Blending"
 
+msgctxt "Demo"
+msgid "Sounds"
+msgstr "Klänge"
+
 #, c-format
 msgctxt "Demo"
 msgid "Clicked %d time"

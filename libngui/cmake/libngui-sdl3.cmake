@@ -23,7 +23,8 @@ target_sources(libngui_sdl3_exposed
     PUBLIC FILE_SET HEADERS
     BASE_DIRS "${PROJECT_SOURCE_DIR}"
     FILES
-        libngui/platform/sdl_platform.hpp)
+        libngui/platform/sdl_platform.hpp
+        libngui/platform/sdl_sound_player.hpp)
 target_link_libraries(libngui_sdl3_exposed
     PUBLIC
         ngui::ngui
@@ -116,6 +117,8 @@ if(UNIX AND NOT APPLE AND BUILD_TESTING)
         libngui/platform/sdl3/null/null_drag_drop.cpp
         libngui/platform/sdl3/null/null_input_shape.cpp
         libngui/platform/sdl3/null/null_notifications.cpp
+        libngui/platform/sdl3/null/null_sound_player.cpp
+        libngui/platform/sdl3/null/null_sound_setting.cpp
         libngui/platform/sdl3/null/null_stacking.cpp)
     target_link_libraries(libngui_sdl3_stand_ins PRIVATE ngui::ngui)
     # SDL's headers alone: only libngui_sdl3_exposed links SDL (ADR-072)
@@ -151,6 +154,51 @@ if(LIBNGUI_WITH_ACCESSKIT)
 else()
     target_sources(libngui_sdl3_exposed PRIVATE
         libngui/platform/sdl3/null/null_accesskit_bridge.cpp)
+endif()
+# The player of the interface sounds (ADR-163): the sounds of data/sounds/
+# embedded as generated sources, the audio of the system and its setting for
+# such sounds. The list of sounds matches private/embedded_sounds.hpp.
+if(LIBNGUI_WITH_SOUND)
+    set(libngui_embedded_sounds)
+    foreach(sound IN ITEMS notice warning error done removed limit)
+        set(input "${PROJECT_SOURCE_DIR}/data/sounds/${sound}.wav")
+        set(output "${PROJECT_BINARY_DIR}/generated/data/sounds/${sound}.wav.cpp")
+        add_custom_command(
+            OUTPUT "${output}"
+            COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
+                -DNAMESPACE=ngui::platform::details "-DSYMBOL=sound_${sound}"
+                -DHEADER=libngui/platform/sdl3/private/embedded_sounds.hpp
+                -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
+            DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
+            COMMENT "Embedding ${sound}.wav"
+            VERBATIM)
+        list(APPEND libngui_embedded_sounds "${output}")
+    endforeach()
+    # clang-tidy skips generated sources (the template's rule QA-12).
+    set_source_files_properties(${libngui_embedded_sounds} PROPERTIES SKIP_LINTING ON)
+    target_sources(libngui_sdl3_exposed PRIVATE
+        ${libngui_embedded_sounds}
+        libngui/platform/sdl3/sdl_sound_player.cpp
+        libngui/platform/sdl3/sound_worker.cpp)
+    if(WIN32)
+        target_sources(libngui_sdl3_exposed PRIVATE
+            libngui/platform/sdl3/sdl_audio_output.cpp
+            libngui/platform/sdl3/windows/win_sound_setting.cpp)
+        target_link_libraries(libngui_sdl3_exposed PRIVATE advapi32)
+    elseif(APPLE)
+        target_sources(libngui_sdl3_exposed PRIVATE
+            libngui/platform/sdl3/sdl_audio_output.cpp
+            libngui/platform/sdl3/macos/mac_sound_setting.cpp)
+        target_link_libraries(libngui_sdl3_exposed PRIVATE "-framework CoreFoundation")
+    else()
+        target_sources(libngui_sdl3_exposed PRIVATE
+            libngui/platform/sdl3/linux/pulse_output.cpp
+            $<IF:$<TARGET_EXISTS:dbus-1>,libngui/platform/sdl3/linux/dbus_sound_setting.cpp,libngui/platform/sdl3/null/null_sound_setting.cpp>)
+        target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
+    endif()
+else()
+    target_sources(libngui_sdl3_exposed PRIVATE
+        libngui/platform/sdl3/null/null_sound_player.cpp)
 endif()
 ngui_configure_target(libngui_sdl3_exposed)
 
@@ -194,7 +242,8 @@ if(libngui_hide_sdl)
         PUBLIC FILE_SET HEADERS
         BASE_DIRS "${PROJECT_SOURCE_DIR}"
         FILES
-        libngui/platform/sdl_platform.hpp)
+        libngui/platform/sdl_platform.hpp
+        libngui/platform/sdl_sound_player.hpp)
     # What the platform links besides SDL, and what SDL itself needs
     # (libm, threads, frameworks), but not SDL's headers.
     get_target_property(platformLibraries libngui_sdl3_exposed LINK_LIBRARIES)

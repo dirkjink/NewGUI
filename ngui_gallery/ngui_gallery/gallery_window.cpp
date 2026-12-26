@@ -30,6 +30,7 @@
 #include <libngui/look/look_registry.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/alert.hpp>
 #include <libngui/widgets/button.hpp>
@@ -86,6 +87,9 @@ constexpr std::uint32_t msg_accent = four_char_code("GACC");
 constexpr std::uint32_t msg_own_accent = four_char_code("GOWN");
 constexpr std::uint32_t msg_file_chosen = four_char_code("GFIL");
 constexpr std::uint32_t msg_about = four_char_code("GABT");
+constexpr std::uint32_t msg_sounds = four_char_code("GSND");
+// "Apply", which applies nothing but can be heard.
+constexpr std::uint32_t msg_applied = four_char_code("GAPL");
 // The menu items and controls that only show themselves.
 constexpr std::uint32_t msg_shown = four_char_code("GSHW");
 
@@ -318,7 +322,7 @@ std::unique_ptr<View> buttons_row(std::unique_ptr<Buttons>... buttons) {
 }
 
 // The menus: most items only show themselves.
-std::unique_ptr<View> make_menu_bar() {
+std::unique_ptr<widgets::MenuBar> make_menu_bar() {
   auto menu_bar = std::make_unique<widgets::MenuBar>("menu_bar");
   layout::builder::Menu<>(menu_bar.get())
       .add_menu(LIBNGUI_TRANSLATE("File"))
@@ -340,6 +344,8 @@ std::unique_ptr<View> make_menu_bar() {
       .add_item(LIBNGUI_TRANSLATE("As icons"), msg_shown)
       .add_separator()
       .add_item(LIBNGUI_TRANSLATE("Show hidden files"), msg_shown)
+      .add_separator()
+      .add_item(LIBNGUI_TRANSLATE("Sounds"), msg_sounds)
       .end()
       .add_menu(LIBNGUI_TRANSLATE("Go"))
       .add_item(LIBNGUI_TRANSLATE("Back"), msg_shown)
@@ -475,7 +481,7 @@ std::unique_ptr<View> make_appearance_page() {
   revert->set_enabled(false);
   auto apply = std::make_unique<widgets::Button>(
       "apply_button", LIBNGUI_TRANSLATE("Apply"),
-      std::make_unique<Message>(msg_shown));
+      std::make_unique<Message>(msg_applied));
   widgets::Button* apply_button = apply.get();
 
   // the settings with a label in a form, the switches under it
@@ -569,8 +575,10 @@ GalleryWindow::GalleryWindow(gfx::Rect frame, Presentation presentation)
       .set_insets(layout::use_half_item_insets)
       .add(std::move(panes), 1.0F)
       .add(std::move(status));
+  auto menu_bar = make_menu_bar();
+  sounds_item_ = menu_bar->find_item(msg_sounds);
   layout::builder::Group<>(content.get())
-      .add(make_menu_bar())
+      .add(std::move(menu_bar))
       .add(make_toolbar())
       .add(
           std::make_unique<widgets::Separator>(layout::Orientation::horizontal))
@@ -590,6 +598,8 @@ GalleryWindow::GalleryWindow(gfx::Rect frame, Presentation presentation)
     const gfx::Size size = root_view()->preferred_size();
     resize_to(size.w, size.h);
   }
+  sound::assign(msg_applied, sound::Cue::done);
+  show_sounds();
   show_look_and_colors();
   show_selection();
   files_->make_focus(true);
@@ -679,11 +689,22 @@ void GalleryWindow::message_received(Message* message) {
       }
       (void)message->send_reply(msg_desktop_set);
       return;
+    case msg_sounds:
+      sound::set_enabled(!sound::is_enabled());
+      show_sounds();
+      return;
+    case msg_applied:
     case msg_shown:
       return;
     default:
       Window::message_received(message);
   }
+}
+
+void GalleryWindow::show_sounds() {
+  const bool has_player = sound::Player::get_default() != nullptr;
+  sounds_item_->set_enabled(has_player);
+  sounds_item_->set_marked(has_player && sound::is_enabled());
 }
 
 void GalleryWindow::dispatch_message(Message* message, Handler* target) {

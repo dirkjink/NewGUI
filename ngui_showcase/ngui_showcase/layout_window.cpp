@@ -23,6 +23,7 @@
 #include <libngui/layout/split_view.hpp>
 #include <libngui/locale/catalog.hpp>
 #include <libngui/message.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/button.hpp>
 #include <libngui/widgets/control.hpp>
@@ -92,6 +93,8 @@ class LayoutWindow : public ShowcaseWindow {
  public:
   explicit LayoutWindow(gfx::Rect frame)
       : ShowcaseWindow(Topic::layout, frame) {
+    // "Send" sounds as something that worked, from the button or by Enter
+    sound::assign(msg_form_sent, sound::Cue::done);
     auto tabs = std::make_unique<widgets::TabView>("layouts");
     tabs->add_tab(make_groups());
     tabs->tab_at(0)->set_label(LIBNGUI_TRANSLATE("Groups"));

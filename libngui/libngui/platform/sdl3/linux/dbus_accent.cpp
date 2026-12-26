@@ -28,8 +28,6 @@ namespace ngui::platform::details {
 
 namespace {
 
-constexpr const char* portal = "org.freedesktop.portal.Desktop";
-constexpr const char* portal_path = "/org/freedesktop/portal/desktop";
 constexpr const char* settings_interface = "org.freedesktop.portal.Settings";
 constexpr const char* appearance_namespace = "org.freedesktop.appearance";
 constexpr const char* accent_key = "accent-color";
@@ -106,23 +104,8 @@ class DbusAccent final : public SystemAccent {
  private:
   // Read(namespace, key) of the portal, answered while starting.
   std::optional<gfx::Color> read() {
-    DBusMessage* call =
-        dbus_.new_method_call(portal, portal_path, settings_interface, "Read");
-    if (call == nullptr) {
-      return std::nullopt;
-    }
-    DBusMessageIter args;
-    dbus_.iter_init_append(call, &args);
-    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING,
-                             static_cast<const void*>(&appearance_namespace));
-    (void)dbus_.append_basic(&args, DBUS_TYPE_STRING,
-                             static_cast<const void*>(&accent_key));
-    DBusError error;
-    dbus_.error_init(&error);
-    DBusMessage* reply = dbus_.send_with_reply_and_block(
-        connection_, call, read_timeout_ms, &error);
-    dbus_.message_unref(call);
-    dbus_.error_free(&error);
+    DBusMessage* reply = dbus::read_portal_setting(
+        dbus_, connection_, appearance_namespace, accent_key, read_timeout_ms);
     if (reply == nullptr) {
       return std::nullopt;
     }

@@ -55,7 +55,7 @@ The window "NewGUI" has a menu bar and a tab view with these pages:
 | File | Open… (the system's file dialog), Reset (asks in an alert first), Quit |
 | Text | Plain, Bold, Large, Red: the style of the selection on the page "Notes" |
 | Look | every look the backend can draw; the choice switches all windows at once |
-| Options | Linear blending |
+| Options | Linear blending; Sounds (off at first): of alerts, and where a key has no effect in a text |
 | Notify | a notification of the system, as information, important or error |
 | Help | About |
 

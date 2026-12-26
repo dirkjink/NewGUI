@@ -161,6 +161,38 @@ if(LIBNGUI_WITH_SDL3)
     set(libngui_sdl3_test_libraries libngui_sdl3_exposed $<COMPILE_ONLY:SDL3::SDL3>)
     set(libngui_sdl3_test_environment "SDL_VIDEODRIVER=offscreen")
     libngui_add_unit_test(libngui/platform/sdl3/main_thread_queue.test.cpp)
+    # The player of the interface sounds (ADR-163), with devices of the tests'
+    # own; under Linux also with a stand-in for libpulse-simple.
+    if(LIBNGUI_WITH_SOUND)
+        libngui_add_unit_test(libngui/platform/sdl3/sound_worker.test.cpp
+            LIBRARIES ${libngui_sdl3_test_libraries}
+            ENVIRONMENT ${libngui_sdl3_test_environment})
+        if(WIN32)
+            libngui_add_unit_test(libngui/platform/sdl3/windows/win_sound_setting.test.cpp
+                LIBRARIES ${libngui_sdl3_test_libraries} advapi32
+                ENVIRONMENT ${libngui_sdl3_test_environment})
+        elseif(APPLE)
+            libngui_add_unit_test(libngui/platform/sdl3/macos/mac_sound_setting.test.cpp
+                LIBRARIES ${libngui_sdl3_test_libraries}
+                ENVIRONMENT ${libngui_sdl3_test_environment})
+        else()
+            libngui_add_unit_test(libngui/platform/sdl3/linux/pulse_output.test.cpp
+                LIBRARIES ${libngui_sdl3_test_libraries}
+                ENVIRONMENT ${libngui_sdl3_test_environment})
+            if(TARGET libngui.platform.sdl3.linux.pulse_output.test)
+                foreach(stand_in IN ITEMS ngui_fake_pulse ngui_fake_pulse_incomplete)
+                    add_library(${stand_in} MODULE tests/sdl3/fake_pulse.cpp)
+                    # links no part of NewGUI, so C++23 is its own
+                    target_compile_features(${stand_in} PRIVATE cxx_std_23)
+                    add_dependencies(libngui.platform.sdl3.linux.pulse_output.test ${stand_in})
+                endforeach()
+                target_compile_definitions(ngui_fake_pulse_incomplete PRIVATE FAKE_PULSE_INCOMPLETE=1)
+                target_compile_definitions(libngui.platform.sdl3.linux.pulse_output.test PRIVATE
+                    LIBNGUI_TEST_FAKE_PULSE="$<TARGET_FILE:ngui_fake_pulse>"
+                    LIBNGUI_TEST_FAKE_PULSE_INCOMPLETE="$<TARGET_FILE:ngui_fake_pulse_incomplete>")
+            endif()
+        endif()
+    endif()
     libngui_add_unit_test(libngui/platform/sdl3/sdl_events.test.cpp
         LIBRARIES ${libngui_sdl3_test_libraries}
         ENVIRONMENT ${libngui_sdl3_test_environment})
@@ -216,6 +248,11 @@ if(LIBNGUI_WITH_SDL3)
             libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_accent.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
                 ENVIRONMENT ${libngui_sdl3_test_environment})
+            if(LIBNGUI_WITH_SOUND)
+                libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_sound_setting.test.cpp
+                    LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
+                    ENVIRONMENT ${libngui_sdl3_test_environment})
+            endif()
             if(LIBNGUI_WITH_ACCESSKIT)
                 libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_accesskit.test.cpp
                     LIBRARIES ${libngui_sdl3_test_libraries} dbus-1

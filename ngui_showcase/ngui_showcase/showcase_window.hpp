@@ -106,6 +106,9 @@ class ShowcaseWindow : public ngui::Window {
   void mark_look();
   // Marks the application's color scheme, dark colors and accent in "Colors".
   void mark_colors();
+  // Marks in "Showcase" whether sounds are on; without a player the item is
+  // disabled.
+  void mark_sounds();
   // Grows the window to the preferred size of its views, if it is smaller:
   // after it was put together and when the look changes.
   void grow_to_fit();
@@ -119,6 +122,7 @@ class ShowcaseWindow : public ngui::Window {
   Topic topic_;
   std::unique_ptr<ngui::widgets::Menu> topic_menu_;
   std::string topic_menu_name_;
+  ngui::widgets::MenuItem* sounds_item_ = nullptr;
   ngui::widgets::Menu* look_menu_ = nullptr;
   ngui::widgets::Menu* colors_menu_ = nullptr;
   ngui::widgets::Menu* accent_menu_ = nullptr;

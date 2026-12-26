@@ -20,6 +20,7 @@ path = [
     "**.mo",
     "**/SHA256SUMS",
     "libngui/data/*/haiku/tools/requirements.txt",
+    "libngui/data/sounds/*.wav",
     ".github/layout-fixtures/**",
 ]
 precedence = "override"

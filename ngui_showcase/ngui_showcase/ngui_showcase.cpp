@@ -23,6 +23,7 @@
 #include <libngui/messenger.hpp>
 #include <libngui/platform/platform_registry.hpp>
 #include <libngui/remote/install.hpp>
+#include <libngui/sound/sound.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/font_text_system.hpp>
@@ -33,6 +34,7 @@
 #include <format>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -45,6 +47,7 @@
 #endif
 #ifdef NGUI_SHOWCASE_WITH_SDL3
 #  include <libngui/platform/sdl_platform.hpp>
+#  include <libngui/platform/sdl_sound_player.hpp>
 #endif
 
 #include <ngui_showcase/commands.hpp>
@@ -90,6 +93,12 @@ class ShowcaseApp : public Application {
         // every window marks the color settings anew
         for (const Messenger& window : windows()) {
           (void)window.send_message(msg_mark_colors);
+        }
+        return;
+      case msg_toggle_sounds:
+        sound::set_enabled(!sound::is_enabled());
+        for (const Messenger& window : windows()) {
+          (void)window.send_message(msg_mark_sounds);
         }
         return;
       case msg_app_status:
@@ -195,6 +204,15 @@ int run(int argc, char** argv) {
     std::fputs(std::format("{}\n", used.error().message).c_str(), stderr);
     return 1;
   }
+#ifdef NGUI_SHOWCASE_WITH_SDL3
+  // The sounds of alerts and commands (ADR-163), on from the start; the menu
+  // item "Sounds" switches them off. Not on a platform
+  // without windows.
+  std::optional<platform::SdlSoundPlayer> sounds;
+  if (app.platform()->name() == "sdl3") {
+    sound::Player::set_default(&sounds.emplace());
+  }
+#endif
   const int result = app.run();
   gfx::VectorIconRenderer::set_default(nullptr);
   text::TextSystem::set_default(nullptr);
