@@ -9,7 +9,9 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
 #include <libngui/gfx/line.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/look/be_look.hpp>
 #include <libngui/look/control_look.hpp>
@@ -20,8 +22,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <functional>
+#include <regex>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -307,6 +312,67 @@ TEST(BeLookTest, ScrollBarsGrowWithTheFont) {
   EXPECT_EQ(
       look->scroll_bar_width(SizedText(24), layout::Orientation::horizontal),
       27);
+}
+
+TEST(BeLookTest, ArrowsStayInTheirRectangle) {
+  // What is tested: draw_arrow_shape() in the four directions in rectangles
+  //   of 12 x 12, 10 x 14, 6 x 10 and 2 x 2 pixels at (20, 30).
+  // Success criteria: 12 x 12 has Haiku's arrow, 9 pixels long at its open
+  //   side; in 10 x 14 and 6 x 10 every corner lies in a pixel of the
+  //   rectangle, and the tip is midway between the other two; 2 x 2 has
+  //   nothing.
+  // Why it matters: The arrow had one size and one place, so that it reached
+  //   over the edge of the buttons of a low spinner, whose frame leaves 6
+  //   pixels.
+  //
+  // Given
+  const auto look = look::create_be_look();
+  using Points = std::vector<gfx::Point>;
+  const auto arrow = [&look](float width, float height,
+                             look::ArrowDirection direction) {
+    LookDrawing drawing({100, 100});
+    gfx::Rect rect{20, 30, 20 + width, 30 + height};
+    look->draw_arrow_shape(drawing.context(), rect, panel, direction);
+    const std::string dump = gfx::dump_text(*drawing.finish());
+    Points points;
+    const std::size_t line = dump.find("Polyline");
+    if (line == std::string::npos) {
+      return points;
+    }
+    const std::string stroke = dump.substr(line, dump.find('\n', line) - line);
+    static const std::regex point(R"(\(([-0-9.]+) ([-0-9.]+)\))");
+    for (auto it = std::sregex_iterator(stroke.begin(), stroke.end(), point);
+         it != std::sregex_iterator(); ++it) {
+      points.emplace_back(std::stof((*it)[1].str()), std::stof((*it)[2].str()));
+    }
+    return points;
+  };
+
+  // When / Then
+  EXPECT_EQ(arrow(12, 12, look::ArrowDirection::down),
+            (Points{{22.5F, 34.5F}, {30.5F, 34.5F}, {26.5F, 38.5F}}));
+  for (const look::ArrowDirection direction :
+       {look::ArrowDirection::left, look::ArrowDirection::right,
+        look::ArrowDirection::up, look::ArrowDirection::down}) {
+    SCOPED_TRACE(static_cast<int>(direction));
+    const bool upright = direction == look::ArrowDirection::up ||
+                         direction == look::ArrowDirection::down;
+    for (const gfx::Size size : {gfx::Size{10, 14}, gfx::Size{6, 10}}) {
+      const gfx::Rect rect{20, 30, 20 + size.w, 30 + size.h};
+      const Points points = arrow(size.w, size.h, direction);
+      ASSERT_EQ(points.size(), 3U);
+      float along = 0;
+      for (const gfx::Point& corner : points) {
+        EXPECT_TRUE(rect.contains(corner)) << corner.x << " " << corner.y;
+        along += upright ? corner.x : corner.y;
+      }
+      // the tip's place is the mean of all three when it is midway
+      EXPECT_TRUE(std::ranges::any_of(points, [&](const gfx::Point& corner) {
+        return (upright ? corner.x : corner.y) * 3 == along;
+      }));
+    }
+    EXPECT_TRUE(arrow(2, 2, direction).empty());
+  }
 }
 
 }  // namespace
