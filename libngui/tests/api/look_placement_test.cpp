@@ -366,7 +366,7 @@ TEST(LookPlacementTest, ASpinnersButtonsLieInsideItsField) {
       window.add_child(std::make_unique<widgets::Spinner>(
           gfx::Rect{0, 0, 200, 30}, "spinner", "", nullptr)));
   View* increment = spinner->find_view("increment");
-  View* decrement = spinner->find_view("decrement");
+  const View* decrement = spinner->find_view("decrement");
   spinner->set_divider(0);
   seen() = {};
 
