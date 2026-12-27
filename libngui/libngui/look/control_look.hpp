@@ -369,6 +369,9 @@ struct DrawContext {
 ///   without radii of a button's and a menu field's frame and background: a
 ///   look overrides do_draw_button_frame() and its neighbors, and the
 ///   overloads call them.
+/// - Interface version 27 added no method: the Canvas of a DrawContext gives
+///   the application's images (gfx::Canvas::images()), which changed its
+///   layout. A look that draws icons itself asks it for their size.
 ///
 /// Methods added later go to the end of the class with a default
 /// implementation, and interface_version grows (L8, 18.6). Each of them states
@@ -376,7 +379,7 @@ struct DrawContext {
 class LIBNGUI_EXPORT ControlLook {
  public:
   /// Version of this interface, checked by look plugins (L12).
-  static constexpr std::uint32_t interface_version = 26;
+  static constexpr std::uint32_t interface_version = 27;
 
   ControlLook() = default;
   virtual ~ControlLook() = default;

@@ -6,6 +6,7 @@
 
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/int_rect.hpp>
 #include <libngui/gfx/line.hpp>
 #include <libngui/gfx/paint.hpp>
@@ -103,7 +104,9 @@ Canvas::Canvas(const Rect& bounds)
     :  // Bounds that are not finite would make a list deserialize() rejects;
        // such a Canvas records into nothing.
       bounds_(bounds.is_finite() ? bounds : Rect{0, 0, 0, 0}),
-      builder_(std::make_unique<details::DisplayListBuilder>(bounds_)),
+      images_(&ImageRegistry::get_default()),
+      builder_(
+          std::make_unique<details::DisplayListBuilder>(bounds_, *images_)),
       state_{.translation = {0, 0},
              .clip = Region(IntRect::rounded_from(bounds_)),
              .clip_shapes = {},
@@ -370,6 +373,8 @@ void Canvas::draw_image(ImageHandle image, const Rect& src, const Rect& dst,
   }
   builder_->draw_image(clip(), image, src, moved, alpha);
 }
+
+const ImageRegistry& Canvas::images() const { return *images_; }
 
 void Canvas::draw_glyph_run(const GlyphRun& run, Point origin,
                             const Paint& paint) {

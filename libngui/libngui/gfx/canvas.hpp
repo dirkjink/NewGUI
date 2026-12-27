@@ -29,6 +29,8 @@ class DisplayListBuilder;
 
 namespace ngui::gfx {
 
+class ImageRegistry;
+
 /// Records the drawing of one View into a DisplayList (specification 6). The
 /// Canvas replaces the drawing calls of Haiku's BView: it has no drawing state
 /// besides translation, clip and text turn, every operation gets its Paint.
@@ -198,6 +200,13 @@ class LIBNGUI_EXPORT Canvas {
   /// \param offset Where the child's origin goes, in the current coordinates.
   void draw_list(const DisplayListRef& child, Point offset);
 
+  /// The images draw_image() draws: the ImageRegistry::get_default() of the
+  /// module that made the Canvas. A look asks it for the size of an icon and
+  /// not ImageRegistry::get_default(), which in a look plugin is another
+  /// registry (specification 18.6).
+  /// \return The registry; it lives until the process ends.
+  [[nodiscard]] const ImageRegistry& images() const;
+
   /// Whether draw_glyph_run() keeps the text and clusters of a run (default
   /// true; specification 10).
   /// \param record true to keep text and clusters, false to record only the
@@ -232,6 +241,7 @@ class LIBNGUI_EXPORT Canvas {
   [[nodiscard]] Paint translated(const Paint& paint) const;
 
   Rect bounds_;
+  ImageRegistry* images_;  // before builder_, which gets it
   std::unique_ptr<details::DisplayListBuilder> builder_;
   State state_;
   std::vector<State> stack_;

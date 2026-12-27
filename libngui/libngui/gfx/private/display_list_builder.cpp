@@ -85,10 +85,11 @@ void add_unique(std::vector<T>& list, const T& value) {
 
 }  // namespace
 
-DisplayListBuilder::DisplayListBuilder(const Rect& bounds)
+DisplayListBuilder::DisplayListBuilder(const Rect& bounds,
+                                       ImageRegistry& images)
     // DisplayList's constructor is private: std::make_unique cannot call it
     // NOLINTNEXTLINE(cppcoreguidelines-owning-memory)
-    : list_(new DisplayList()) {
+    : list_(new DisplayList()), images_(&images) {
   list_->bounds_ = bounds;
   list_->clip_starts_.push_back(0);
   list_->clip_shape_starts_.push_back(0);
@@ -250,7 +251,7 @@ void DisplayListBuilder::draw_image(std::uint32_t clip, ImageHandle image,
   // Held from its first use on (specification 9), not from finish() on: its
   // owner may let go of it right after drawing. Only an image the registry
   // knows; another is left out by the backends.
-  if (ImageRegistry::get_default().retain(image).has_value()) {
+  if (images_->retain(image).has_value()) {
     list_->retained_images_.push_back(image);
   }
 }
