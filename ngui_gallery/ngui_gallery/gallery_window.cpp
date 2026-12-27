@@ -138,7 +138,8 @@ constexpr auto fixed_accents = std::to_array<FixedAccent>({
      .color = gfx::Color::from_rgba8(0x7D, 0x7F, 0x86)},
 });
 
-// The content of a screenshot, in logical pixels.
+// The content of a screenshot, in logical pixels; higher in a look whose
+// controls need more.
 constexpr gfx::Size screenshot_size{1260, 670};
 // The row of the table: high enough for an icon.
 constexpr float row_height = 22;
@@ -588,7 +589,9 @@ GalleryWindow::GalleryWindow(gfx::Rect frame, Presentation presentation)
     layout::builder::Group<>(this, layout::Orientation::vertical, 0)
         .add(std::move(content));
   } else {
-    content->set_explicit_size(screenshot_size);
+    content->set_explicit_size(
+        {screenshot_size.w,
+         std::max(screenshot_size.h, content->min_size().h)});
     auto desktop = std::make_unique<DesktopFrame>(
         LIBNGUI_TRANSLATE("NewGUI Gallery"), look());
     desktop_ = desktop.get();
