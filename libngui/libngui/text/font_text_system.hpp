@@ -14,6 +14,7 @@
 #include <libngui/text/font_source.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -259,6 +260,9 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   [[nodiscard]] Known& known_locked(const FontLocation& location) const;
   [[nodiscard]] const Font* load_locked(Known& known) const;
   void list_locked(std::vector<SourceFont> listed) const;
+  [[nodiscard]] gfx::FontId system_role_font(FontRole role,
+                                             const std::string& plain,
+                                             const std::string& fixed) const;
   [[nodiscard]] std::vector<std::pair<std::size_t, const Font*>> itemize(
       std::string_view text, const Font& primary) const;
   void shape_range(ShapedText* shaped, std::vector<ShapedFontRun>* fonts,
@@ -283,6 +287,10 @@ class LIBNGUI_TEXT_EXPORT FontTextSystem final : public TextSystem {
   mutable bool listed_ = false;
   // add_font()'s fonts still in styles_
   mutable std::vector<gfx::FontId> added_;
+  // the desktop's fonts of the roles by FontRole, 0 for none, as found for
+  // these names; looked up anew for others and after add_font()
+  mutable std::optional<std::pair<std::string, std::string>> system_roles_for_;
+  mutable std::array<gfx::FontId, 3> system_roles_{};
   std::unique_ptr<FontSource> source_;
   float size_ = default_size;
 };

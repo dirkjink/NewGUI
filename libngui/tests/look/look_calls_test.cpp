@@ -29,7 +29,7 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
   // What is tested: test::every_added_look_call() of the BeOS, Haiku and flat
   //   look, every call in every state of test::look_states(), recorded on a
   //   canvas of 100 x 40; the names of both lists.
-  // Success criteria: Every call returns and the canvas finishes; the 24
+  // Success criteria: Every call returns and the canvas finishes; the 25
   //   added calls and the 28 of test::every_look_call() have names of their
   //   own.
   // Why it matters: Looks outside NewGUI (the macOS look) check, fuzz and
@@ -47,7 +47,7 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
     }
     const std::vector<test::LookCall> added =
         test::every_added_look_call(*look);
-    EXPECT_EQ(added.size(), 24U);
+    EXPECT_EQ(added.size(), 25U);
     for (const test::LookCall& call : added) {
       EXPECT_TRUE(names.insert(call.name).second) << call.name;
       for (const look::ControlStateFlags state : test::look_states()) {
@@ -63,7 +63,7 @@ TEST(LookCallsTest, EveryAddedMethodDrawsOnEveryLook) {
             << look->info().id << " " << call.name;
       }
     }
-    EXPECT_EQ(names.size(), 52U) << look->info().id;
+    EXPECT_EQ(names.size(), 53U) << look->info().id;
   }
 }
 

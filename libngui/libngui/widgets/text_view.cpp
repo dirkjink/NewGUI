@@ -212,6 +212,11 @@ void TextView::draw(look::DrawContext& context) {
       context.canvas.save();
       context.canvas.clip_rect(rect);
       if (fill.has_value()) {
+        // a translucent color lies on the view's background, not on the
+        // text drawn above
+        if (fill->a < 1) {
+          context.canvas.fill_rect(rect, gfx::Paint{.color = background});
+        }
         context.canvas.fill_rect(rect, gfx::Paint{.color = *fill});
         layout_.draw(context.canvas, origin, text, first_line, last_line);
       } else {

@@ -82,6 +82,11 @@ class DesktopFrame : public ngui::layout::GroupView {
   void set_desktop(const ngui::gfx::Color& color);
 
   void draw(ngui::look::DrawContext& context) override;
+  /// The window once more, its content cut to the frame's round corners
+  /// (WindowDecorator::content_shape()), as a real window does it; only in a
+  /// look whose frame has them. Drawn anew when the desktop is invalidated, not
+  /// when the content is: call set_desktop() before a snapshot.
+  void draw_after_children(ngui::look::DrawContext& context) override;
 
  private:
   std::string title_;

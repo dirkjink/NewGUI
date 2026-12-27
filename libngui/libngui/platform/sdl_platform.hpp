@@ -147,6 +147,12 @@ class SdlPlatform final : public extension::Platform {
   /// system_colors_changed. Asked on first use.
   /// \return The accent color; std::nullopt if the system names none.
   [[nodiscard]] std::optional<gfx::Color> accent_color() const override;
+  /// Under Linux GNOME's font-name and monospace-font-name from the desktop's
+  /// portal (org.gnome.desktop.interface), under Windows the font of message
+  /// boxes (NONCLIENTMETRICS); none under macOS, whose interface font is not in
+  /// the list of the installed fonts. Asked anew with every call.
+  /// \return The names; empty where the system names none.
+  [[nodiscard]] extension::SystemFontNames system_fonts() const override;
   /// Under Wayland, Windows and macOS; under X11 while a compositing manager
   /// runs; not with the offscreen driver.
   /// \return Whether windows may be transparent, as described above.

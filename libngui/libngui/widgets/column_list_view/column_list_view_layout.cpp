@@ -425,7 +425,7 @@ gfx::Color ColumnListView::color_in(ColumnListViewColor which,
     case ColumnListViewColor::header_background:
       return palette.get(look::ColorRole::panel_background);
     case ColumnListViewColor::header_text:
-      return palette.get(look::ColorRole::panel_text);
+      return look().column_title_text_color(palette);
     case ColumnListViewColor::separator_line:
       return look::tint_color(palette.get(look::ColorRole::panel_background),
                               look::darken2_tint);

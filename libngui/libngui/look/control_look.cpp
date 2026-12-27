@@ -592,4 +592,36 @@ void ControlLook::draw_spinner_button(DrawContext& context, gfx::Rect& rect,
   draw_button_background(context, rect, base, flags, borders);
 }
 
+std::optional<gfx::Color> ControlLook::text_control_background(
+    const Palette& /* palette*/, const gfx::Color& /* panel*/,
+    ControlStateFlags /* flags*/) const {
+  return std::nullopt;
+}
+
+text::FontRole ControlLook::button_font_role() const {
+  return text::FontRole::plain;
+}
+
+text::FontRole ControlLook::group_label_font_role() const {
+  return text::FontRole::bold;
+}
+
+text::FontRole ControlLook::column_title_font_role() const {
+  return text::FontRole::plain;
+}
+
+gfx::Color ControlLook::column_title_text_color(const Palette& palette) const {
+  return palette.get(ColorRole::panel_text);
+}
+
+Insets ControlLook::button_focus_insets(const text::TextSystem& /* text*/,
+                                        ControlStateFlags /* flags*/) const {
+  return {.left = 0, .top = 0, .right = 0, .bottom = 0};
+}
+
+void ControlLook::draw_button_focus_ring(DrawContext& /* context*/,
+                                         const gfx::Rect& /* rect*/,
+                                         const gfx::Color& /* base*/,
+                                         ControlStateFlags /* flags*/) const {}
+
 }  // namespace ngui::look

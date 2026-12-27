@@ -51,6 +51,17 @@ float text_width(const View* parent, std::string_view text) {
                                  text, text::FontRole::plain);
 }
 
+// The width of a column's title, in the font the look wants for titles; it is
+// drawn in no other, whatever font \a parent has.
+float title_width(const View* parent, std::string_view title) {
+  const text::FontRole role = parent != nullptr
+                                  ? parent->look().column_title_font_role()
+                                  : text::FontRole::plain;
+  return role == text::FontRole::plain
+             ? text_width(parent, title)
+             : text::TextSystem::get_default().string_width(title, role);
+}
+
 // The width of what \a column shows of \a field as text, with the margins.
 float field_text_width(const Column& column, Field* field, const View* parent) {
   std::string text;
@@ -95,7 +106,7 @@ float TitledColumn::get_preferred_width(Field* field, View* parent) const {
   if (field != nullptr) {
     return Column::get_preferred_width(field, parent);
   }
-  return text_width(parent, title_) + (2 * text_margin);
+  return title_width(parent, title_) + (2 * text_margin);
 }
 
 void TitledColumn::draw_string(std::string_view string, View* /* owner*/,

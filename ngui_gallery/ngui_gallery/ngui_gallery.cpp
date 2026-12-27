@@ -310,6 +310,8 @@ class GalleryApp : public Application {
       return std::unexpected(running.error());
     }
     const Messenger messenger = *running;
+    // black again, for a frame drawn after the content (DesktopFrame)
+    (void)messenger.send_message(Message(msg_set_desktop));
     auto on_black = Window::snapshot(messenger).get();
     std::expected<gfx::Bitmap, Error> picture =
         failure(ErrorCode::not_found, "no snapshot");

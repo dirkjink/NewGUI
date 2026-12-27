@@ -169,6 +169,9 @@ DesktopFrame::DesktopFrame(std::string_view title,
     top = -outer.y0;
     right = outer.x1 - sample.w;
     bottom = outer.y1 - sample.h;
+    if (!decorator->content_shape().rect.is_empty()) {
+      set_flags(flags() | ViewFlag::draw_on_children);
+    }
   }
   group_layout()->set_insets(desktop_margin + left, desktop_margin + top,
                              desktop_margin + right,
@@ -225,6 +228,36 @@ void DesktopFrame::draw(look::DrawContext& context) {
   if (decorator != nullptr) {
     decorator->draw(context);
   }
+  canvas.restore();
+}
+
+void DesktopFrame::draw_after_children(look::DrawContext& context) {
+  View* content = child_at(0);
+  if (content == nullptr) {
+    return;
+  }
+  const gfx::Rect inner = content->frame();
+  const auto decorator = decorator_of(look(), context.text, title_,
+                                      {inner.width(), inner.height()});
+  if (decorator == nullptr) {
+    return;
+  }
+  // the corners of the content lie over the desktop, the shadow and the frame:
+  // these over the content, then the content without its corners
+  draw(context);
+  const gfx::RRect shape = decorator->content_shape();
+  gfx::Canvas& canvas = context.canvas;
+  canvas.save();
+  canvas.clip_rrect(
+      {.rect = {shape.rect.x0 + inner.x0, shape.rect.y0 + inner.y0,
+                shape.rect.x1 + inner.x0, shape.rect.y1 + inner.y0},
+       .radii = shape.radii});
+  canvas.draw_list(content->record_tree({.caps = context.caps,
+                                         .palette = context.palette,
+                                         .text = context.text,
+                                         .scale = context.scale,
+                                         .materials = context.materials}),
+                   {inner.x0, inner.y0});
   canvas.restore();
 }
 

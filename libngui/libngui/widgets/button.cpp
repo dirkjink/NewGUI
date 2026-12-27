@@ -38,6 +38,7 @@
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
 #include <libngui/widgets/private/press.hpp>
+#include <libngui/widgets/private/role_font_in_context.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 #include <libngui/window.hpp>
 
@@ -68,13 +69,31 @@ namespace {
 constexpr float default_button_growth = 6.0F;
 
 // The least height of a button made with a frame (its constructor): the
-// plain font's size and height.
-float minimum_height() {
+// label's font's size and height, and the look's room for the focus ring; the
+// default button's grows by default_button_growth.
+float minimum_height(const look::ControlLook& look) {
   const text::TextSystem& text = text::TextSystem::get_default();
-  const text::FontHeight fh = text.height(text::FontRole::plain);
+  const text::FontRole role = look.button_font_role();
+  const text::FontHeight fh = text.height(role);
+  const look::Insets room = look.button_focus_insets(text, {});
   // NewGUI: a pixel count
-  return text.font_size(text::FontRole::plain) +
-         std::ceil(fh.ascent + fh.descent) + 1;
+  return text.font_size(role) + std::ceil(fh.ascent + fh.descent) + 1 +
+         room.top + room.bottom;
+}
+
+// The room \a look keeps around \a button for the focus ring.
+look::Insets focus_room(const Button& button, const look::ControlLook& look,
+                        const text::TextSystem& text) {
+  return look.button_focus_insets(
+      text, button.is_default()
+                ? look::ControlStateFlags(look::ControlState::default_button)
+                : look::ControlStateFlags());
+}
+
+// \a rect without the look's room for the focus ring around it.
+gfx::Rect inside(const gfx::Rect& rect, const look::Insets& room) {
+  return {rect.x0 + room.left, rect.y0 + room.top, rect.x1 - room.right,
+          rect.y1 - room.bottom};
 }
 
 }  // namespace
@@ -86,7 +105,7 @@ Button::Button(gfx::Rect frame, std::string_view name, std::string_view label,
               flags | ViewFlag::will_draw | ViewFlag::full_update_on_resize) {
   frame_height_ = bounds().height();
   // Resize to minimum height if needed
-  const float min_height = minimum_height();
+  const float min_height = minimum_height(look());
   if (bounds().height() < min_height) {
     resize_to(bounds().width(), min_height);
   }
@@ -128,6 +147,15 @@ void Button::draw(look::DrawContext& context) {
     flags |= look::ControlState::hover;
   }
 
+  // NewGUI (18.14): a look that draws the focus ring around the button
+  const look::Insets room = focus_room(*this, look, context.text);
+  const bool has_ring =
+      room != look::Insets{} && flags.has(look::ControlState::focused);
+  if (has_ring) {
+    flags.clear(look::ControlState::focused);
+  }
+  rect = inside(rect, room);
+
   look.draw_button_frame(context, rect, base, background, flags);
 
   if (behavior_ == Behavior::pop_up) {
@@ -135,11 +163,16 @@ void Button::draw(look::DrawContext& context) {
   } else {
     look.draw_button_background(context, rect, base, flags);
   }
+  if (has_ring) {
+    look.draw_button_focus_ring(context, bounds(), base,
+                                flags | look::ControlState::focused);
+  }
 
   prepare_icon(context.scale);
   const gfx::Bitmap* icon = icon_bitmap(
       value() == control_off ? IconState::inactive : IconState::active,
       !is_enabled());
+  const details::RoleFontInContext font(context, look.button_font_role());
   look.draw_label(
       context, label(), icon != nullptr ? icon->image() : 0, rect, base, flags,
       layout::Alignment{.horizontal = layout::HorizontalAlignment::center,
@@ -188,7 +221,7 @@ void Button::message_received(Message* message) {
   // made with a frame takes the height its constructor would give it now,
   // so that switching the look is like starting in it (18.7)
   if (message->what == msg_look_changed && frame_height_.has_value()) {
-    const float height = std::max(*frame_height_, minimum_height()) +
+    const float height = std::max(*frame_height_, minimum_height(look())) +
                          (is_default() ? default_button_growth : 0.0F);
     if (bounds().height() != height) {
       resize_to(bounds().width(), height);
@@ -410,9 +443,12 @@ gfx::Size Button::validate_preferred_size() {
     float width = insets.left + insets.right + label_spacing - 1;
 
     const bool has_label = !label().empty();
+    // NewGUI: the look may want the labels in another role (18.14)
+    const text::FontRole role = look.button_font_role();
     if (has_label) {
       width = std::max(width, std::ceil(label_spacing * 3.3F));
-      width += std::ceil(details::ViewText::width(own_font(), text, label()));
+      width +=
+          std::ceil(details::ViewText::width(own_font(), text, label(), role));
     }
 
     const gfx::Bitmap* icon = icon_bitmap(IconState::inactive);
@@ -431,7 +467,7 @@ gfx::Size Button::validate_preferred_size() {
 
     if (has_label) {
       const text::FontHeight font_height =
-          details::ViewText::height(own_font(), text);
+          details::ViewText::height(own_font(), text, role);
       const float text_height = font_height.ascent + font_height.descent;
       height = std::ceil(text_height * 1.8F);
       const float margins = height - std::ceil(text_height);
@@ -457,8 +493,10 @@ gfx::Size Button::validate_preferred_size() {
       height = *look_height - 1;
     }
 
-    // NewGUI: pixel counts
-    preferred_size_ = {width + 1, height + 1};
+    // NewGUI: pixel counts, with the look's room for the focus ring
+    const look::Insets room = focus_room(*this, look, text);
+    preferred_size_ = {width + 1 + room.left + room.right,
+                       height + 1 + room.top + room.bottom};
 
     reset_layout_invalidation();
   }
@@ -471,15 +509,15 @@ gfx::Rect Button::pop_up_rect() const {
     return {0, 0, 0, 0};
   }
 
+  const text::TextSystem& text = text::TextSystem::get_default();
   const look::Insets insets = look().frame_and_background_insets(
-      text::TextSystem::get_default(), look::FrameType::button,
-      look::BackgroundType::button_with_pop_up,
+      text, look::FrameType::button, look::BackgroundType::button_with_pop_up,
       is_default() ? look::ControlStateFlags(look::ControlState::default_button)
                    : look::ControlStateFlags());
 
   // Haiku: rect.left = rect.right - right + 1 with inclusive rectangles,
   // the same pixels as x1 - right on half-open ones.
-  gfx::Rect rect = bounds();
+  gfx::Rect rect = inside(bounds(), focus_room(*this, look(), text));
   rect.x0 = rect.x1 - insets.right;
   return rect;
 }

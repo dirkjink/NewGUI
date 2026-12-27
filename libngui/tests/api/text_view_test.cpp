@@ -991,6 +991,64 @@ TEST(TextViewTest, ALookMayFillTheSelection) {
       << filled;
 }
 
+TEST(TextViewTest, ATranslucentSelectionLiesOverTheViewsBackground) {
+  // What is tested: A text view with a gray background and "Hello" selected,
+  //   focused in an active window, in a look whose
+  //   text_selection_background() is a red at a quarter of its opacity.
+  // Success criteria: The selection ({3, 1, 38, 15}) is filled with the
+  //   view's gray and right after it with the red.
+  // Why it matters: The text is drawn before the selection and once more on
+  //   it. Without the gray it would show through the red and look bold.
+  //
+  // Given
+  class TranslucentLook : public SelectionLook {
+   public:
+    look::LookInfo info() const override {
+      look::LookInfo info = SelectionLook::info();
+      info.id = "translucent-selection";
+      return info;
+    }
+    std::optional<gfx::Color> text_selection_background(
+        const look::Palette& /*palette*/,
+        look::ControlStateFlags /*flags*/) const override {
+      return gfx::Color{1, 0, 0, 0.25F};
+    }
+  };
+  test::FixedTextSystem text;
+  const test::ScopedDefault<text::TextSystem> scoped_text(&text);
+  (void)look::LookRegistry::get_default().add("translucent-selection", [] {
+    return std::make_shared<const TranslucentLook>();
+  });
+  Window window({0, 0, 400, 300}, "translucent");
+  ASSERT_TRUE(window.set_control_look("translucent-selection").has_value());
+  auto* view = dynamic_cast<widgets::TextView*>(
+      window.add_child(std::make_unique<widgets::TextView>(
+          gfx::Rect{10, 10, 210, 110}, "text", gfx::Rect{0, 0, 200, 100})));
+  view->set_view_color(gfx::Color{0.5F, 0.5F, 0.5F, 1});
+  view->set_text("Hello");
+  view->make_focus(true);
+  Message activated(msg_window_activated);
+  (void)activated.add_bool("active", true);
+  window.dispatch_message(&activated, &window);
+  view->select(0, 5);
+
+  // When
+  const gfx::extension::Caps caps;
+  const std::string recorded =
+      gfx::dump_text(*view->record_tree({.caps = caps,
+                                         .palette = look::Palette::light(),
+                                         .text = text,
+                                         .scale = 1}));
+
+  // Then
+  const std::string selection = "FillRect rect=[3 1 38 15] color=";
+  const std::size_t gray = recorded.find(selection + "(0.5 0.5 0.5 1)");
+  const std::size_t red = recorded.find(selection + "(1 0 0 0.25)");
+  ASSERT_NE(gray, std::string::npos) << recorded;
+  ASSERT_NE(red, std::string::npos) << recorded;
+  EXPECT_EQ(recorded.find("FillRect", gray + 1), red) << recorded;
+}
+
 // The color of the first text drawn in \a dump: the "color=(...)" after its
 // origin; empty if no text was drawn.
 std::string drawn_text_color(const std::string& dump) {

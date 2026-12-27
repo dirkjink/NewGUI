@@ -25,6 +25,7 @@
 #include <libngui/widgets/pop_up_menu.hpp>
 #include <libngui/widgets/private/click_speed.hpp>
 #include <libngui/widgets/private/column_list_view_private.hpp>
+#include <libngui/widgets/private/role_font_in_context.hpp>
 #include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/scroll_bar.hpp>
 #include <libngui/window.hpp>
@@ -139,8 +140,8 @@ void details::ColumnTitleView::draw(look::DrawContext& context) {
                                    layout::Orientation::horizontal);
 }
 
-// Draws the heading of \a column, clipped to \a title_rect; in bold if the
-// look wants the primary sort column so.
+// Draws the heading of \a column, clipped to \a title_rect, in the font the
+// look wants for titles; in bold if it wants the primary sort column so.
 void details::ColumnTitleView::draw_heading(look::DrawContext& context,
                                             Column& column,
                                             const gfx::Rect& title_rect,
@@ -149,6 +150,7 @@ void details::ColumnTitleView::draw_heading(look::DrawContext& context,
   gfx::Canvas& canvas = context.canvas;
   canvas.save();
   canvas.clip_rect(title_rect);
+  const RoleFontInContext font(context, look().column_title_font_role());
   if (primary && look().bold_sorted_column_title()) {
     text::Font bold(context.font != nullptr ? *context.font
                                             : text::Font::plain());

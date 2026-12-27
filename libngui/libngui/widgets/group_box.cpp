@@ -242,13 +242,16 @@ void GroupBox::attached_to_window() {
   if (parent() != nullptr && parent()->view_color().has_value()) {
     adopt_parent_colors();
   }
-  // NewGUI: the window's look may put the label inside (18.11)
+  // NewGUI: the window's look may put the label inside and want another font
+  // for it (18.11)
+  set_font_role(look().group_label_font_role());
   layout_data_.valid = false;
   place_label_view();
 }
 
 void GroupBox::message_received(Message* message) {
   if (message->what == msg_look_changed) {
+    set_font_role(look().group_label_font_role());
     layout_data_.valid = false;
     place_label_view();
   }
@@ -433,8 +436,9 @@ void GroupBox::init_object() {
   label_view_ = nullptr;
   layout_data_ = LayoutData();
 
-  // Haiku's be_bold_font, as long as the program sets no font
-  set_font_role(text::FontRole::bold);
+  // Haiku's be_bold_font, as long as the program sets no font; NewGUI: or
+  // what the look wants
+  set_font_role(look().group_label_font_role());
 
   // Haiku's AdoptSystemColors()
   set_view_color(look::ColorRole::panel_background);

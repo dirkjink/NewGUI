@@ -509,9 +509,9 @@ void TextField::do_layout() {
 void TextField::update_text_view_colors(bool enable) {
   const look::Palette palette = look::Palette::current();
   gfx::Color text_color = palette.get(look::ColorRole::document_text);
-  gfx::Color view_color = palette.get(look::ColorRole::document_background);
   const gfx::Color panel = this->view_color().value_or(
       palette.get(look::ColorRole::panel_background));
+  gfx::Color view_color = palette.get(look::ColorRole::document_background);
 
   if (!enable) {
     text_color = look::details::disable_color(text_color, panel);
@@ -521,8 +521,15 @@ void TextField::update_text_view_colors(bool enable) {
         with_lightness(palette.get(look::ColorRole::failure), view_color);
   }
 
+  // NewGUI: or as the look wants it (18.13)
+  look::ControlStateFlags flags = look_;
+  if (!enable) {
+    flags |= look::ControlState::disabled;
+  }
   text_->set_text_color(text_color);
-  text_->set_view_color(view_color);
+  text_->set_view_color(look()
+                            .text_control_background(palette, panel, flags)
+                            .value_or(view_color));
 }
 
 void TextField::init_data(std::string_view label) {
@@ -739,6 +746,7 @@ void TextField::message_received(Message* message) {
   // (18.7), measured after its text view took the new fonts (the views
   // hear it parents first)
   if (message->what == msg_look_changed) {
+    update_text_view_colors(is_enabled());
     text_->message_received(message);
     if (!flags().has(ViewFlag::supports_layout)) {
       validate_layout();

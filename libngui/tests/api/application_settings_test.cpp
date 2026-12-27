@@ -91,7 +91,8 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   // What is tested: Applications made with NGUI_WINDOW_FRAMES (look,
   // look:haiku, "look:", system, unknown), NGUI_COLOR_SCHEME (light, dark,
   // system, unknown), NGUI_DARK_COLORS (inverted, unknown, designed),
-  // NGUI_ACCENT_COLOR=system, NGUI_BLENDING (linear, encoded, unknown) and
+  // NGUI_ACCENT_COLOR=system, NGUI_SYSTEM_FONTS (on, off, unknown, look),
+  // NGUI_BLENDING (linear, encoded, unknown) and
   // NGUI_COMMAND_KEY (alt, unknown); window_frames(), window_frames_look(),
   // color_scheme(), dark_colors(), accent_color(), blending() and command_key()
   // after each. Success criteria: Each known value sets its setting,
@@ -153,6 +154,16 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   EXPECT_EQ(Application::dark_colors(), DarkColors::designed);
   with("NGUI_ACCENT_COLOR", "system");
   EXPECT_EQ(Application::accent_color(), AccentColor::system);
+
+  // When / Then: the fonts
+  with("NGUI_SYSTEM_FONTS", "On");
+  EXPECT_EQ(Application::system_fonts(), SystemFonts::on);
+  with("NGUI_SYSTEM_FONTS", "off");
+  EXPECT_EQ(Application::system_fonts(), SystemFonts::off);
+  with("NGUI_SYSTEM_FONTS", "maybe");
+  EXPECT_EQ(Application::system_fonts(), SystemFonts::off);
+  with("NGUI_SYSTEM_FONTS", "look");
+  EXPECT_EQ(Application::system_fonts(), SystemFonts::look);
 
   // When / Then: the blending
   with("NGUI_BLENDING", "linear");

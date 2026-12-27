@@ -109,3 +109,22 @@ these methods shows it from now on.
 
 Not chosen: a flag of `ControlState` for a title in a menu bar. A look that does not know the flag would fill the title
 all the same, but every look would have to ask for it in the method for menu items.
+
+## Addendum: labels, text fields and the ring of a button (interface version 29)
+
+A look after GNOME's Adwaita differed from the theme where the widget, not the look, had decided. Interface version 29
+(2026-12-27) hands these decisions over:
+
+- the background of the text in a text field and a spinner (`text_control_background()`), which was the one of
+  documents and showed as a box in a field of another color,
+- the font role of the labels of buttons, groups and columns (`button_font_role()`, `group_label_font_role()`,
+  `column_title_font_role()`) and the color of column titles (`column_title_text_color()`),
+- a focus ring outside a button (`button_focus_insets()`, `draw_button_focus_ring()`),
+- whether the desktop's interface font is used (`LookInfo::system_fonts`, [ADR-045](045-font-facade-and-roles.md)).
+
+A translucent `text_selection_background()` now lies over the text view's background; an opaque one is as before.
+Every default is what was there before, and the snapshots of the built-in looks are unchanged. Plugins built for
+version 28 are refused (L12).
+
+The room for the ring depends on the default button and not on the focus. Not chosen: drawing the ring beyond the
+view's bounds. A view is clipped to them, and its neighbor would draw over the ring.

@@ -377,6 +377,7 @@ std::expected<FontFamilyStyle, Error> FontTextSystem::add(
   style_index_.emplace(key, styles_.size());
   styles_.push_back(look);
   added_.push_back(id);
+  system_roles_for_.reset();
   return look;
 }
 
@@ -622,6 +623,94 @@ std::optional<FontFamilyStyle> FontTextSystem::style_of(
   return style_of(font);
 }
 
+namespace {
+
+// How far a style is from the upright one of normal width that a role wants;
+// std::nullopt for one that cannot stand for it.
+std::optional<int> distance(const FontFamilyStyle& style, bool bold) {
+  if (style.face.has(FontFace::italic) || style.face.has(FontFace::condensed) ||
+      style.face.has(FontFace::bold) != bold) {
+    return std::nullopt;
+  }
+  if (style.style == (bold ? "Bold" : "Regular")) {
+    return 0;
+  }
+  const bool other_weight =
+      style.face.has(FontFace::light) || style.face.has(FontFace::heavy);
+  return other_weight ? 2 : 1;
+}
+
+// The style of \a family for the plain or the bold role; 0 for none.
+gfx::FontId upright_style(const std::vector<FontFamilyStyle>& styles,
+                          std::string_view family, bool bold) {
+  gfx::FontId font = 0;
+  int nearest = std::numeric_limits<int>::max();
+  for (const FontFamilyStyle& style : styles) {
+    if (style.family != family) {
+      continue;
+    }
+    const std::optional<int> away = distance(style, bold);
+    if (away.has_value() && *away < nearest) {
+      nearest = *away;
+      font = style.font;
+    }
+  }
+  return font;
+}
+
+// The font \a name names, a family with or without a style after it, for the
+// plain role, or the bold style of its family; 0 for none.
+gfx::FontId named_font(const std::vector<FontFamilyStyle>& styles,
+                       std::string_view name, bool bold) {
+  // the longest family first: "Noto Sans Mono" is no "Noto Sans"
+  for (std::size_t end = name.size(); end != 0;) {
+    const std::string_view family = name.substr(0, end);
+    if (std::ranges::find(styles, family, &FontFamilyStyle::family) !=
+        styles.end()) {
+      if (end < name.size() && !bold) {
+        const auto named =
+            std::ranges::find_if(styles, [&](const FontFamilyStyle& style) {
+              return style.family == family &&
+                     style.style == name.substr(end + 1);
+            });
+        if (named != styles.end()) {
+          return named->font;
+        }
+      }
+      return upright_style(styles, family, bold);
+    }
+    const std::size_t space = family.rfind(' ');
+    end = space == std::string_view::npos ? 0 : space;
+  }
+  return 0;
+}
+
+}  // namespace
+
+// The desktop's font for \a role, whose names are \a plain and \a fixed; 0 if
+// there is no name or no such font.
+gfx::FontId FontTextSystem::system_role_font(FontRole role,
+                                             const std::string& plain,
+                                             const std::string& fixed) const {
+  const auto index = static_cast<std::size_t>(role);
+  const std::pair system(plain, fixed);
+  {
+    const std::scoped_lock lock(lock_);
+    if (system_roles_for_ == system) {
+      return system_roles_.at(index);
+    }
+  }
+  // not under the lock, as styles() takes it
+  const std::vector<FontFamilyStyle> known = styles();
+  const std::array<gfx::FontId, 3> found = {named_font(known, plain, false),
+                                            named_font(known, plain, true),
+                                            named_font(known, fixed, false)};
+  const std::scoped_lock lock(lock_);
+  system_roles_for_ = system;
+  system_roles_ = found;
+  return found.at(index);
+}
+
 FontSpec FontTextSystem::role_font(FontRole role) const {
   gfx::FontId font = 1;
   if (role == FontRole::bold) {
@@ -632,6 +721,14 @@ FontSpec FontTextSystem::role_font(FontRole role) const {
   // the current look's font of the role, if the text system bundles it
   // (LookInfo::fonts)
   const std::shared_ptr<const details::RoleFonts> fonts = details::role_fonts();
+  // the desktop's before it, where the application wants it
+  if (fonts->system != details::SystemRoleFonts{}) {
+    if (const gfx::FontId system =
+            system_role_font(role, fonts->system.plain, fonts->system.fixed);
+        system != 0) {
+      return {.font = system, .size = size_};
+    }
+  }
   const details::RoleFont* wanted = &fonts->plain;
   if (role == FontRole::bold) {
     wanted = &fonts->bold;

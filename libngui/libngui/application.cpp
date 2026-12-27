@@ -347,6 +347,8 @@ constexpr look::details::AppearanceListener appearance_listener = {
     .look_changed =
         [] {
           details::apply_color_scheme();
+          // the windows hear of the look anyway
+          (void)details::apply_system_fonts_now();
           details::post_to_windows(msg_look_changed);
         },
     .colors_changed = [] { details::post_to_windows(msg_colors_updated); }};
@@ -405,6 +407,7 @@ Application::Application(std::string_view signature, int argc, char** argv)
   color_scheme_from_environment();
   dark_colors_from_environment();
   accent_color_from_environment();
+  details::system_fonts_from_environment();
   blending_from_environment();
   command_key_from_environment();
   // Remote control only when asked (rule T4): here by the environment.
@@ -457,6 +460,10 @@ std::expected<void, Error> Application::use_platform(
   }
   platform_ = std::move(platform);
   platform_->set_app_metadata(app_metadata_);
+  // before the first window measures its text
+  if (details::apply_system_fonts(platform_.get())) {
+    details::post_to_windows(msg_look_changed);
+  }
   return {};
 }
 
@@ -553,6 +560,10 @@ int Application::run() {
     details::CursorState::get_default().platform_changed();
     // the colors of the system's choice
     details::apply_color_scheme();
+    // the look or the setting may have changed since use_platform()
+    if (details::apply_system_fonts(platform_.get())) {
+      details::post_to_windows(msg_look_changed);
+    }
     PlatformEvents events(*platform_);
     run_on_this_thread(&events);
   }

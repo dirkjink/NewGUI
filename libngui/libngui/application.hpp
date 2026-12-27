@@ -52,6 +52,17 @@ enum class DarkColors : std::uint8_t {
   inverted
 };
 
+/// NewGUI: whether the application shows its text in the interface font of the
+/// desktop (platform::extension::Platform::system_fonts()).
+enum class SystemFonts : std::uint8_t {
+  /// As the current look wants it (look::LookInfo::system_fonts).
+  look,
+  /// In every look.
+  on,
+  /// In none: always the look's own fonts.
+  off
+};
+
 /// NewGUI: whose accent color the application shows.
 enum class AccentColor : std::uint8_t {
   /// The system's, as the user chose it, while the application follows the
@@ -147,15 +158,15 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// process, stops remote control and ends a recording.
   ///
   /// The process-wide settings outlive it: who draws the window frames, the
-  /// color scheme, the accent color, the blending and the Command key
-  /// (set_window_frames(), set_color_scheme(), set_accent_color(),
-  /// set_blending(), set_command_key()) and the process's cursor
-  /// (set_cursor(), hide_cursor()) keep what was last set, by these functions
-  /// or by the environment variables a constructor read. They belong to the
-  /// process, not to this object (ADR-016): their setters are static and work
-  /// before an application exists, and windows read them from their threads
-  /// at any time. A program, or a test, that makes another application later
-  /// sets again what it needs different.
+  /// color scheme, the accent color, the system's fonts, the blending and the
+  /// Command key (set_window_frames(), set_color_scheme(), set_accent_color(),
+  /// set_system_fonts(), set_blending(), set_command_key()) and the process's
+  /// cursor (set_cursor(), hide_cursor()) keep what was last set, by these
+  /// functions or by the environment variables a constructor read. They belong
+  /// to the process, not to this object (ADR-016): their setters are static and
+  /// work before an application exists, and windows read them from their
+  /// threads at any time. A program, or a test, that makes another application
+  /// later sets again what it needs different.
   ~Application() override;
   Application(const Application&) = delete;
   Application& operator=(const Application&) = delete;
@@ -367,6 +378,21 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// Where the dark colors come from.
   /// \return The value last set; DarkColors::designed by default.
   [[nodiscard]] static DarkColors dark_colors();
+  /// NewGUI: whether the text is shown in the desktop's interface font, for
+  /// the font roles (text::FontRole) that views and looks draw in:
+  /// SystemFonts::look by default, or as the environment variable
+  /// NGUI_SYSTEM_FONTS=look, on or off says. Bold is the family's bold style.
+  /// A font the system does not name, or that is not installed, stays the
+  /// look's; the size is the text system's in any case. The windows lay out
+  /// anew at once. The system is asked when the application gets its platform
+  /// and starts, and when this setting or the look changes, not when the user
+  /// chooses another font. From any thread, at any time; without a running
+  /// application SystemFonts::on takes effect with the next one.
+  /// \param fonts Whether to use the desktop's fonts.
+  static void set_system_fonts(SystemFonts fonts);
+  /// Whether the desktop's fonts are used.
+  /// \return The value last set; SystemFonts::look by default.
+  [[nodiscard]] static SystemFonts system_fonts();
   /// NewGUI: whose accent color the application shows while it follows the
   /// system's colors: AccentColor::system by default, or as the environment
   /// variable NGUI_ACCENT_COLOR=system or look says; AccentColor::custom with

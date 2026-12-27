@@ -326,6 +326,8 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
         extension::SystemColorScheme::light;
     /// Its accent color (accent_color()), none by default.
     std::optional<gfx::Color> accent_color = std::nullopt;
+    /// The fonts of its interface (system_fonts()), none by default.
+    extension::SystemFontNames system_fonts = {};
     /// Acts as a platform whose drags go on to other applications
     /// (PlatformWindow::can_drag_to_system()).
     bool system_drag = false;
@@ -410,6 +412,9 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// Options::accent_color, or as set_accent_color() set it.
   /// \return The accent color; std::nullopt for none.
   [[nodiscard]] std::optional<gfx::Color> accent_color() const override;
+  /// Options::system_fonts.
+  /// \return The names of the virtual system's fonts; empty for none.
+  [[nodiscard]] extension::SystemFontNames system_fonts() const override;
 
   /// Runs \a work on the main thread in the next process_events().
   /// \param work The function to run; called once, on the main thread.

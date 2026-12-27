@@ -47,6 +47,18 @@ inline constexpr std::uint32_t app_active_changed = four_char_code("_ACH");
 /// any thread; with System and a running application it asks the platform,
 /// which may wait for the main thread.
 void apply_color_scheme();
+/// Takes the desktop's interface fonts for the font roles, or gives them back
+/// to the look, as Application::set_system_fonts() and the current look say.
+/// From any thread; without \a platform the fonts taken before stay.
+/// \return Whether the fonts are others than before: the windows then have to
+/// lay out anew.
+bool apply_system_fonts(const platform::extension::Platform* platform);
+/// apply_system_fonts() with the platform of the running application, if any.
+/// From any thread.
+/// \return Whether the fonts are others than before.
+bool apply_system_fonts_now();
+/// Takes whether the desktop's fonts are used from NGUI_SYSTEM_FONTS.
+void system_fonts_from_environment();
 
 /// The platform of the running application for the length of a call, from any
 /// thread: platform::extension::current() held. While a PlatformUse holds it,

@@ -148,6 +148,7 @@ Except where noted, the code is in `libngui/libngui/application.cpp`.
 | `NGUI_COLOR_SCHEME` | `light`, `dark`, `system` | `Application` constructor | `Application::set_color_scheme()` | a warning, ignored | `color_scheme_from_environment()` |
 | `NGUI_DARK_COLORS` | `designed`, `inverted` | `Application` constructor | `Application::set_dark_colors()` | a warning, ignored | `dark_colors_from_environment()` |
 | `NGUI_ACCENT_COLOR` | `system`, `look`, `#rrggbb` | `Application` constructor | `Application::set_accent_color()` | a warning, ignored | `accent_color_from_environment()` |
+| `NGUI_SYSTEM_FONTS` | `look`, `on`, `off` | `Application` constructor | `Application::set_system_fonts()` | a warning, ignored | `system_fonts_from_environment()` |
 | `NGUI_BLENDING` | `linear`, `encoded` | `Application` constructor | `Application::set_blending()` | a warning, ignored | `blending_from_environment()` |
 | `NGUI_COMMAND_KEY` | `ctrl`, `alt` | `Application` constructor | `Application::set_command_key()` | a warning, ignored | `command_key_from_environment()` |
 | `NGUI_REMOTE_CONTROL` | a switch | `Application` constructor | `Application::enable_remote_control()` | a warning, off; without `remote::install()` a message on stderr | `Application` constructor |

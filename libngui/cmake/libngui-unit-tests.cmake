@@ -248,6 +248,9 @@ if(LIBNGUI_WITH_SDL3)
             libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_accent.test.cpp
                 LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
                 ENVIRONMENT ${libngui_sdl3_test_environment})
+            libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_system_fonts.test.cpp
+                LIBRARIES ${libngui_sdl3_test_libraries} dbus-1
+                ENVIRONMENT ${libngui_sdl3_test_environment})
             if(LIBNGUI_WITH_SOUND)
                 libngui_add_unit_test(libngui/platform/sdl3/linux/dbus_sound_setting.test.cpp
                     LIBRARIES ${libngui_sdl3_test_libraries} dbus-1

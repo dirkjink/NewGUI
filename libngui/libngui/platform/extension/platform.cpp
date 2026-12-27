@@ -92,6 +92,8 @@ SystemColorScheme Platform::color_scheme() const {
   return SystemColorScheme::unknown;
 }
 
+SystemFontNames Platform::system_fonts() const { return {}; }
+
 std::optional<gfx::Color> Platform::accent_color() const {
   return std::nullopt;
 }

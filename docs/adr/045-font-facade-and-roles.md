@@ -66,3 +66,19 @@ controls (`BButton`, `BCheckBox`, `BTextControl`, `BMenuField`) recompute their 
 PR #67 left out slant, rotation, spacing, encoding, flags and escapements. Escapements and character-wise measuring
 came with PR #192, spacing and false bold with PR #193 (ADR-046); shear, rotation, encoding and flags are still
 omitted (`include/ngui/Font.h`).
+
+## Addendum: the desktop's interface font (look interface version 29)
+
+"Every machine shows the same" is right for Haiku's looks and wrong for a look of a desktop: GNOME's applications show
+the font its user chose. Since 2026-12-27 a look says with `LookInfo::system_fonts` that it wants that font, and
+`Application::set_system_fonts()` or `NGUI_SYSTEM_FONTS` (`look`, `on`, `off`) decides over the look's head. The
+platform names the fonts (`Platform::system_fonts()`): on Linux the portal's `font-name` and `monospace-font-name`, on
+Windows the font of message boxes. macOS names none, since its interface font is not among the installed ones the text
+system can open.
+
+- Only the family is taken, with its style where the name has one. The size stays the text system's, so layouts keep
+  their measurements. Bold is the family's bold style; without one the look's bold font stays.
+- A font that is not installed leaves the look's in place.
+- The fonts are read when the application gets its platform and starts, and when the look or the setting changes. A
+  change in the desktop's settings while the program runs is not heard.
+- The headless platform names none by itself, so tests and snapshots stay the same on every machine.
