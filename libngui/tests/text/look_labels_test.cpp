@@ -300,7 +300,8 @@ TEST(LookLabelsTest, OnlyTheDefaultButtonMayHaveRoomForItsRing) {
     look::Insets button_focus_insets(
         const text::TextSystem& /*text*/,
         look::ControlStateFlags flags) const override {
-      const float room = flags.has(look::ControlState::default_button) ? 3 : 0;
+      const float room =
+          flags.has(look::ControlState::default_button) ? 3.0F : 0.0F;
       return {.left = room, .top = room, .right = room, .bottom = room};
     }
   };
