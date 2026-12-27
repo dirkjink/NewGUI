@@ -16,9 +16,11 @@
 #include <libngui/accessibility/accessibility.hpp>
 #include <libngui/app_defs.hpp>
 #include <libngui/clock.hpp>
+#include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/dump.hpp>
+#include <libngui/gfx/paint.hpp>
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
@@ -28,6 +30,7 @@
 #include <libngui/layout/layout_item.hpp>
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_filter.hpp>
 #include <libngui/messenger.hpp>
@@ -42,6 +45,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <initializer_list>
@@ -158,6 +162,101 @@ TEST(AbstractSpinnerTest, TheButtonsDrawTheirStyleAndState) {
     EXPECT_EQ(upright.x0 - across.x0, across.x1 - upright.x1);
   }
   EXPECT_EQ(minus24.size(), 1U);
+}
+
+TEST(AbstractSpinnerTest, PlusAndMinusStayReadableInALowButton) {
+  // What is tested: The + and - of spinners 24 and 20 high in each of the
+  //   built-in looks.
+  // Success criteria: The + has two bars that cross in the middle of both,
+  //   the - has one; no bar is shorter than 5 pixels, and all lie inside
+  //   their button.
+  // Why it matters: The Be look's frame leaves 6 pixels of a button 14 wide;
+  //   Haiku's fixed inset shortened the + to a dot there and the - to
+  //   nothing, so that the buttons looked empty.
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  for (const char* look : {"be", "haiku", "flat"}) {
+    for (const float height : {24.0F, 20.0F}) {
+      SCOPED_TRACE(std::string(look) + " " + std::to_string(height));
+      Window window({0, 0, 400, 200}, "spinners");
+      ASSERT_TRUE(window.set_control_look(look).has_value());
+      auto* spinner = window.add_child(std::make_unique<widgets::Spinner>(
+          gfx::Rect{10, 10, 210, 10 + height}, "count", "", nullptr));
+
+      // When
+      const auto glyph = [spinner](const char* name) {
+        View* button = spinner->find_view(name);
+        // the bars of the glyph are the last ones, after the frame's lines
+        return std::pair{bars(*record(*button)), button->bounds()};
+      };
+      const auto [plus, plus_bounds] = glyph("increment");
+      const auto [minus, minus_bounds] = glyph("decrement");
+
+      // Then
+      ASSERT_GE(plus.size(), 2U);
+      ASSERT_GE(minus.size(), 1U);
+      const gfx::Rect across = plus[plus.size() - 2];
+      const gfx::Rect upright = plus.back();
+      EXPECT_GE(across.width(), 5);
+      EXPECT_GE(upright.height(), 5);
+      EXPECT_EQ(upright.x0 - across.x0, across.x1 - upright.x1);
+      EXPECT_EQ(across.y0 - upright.y0, upright.y1 - across.y1);
+      EXPECT_GE(minus.back().width(), 5);
+      EXPECT_EQ(minus.back().height(), 1);
+      for (const gfx::Rect& bar : {across, upright}) {
+        EXPECT_TRUE(plus_bounds.contains(bar));
+      }
+      EXPECT_TRUE(minus_bounds.contains(minus.back()));
+    }
+  }
+}
+
+TEST(AbstractSpinnerTest, PlusAndMinusAreGrayWhileDisabled) {
+  // What is tested: The glyphs of a spinner (0 to 5) at 3, at 5 and disabled,
+  //   in the light palette.
+  // Success criteria: At 3 both are drawn in the control text color; at 5 the
+  //   + is not, the - still is; disabled, neither is.
+  // Why it matters: A black + or - on a button that does nothing looks as if
+  //   it could be clicked; the text and the arrows turn gray, too.
+  //
+  // Given
+  register_looks();
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  Window window({0, 0, 400, 200}, "spinners");
+  ASSERT_TRUE(window.set_control_look("spinner recording").has_value());
+  auto* spinner = dynamic_cast<widgets::Spinner*>(
+      window.add_child(std::make_unique<widgets::Spinner>(
+          gfx::Rect{10, 10, 210, 34}, "count", "", nullptr)));
+  spinner->set_range(0, 5);
+  const look::Palette palette = look::Palette::light();
+  gfx::Canvas canvas({0, 0, 1, 1});
+  canvas.fill_rect(
+      {0, 0, 1, 1},
+      gfx::Paint{.color = palette.get(look::ColorRole::control_text)});
+  const std::string filled = gfx::dump_text(*canvas.finish());
+  const std::size_t at = filled.find("color=");
+  ASSERT_NE(at, std::string::npos);
+  const std::string text_color =
+      filled.substr(at, filled.find(')', at) + 1 - at);
+  // whether the button named \a name draws its glyph in the text color
+  const auto in_text_color = [&](const char* name) {
+    return gfx::dump_text(*record(*spinner->find_view(name), palette))
+        .contains(text_color);
+  };
+
+  // When / Then
+  spinner->set_value(3);
+  EXPECT_TRUE(in_text_color("increment"));
+  EXPECT_TRUE(in_text_color("decrement"));
+  spinner->set_value(5);
+  EXPECT_FALSE(in_text_color("increment"));
+  EXPECT_TRUE(in_text_color("decrement"));
+  spinner->set_enabled(false);
+  EXPECT_FALSE(in_text_color("increment"));
+  EXPECT_FALSE(in_text_color("decrement"));
 }
 
 TEST(AbstractSpinnerTest, ALooksStepperStacksTheButtons) {

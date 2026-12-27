@@ -30,7 +30,10 @@
 #include <libngui/look/private/shared_parts.hpp>
 #include <libngui/text/text_system.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <optional>
 
 namespace ngui::look::details {
 
@@ -232,6 +235,42 @@ Triangle arrow_shape(ArrowDirection direction) {
   }
 }
 
+// The arrow of draw_arrow_shape() in \a rect: where Haiku draws it, or, when
+// it would reach out of \a rect there, in the middle and as large as fits;
+// none when not even three pixels fit.
+std::optional<Triangle> arrow_in(const gfx::Rect& rect,
+                                 ArrowDirection direction) {
+  const Triangle usual = moved_by(arrow_shape(direction), rect.left_top());
+  if (std::ranges::all_of(usual, [&rect](const gfx::Point& corner) {
+        return corner.x + 1 <= rect.x1 && corner.y + 1 <= rect.y1;
+      })) {
+    return usual;
+  }
+
+  const bool upright =
+      direction == ArrowDirection::up || direction == ArrowDirection::down;
+  // the open side is 2 * length + 1 pixels long, the tip length pixels away
+  const float along = upright ? rect.width() : rect.height();
+  const float across = upright ? rect.height() : rect.width();
+  const float length =
+      std::floor(std::min({4.0F, (along - 1) / 2, across - 1}));
+  if (length < 1) {
+    return std::nullopt;
+  }
+  const float side = std::floor((along - (2 * length) - 1) / 2);
+  const float depth = std::floor((across - length - 1) / 2);
+  const bool tip_first =
+      direction == ArrowDirection::up || direction == ArrowDirection::left;
+  const float open_at = tip_first ? depth + length : depth;
+  const float tip_at = tip_first ? depth : depth + length;
+  const auto corner = [&](float on_side, float on_depth) {
+    return upright ? gfx::Point{rect.x0 + on_side, rect.y0 + on_depth}
+                   : gfx::Point{rect.x0 + on_depth, rect.y0 + on_side};
+  };
+  return Triangle{corner(side, open_at), corner(side + (2 * length), open_at),
+                  corner(side + length, tip_at)};
+}
+
 // The color of the frame around a scroll bar or a scroll view.
 gfx::Color frame_color(const DrawContext& context, const gfx::Color& base,
                        ControlStateFlags flags) {
@@ -393,9 +432,14 @@ void BeControlLook::draw_arrow_shape(DrawContext& context, gfx::Rect& rect,
     return;
   }
 
-  const Triangle arrow = moved_by(arrow_shape(direction), rect.left_top());
-  fill_triangle(context.canvas, arrow, tint_color(base, 1.074F));    // 200
-  stroke_triangle(context.canvas, arrow, tint_color(base, 1.629F));  // 80
+  // NewGUI: within rect, as in the buttons of a low spinner (Haiku: always
+  // the same size at the same place)
+  const std::optional<Triangle> arrow = arrow_in(rect, direction);
+  if (!arrow.has_value()) {
+    return;
+  }
+  fill_triangle(context.canvas, *arrow, tint_color(base, 1.074F));    // 200
+  stroke_triangle(context.canvas, *arrow, tint_color(base, 1.629F));  // 80
 }
 
 }  // namespace ngui::look::details
