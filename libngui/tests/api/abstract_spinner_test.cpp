@@ -64,6 +64,15 @@ using namespace ngui::test;
 using namespace std::chrono_literals;
 using namespace ngui::test::abstract_spinner;
 
+// \a color as a dump writes it: "color=(...)".
+std::string color_text(const gfx::Color& color) {
+  gfx::Canvas canvas({0, 0, 1, 1});
+  canvas.fill_rect({0, 0, 1, 1}, gfx::Paint{.color = color});
+  const std::string dump = gfx::dump_text(*canvas.finish());
+  const std::size_t at = dump.find("color=");
+  return dump.substr(at, dump.find(')', at) + 1 - at);
+}
+
 // The bars of a + or - in \a list: its filled rectangles one pixel thin.
 std::vector<gfx::Rect> bars(const gfx::DisplayList& list) {
   static const std::regex fill(
@@ -232,15 +241,8 @@ TEST(AbstractSpinnerTest, PlusAndMinusAreGrayWhileDisabled) {
           gfx::Rect{10, 10, 210, 34}, "count", "", nullptr)));
   spinner->set_range(0, 5);
   const look::Palette palette = look::Palette::light();
-  gfx::Canvas canvas({0, 0, 1, 1});
-  canvas.fill_rect(
-      {0, 0, 1, 1},
-      gfx::Paint{.color = palette.get(look::ColorRole::control_text)});
-  const std::string filled = gfx::dump_text(*canvas.finish());
-  const std::size_t at = filled.find("color=");
-  ASSERT_NE(at, std::string::npos);
   const std::string text_color =
-      filled.substr(at, filled.find(')', at) + 1 - at);
+      color_text(palette.get(look::ColorRole::control_text));
   // whether the button named \a name draws its glyph in the text color
   const auto in_text_color = [&](const char* name) {
     return gfx::dump_text(*record(*spinner->find_view(name), palette))
@@ -257,6 +259,56 @@ TEST(AbstractSpinnerTest, PlusAndMinusAreGrayWhileDisabled) {
   spinner->set_enabled(false);
   EXPECT_FALSE(in_text_color("increment"));
   EXPECT_FALSE(in_text_color("decrement"));
+}
+
+TEST(AbstractSpinnerTest, ArrowsAreGrayWhileDisabled) {
+  // What is tested: The arrows of a spinner (0 to 5) at 5 and disabled: the
+  //   state the look gets, and what the Haiku look draws for it.
+  // Success criteria: At 5 the arrow up is disabled and the arrow down is
+  //   not; disabled, both are. The Haiku look strokes the disabled arrow in
+  //   the button's color darkened by darken1_tint.
+  // Why it matters: The Be look ignores the tint and drew the arrows of a
+  //   button that does nothing like those of any other; the state must not
+  //   change the arrows of the looks that follow the tint.
+  //
+  // Given
+  register_looks();
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  Window window({0, 0, 400, 200}, "spinners");
+  ASSERT_TRUE(window.set_control_look("spinner recording").has_value());
+  auto* spinner = dynamic_cast<widgets::Spinner*>(
+      window.add_child(std::make_unique<widgets::Spinner>(
+          gfx::Rect{10, 10, 210, 34}, "count", "", nullptr)));
+  spinner->set_range(0, 5);
+  spinner->set_value(5);
+  spinner->set_button_style(widgets::SpinnerButtonStyle::vertical_arrows);
+  const look::Palette palette = look::Palette::light();
+
+  // When
+  seen() = {};
+  (void)record(*spinner, palette);
+  const SpinSeen at_maximum = seen();
+  spinner->set_enabled(false);
+  seen() = {};
+  (void)record(*spinner, palette);
+  const SpinSeen disabled = seen();
+  ASSERT_TRUE(window.set_control_look("haiku").has_value());
+  const std::string haiku =
+      gfx::dump_text(*record(*spinner->find_view("increment"), palette));
+
+  // Then
+  ASSERT_EQ(at_maximum.arrow_flags.size(), 2U);
+  EXPECT_FALSE(at_maximum.arrow_flags[0].has(look::ControlState::disabled));
+  EXPECT_TRUE(at_maximum.arrow_flags[1].has(look::ControlState::disabled));
+  ASSERT_EQ(disabled.arrow_flags.size(), 2U);
+  EXPECT_TRUE(disabled.arrow_flags[0].has(look::ControlState::disabled));
+  EXPECT_TRUE(disabled.arrow_flags[1].has(look::ControlState::disabled));
+  const std::size_t arrow = haiku.rfind("StrokePolyline");
+  ASSERT_NE(arrow, std::string::npos);
+  EXPECT_TRUE(haiku.substr(arrow).contains(color_text(look::tint_color(
+      palette.get(look::ColorRole::control_background), look::darken1_tint))))
+      << haiku.substr(arrow);
 }
 
 TEST(AbstractSpinnerTest, ALooksStepperStacksTheButtons) {

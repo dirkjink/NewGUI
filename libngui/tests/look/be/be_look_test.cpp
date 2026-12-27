@@ -375,4 +375,54 @@ TEST(BeLookTest, ArrowsStayInTheirRectangle) {
   }
 }
 
+TEST(BeLookTest, DisabledArrowsFadeIntoTheButton) {
+  // What is tested: The colors of draw_arrow_shape() enabled and disabled, on
+  //   the control background of the light and of the dark palette.
+  // Success criteria: Fill and outline of the disabled arrow are both less
+  //   than half as far from the face of a button (the base in
+  //   lighten1_tint) as those of the enabled one.
+  // Why it matters: The state was ignored, so that the arrow of a button that
+  //   does nothing looked as if it could be clicked. The face is what counts:
+  //   in dark colors it is much lighter than the base, and an arrow close to
+  //   the base stays black on it.
+  //
+  // Given
+  const auto look = look::create_be_look();
+  // the red parts of the colors drawn, in order: all colors here are gray
+  const auto reds = [&look](const gfx::Color& base,
+                            look::ControlStateFlags flags) {
+    LookDrawing drawing({100, 100});
+    gfx::Rect rect{20, 30, 32, 42};
+    look->draw_arrow_shape(drawing.context(), rect, base,
+                           look::ArrowDirection::down, flags);
+    const std::string dump = gfx::dump_text(*drawing.finish());
+    static const std::regex color(R"(color=\(([0-9.]+) )");
+    std::vector<float> found;
+    for (auto it = std::sregex_iterator(dump.begin(), dump.end(), color);
+         it != std::sregex_iterator(); ++it) {
+      found.push_back(std::stof((*it)[1].str()));
+    }
+    return found;
+  };
+
+  for (const std::string_view scheme : {"light", "dark"}) {
+    SCOPED_TRACE(scheme);
+    const gfx::Color base =
+        palette_of(scheme).get(look::ColorRole::control_background);
+    const float face = look::tint_color(base, look::lighten1_tint).r;
+
+    // When
+    const std::vector<float> enabled = reds(base, {});
+    const std::vector<float> disabled =
+        reds(base, look::ControlState::disabled);
+
+    // Then
+    ASSERT_EQ(enabled.size(), 2U);
+    ASSERT_EQ(disabled.size(), 2U);
+    for (std::size_t i = 0; i < 2; i++) {
+      EXPECT_LT(std::abs(disabled[i] - face), std::abs(enabled[i] - face) / 2);
+    }
+  }
+}
+
 }  // namespace

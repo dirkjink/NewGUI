@@ -98,7 +98,11 @@ void AbstractSpinner::Button::draw(look::DrawContext& context) {
 
   float fg_tint = 0.0F;
   if (!is_enabled_) {
-    fg_tint = look::darken1_tint;
+    // NewGUI: the arrows get the disabled state, too, for the looks that
+    // ignore the tint (Be). The others then draw a third of the tint's
+    // distance to no_tint: with three times that of Haiku's darken1_tint
+    // their arrows stay as they are.
+    fg_tint = (3 * look::darken1_tint) - (2 * look::no_tint);
   } else if (is_mouse_down_) {
     fg_tint = look::darken_max_tint;
   } else {
@@ -157,7 +161,7 @@ void AbstractSpinner::Button::draw(look::DrawContext& context) {
               : look::ArrowDirection::left;
 
       rect.inset_by(0.0F, 1.0F);
-      look.draw_arrow_shape(context, rect, bg_color, arrow_direction, {},
+      look.draw_arrow_shape(context, rect, bg_color, arrow_direction, flags,
                             fg_tint);
       break;
     }
@@ -169,7 +173,7 @@ void AbstractSpinner::Button::draw(look::DrawContext& context) {
               : look::ArrowDirection::down;
 
       rect.inset_by(0.0F, 1.0F);
-      look.draw_arrow_shape(context, rect, bg_color, arrow_direction, {},
+      look.draw_arrow_shape(context, rect, bg_color, arrow_direction, flags,
                             fg_tint);
       break;
     }
