@@ -9,7 +9,7 @@ are), ADR-144 (the layout check, the other check that reads the sources only)
 ## Context
 
 On 2026-12-20, 33 C++ files of NewGUI had more than 1,000 lines of code, counted with tokei
-([docs/largest-code-files.md](../largest-code-files.md)): `window.cpp` 4,544, `text_view.cpp` 3,700, the three
+([docs/project-size.md](../project-size.md)): `window.cpp` 4,544, `text_view.cpp` 3,700, the three
 ported looks 7,150 together. The architecture review of the same day (`docs/assessment/`) names the largest of them
 as collection points (`Window`, `TextView`) and as copies of each other (the looks, finding 18). The files grow: the
 review of 2026-12-19 counted 5,443 total lines for `window.cpp`, the one of 2026-12-20 5,698.

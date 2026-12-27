@@ -53,7 +53,7 @@ nav:
   - Project documents:
       - Feature overview: feature-overview.md
       - Project structure at a glance: project-structure.md
-      - The 20 largest code files: largest-code-files.md
+      - Project size: project-size.md
       - Threading model: threading-model.md
       - Error handling: error-handling.md
       - When an error ends the program: fatal-errors.md
