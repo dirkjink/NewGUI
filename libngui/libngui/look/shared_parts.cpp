@@ -270,16 +270,14 @@ gfx::Point aligned_in(const gfx::Rect& rect, gfx::Size size,
   return where;
 }
 
-gfx::Size icon_size(gfx::ImageHandle icon) {
-  return gfx::ImageRegistry::get_default().logical_size(icon).value_or(
-      gfx::Size{0, 0});
+gfx::Size icon_size(const gfx::Canvas& canvas, gfx::ImageHandle icon) {
+  return canvas.images().logical_size(icon).value_or(gfx::Size{0, 0});
 }
 
 void draw_icon(gfx::Canvas& canvas, gfx::ImageHandle icon, gfx::Point where) {
-  const gfx::Size size = icon_size(icon);
+  const gfx::Size size = icon_size(canvas, icon);
   const gfx::Size pixels =
-      gfx::ImageRegistry::get_default().pixel_size(icon).value_or(
-          gfx::Size{0, 0});
+      canvas.images().pixel_size(icon).value_or(gfx::Size{0, 0});
   if (size.w > 0 && size.h > 0) {
     canvas.draw_image(icon, {0, 0, pixels.w, pixels.h},
                       {where.x, where.y, where.x + size.w, where.y + size.h});
@@ -364,12 +362,14 @@ gfx::Color label_color(const DrawContext& context, ControlStateFlags flags,
                                  : ColorRole::panel_text);
 }
 
-LabelLayout lay_out_label(const LabelFont& font, std::string_view label,
-                          gfx::ImageHandle icon, const gfx::Rect& rect,
+LabelLayout lay_out_label(const gfx::Canvas& canvas, const LabelFont& font,
+                          std::string_view label, gfx::ImageHandle icon,
+                          const gfx::Rect& rect,
                           const layout::Alignment& alignment, float spacing,
                           text::TruncationMode mode) {
   // move text over to fit icon
-  const gfx::Size icon_box = icon != 0 ? icon_size(icon) : gfx::Size{0, 0};
+  const gfx::Size icon_box =
+      icon != 0 ? icon_size(canvas, icon) : gfx::Size{0, 0};
   const float text_offset = icon != 0 ? icon_box.w + spacing : 0;
 
   // truncate the label if necessary and get the width and height

@@ -5,6 +5,7 @@
 #pragma once
 
 #include <libngui/gfx/display_list.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/path.hpp>
 #include <libngui/gfx/region.hpp>
 
@@ -21,7 +22,11 @@ namespace ngui::gfx::details {
 /// (specification 6.2); it records them as they are.
 class DisplayListBuilder {
  public:
-  explicit DisplayListBuilder(const Rect& bounds);
+  // \a images holds the images the list draws. The builder keeps it: a look
+  // plugin records with its own copy of this code, whose
+  // ImageRegistry::get_default() does not know the application's images.
+  explicit DisplayListBuilder(
+      const Rect& bounds, ImageRegistry& images = ImageRegistry::get_default());
 
   // Index of the clip, the region cut to the rounded
   // rectangles \a shapes as well; reuses the previous
@@ -71,6 +76,7 @@ class DisplayListBuilder {
   void write(std::size_t offset, const void* data, std::size_t size);
 
   std::unique_ptr<DisplayList> list_;
+  ImageRegistry* images_;
 };
 
 }  // namespace ngui::gfx::details

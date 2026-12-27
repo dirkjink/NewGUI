@@ -9,8 +9,13 @@
 #include <libngui/error.hpp>
 #include <libngui/gfx/canvas.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
+#include <libngui/gfx/glyph_run.hpp>
+#include <libngui/gfx/image_registry.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/look_registry.hpp>
 #include <libngui/look/palette.hpp>
@@ -20,6 +25,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -171,6 +177,59 @@ TEST(LookPluginTest, APluginsLookSuppliesItsOwnWindowFrame) {
   // Then
   EXPECT_EQ(bounds, (gfx::Rect{0, -24, 200, 100}));
   EXPECT_EQ(minimize, (gfx::Rect{24, -20, 40, -4}));
+}
+
+TEST(LookPluginTest, APluginsLookDrawsTheApplicationsIcons) {
+  // What is tested: draw_label() of the valid test plugin's look, which passes
+  // it to the plugin's copy of the Flat look, with an icon of 40 x 40 pixels
+  // for 20 x 20 logical ones and no label, as a button of a tool bar.
+  // Success criteria: The list draws the whole image once, 20 x 20 in size;
+  // it holds a reference to the image as long as it lives.
+  // Why it matters: The plugin has an ImageRegistry of its own, which does not
+  // know the application's images: a look that asked it for the size drew no
+  // icon, and tool bars were empty with every look from a plugin.
+  //
+  // Given
+  look::LookRegistry registry;
+  ASSERT_TRUE(registry.load_plugin(plugin("test_look_plugin")).has_value());
+  const std::shared_ptr<const look::ControlLook> look =
+      *registry.find("plugin-look", registry.backend_caps());
+  const std::vector<std::uint8_t> pixels(std::size_t{40} * 40 * 4, 255);
+  gfx::ImageRegistry& images = gfx::ImageRegistry::get_default();
+  const gfx::ImageHandle icon =
+      images
+          .add({.width = 40, .height = 40, .stride = 160, .bytes = pixels},
+               gfx::Size{20, 20})
+          .value_or(0);
+  ASSERT_NE(icon, 0U);
+  gfx::Canvas canvas({0, 0, 30, 30});
+  const gfx::extension::Caps caps;
+  const test::FixedTextSystem text;
+  look::DrawContext context{.canvas = canvas,
+                            .caps = caps,
+                            .palette = look::Palette::light(),
+                            .text = text,
+                            .scale = 2};
+
+  // When
+  look->draw_label(context, "", icon, {0, 0, 30, 30}, {}, {},
+                   {.horizontal = layout::HorizontalAlignment::center,
+                    .vertical = layout::VerticalAlignment::middle});
+  gfx::DisplayListRef list = canvas.finish();
+  const auto held = images.reference_count(icon);
+
+  // Then
+  ASSERT_EQ(list->op_count(), 1U);
+  const gfx::Op op = *list->ops().begin();
+  ASSERT_EQ(op.code(), gfx::OpCode::draw_image);
+  const auto& record = op.as<gfx::ImageRecord>();
+  EXPECT_EQ(record.image, icon);
+  EXPECT_EQ(record.src, (gfx::Rect{0, 0, 40, 40}));
+  EXPECT_EQ(record.dst.size(), (gfx::Size{20, 20}));
+  EXPECT_EQ(held, 2U);
+  list.reset();
+  EXPECT_EQ(images.reference_count(icon), 1U);
+  EXPECT_TRUE(images.release(icon).has_value());
 }
 
 TEST(LookPluginTest, TheEnvironmentNamesPluginDirectoriesAtStart) {

@@ -85,8 +85,10 @@ void draw_dotted_splitter(const ControlLook& look, DrawContext& context,
 [[nodiscard]] gfx::Point aligned_in(const gfx::Rect& rect, gfx::Size size,
                                     const layout::Alignment& alignment);
 
-// The size of \a icon; empty for one that is not known.
-[[nodiscard]] gfx::Size icon_size(gfx::ImageHandle icon);
+// The size of \a icon, an image of Canvas::images(); empty for one that is not
+// known.
+[[nodiscard]] gfx::Size icon_size(const gfx::Canvas& canvas,
+                                  gfx::ImageHandle icon);
 // The whole \a icon with its left top corner at \a where.
 void draw_icon(gfx::Canvas& canvas, gfx::ImageHandle icon, gfx::Point where);
 
@@ -129,8 +131,9 @@ struct LabelLayout {
   gfx::Point icon;    // the icon's left top corner
 };
 [[nodiscard]] LabelLayout lay_out_label(
-    const LabelFont& font, std::string_view label, gfx::ImageHandle icon,
-    const gfx::Rect& rect, const layout::Alignment& alignment, float spacing,
+    const gfx::Canvas& canvas, const LabelFont& font, std::string_view label,
+    gfx::ImageHandle icon, const gfx::Rect& rect,
+    const layout::Alignment& alignment, float spacing,
     text::TruncationMode mode);
 
 }  // namespace ngui::look::details

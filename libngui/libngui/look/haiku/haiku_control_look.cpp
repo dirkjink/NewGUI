@@ -417,12 +417,12 @@ void HaikuControlLook::draw_label(DrawContext& context, std::string_view label,
 
   if (label.empty()) {
     draw_icon(context.canvas, icon,
-              aligned_in(rect, icon_size(icon), alignment));
+              aligned_in(rect, icon_size(context.canvas, icon), alignment));
     return;
   }
 
   const LabelLayout layout = lay_out_label(
-      LabelFont(context), label, icon, rect, alignment,
+      context.canvas, LabelFont(context), label, icon, rect, alignment,
       default_label_spacing(context.text), text::TruncationMode::end);
   if (icon != 0) {
     draw_icon(context.canvas, icon, layout.icon);

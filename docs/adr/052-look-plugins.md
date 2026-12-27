@@ -62,3 +62,17 @@ extern "C" const char*        ngui_look_plugin_build_key();
 - A plugin's look may supply a window frame (`CreateWindowDecorator()`, interface version 3,
   [ADR-106](106-window-frames-from-the-look.md)); without one the window keeps the system frame (ADR-053).
 - Recorded in PR #118, PR #126, specification section 18.6, the overview section 11.4 and `SECURITY.md`.
+
+## Addendum: the application's images (interface version 27)
+
+A plugin's copy of the toolkit has an `ImageRegistry` of its own, which knows none of the application's images. NewGUI's
+looks asked `ImageRegistry::get_default()` for the size of a control's icon, so a look from a plugin that passes
+`draw_label()` on to one of them got none and drew no icon: the tool bar of the gallery was empty. A plugin and an
+application that share one shared `libngui` were not affected.
+
+The Canvas now keeps the registry of the module that made it, which is the application, and names it with
+`gfx::Canvas::images()`. The looks ask it for the size, and the list being recorded takes its reference to the image
+there. The Canvas and not the `DrawContext` has it, because the list needs it as well. This changes the layout of the
+Canvas but no method of the look, so interface version 27 (2026-12-27) only makes the loader refuse older plugins (L12);
+they have to be rebuilt, without a change to their code. An image a plugin makes itself with `gfx::Bitmap` is still in
+the plugin's own registry, so a look cannot draw it.

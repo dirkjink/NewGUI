@@ -90,7 +90,8 @@ namespace ngui::look::extension {
 /// it uses. It must draw only through the DrawContext it is given (its
 /// Canvas, Palette and TextSystem), as rule L3 asks of every look: the
 /// toolkit's global objects (TextSystem::get_default(), Palette::light(),
-/// images of gfx::Bitmap) are other ones in the plugin.
+/// images of gfx::Bitmap) are other ones in the plugin. The size of an icon it
+/// is given comes from the Canvas (gfx::Canvas::images()).
 ///
 /// The look's destructor must not use objects with static storage duration of
 /// the plugin: a look that is still registered when the program ends is

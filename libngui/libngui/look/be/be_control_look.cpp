@@ -438,16 +438,16 @@ void BeControlLook::draw_label(DrawContext& context, std::string_view label,
 
   if (label.empty()) {
     // icon only
-    draw_icon(
-        context.canvas, icon,
-        aligned_in(rect.offset_by_copy(-2, -2), icon_size(icon), alignment));
+    draw_icon(context.canvas, icon,
+              aligned_in(rect.offset_by_copy(-2, -2),
+                         icon_size(context.canvas, icon), alignment));
     return;
   }
 
   const LabelFont font(context);
-  const LabelLayout layout = lay_out_label(font, label, icon, rect, alignment,
-                                           default_label_spacing(context.text),
-                                           text::TruncationMode::middle);
+  const LabelLayout layout = lay_out_label(
+      context.canvas, font, label, icon, rect, alignment,
+      default_label_spacing(context.text), text::TruncationMode::middle);
   if (icon != 0) {
     draw_icon(context.canvas, icon, layout.icon);
   }
