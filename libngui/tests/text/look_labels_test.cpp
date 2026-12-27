@@ -383,8 +383,8 @@ TEST(LookLabelsTest, ColumnTitlesHaveTheLooksFontAndColor) {
       window.add_child(std::make_unique<widgets::ColumnListView>(
           gfx::Rect{0, 0, 300, 150}, "list", follow_left_top, ViewFlags{},
           BorderStyle::none)));
-  auto made = std::make_unique<TitleColumn>("Modification date", 120, 10, 500,
-                                            text::TruncationMode::end);
+  auto made = std::make_unique<TitleColumn>("Modification date", 120.0F, 10.0F,
+                                            500.0F, text::TruncationMode::end);
   const TitleColumn* column = made.get();
   list->add_column(std::move(made), 0);
   const auto draw = [&] {
