@@ -41,6 +41,8 @@
 #include <libngui/private/widget_window_access.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/private/menu_field_bar.hpp>
 #include <libngui/widgets/private/menu_symbols.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/separator_item.hpp>
@@ -92,6 +94,14 @@ constexpr const char* delete_shortcut_utf8 =
 
 constexpr std::uint32_t space_key = 0x20;
 constexpr std::uint32_t delete_key = 0x7f;
+
+// Whether the items of \a menu are titles of a menu bar. The bar in a menu
+// field is none to the user: it shows the field's choice.
+bool is_bar_title(const Menu* menu) {
+  return dynamic_cast<const MenuBar*>(menu) != nullptr &&
+         dynamic_cast<const ngui::widgets::details::MenuFieldBar*>(menu) ==
+             nullptr;
+}
 
 }  // namespace
 
@@ -323,8 +333,14 @@ void MenuItem::draw(look::DrawContext& context) {
   if (is_activated()) {
     // fill in the background
     gfx::Rect frame(this->frame());
-    super_->look().draw_menu_item_background(context, frame, low_color(context),
-                                             look::ControlState::activated);
+    // NewGUI: a look may draw the title of a menu bar otherwise (18.16)
+    if (is_bar_title(super_)) {
+      super_->look().draw_menu_bar_item_background(
+          context, frame, low_color(context), look::ControlState::activated);
+    } else {
+      super_->look().draw_menu_item_background(
+          context, frame, low_color(context), look::ControlState::activated);
+    }
   }
 
   // draw content
@@ -367,6 +383,9 @@ gfx::Color MenuItem::high_color(const look::DrawContext& context) const {
   const bool is_selected = this->is_selected();
 
   if (is_enabled && is_selected) {
+    if (is_bar_title(super_)) {
+      return super_->look().menu_bar_item_text_color(context.palette);
+    }
     return context.palette.get(look::ColorRole::menu_selected_item_text);
   }
   if (is_enabled) {

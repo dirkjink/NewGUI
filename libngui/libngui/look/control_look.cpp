@@ -559,4 +559,37 @@ void ControlLook::draw_menu_item_mark(DrawContext& context,
       arrow, false, gfx::Paint{.color = color, .stroke_width = 2.0F});
 }
 
+void ControlLook::draw_menu_bar_item_background(DrawContext& context,
+                                                gfx::Rect& rect,
+                                                const gfx::Color& base,
+                                                ControlStateFlags flags) const {
+  draw_menu_item_background(context, rect, base, flags);
+}
+
+gfx::Color ControlLook::menu_bar_item_text_color(const Palette& palette) const {
+  return palette.get(ColorRole::menu_selected_item_text);
+}
+
+std::optional<gfx::Color> ControlLook::tab_background(
+    const Palette& palette) const {
+  return group_background(palette);
+}
+
+std::optional<Insets> ControlLook::group_label_insets(
+    const text::TextSystem& /* text*/) const {
+  return std::nullopt;
+}
+
+std::optional<Insets> ControlLook::spinner_button_insets(
+    const text::TextSystem& /* text*/) const {
+  return std::nullopt;
+}
+
+void ControlLook::draw_spinner_button(DrawContext& context, gfx::Rect& rect,
+                                      const gfx::Color& base,
+                                      ControlStateFlags flags,
+                                      BorderFlags borders) const {
+  draw_button_background(context, rect, base, flags, borders);
+}
+
 }  // namespace ngui::look

@@ -76,7 +76,8 @@ class LIBNGUI_EXPORT GroupBox : public View {
   [[nodiscard]] BorderStyle border() const;
 
   /// How far the top border is below the top: half the height of the label; on
-  /// a surface (18.11) the whole height, the label above it.
+  /// a surface (18.11) the whole height, the label above it, or 0 if the look
+  /// puts the label inside.
   /// \return The offset in logical pixels; 0 without a label.
   [[nodiscard]] float top_border_offset();
   /// The bounds without the border and the label.
@@ -89,7 +90,8 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// old label goes, so it may be a part of label() or belong to the label
   /// view.
   void set_label(std::string_view string);
-  /// A label view in the top border, at its preferred size; nullptr for none.
+  /// A label view in the top border, or where the look puts labels (18.11), at
+  /// its preferred size; nullptr for none.
   /// Removes a label string.
   /// \param view_label The label view, taken over; nullptr removes the label.
   /// \return The previous label view, now the caller's (NewGUI: Haiku deleted
@@ -115,6 +117,9 @@ class LIBNGUI_EXPORT GroupBox : public View {
   void draw(look::DrawContext& context) override;
   /// Takes its parent's view color.
   void attached_to_window() override;
+  /// msg_look_changed: the look may put the label elsewhere (18.11).
+  /// \param message The message to handle; owned by the looper, not nullptr.
+  void message_received(Message* message) override;
   /// Draws the border anew.
   /// \param width The new width, in logical pixels.
   /// \param height The new height, in logical pixels.
@@ -174,8 +179,9 @@ class LIBNGUI_EXPORT GroupBox : public View {
     float inset_top = 0;
     float inset_right = 0;
     float inset_bottom = 0;
-    float label_height = 0;  // pixel count, 0 without label
-    bool surface = false;    // the look fills the box (18.11)
+    float label_height = 0;     // pixel count, 0 without label
+    bool surface = false;       // the look fills the box (18.11)
+    bool label_inside = false;  // the label lies in the frame (18.11)
     gfx::Size min{};
     gfx::Size max{};
     gfx::Size preferred{};
@@ -189,7 +195,11 @@ class LIBNGUI_EXPORT GroupBox : public View {
   [[nodiscard]] std::unique_ptr<View> clear_label();
 
   [[nodiscard]] View* content_child();
+  // Puts the label inside the frame if the look wants it there
+  // (group_label_insets()); the room it keeps to the right edge.
+  float put_label_inside(float label_height);
   void validate_layout_data();
+  void place_label_view();
   [[nodiscard]] std::optional<gfx::Color> child_surface(
       const View& child, const look::Palette& palette) const override;
 

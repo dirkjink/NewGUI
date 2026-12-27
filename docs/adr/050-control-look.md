@@ -89,3 +89,23 @@ one protected virtual function with optional radii, `std::nullopt` standing for 
 stay apart. The class has 45 pure virtual functions instead of 55.
 
 A look overrides the six functions instead of the sixteen overloads. Plugins built for version 25 are refused (L12).
+
+## Addendum: parts that share a call or a place (interface version 28)
+
+A look for a theme that is not Haiku's (Yaru, the GTK theme of Ubuntu) could not follow it in five places, because
+Haiku has one call or one place for two things. Interface version 28 (2026-12-27) lets a look tell them apart:
+
+- the open title of a menu bar from the selected item of a menu (`draw_menu_bar_item_background()`,
+  `menu_bar_item_text_color()`),
+- the content of a tab view from a box (`tab_background()`),
+- a box's label above its surface or inside the frame (`group_label_insets()`),
+- a spinner's buttons beside the field or inside its frame (`spinner_button_insets()`, `draw_spinner_button()`),
+- a check box, radio button, switch, slider thumb or tab under the mouse from one at rest (`ControlState::hover`).
+
+The two placements are insets and not a flag, since only the look knows how thick its frame and its focus ring are.
+Every default is what was there before. The controls give the hover state to every look; Haiku's slider thumb ignores
+it, the other parts of the built-in looks never read it. A look built outside NewGUI that reacts to the state in one of
+these methods shows it from now on.
+
+Not chosen: a flag of `ControlState` for a title in a menu bar. A look that does not know the flag would fill the title
+all the same, but every look would have to ask for it in the method for menu items.

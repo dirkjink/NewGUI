@@ -389,6 +389,7 @@ class LIBNGUI_EXPORT Slider : public Control {
   gfx::Point initial_location_ = {0, 0};
   // a key moved the value since the last key was released
   bool moved_by_key_ = false;
+  bool thumb_hover_ = false;  // the mouse is over the thumb
 
   layout::Orientation orientation_;
   float bar_thickness_ = 6.0F;

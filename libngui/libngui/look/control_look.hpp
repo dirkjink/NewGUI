@@ -372,6 +372,15 @@ struct DrawContext {
 /// - Interface version 27 added no method: the Canvas of a DrawContext gives
 ///   the application's images (gfx::Canvas::images()), which changed its
 ///   layout. A look that draws icons itself asks it for their size.
+/// - Parts that share a call or a place in Haiku: a look may draw the open
+/// title
+///   of a menu bar unlike a menu's item (draw_menu_bar_item_background(),
+///   menu_bar_item_text_color(); 18.16), fill the content of a tab view unlike
+///   a box (tab_background(); 18.11), put a box's label inside its frame
+///   (group_label_insets(); 18.11) and a spinner's buttons inside the field's
+///   (spinner_button_insets(), draw_spinner_button(); 18.14). Check boxes,
+///   radio buttons, switches, block thumbs of sliders and tabs now say when the
+///   mouse is over them (ControlState::hover); interface version 28.
 ///
 /// Methods added later go to the end of the class with a default
 /// implementation, and interface_version grows (L8, 18.6). Each of them states
@@ -379,7 +388,7 @@ struct DrawContext {
 class LIBNGUI_EXPORT ControlLook {
  public:
   /// Version of this interface, checked by look plugins (L12).
-  static constexpr std::uint32_t interface_version = 27;
+  static constexpr std::uint32_t interface_version = 28;
 
   ControlLook() = default;
   virtual ~ControlLook() = default;
@@ -1269,8 +1278,10 @@ class LIBNGUI_EXPORT ControlLook {
   /// The surface of a group (18.11): the color a box (widgets::GroupBox) and
   /// the content of a tab view (widgets::TabView) fill their inside with, given
   /// the window's \a palette. The views in the group get it as their panel
-  /// background, and a box with a label puts the label above it. std::nullopt
-  /// by default: a group is only its frame, as in Haiku.
+  /// background, and a box with a label puts the label above it. A look may
+  /// choose another color for tab views (tab_background()) and another place
+  /// for the label (group_label_insets()). std::nullopt by default: a group is
+  /// only its frame, as in Haiku.
   /// \since Interface version 5.
   /// \param palette The window's palette.
   /// \return The color to fill groups with; std::nullopt for none (the
@@ -1703,6 +1714,77 @@ class LIBNGUI_EXPORT ControlLook {
   /// default.
   [[nodiscard]] virtual Insets mark_focus_insets(
       const text::TextSystem& text) const;
+
+  /// The background of a title in a menu bar whose menu is open or which is
+  /// selected with the keys (widgets::MenuBar; 18.16). By default that of a
+  /// menu's selected item (draw_menu_item_background()), as in Haiku. The items
+  /// of a menu field are drawn as a menu's.
+  /// \since Interface version 28.
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area of the title, in the view's coordinates; the look may
+  /// change it.
+  /// \param base The base color the look derives its shades from, the
+  /// background of selected menu items.
+  /// \param flags The state to draw (ControlState): activated.
+  virtual void draw_menu_bar_item_background(DrawContext& context,
+                                             gfx::Rect& rect,
+                                             const gfx::Color& base,
+                                             ControlStateFlags flags) const;
+  /// The color of the text of such a title (18.16). By default
+  /// ColorRole::menu_selected_item_text.
+  /// \since Interface version 28.
+  /// \param palette The palette of the window the menu bar is in.
+  /// \return The text color.
+  [[nodiscard]] virtual gfx::Color menu_bar_item_text_color(
+      const Palette& palette) const;
+  /// The surface of the content of a tab view (18.11), as group_background() is
+  /// a box's: the views on the tabs' pages get it as their panel background,
+  /// and draw_tab_content_frame() draws it. By default group_background().
+  /// \since Interface version 28.
+  /// \param palette The window's palette.
+  /// \return The color to fill the content with; std::nullopt for none.
+  [[nodiscard]] virtual std::optional<gfx::Color> tab_background(
+      const Palette& palette) const;
+  /// Puts the label of a box with a surface (group_background()) inside the
+  /// frame (18.11): the room left of, above and right of the label, from the
+  /// box's edges, and below it, to the content. std::nullopt by default: the
+  /// label is above the surface.
+  /// \since Interface version 28.
+  /// \param text The text system whose plain font the look measures with.
+  /// \return The room around the label, in logical pixels; std::nullopt for a
+  /// label above the surface.
+  [[nodiscard]] virtual std::optional<Insets> group_label_insets(
+      const text::TextSystem& text) const;
+  /// Puts a spinner's two buttons inside the frame of its field (18.14): how
+  /// far they lie from its top, right and bottom edge (left is not used). The
+  /// frame (draw_text_control_border()) then goes around the text and the
+  /// buttons, and draw_spinner_button() draws them. std::nullopt by default:
+  /// the buttons are beside the field, as in Haiku. A look with a stepper
+  /// (has_stepper()) is not asked.
+  /// \since Interface version 28.
+  /// \param text The text system whose plain font the look measures with.
+  /// \return The room around the buttons, in logical pixels; std::nullopt for
+  /// buttons beside the field.
+  [[nodiscard]] virtual std::optional<Insets> spinner_button_insets(
+      const text::TextSystem& text) const;
+  /// The background of a spinner's button inside the field's frame
+  /// (spinner_button_insets(); 18.14), over which the spinner draws the sign or
+  /// arrow. By default a button's background (draw_button_background()).
+  /// \since Interface version 28.
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The area of the button, in the view's coordinates; on return
+  /// the area for the sign.
+  /// \param base The base color the look derives its shades from, the
+  /// background of controls.
+  /// \param flags The state to draw (ControlState): is_control, activated while
+  /// pressed, hover, disabled, and focused while the field has the focus, so
+  /// that the look can go on with its focus ring where the button covers it.
+  /// \param borders The sides at the field's frame: top and bottom, and right
+  /// for the button at the end.
+  virtual void draw_spinner_button(DrawContext& context, gfx::Rect& rect,
+                                   const gfx::Color& base,
+                                   ControlStateFlags flags,
+                                   BorderFlags borders) const;
 
  protected:
   /// The frame of a button, for every overload of draw_button_frame(). A look

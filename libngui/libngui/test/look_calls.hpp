@@ -27,7 +27,7 @@ namespace ngui::test {
 // every_added_look_call() and raise the number here, so that the tests of every
 // look reach them.
 static_assert(
-    look::ControlLook::interface_version == 27,
+    look::ControlLook::interface_version == 28,
     "ControlLook has a new interface version: add its drawing methods to "
     "every_added_look_call() in libngui/test/look_calls.hpp");
 
@@ -296,7 +296,7 @@ struct LookCall {
 /// of list, each style of color well, a latch open and closed), on a rectangle
 /// of about 100 x 40. \a look must outlive the calls. Together with
 /// every_look_call() every drawing method of ControlLook up to its interface
-/// version 26.
+/// version 28.
 /// \param look The look whose methods the calls draw with; kept by reference.
 /// \return One LookCall per added method and per variant that draws a
 /// different shape, named after the method and its variant.
@@ -351,6 +351,24 @@ struct LookCall {
                    look::ControlStateFlags f) {
              look.draw_menu_item_mark(c, {r.x0, r.y0, r.x0 + 26, r.y0 + 24},
                                       {0, 0, 0, 1}, f);
+           }},
+      {.name = "DrawMenuBarItemBackground",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             look.draw_menu_bar_item_background(c, r, panel, f);
+           }},
+      {.name = "DrawSpinnerButton",
+       .draw =
+           [=, &look](look::DrawContext& c, gfx::Rect& r,
+                      look::ControlStateFlags f) {
+             const look::BorderFlags middle =
+                 look::Border::top | look::Border::bottom;
+             gfx::Rect down{r.x0, r.y0, r.x0 + 32, r.y0 + 32};
+             gfx::Rect up{r.x0 + 32, r.y0, r.x0 + 64, r.y0 + 32};
+             look.draw_spinner_button(c, down, panel, f, middle);
+             look.draw_spinner_button(c, up, panel, f,
+                                      middle | look::Border::right);
            }},
       {.name = "DrawColumnTitleBackground",
        .draw =

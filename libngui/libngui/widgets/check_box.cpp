@@ -88,6 +88,9 @@ void CheckBox::draw(look::DrawContext& context) {
   if (outlined_) {
     flags |= look::ControlState::clicked;
   }
+  if (hover_) {
+    flags |= look::ControlState::hover;
+  }
 
   const gfx::Rect check_box_rect(check_box_frame());
   gfx::Rect rect(check_box_rect);
@@ -162,8 +165,9 @@ void CheckBox::mouse_up(gfx::Point where) {
   }
 }
 
-void CheckBox::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
+void CheckBox::mouse_moved(gfx::Point where, MouseTransit transit,
                            const Message* /* dragged*/) {
+  details::follow_hover(*this, bounds(), where, transit, hover_);
   if (!is_tracking()) {
     return;
   }

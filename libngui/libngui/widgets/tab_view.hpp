@@ -205,6 +205,12 @@ class LIBNGUI_EXPORT TabView : public View {
   /// forward buttons; never a disabled tab.
   /// \param where The mouse position, in the tab view's coordinates.
   void mouse_down(gfx::Point where) override;
+  /// Draws the tab under the mouse with ControlState::hover.
+  /// \param where The mouse position, in its coordinates.
+  /// \param transit Whether the mouse entered, left or moved inside.
+  /// \param dragged The dragged message; nullptr without one.
+  void mouse_moved(gfx::Point where, MouseTransit transit,
+                   const Message* dragged) override;
 
   /// Shows page \a index, also of a disabled tab.
   /// \param index The tab's index, from 0; out of range keeps the selection.
@@ -375,6 +381,8 @@ class LIBNGUI_EXPORT TabView : public View {
       const Message& data) override;
 
  private:
+  friend class Tab;  // draws itself with hover_
+
   void init_object(bool layouted, ButtonWidth width);
   void init_container_view(bool layouted);
   [[nodiscard]] gfx::Size tabs_min_size() const;
@@ -392,6 +400,7 @@ class LIBNGUI_EXPORT TabView : public View {
   std::optional<float> tab_height_;
   std::int32_t selection_ = -1;
   std::int32_t focus_ = -1;
+  std::int32_t hover_ = -1;  // the tab under the mouse, -1 for none
   BorderStyle border_style_ = BorderStyle::fancy;
   TabSide tab_side_ = TabSide::top;
 };

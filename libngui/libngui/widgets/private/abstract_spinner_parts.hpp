@@ -48,6 +48,9 @@ class AbstractSpinner::Button : public View {
   void detached_from_window() override;
   void draw(look::DrawContext& context) override;
   void adopt_system_colors();
+  // Whether the button lies inside the field's frame (18.14), which then shows
+  // through it.
+  void set_inside(bool inside);
   void mouse_down(gfx::Point where) override;
   void mouse_moved(gfx::Point where, MouseTransit transit,
                    const Message* message) override;
@@ -63,12 +66,19 @@ class AbstractSpinner::Button : public View {
   void draw_stepper(look::DrawContext& context, gfx::Rect& rect,
                     const look::ControlLook& stepper_look);
 
+  // Draws the background of a button inside the field's frame (18.14); \a rect
+  // becomes the area for the sign.
+  void draw_inner_background(look::DrawContext& context, gfx::Rect& rect,
+                             look::ControlStateFlags flags,
+                             look::BorderFlags borders);
+
   // Draws the + or - of the plus_minus style in \a rect.
   void draw_plus_minus(look::DrawContext& context, gfx::Rect rect) const;
 
   details::SpinnerDirection spinner_direction_;
   AbstractSpinner* parent_ = nullptr;
   bool is_enabled_ = true;
+  bool is_inside_ = false;
   void end_press();
 
   bool is_mouse_down_ = false;

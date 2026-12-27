@@ -21,7 +21,7 @@
 // - Tab::set_view() of a tab in a tab view with a layout puts the new view
 //   into the card layout (Haiku left it out, so the page stayed empty).
 // - The views of the tabs lie on the surface the look fills a fancy border
-//   with (ControlLook::group_background(), specification 18.11).
+//   with (ControlLook::tab_background(), specification 18.11).
 // - The look may set the height of the tabs (ControlLook::control_height(),
 //   specification 18.13) unless set_tab_height() set one; the pages are placed
 //   anew when the window or its look changes. A fancy box is the look's
@@ -352,7 +352,10 @@ void Tab::draw_tab(look::DrawContext& context, gfx::Rect frame,
 
   const gfx::Color base =
       context.palette.get(look::ColorRole::panel_background);
-  const look::ControlStateFlags flags;
+  look::ControlStateFlags flags;
+  if (tab_view_->hover_ == tab_view_->index_of(this)) {
+    flags |= look::ControlState::hover;
+  }
   const look::BorderFlags borders = this->borders(tab_view_, frame);
 
   const std::int32_t index = tab_view_->index_of(this);
@@ -515,6 +518,24 @@ void TabView::key_down(std::string_view bytes) {
     default:
       View::key_down(bytes);
   }
+}
+
+void TabView::mouse_moved(gfx::Point where, MouseTransit transit,
+                          const Message* dragged) {
+  // NewGUI: the look learns which tab the mouse is over (18.12)
+  std::int32_t over = -1;
+  for (std::int32_t i = 0; transit != MouseTransit::exited && i < count_tabs();
+       i++) {
+    if (tab_frame(i).contains(where)) {
+      over = i;
+      break;
+    }
+  }
+  if (over != hover_) {
+    hover_ = over;
+    invalidate();
+  }
+  View::mouse_moved(where, transit, dragged);
 }
 
 void TabView::mouse_down(gfx::Point where) {
@@ -1113,7 +1134,7 @@ std::optional<gfx::Color> TabView::child_surface(
   if (border_style_ != BorderStyle::fancy || &child != container_view_) {
     return std::nullopt;
   }
-  return look().group_background(palette);
+  return look().tab_background(palette);
 }
 
 // Where the first tab begins along the tab side: after the window spacing,
