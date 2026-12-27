@@ -1,10 +1,30 @@
-# The 20 largest code files
+# Project size
 
-This table lists the 20 source files with the most lines of code, without the three files that
-[ADR-149](adr/149-file-size-limit.md) exempts from its limit of 1,000 lines; those have [a table of their
-own](#exempt-files). Comments and blank lines are not counted. A further table lists [the ten directories with the most
-files](#the-ten-directories-with-the-most-files). It is a snapshot: it describes commit `11271243` (2026-12-26) and is
-not updated automatically.
+How large NewGUI is: [the number of code files and lines of code over everything](#all-code-files), [the 20 largest
+files](#the-20-largest-files) and [the ten directories with the most files](#the-ten-directories-with-the-most-files).
+The three files that [ADR-149](adr/149-file-size-limit.md) exempts from its limit of 1,000 lines have [a table of their
+own](#exempt-files). The page is a snapshot: it describes commit `1e742380` (2026-12-27) and is not updated
+automatically.
+
+## All code files
+
+| Language      |     Files |        Code | Share of the code |   Comments |     Blanks |
+|---------------|----------:|------------:|------------------:|-----------:|-----------:|
+| C++           |       620 |     177,571 |            84.3 % |     42,469 |     22,878 |
+| C++ Header    |       386 |      25,361 |            12.0 % |     24,586 |      6,005 |
+| CMake         |        37 |       3,407 |             1.6 % |        821 |        268 |
+| Python        |        13 |       2,652 |             1.3 % |        166 |        433 |
+| Objective-C++ |        13 |       1,760 |             0.8 % |        356 |        244 |
+| **Total**     | **1,069** | **210,751** |         **100 %** | **68,398** | **29,828** |
+
+377 of the files with 94,880 lines of code (45 %) are tests: everything under `libngui/tests/`, the unit tests
+(`*.test.cpp`) and the fuzz tests (`*.fuzz.cpp`) next to the code.
+
+The table without the shares can be reproduced with:
+
+```sh
+tokei --types 'C++,C++ Header,Objective-C++,Python,CMake' .
+```
 
 ## How it was counted
 
@@ -16,10 +36,9 @@ not updated automatically.
 - "Code" is tokei's code column. A line that holds code and a trailing comment counts as code. A line that holds only a
   comment (Doxygen blocks included) counts as a comment.
 - The exempt files are those that `.github/file-size-allowlist.txt` names.
-- Totals for these languages: 208,370 lines of code in 1,036 files. The 20 files of the first table hold 18,657 of
-  them (9.0 %), the three exempt files 3,152 (1.5 %).
+- The 20 largest files hold 18,691 of all lines of code (8.9 %), the three exempt files 3,152 (1.5 %).
 
-The ranking can be reproduced with:
+The ranking of the files can be reproduced with:
 
 ```sh
 tokei --output json --types 'C++,C++ Header,Objective-C++,Python,CMake' . \
@@ -44,13 +63,13 @@ Kind: *library* is production code of `libngui`, *functional test* is a file und
 |  5 | [`libngui/libngui/application.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/application.cpp)                                             | library         |  964 |      138 |    100 |
 |  6 | [`libngui/tests/api/view_hook_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/view_hook_test.cpp)                                   | functional test |  963 |      414 |    162 |
 |  7 | [`libngui/libngui/widgets/outline_list_view.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/widgets/outline_list_view.cpp)                 | library         |  960 |      112 |    178 |
-|  8 | [`libngui/libngui/gfx/skia/skia_backend.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/gfx/skia/skia_backend.cpp)                         | library         |  950 |       90 |     76 |
-|  9 | [`libngui/libngui/layout/split_layout.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/layout/split_layout.cpp)                             | library         |  949 |      177 |    200 |
-| 10 | [`ngui_demo/ngui_demo/ngui_demo.cpp`](https://github.com/dirkjink/NewGUI/blob/main/ngui_demo/ngui_demo/ngui_demo.cpp)                                         | demo            |  937 |      117 |     55 |
-| 11 | [`libngui/libngui/widgets/slider.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/widgets/slider.cpp)                                       | library         |  918 |      126 |    188 |
-| 12 | [`libngui/tests/api/print_job_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/print_job_test.cpp)                                   | functional test |  913 |      251 |     87 |
-| 13 | [`libngui/tests/api/outline_list_view_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/outline_list_view_test.cpp)                   | functional test |  911 |      325 |     98 |
-| 14 | [`ngui_gallery/ngui_gallery/gallery_window.cpp`](https://github.com/dirkjink/NewGUI/blob/main/ngui_gallery/ngui_gallery/gallery_window.cpp)                   | gallery         |  910 |       58 |     52 |
+|  8 | [`ngui_demo/ngui_demo/ngui_demo.cpp`](https://github.com/dirkjink/NewGUI/blob/main/ngui_demo/ngui_demo/ngui_demo.cpp)                                         | demo            |  952 |      119 |     55 |
+|  9 | [`libngui/libngui/gfx/skia/skia_backend.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/gfx/skia/skia_backend.cpp)                         | library         |  950 |       90 |     76 |
+| 10 | [`libngui/libngui/layout/split_layout.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/layout/split_layout.cpp)                             | library         |  949 |      177 |    200 |
+| 11 | [`ngui_gallery/ngui_gallery/gallery_window.cpp`](https://github.com/dirkjink/NewGUI/blob/main/ngui_gallery/ngui_gallery/gallery_window.cpp)                   | gallery         |  929 |       59 |     53 |
+| 12 | [`libngui/libngui/widgets/slider.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/widgets/slider.cpp)                                       | library         |  918 |      126 |    188 |
+| 13 | [`libngui/tests/api/print_job_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/print_job_test.cpp)                                   | functional test |  913 |      251 |     87 |
+| 14 | [`libngui/tests/api/outline_list_view_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/outline_list_view_test.cpp)                   | functional test |  911 |      325 |     98 |
 | 15 | [`libngui/tests/api/tab_view_test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/tests/api/tab_view_test.cpp)                                     | functional test |  906 |      270 |     78 |
 | 16 | [`libngui/libngui/widgets/menu_bar.test.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/widgets/menu_bar.test.cpp)                         | unit test       |  905 |      291 |     85 |
 | 17 | [`libngui/libngui/gfx/blend2d/blend2d_backend.cpp`](https://github.com/dirkjink/NewGUI/blob/main/libngui/libngui/gfx/blend2d/blend2d_backend.cpp)             | library         |  899 |       82 |     72 |
@@ -74,22 +93,21 @@ refer to each other, and the test file is at the limit.
 The files of the languages above, counted in the directory that holds them: a subdirectory counts on its own. "Code" is
 the sum of their lines of code.
 
-|  # | Directory                                                                                                               | Files |   Code |
-|---:|-------------------------------------------------------------------------------------------------------------------------|------:|-------:|
-|  1 | [`libngui/tests/api`](https://github.com/dirkjink/NewGUI/tree/main/libngui/tests/api)                                   |   130 | 46,459 |
-|  2 | [`libngui/libngui/widgets`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/widgets)                       |    95 | 26,919 |
-|  3 | [`libngui/libngui`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui)                                       |    54 |  9,767 |
-|  4 | [`libngui/libngui/gfx`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/gfx)                               |    54 |  7,219 |
-|  5 | [`libngui/libngui/layout`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/layout)                         |    41 |  7,618 |
-|  6 | [`libngui/libngui/widgets/private`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/widgets/private)       |    34 |  4,173 |
-|  7 | [`libngui/tests/support`](https://github.com/dirkjink/NewGUI/tree/main/libngui/tests/support)                           |    31 |  1,850 |
-|  8 | [`libngui/libngui/text`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/text)                             |    25 |  5,919 |
-|  9 | [`libngui/libngui/look`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/look)                             |    23 |  4,270 |
-| 10 | [`libngui/libngui/private/foundation`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/private/foundation) |    21 |  1,772 |
+|  # | Directory                                                                                                                     | Files |   Code |
+|---:|-------------------------------------------------------------------------------------------------------------------------------|------:|-------:|
+|  1 | [`libngui/tests/api`](https://github.com/dirkjink/NewGUI/tree/main/libngui/tests/api)                                         |   132 | 46,943 |
+|  2 | [`libngui/libngui/widgets`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/widgets)                             |    95 | 26,952 |
+|  3 | [`libngui/libngui`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui)                                             |    54 |  9,807 |
+|  4 | [`libngui/libngui/gfx`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/gfx)                                     |    54 |  7,219 |
+|  5 | [`libngui/libngui/layout`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/layout)                               |    41 |  7,618 |
+|  6 | [`libngui/libngui/widgets/private`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/widgets/private)             |    34 |  4,173 |
+|  7 | [`libngui/tests/support`](https://github.com/dirkjink/NewGUI/tree/main/libngui/tests/support)                                 |    31 |  1,850 |
+|  8 | [`libngui/libngui/text`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/text)                                   |    25 |  5,919 |
+|  9 | [`libngui/libngui/platform/sdl3/private`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/platform/sdl3/private) |    25 |    780 |
+| 10 | [`libngui/libngui/look`](https://github.com/dirkjink/NewGUI/tree/main/libngui/libngui/look)                                   |    23 |  4,270 |
 
-The ten hold 508 of the 1,036 files (49 %), which lie in 103 directories. Of directories with
-the same number of files, the one with more lines of code comes first. `libngui/libngui/platform/sdl3/private` has 21
-files too, but 699 lines of code, and just misses the table.
+The ten hold 514 of the 1,069 files (48 %), which lie in 106 directories. Of directories with the same number of files,
+the one with more lines of code comes first. `libngui/libngui/private/foundation` with 21 files just misses the table.
 
 The same tokei output gives this ranking:
 
@@ -121,11 +139,11 @@ file is split.
   unit test, `libngui/libngui/widgets/menu_bar.test.cpp` in place 16.
 - Without the exempt files no file is above the limit. The largest is `libngui/tests/api/menu_tracking_test.cpp`, 10
   lines of code below it.
-- Compared with the previous table (commit `fd0f47be`, 2026-12-22), `ngui_gallery/ngui_gallery/gallery_window.cpp`
-  (place 14) and `libngui/tests/sdl3/sdl_x11_drag_drop_test.cpp` (place 20) are new; `list_rows_test.cpp` and
-  `menu_tracker.cpp` are no longer listed.
-- The functional tests of the API are the largest directory by files and by lines of code: 130 files with 22 % of all
+- Compared with the previous count (commit `11271243`, 2026-12-26), the same 20 files are listed; the demo (place 8) and
+  the gallery (place 11) moved up. Of the directories, `libngui/libngui/platform/sdl3/private` (place 9) is new and
+  `libngui/libngui/private/foundation` is no longer listed.
+- The functional tests of the API are the largest directory by files and by lines of code: 132 files with 22 % of all
   lines.
 - The largest files of the languages that are not in the table are `libngui/data/icons/haiku/tools/iom2svg.py` (Python,
-  836), `libngui/CMakeLists.txt` (CMake, 736) and `libngui/libngui/platform/sdl3/macos/cocoa_drag_drop.mm`
+  836), `libngui/CMakeLists.txt` (CMake, 749) and `libngui/libngui/platform/sdl3/macos/cocoa_drag_drop.mm`
   (Objective-C++, 340).

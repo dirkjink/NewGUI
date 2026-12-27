@@ -5,7 +5,7 @@
 
 """Check that no C++ source has more than 1,000 lines of code (ADR-149).
 
-Counts with tokei, as docs/largest-code-files.md does: "code" is tokei's
+Counts with tokei, as docs/project-size.md does: "code" is tokei's
 code column, so comments and blank lines are not counted, and a line with
 code and a trailing comment is. The languages are C++, C++ Header and
 Objective-C++; vcpkg-ports/ holds the registry's recipes as they are and
