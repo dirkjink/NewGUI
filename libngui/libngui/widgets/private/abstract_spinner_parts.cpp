@@ -40,6 +40,7 @@
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -310,7 +311,26 @@ void AbstractSpinner::Button::draw_plus_minus(look::DrawContext& context,
   // NewGUI: the plain font's size; the lines in the control
   // text color (Haiku's high color)
   const float inset = std::floor(text::Font::plain().size() / 4);
-  rect.inset_by(inset, inset);
+  // NewGUI: a look with a wide frame (Be) leaves so little of a low button
+  // that Haiku's inset would shorten the bars to a dot or to nothing. They
+  // are then as long as the inset is wide on both sides and one pixel for
+  // the other bar, or as the button has room for, around its middle.
+  const float shortest = (2 * inset) + 1;
+  if (rect.width() - (2 * inset) < shortest) {
+    const float room = std::floor(std::min(rect.width(), rect.height()));
+    // an odd length, so that the bars cross in their middle
+    const float half = std::floor((std::min(shortest, room) - 1) / 2);
+    if (half < 0) {
+      return;
+    }
+    const float middle_x = rect.x0 + std::floor((rect.width() - 1) / 2);
+    const float middle_y = rect.y0 + std::floor((rect.height() - 1) / 2);
+    // the upright bar is drawn a pixel shorter at both ends
+    rect = {middle_x - half, middle_y - half - 1, middle_x + half + 1,
+            middle_y + half + 2};
+  } else {
+    rect.inset_by(inset, inset);
+  }
   // Haiku's inclusive width and height: one less. Whether they are odd is
   // asked in float: an int does not hold every size a view may have.
   if (std::fmod(std::trunc(rect.width() - 1), 2.0F) != 0.0F) {

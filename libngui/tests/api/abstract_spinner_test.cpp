@@ -160,6 +160,55 @@ TEST(AbstractSpinnerTest, TheButtonsDrawTheirStyleAndState) {
   EXPECT_EQ(minus24.size(), 1U);
 }
 
+TEST(AbstractSpinnerTest, PlusAndMinusStayReadableInALowButton) {
+  // What is tested: The + and - of spinners 24 and 20 high in each of the
+  //   built-in looks.
+  // Success criteria: The + has two bars that cross in the middle of both,
+  //   the - has one; no bar is shorter than 5 pixels, and all lie inside
+  //   their button.
+  // Why it matters: The Be look's frame leaves 6 pixels of a button 14 wide;
+  //   Haiku's fixed inset shortened the + to a dot there and the - to
+  //   nothing, so that the buttons looked empty.
+  //
+  // Given
+  FixedTextSystem text;
+  const ScopedDefault<text::TextSystem> scoped_text(&text);
+  for (const char* look : {"be", "haiku", "flat"}) {
+    for (const float height : {24.0F, 20.0F}) {
+      SCOPED_TRACE(std::string(look) + " " + std::to_string(height));
+      Window window({0, 0, 400, 200}, "spinners");
+      ASSERT_TRUE(window.set_control_look(look).has_value());
+      auto* spinner = window.add_child(std::make_unique<widgets::Spinner>(
+          gfx::Rect{10, 10, 210, 10 + height}, "count", "", nullptr));
+
+      // When
+      const auto glyph = [spinner](const char* name) {
+        View* button = spinner->find_view(name);
+        // the bars of the glyph are the last ones, after the frame's lines
+        return std::pair{bars(*record(*button)), button->bounds()};
+      };
+      const auto [plus, plus_bounds] = glyph("increment");
+      const auto [minus, minus_bounds] = glyph("decrement");
+
+      // Then
+      ASSERT_GE(plus.size(), 2U);
+      ASSERT_GE(minus.size(), 1U);
+      const gfx::Rect across = plus[plus.size() - 2];
+      const gfx::Rect upright = plus.back();
+      EXPECT_GE(across.width(), 5);
+      EXPECT_GE(upright.height(), 5);
+      EXPECT_EQ(upright.x0 - across.x0, across.x1 - upright.x1);
+      EXPECT_EQ(across.y0 - upright.y0, upright.y1 - across.y1);
+      EXPECT_GE(minus.back().width(), 5);
+      EXPECT_EQ(minus.back().height(), 1);
+      for (const gfx::Rect& bar : {across, upright}) {
+        EXPECT_TRUE(plus_bounds.contains(bar));
+      }
+      EXPECT_TRUE(minus_bounds.contains(minus.back()));
+    }
+  }
+}
+
 TEST(AbstractSpinnerTest, ALooksStepperStacksTheButtons) {
   // What is tested: A spinner (0 to 5, at 0) 200 × 40 in a look with a
   //   stepper, text fields 30 high and no field margin: its buttons, its
