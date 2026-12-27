@@ -166,6 +166,7 @@ class LIBNGUI_EXPORT CheckBox : public Control {
   // the height the frame constructor was given
   std::optional<float> frame_height_;
   bool outlined_ = false;
+  bool hover_ = false;  // the mouse is over it
   bool partial_to_off_ = false;
 };
 

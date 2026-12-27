@@ -20,14 +20,17 @@
 // - The view color is the panel background, or the parent's when attached
 //   (adopt_parent_colors()).
 // - A look that fills groups (ControlLook::group_background(), specification
-//   18.11) gets a fancy box with its label above the surface, the child
+//   18.11) gets a fancy box with its label above the surface, or inside it
+//   (ControlLook::group_label_insets()), the child
 //   spaced by the look's group frame insets; the children but the label
 //   view lie on the surface (child_surface()).
 
 #include <libngui/widgets/group_box.hpp>
 
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/app_defs.hpp>
 #include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/private/pixel_line.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/interface_defs.hpp>
@@ -35,6 +38,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
 #include <libngui/private/view_private.hpp>
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
@@ -104,7 +108,10 @@ float GroupBox::top_border_offset() {
   validate_layout_data();
 
   if (!label_.empty() || label_view_ != nullptr) {
-    // NewGUI: a filled box has its label above it (18.11)
+    // NewGUI: a filled box has its label above it or in it (18.11)
+    if (layout_data_.label_inside) {
+      return 0;
+    }
     if (layout_data_.surface) {
       return layout_data_.label_height;
     }
@@ -154,6 +161,11 @@ std::unique_ptr<View> GroupBox::set_label(std::unique_ptr<View> view_label) {
       return old;
     }
     label_view_ = added;
+    layout_data_.valid = false;
+    place_label_view();
+    if (watch.destroyed()) {
+      return old;
+    }
   }
 
   invalidate_layout();
@@ -179,7 +191,10 @@ void GroupBox::draw(look::DrawContext& context) {
   gfx::Rect label_box{0, 0, 1, 1};
   if (!label_.empty()) {
     label_box = layout_data_.label_box;
-    canvas.clip_out_rect(label_box);
+    // NewGUI: a label in the frame lies on the surface, not across a line
+    if (!layout_data_.label_inside) {
+      canvas.clip_out_rect(label_box);
+    }
   } else if (label_view_ != nullptr) {
     label_box = label_view_->bounds();
   }
@@ -211,7 +226,12 @@ void GroupBox::draw(look::DrawContext& context) {
         .color = context.palette.get(look::ColorRole::panel_text)};
     const text::ShapedText shaped = details::ViewText::shape(
         context.font, context.text, label_, font_role());
-    shaped.draw(canvas, {10.0F, font_height.ascent - y_offset}, paint);
+    const gfx::Point where =
+        layout_data_.label_inside
+            ? gfx::Point{label_box.x0,
+                         label_box.y0 + std::ceil(font_height.ascent)}
+            : gfx::Point{10.0F, font_height.ascent - y_offset};
+    shaped.draw(canvas, where, paint);
   }
 }
 
@@ -221,6 +241,31 @@ void GroupBox::attached_to_window() {
   // adopt_parent_colors(); the system colors are already set
   if (parent() != nullptr && parent()->view_color().has_value()) {
     adopt_parent_colors();
+  }
+  // NewGUI: the window's look may put the label inside (18.11)
+  layout_data_.valid = false;
+  place_label_view();
+}
+
+void GroupBox::message_received(Message* message) {
+  if (message->what == msg_look_changed) {
+    layout_data_.valid = false;
+    place_label_view();
+  }
+  View::message_received(message);
+}
+
+// A box without layout support puts its label view where the look wants it;
+// with it, do_layout() does.
+void GroupBox::place_label_view() {
+  if (label_view_ == nullptr || flags().has(ViewFlag::supports_layout)) {
+    return;
+  }
+  const bool was_inside = layout_data_.label_inside;
+  validate_layout_data();
+  if (was_inside || layout_data_.label_inside) {
+    label_view_->move_to(
+        {layout_data_.label_box.x0, layout_data_.label_box.y0});
   }
 }
 
@@ -446,8 +491,13 @@ void GroupBox::draw_fancy(look::DrawContext& context,
 
 std::optional<gfx::Color> GroupBox::child_surface(
     const View& child, const look::Palette& palette) const {
-  // the label view lies above the surface, on the box's own background
-  if (style_ != BorderStyle::fancy || &child == label_view_) {
+  if (style_ != BorderStyle::fancy) {
+    return std::nullopt;
+  }
+  // the label view lies above the surface, on the box's own background, unless
+  // the look puts it inside
+  if (&child == label_view_ &&
+      !look().group_label_insets(text::TextSystem::get_default()).has_value()) {
     return std::nullopt;
   }
   return look().group_background(palette);
@@ -473,6 +523,23 @@ View* GroupBox::content_child() {
   }
 
   return nullptr;
+}
+
+float GroupBox::put_label_inside(float label_height) {
+  const text::TextSystem& text = text::TextSystem::get_default();
+  const std::optional<look::Insets> room = look().group_label_insets(text);
+  if (!room.has_value()) {
+    return 0;
+  }
+  const float width = label_view_ != nullptr
+                          ? layout_data_.label_box.width()
+                          : std::ceil(details::ViewText::width(
+                                own_font(), text, label_, font_role()));
+  layout_data_.label_inside = true;
+  layout_data_.label_box = {room->left, room->top, room->left + width,
+                            room->top + label_height};
+  layout_data_.inset_top = room->top + label_height + room->bottom;
+  return room->right;
 }
 
 void GroupBox::validate_layout_data() {
@@ -505,7 +572,10 @@ void GroupBox::validate_layout_data() {
   layout_data_.label_height = label ? label_height : 0;
 
   // border; NewGUI: a look that fills groups (18.11) puts the label above
-  // the surface and spaces the child from its edges by its frame insets
+  // the surface, or inside it (group_label_insets()), and spaces the child from
+  // its edges by its frame insets
+  float label_room_right = 0;  // of a label inside
+  layout_data_.label_inside = false;
   layout_data_.surface = style_ == BorderStyle::fancy &&
                          look().group_background(palette()).has_value();
   if (layout_data_.surface) {
@@ -515,6 +585,9 @@ void GroupBox::validate_layout_data() {
     layout_data_.inset_top = label_height + insets.top;
     layout_data_.inset_right = insets.right;
     layout_data_.inset_bottom = insets.bottom;
+    if (label) {
+      label_room_right = put_label_inside(label_height);
+    }
   } else {
     switch (style_) {
       case BorderStyle::plain:
@@ -544,7 +617,9 @@ void GroupBox::validate_layout_data() {
 
   // compute the minimal width induced by the label (NewGUI: pixel counts)
   float min_width = 0.0F;
-  if (label) {
+  if (layout_data_.label_inside) {
+    min_width = layout_data_.label_box.x1 + label_room_right;
+  } else if (label) {
     min_width = layout_data_.label_box.x1 + layout_data_.inset_right;
   } else {
     min_width = add_width;

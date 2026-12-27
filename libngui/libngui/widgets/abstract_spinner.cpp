@@ -291,6 +291,7 @@ void AbstractSpinner::window_activated(bool active) {
   Control::window_activated(active);
   // NewGUI: views are redrawn whole
   invalidate();
+  invalidate_inner_buttons();
 }
 
 layout::HorizontalAlignment AbstractSpinner::alignment() const {
@@ -599,6 +600,10 @@ void AbstractSpinner::draw_text_view(look::DrawContext& context) {
   const look::Insets margin = margin_of(look());
   gfx::Rect rect = {frame.x0 - margin.left, frame.y0 - margin.top,
                     frame.x1 + margin.right, frame.y1 + margin.bottom};
+  // NewGUI: around the buttons as well, if the look puts them inside (18.14)
+  if (const std::optional<look::Insets> room = inner_buttons()) {
+    rect.x1 = increment_->frame().x1 + room->right;
+  }
   if (rect.is_empty()) {
     return;
   }
@@ -650,6 +655,22 @@ void AbstractSpinner::init_object() {
   }
 }
 
+std::optional<look::Insets> AbstractSpinner::inner_buttons() const {
+  const look::ControlLook& look = this->look();
+  if (look.has_stepper()) {
+    return std::nullopt;
+  }
+  return look.spinner_button_insets(text::TextSystem::get_default());
+}
+
+// Buttons inside the field's frame show its focus.
+void AbstractSpinner::invalidate_inner_buttons() {
+  if (inner_buttons().has_value()) {
+    decrement_->invalidate();
+    increment_->invalidate();
+  }
+}
+
 void AbstractSpinner::layout_text_view() {
   gfx::Rect rect{};
   if (layout_data_.text_view_layout_item != nullptr) {
@@ -674,6 +695,11 @@ void AbstractSpinner::layout_text_view() {
 
   increment_->move_to({increment_frame.x0, increment_frame.y0});
   increment_->resize_to(increment_frame.width(), increment_frame.height());
+
+  // NewGUI: the field's frame shows through buttons inside it
+  const bool inside = inner_buttons().has_value();
+  decrement_->set_inside(inside);
+  increment_->set_inside(inside);
 }
 
 // The text view's and the buttons' frames in \a rect, the spinner without
@@ -684,10 +710,26 @@ void AbstractSpinner::layout_text_view() {
 // decrement, both as high as \a rect. The field's frame ends a pixel
 // before them, and the text view lies inside it by the look's margin
 // (margin_of()), so that the look's frame and focus ring fit around it as
-// around a text control's.
+// around a text control's. If the look puts the buttons inside the frame
+// (spinner_button_insets()), that is as large as \a rect, and each button as
+// wide as \a rect is high.
 void AbstractSpinner::geometry(const gfx::Rect& rect, gfx::Rect& text_frame,
                                gfx::Rect& decrement_frame,
                                gfx::Rect& increment_frame) const {
+  if (const std::optional<look::Insets> room = inner_buttons()) {
+    const float side = std::max(rect.height(), 0.0F);
+    const float top = rect.y0 + room->top;
+    const float bottom = std::max(top, rect.y1 - room->bottom);
+    const float end = rect.x1 - room->right;
+    decrement_frame = {end - (2 * side), top, end - side, bottom};
+    increment_frame = {end - side, top, end, bottom};
+    const look::Insets margin = margin_of(look());
+    text_frame = {
+        rect.x0 + margin.left, rect.y0 + margin.top,
+        std::max(rect.x0 + margin.left, decrement_frame.x0 - margin.right),
+        std::max(rect.y0 + margin.top, rect.y1 - margin.bottom)};
+    return;
+  }
   const float width = std::max(rect.height() - (2 * frame_margin), 0.0F);
   const float right = rect.x1 - frame_margin;
   const float buttons = look().has_stepper() ? 1.0F : 2.0F;
@@ -779,9 +821,12 @@ void AbstractSpinner::validate_layout_data() {
   }
   // NewGUI: a look's stepper takes one button's width (18.14)
   const float buttons = look().has_stepper() ? 1.0F : 2.0F;
-  const float text_view_width = min_text_width + margin.left + margin.right -
-                                (2 * frame_margin) +
-                                (text_view_height * buttons) + 1;
+  float text_view_width = min_text_width + margin.left + margin.right -
+                          (2 * frame_margin) + (text_view_height * buttons) + 1;
+  if (const std::optional<look::Insets> room = inner_buttons()) {
+    text_view_width = min_text_width + margin.left + margin.right +
+                      (2 * text_view_height) + room->right;
+  }
 
   layout_data_.text_view_width = text_view_width;
   layout_data_.text_view_height = text_view_height;

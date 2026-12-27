@@ -55,6 +55,9 @@ void Switch::draw(look::DrawContext& context) {
   if (pressed_) {
     flags |= look::ControlState::clicked;
   }
+  if (hover_) {
+    flags |= look::ControlState::hover;
+  }
 
   const gfx::Rect switch_frame = this->switch_frame();
   gfx::Rect rect = switch_frame;
@@ -106,8 +109,9 @@ void Switch::mouse_up(gfx::Point where) {
   }
 }
 
-void Switch::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
+void Switch::mouse_moved(gfx::Point where, MouseTransit transit,
                          const Message* /* dragged*/) {
+  details::follow_hover(*this, bounds(), where, transit, hover_);
   if (!is_tracking()) {
     return;
   }

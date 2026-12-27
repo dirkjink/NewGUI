@@ -120,6 +120,7 @@ class LIBNGUI_EXPORT Switch : public Control {
 
   gfx::Size preferred_size_ = layout::unset_size;
   bool pressed_ = false;
+  bool hover_ = false;  // the mouse is over it
 };
 
 }  // namespace ngui::widgets

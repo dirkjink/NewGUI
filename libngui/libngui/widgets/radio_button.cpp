@@ -87,6 +87,9 @@ void RadioButton::draw(look::DrawContext& context) {
   if (outlined_) {
     flags |= look::ControlState::clicked;
   }
+  if (hover_) {
+    flags |= look::ControlState::hover;
+  }
 
   const gfx::Rect knob_rect(knob_frame(font_height));
   gfx::Rect rect(knob_rect);
@@ -236,8 +239,9 @@ void RadioButton::mouse_up(gfx::Point where) {
   }
 }
 
-void RadioButton::mouse_moved(gfx::Point where, MouseTransit /* transit*/,
+void RadioButton::mouse_moved(gfx::Point where, MouseTransit transit,
                               const Message* /* dragged*/) {
+  details::follow_hover(*this, bounds(), where, transit, hover_);
   if (!is_tracking()) {
     return;
   }

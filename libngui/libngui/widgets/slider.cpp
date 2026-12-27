@@ -40,6 +40,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/control.hpp>
+#include <libngui/widgets/private/press.hpp>
 #include <libngui/widgets/private/view_text.hpp>
 #include <libngui/widgets/range.hpp>
 
@@ -317,6 +318,8 @@ void Slider::mouse_up(gfx::Point point) {
 
 void Slider::mouse_moved(gfx::Point point, MouseTransit transit,
                          const Message* message) {
+  details::follow_hover(*this, thumb_frame(), point, transit, thumb_hover_);
+
   // NewGUI: a slider disabled during the drag keeps its value, as
   // ChannelSlider does
   if (is_enabled() && is_tracking()) {
@@ -1006,7 +1009,10 @@ void Slider::draw_block_thumb(look::DrawContext& context) {
   const gfx::Color base =
       context.palette.get(look::ColorRole::control_background);
   const look::ControlLook& look = this->look();
-  const look::ControlStateFlags flags = look_state();
+  look::ControlStateFlags flags = look_state();
+  if (thumb_hover_) {
+    flags |= look::ControlState::hover;
+  }
 
   look.draw_slider_thumb(context, frame, base, flags, orientation_);
 }

@@ -130,9 +130,11 @@ void HaikuControlLook::draw_slider_thumb(
   rect.x1--;
   rect.y1--;
   draw_frame(canvas, rect, colors.frame, all_borders);
-  draw_button_background(context, rect, base,
-                         flags & ~ControlStateFlags(ControlState::activated),
-                         all_borders, layout::Orientation::horizontal);
+  draw_button_background(
+      context, rect, base,
+      // NewGUI: Haiku's thumb does not light up under the mouse
+      flags & ~(ControlState::activated | ControlState::hover), all_borders,
+      layout::Orientation::horizontal);
   stroke_line(canvas, {outer.left + 1, outer.bottom},
               {outer.right, outer.bottom}, colors.shadow);
   stroke_line(canvas, {outer.right, outer.top + 1},

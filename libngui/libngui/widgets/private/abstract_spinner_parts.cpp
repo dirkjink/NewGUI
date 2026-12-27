@@ -38,6 +38,7 @@
 #include <libngui/text/text_system.hpp>
 #include <libngui/view.hpp>
 #include <libngui/widgets/abstract_spinner.hpp>
+#include <libngui/widgets/private/window_focus.hpp>
 #include <libngui/widgets/text_view.hpp>
 #include <libngui/window.hpp>
 
@@ -145,10 +146,16 @@ void AbstractSpinner::Button::draw(look::DrawContext& context) {
 
   // draw the button
   const look::ControlLook& look = this->look();
-  look.draw_button_frame(context, rect, look::tint_color(bg_color, frame_tint),
-                         bg_color, flags, borders);
-  look.draw_button_background(
-      context, rect, look::tint_color(bg_color, bg_tint), flags, borders);
+  if (is_inside_) {
+    borders.clear(look::Border::left);
+    draw_inner_background(context, rect, flags, borders);
+  } else {
+    look.draw_button_frame(context, rect,
+                           look::tint_color(bg_color, frame_tint), bg_color,
+                           flags, borders);
+    look.draw_button_background(
+        context, rect, look::tint_color(bg_color, bg_tint), flags, borders);
+  }
 
   const SpinnerButtonStyle style = parent_ != nullptr
                                        ? parent_->button_style()
@@ -185,7 +192,33 @@ void AbstractSpinner::Button::draw(look::DrawContext& context) {
 }
 
 void AbstractSpinner::Button::adopt_system_colors() {
-  set_view_color(look::ColorRole::control_background);
+  if (is_inside_) {
+    set_view_color(std::nullopt);
+  } else {
+    set_view_color(look::ColorRole::control_background);
+  }
+}
+
+void AbstractSpinner::Button::set_inside(bool inside) {
+  if (is_inside_ != inside) {
+    is_inside_ = inside;
+    adopt_system_colors();
+    invalidate();
+  }
+}
+
+void AbstractSpinner::Button::draw_inner_background(
+    look::DrawContext& context, gfx::Rect& rect, look::ControlStateFlags flags,
+    look::BorderFlags borders) {
+  if (is_mouse_over_) {
+    flags |= look::ControlState::hover;
+  }
+  if (parent_ != nullptr && details::has_active_focus(*parent_->text_view())) {
+    flags |= look::ControlState::focused;
+  }
+  look().draw_spinner_button(
+      context, rect, context.palette.get(look::ColorRole::control_background),
+      flags, borders);
 }
 
 void AbstractSpinner::Button::mouse_down(gfx::Point where) {
@@ -477,6 +510,7 @@ void AbstractSpinner::Field::make_focus(bool focus) {
 
   // NewGUI: the frame with the focus is the spinner's
   parent_->invalidate();
+  parent_->invalidate_inner_buttons();
 
   if (focus) {
     select_all();

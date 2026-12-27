@@ -266,7 +266,11 @@ class LIBNGUI_EXPORT AbstractSpinner : public Control {
   void draw_text_view(look::DrawContext& context);
   void geometry(const gfx::Rect& rect, gfx::Rect& text_frame,
                 gfx::Rect& decrement_frame, gfx::Rect& increment_frame) const;
+  // The room around the buttons inside the field's frame; none for buttons
+  // beside it (18.14).
+  [[nodiscard]] std::optional<look::Insets> inner_buttons() const;
   void init_object();
+  void invalidate_inner_buttons();
   void layout_text_view();
   void update_frame();
   void update_text_view_colors(bool enable);
