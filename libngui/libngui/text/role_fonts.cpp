@@ -33,9 +33,20 @@ std::shared_ptr<const RoleFonts> role_fonts() {
 }
 
 void set_role_fonts(RoleFonts fonts) {
-  auto changed = std::make_shared<const RoleFonts>(std::move(fonts));
   const std::scoped_lock lock(role_fonts_lock());
-  current_role_fonts() = std::move(changed);
+  fonts.system = current_role_fonts()->system;
+  current_role_fonts() = std::make_shared<const RoleFonts>(std::move(fonts));
+}
+
+bool set_system_role_fonts(SystemRoleFonts fonts) {
+  const std::scoped_lock lock(role_fonts_lock());
+  if (current_role_fonts()->system == fonts) {
+    return false;
+  }
+  RoleFonts changed = *current_role_fonts();
+  changed.system = std::move(fonts);
+  current_role_fonts() = std::make_shared<const RoleFonts>(std::move(changed));
+  return true;
 }
 
 }  // namespace ngui::text::details

@@ -57,6 +57,7 @@ struct HeadlessWindow::Shared {
         scale(options.scale),
         color_scheme(options.color_scheme),
         accent_color(options.accent_color),
+        system_fonts(options.system_fonts),
         system_menu_bar(options.system_menu_bar),
         system_drag(options.system_drag) {}
 
@@ -78,6 +79,7 @@ struct HeadlessWindow::Shared {
   float scale;
   extension::SystemColorScheme color_scheme;
   std::optional<gfx::Color> accent_color;
+  const extension::SystemFontNames system_fonts;
   extension::ClipboardData clipboard;
   extension::CursorSpec cursor;
   bool cursor_visible = true;
@@ -576,6 +578,10 @@ extension::SystemColorScheme HeadlessPlatform::color_scheme() const {
 std::optional<gfx::Color> HeadlessPlatform::accent_color() const {
   const std::scoped_lock lock(shared_->lock);
   return shared_->accent_color;
+}
+
+extension::SystemFontNames HeadlessPlatform::system_fonts() const {
+  return shared_->system_fonts;
 }
 
 void HeadlessPlatform::set_accent_color(std::optional<gfx::Color> accent) {

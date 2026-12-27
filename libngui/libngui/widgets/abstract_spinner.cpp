@@ -190,7 +190,8 @@ void AbstractSpinner::value_changed() {
 }
 
 void AbstractSpinner::message_received(Message* message) {
-  if (message->what == msg_colors_updated) {
+  if (message->what == msg_colors_updated ||
+      message->what == msg_look_changed) {
     update_text_view_colors(is_enabled());
   }
   // NewGUI: the new look may have a stepper or another margin (18.14); in a
@@ -776,16 +777,23 @@ void AbstractSpinner::update_text_view_colors(bool enable) {
   // Mimic TextField's appearance.
   const look::Palette palette = look::Palette::current();
   gfx::Color text_color = palette.get(look::ColorRole::document_text);
+  const gfx::Color panel = this->view_color().value_or(
+      palette.get(look::ColorRole::panel_background));
   gfx::Color view_color = palette.get(look::ColorRole::document_background);
 
   if (!enable) {
-    const gfx::Color panel = this->view_color().value_or(
-        palette.get(look::ColorRole::panel_background));
     view_color = look::details::disable_color(panel, view_color);
     text_color = look::details::disable_color(text_color, panel);
   }
 
-  text_view_->set_view_color(view_color);
+  // NewGUI: or as the look wants it (18.13)
+  text_view_->set_view_color(
+      look()
+          .text_control_background(
+              palette, panel,
+              enable ? look::ControlStateFlags()
+                     : look::ControlStateFlags(look::ControlState::disabled))
+          .value_or(view_color));
   text_view_->set_text_color(text_color);
 }
 

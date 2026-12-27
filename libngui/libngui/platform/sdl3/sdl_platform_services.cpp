@@ -19,6 +19,7 @@
 #include <libngui/platform/sdl3/private/sdl_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_window_state.hpp>
 #include <libngui/platform/sdl3/private/system_accent.hpp>
+#include <libngui/platform/sdl3/private/system_fonts.hpp>
 #include <libngui/platform/sdl3/private/system_notifications.hpp>
 #include <libngui/platform/sdl3/private/system_services.hpp>
 #include <libngui/platform/sdl_platform.hpp>
@@ -263,6 +264,10 @@ std::optional<gfx::Color> SdlPlatform::accent_color() const {
   data_->accent.ask();
 #endif
   return data_->accent.color();
+}
+
+extension::SystemFontNames SdlPlatform::system_fonts() const {
+  return details::read_system_fonts();
 }
 
 bool SdlPlatform::has_materials() const {

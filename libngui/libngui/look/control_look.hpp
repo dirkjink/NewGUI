@@ -233,6 +233,12 @@ struct LIBNGUI_EXPORT LookInfo {
       extended_caps;  ///< With extended: the capabilities needed.
   /// The fonts of its roles; empty: those of the text system (Noto Sans).
   LookFonts fonts = {};
+  /// The look is made for the desktop's own interface font: where the platform
+  /// names it (platform::extension::Platform::system_fonts()) and it is
+  /// installed, it takes the place of #fonts, unless the application switches
+  /// it off (Application::set_system_fonts()). Off by default. Since interface
+  /// version 29.
+  bool system_fonts = false;
 };
 
 /// Everything a look draws with (specification 18.3, L1).
@@ -381,6 +387,13 @@ struct DrawContext {
 ///   (spinner_button_insets(), draw_spinner_button(); 18.14). Check boxes,
 ///   radio buttons, switches, block thumbs of sliders and tabs now say when the
 ///   mouse is over them (ControlState::hover); interface version 28.
+/// - Text fields, fonts of labels and the focus ring of buttons: a look may
+///   fill a text field unlike a document (text_control_background(); 18.13),
+///   choose the font role of the labels of buttons (button_font_role()), boxes
+///   (group_label_font_role()) and column titles (column_title_font_role(),
+///   column_title_text_color()), draw a button's focus ring around it
+///   (button_focus_insets(), draw_button_focus_ring(); 18.14) and ask for the
+///   desktop's interface font (LookInfo::system_fonts); interface version 29.
 ///
 /// Methods added later go to the end of the class with a default
 /// implementation, and interface_version grows (L8, 18.6). Each of them states
@@ -388,7 +401,7 @@ struct DrawContext {
 class LIBNGUI_EXPORT ControlLook {
  public:
   /// Version of this interface, checked by look plugins (L12).
-  static constexpr std::uint32_t interface_version = 28;
+  static constexpr std::uint32_t interface_version = 29;
 
   ControlLook() = default;
   virtual ~ControlLook() = default;
@@ -1586,7 +1599,8 @@ class LIBNGUI_EXPORT ControlLook {
   /// The color a text view fills its selection with, the text keeping its
   /// colors, in \a palette; \a flags has ControlState::focused while the view
   /// has the focus in the active window. std::nullopt by default: Haiku's
-  /// inversion of the background and the text (18.18).
+  /// inversion of the background and the text (18.18). A translucent color lies
+  /// over the view's background (since interface version 29).
   /// \since Interface version 18.
   /// \param palette The text view's palette.
   /// \param flags focused while the text view has the focus in the active
@@ -1785,6 +1799,75 @@ class LIBNGUI_EXPORT ControlLook {
                                    const gfx::Color& base,
                                    ControlStateFlags flags,
                                    BorderFlags borders) const;
+
+  /// The background of the text in a text field and a spinner (18.13): the
+  /// text view fills itself with it, and the margin around it is the look's
+  /// (draw_text_control_border()). std::nullopt by default, as in Haiku:
+  /// ColorRole::document_background, mixed with \a panel while the field is
+  /// disabled, and in the tone of ColorRole::failure while it is invalid.
+  /// \since Interface version 29.
+  /// \param palette The application's palette.
+  /// \param panel The color around the field, for a look whose fields let it
+  /// shine through.
+  /// \param flags The field's state: disabled, invalid; nothing else.
+  /// \return The color, opaque; std::nullopt for Haiku's.
+  [[nodiscard]] virtual std::optional<gfx::Color> text_control_background(
+      const Palette& palette, const gfx::Color& panel,
+      ControlStateFlags flags) const;
+  /// The role of the font a button (widgets::Button) measures and draws its
+  /// label in, unless the program sets a font. text::FontRole::plain by
+  /// default, as in Haiku.
+  /// \since Interface version 29.
+  /// \return The font role.
+  [[nodiscard]] virtual text::FontRole button_font_role() const;
+  /// The role of the font a box (widgets::GroupBox) measures and draws its
+  /// label in, unless the program sets a font. text::FontRole::bold by default,
+  /// as in Haiku.
+  /// \since Interface version 29.
+  /// \return The font role.
+  [[nodiscard]] virtual text::FontRole group_label_font_role() const;
+  /// The role of the font of the titles of a ColumnListView (18.17), unless
+  /// the program sets a font. text::FontRole::plain by default, as in Haiku;
+  /// bold_sorted_column_title() makes the title of the primary sort column bold
+  /// in any case.
+  /// \since Interface version 29.
+  /// \return The font role.
+  [[nodiscard]] virtual text::FontRole column_title_font_role() const;
+  /// The color of the titles of a ColumnListView (18.17), unless the program
+  /// sets ColumnListViewColor::header_text. ColorRole::panel_text by default.
+  /// \since Interface version 29.
+  /// \param palette The window's palette.
+  /// \return The text color.
+  [[nodiscard]] virtual gfx::Color column_title_text_color(
+      const Palette& palette) const;
+  /// The room a button (widgets::Button) keeps around its frame for a focus
+  /// ring outside it (18.14), as mark_focus_insets() does for a check box: the
+  /// button grows by it, and its frame, background and label lie inside. None
+  /// by default. With room on any side the button calls
+  /// draw_button_focus_ring() while it has the focus, and draws its frame and
+  /// background without ControlState::focused.
+  /// \since Interface version 29.
+  /// \param text The text system whose plain font the look measures with.
+  /// \param flags default_button for the window's default button, which may
+  /// need more room than others; nothing else.
+  /// \return The room on each side, in logical pixels; 0 on every side by
+  /// default.
+  [[nodiscard]] virtual Insets button_focus_insets(
+      const text::TextSystem& text, ControlStateFlags flags) const;
+  /// The focus ring of a button in the room of button_focus_insets() (18.14),
+  /// drawn over its frame and background and under its label. Nothing by
+  /// default.
+  /// \since Interface version 29.
+  /// \param context What to draw with (DrawContext), valid for this call only.
+  /// \param rect The button's frame with the room around it, in the view's
+  /// coordinates.
+  /// \param base The base color the look derives its shades from, the
+  /// background of controls.
+  /// \param flags The state to draw (ControlState), with focused.
+  virtual void draw_button_focus_ring(DrawContext& context,
+                                      const gfx::Rect& rect,
+                                      const gfx::Color& base,
+                                      ControlStateFlags flags) const;
 
  protected:
   /// The frame of a button, for every overload of draw_button_frame(). A look

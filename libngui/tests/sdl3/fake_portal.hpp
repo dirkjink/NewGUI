@@ -21,7 +21,10 @@
 #include <deque>
 #include <mutex>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <thread>
+#include <utility>
 
 namespace ngui::test {
 
@@ -105,6 +108,13 @@ class FakePortal {
     event_sounds_ = on;
   }
 
+  // GNOME's interface and monospaced font, each with its size; not found until
+  // they are set.
+  void set_fonts(const std::string& plain, const std::string& fixed) {
+    const std::scoped_lock lock(lock_);
+    fonts_ = std::pair(plain, fixed);
+  }
+
   // How many Reads of the accent color came, answered or not.
   [[nodiscard]] int accent_reads() const { return accent_reads_; }
 
@@ -181,6 +191,42 @@ class FakePortal {
     (void)dbus_message_iter_close_container(iter, &value);
   }
 
+  // The setting \a key of \a name as one of the fonts; std::nullopt for
+  // another one or before set_fonts().
+  std::optional<std::string> font_setting(std::string_view name,
+                                          std::string_view key) {
+    const std::scoped_lock lock(lock_);
+    if (!fonts_.has_value() || name != "org.gnome.desktop.interface") {
+      return std::nullopt;
+    }
+    if (key == "font-name") {
+      return fonts_->first;
+    }
+    return key == "monospace-font-name" ? std::optional(fonts_->second)
+                                        : std::nullopt;
+  }
+
+  // Answers \a call with \a text in a variant in a variant.
+  void answer_text(DBusMessage* call, const std::string& text) {
+    DBusMessage* reply = dbus_message_new_method_return(call);
+    const char* value = text.c_str();
+    DBusMessageIter args;
+    DBusMessageIter outer;
+    DBusMessageIter inner;
+    dbus_message_iter_init_append(reply, &args);
+    (void)dbus_message_iter_open_container(&args, DBUS_TYPE_VARIANT, "v",
+                                           &outer);
+    (void)dbus_message_iter_open_container(&outer, DBUS_TYPE_VARIANT, "s",
+                                           &inner);
+    (void)dbus_message_iter_append_basic(&inner, DBUS_TYPE_STRING,
+                                         static_cast<const void*>(&value));
+    (void)dbus_message_iter_close_container(&outer, &inner);
+    (void)dbus_message_iter_close_container(&args, &outer);
+    (void)dbus_connection_send(connection_, reply, nullptr);
+    dbus_message_unref(reply);
+    dbus_connection_flush(connection_);
+  }
+
   // Read(namespace, key) answers the value in a variant in a variant; an
   // accent color nobody chose is not found, as a desktop without one says.
   void answer(DBusMessage* call) {
@@ -194,6 +240,12 @@ class FakePortal {
         dbus_message_get_args(call, &error, DBUS_TYPE_STRING, &name,
                               DBUS_TYPE_STRING, &key, DBUS_TYPE_INVALID) != 0U;
     dbus_error_free(&error);
+    if (read) {
+      if (const auto font = font_setting(name, key); font.has_value()) {
+        answer_text(call, *font);
+        return;
+      }
+    }
     const bool scheme = read && std::strcmp(key, "color-scheme") == 0;
     const bool accent = read && std::strcmp(key, "accent-color") == 0;
     bool chosen = false;
@@ -262,6 +314,7 @@ class FakePortal {
   std::uint32_t scheme_;
   std::optional<Rgb> accent_;
   std::optional<bool> event_sounds_;
+  std::optional<std::pair<std::string, std::string>> fonts_;
   std::deque<Change> pending_;
   int ignored_reads_ = 0;
   std::atomic<int> accent_reads_ = 0;

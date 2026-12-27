@@ -40,6 +40,7 @@ if(WIN32)
         libngui/platform/sdl3/windows/ole_drag_drop.cpp
         libngui/platform/sdl3/windows/win_notifications.cpp
         libngui/platform/sdl3/windows/win_accent.cpp
+        libngui/platform/sdl3/windows/win_system_fonts.cpp
         libngui/platform/sdl3/windows/win_stacking.cpp
         libngui/platform/sdl3/null/null_input_shape.cpp)
     target_link_libraries(libngui_sdl3_exposed PRIVATE ole32 shell32 uuid)
@@ -97,14 +98,16 @@ if(UNIX AND NOT APPLE)
         target_sources(libngui_sdl3_exposed PRIVATE
             libngui/platform/sdl3/linux/dbus.cpp
             libngui/platform/sdl3/linux/dbus_notifications.cpp
-            libngui/platform/sdl3/linux/dbus_accent.cpp)
+            libngui/platform/sdl3/linux/dbus_accent.cpp
+            libngui/platform/sdl3/linux/dbus_system_fonts.cpp)
         target_include_directories(libngui_sdl3_exposed SYSTEM PRIVATE
             "$<TARGET_PROPERTY:dbus-1,INTERFACE_INCLUDE_DIRECTORIES>")
         target_link_libraries(libngui_sdl3_exposed PRIVATE ${CMAKE_DL_LIBS})
     else()
         target_sources(libngui_sdl3_exposed PRIVATE
             libngui/platform/sdl3/null/null_notifications.cpp
-            libngui/platform/sdl3/null/null_accent.cpp)
+            libngui/platform/sdl3/null/null_accent.cpp
+            libngui/platform/sdl3/null/null_system_fonts.cpp)
     endif()
 endif()
 # The stand-ins above are chosen where a header is missing, which no CI
@@ -119,7 +122,8 @@ if(UNIX AND NOT APPLE AND BUILD_TESTING)
         libngui/platform/sdl3/null/null_notifications.cpp
         libngui/platform/sdl3/null/null_sound_player.cpp
         libngui/platform/sdl3/null/null_sound_setting.cpp
-        libngui/platform/sdl3/null/null_stacking.cpp)
+        libngui/platform/sdl3/null/null_stacking.cpp
+        libngui/platform/sdl3/null/null_system_fonts.cpp)
     target_link_libraries(libngui_sdl3_stand_ins PRIVATE ngui::ngui)
     # SDL's headers alone: only libngui_sdl3_exposed links SDL (ADR-072)
     target_include_directories(libngui_sdl3_stand_ins SYSTEM PRIVATE
@@ -137,6 +141,7 @@ if(APPLE)
         libngui/platform/sdl3/macos/cocoa_menu_bar.mm
         libngui/platform/sdl3/macos/cocoa_notifications.mm
         libngui/platform/sdl3/macos/cocoa_accent.mm
+        libngui/platform/sdl3/null/null_system_fonts.cpp
         libngui/platform/sdl3/macos/cocoa_stacking.mm
         libngui/platform/sdl3/macos/cocoa_input_shape.mm
         libngui/platform/sdl3/macos/cocoa_materials.mm)

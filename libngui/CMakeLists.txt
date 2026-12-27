@@ -193,6 +193,7 @@ target_sources(libngui
         libngui/accessibility/accessibility.cpp
         libngui/widgets/alert.cpp
         libngui/application.cpp
+        libngui/application_system_fonts.cpp
         libngui/gfx/bitmap.cpp
         libngui/widgets/group_box.cpp
         libngui/widgets/button.cpp
@@ -623,6 +624,7 @@ target_sources(libngui
         libngui/layout/private/view_layout_item.hpp
         libngui/private/view_private.hpp
         libngui/widgets/private/field_label.hpp
+        libngui/widgets/private/role_font_in_context.hpp
         libngui/widgets/private/view_text.hpp
         libngui/private/widget_window_access.hpp
         libngui/window/private/look_frame.hpp
@@ -684,6 +686,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/sdl_window_state.hpp
         libngui/platform/sdl3/private/sound_worker.hpp
         libngui/platform/sdl3/private/system_accent.hpp
+        libngui/platform/sdl3/private/system_fonts.hpp
         libngui/platform/sdl3/private/system_drag_drop.hpp
         libngui/platform/sdl3/private/system_notifications.hpp
         libngui/platform/sdl3/private/system_services.hpp
@@ -692,6 +695,7 @@ target_sources(libngui
         libngui/platform/sdl3/private/window_stacking.hpp
         libngui/platform/sdl3/private/window_table.hpp
         libngui/platform/sdl3/linux/private/dbus.hpp
+        libngui/platform/sdl3/linux/private/font_description.hpp
         libngui/platform/sdl3/linux/private/dbus_notifications.hpp
         libngui/platform/sdl3/linux/private/linux_input_shape.hpp
         libngui/platform/sdl3/linux/private/pulse_output.hpp

@@ -753,6 +753,8 @@ The dark colors are made by hand by default (`DarkColors::designed`). A program 
 
 Many systems let the user choose an **accent color** that is used for highlights. NewGUI takes it over: on Linux from the desktop settings, on Windows and macOS from the system settings. From it, using the formulas from Haiku's Appearance preferences, it derives the colors for progress bars, selections and the focus frame. Changes to the accent color also arrive immediately.
 
+A look can ask for the desktop's **interface font** instead of its own (`LookInfo::system_fonts`): on Linux the interface and the fixed-width font from the desktop settings, on Windows the font of message boxes. Haiku's looks do not. The program decides for every look with `Application::set_system_fonts(SystemFonts::on)` or `off`, the user with `NGUI_SYSTEM_FONTS=look|on|off`. Only the family is taken, not the size; a font that is not installed leaves the look's in place. macOS keeps the look's fonts.
+
 ### 12.4 Linear blending
 
 As described in section 3.8, NewGUI by default blends semi-transparent colors like Haiku, in the stored values. With `Application::set_blending(gfx::extension::Blending::linear)` or `NGUI_BLENDING=linear`, the whole user interface blends in linear light, provided Skia draws (section 3.5). Shadows and antialiasing then look more even. Icons are always blended linearly, so that they appear exactly as bright as on Haiku.
@@ -1366,6 +1368,7 @@ Many settings can be set via environment variables when a program starts, withou
 | `NGUI_COLOR_SCHEME` | `light`, `dark` or `system` |
 | `NGUI_DARK_COLORS` | `inverted`: dark colors computed from the light ones instead of the `designed` ones |
 | `NGUI_ACCENT_COLOR` | `look`: the look's accent color instead of the system's; `#rrggbb`: a custom one |
+| `NGUI_SYSTEM_FONTS` | `off`: never the desktop's interface font; `on`: in every look; `look`: where the look asks for it |
 | `NGUI_BLENDING` | `linear`: blend colors in linear light |
 | `NGUI_COMMAND_KEY` | `ctrl`: Ctrl instead of Alt as the command key for shortcuts (Windows, Linux) |
 | `NGUI_ICON_DIR` | directory with Haiku's icons for `get_system_icon()` |

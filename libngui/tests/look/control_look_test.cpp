@@ -256,7 +256,7 @@ TEST(ControlLookTest, VocabularyMatchesHaiku) {
   static_assert(
       look::ControlStateFlags(look::ControlState::selected_below).raw() ==
       1U << 12);
-  EXPECT_EQ(look::ControlLook::interface_version, 28U);
+  EXPECT_EQ(look::ControlLook::interface_version, 29U);
 }
 
 }  // namespace

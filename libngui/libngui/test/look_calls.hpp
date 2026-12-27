@@ -27,7 +27,7 @@ namespace ngui::test {
 // every_added_look_call() and raise the number here, so that the tests of every
 // look reach them.
 static_assert(
-    look::ControlLook::interface_version == 28,
+    look::ControlLook::interface_version == 29,
     "ControlLook has a new interface version: add its drawing methods to "
     "every_added_look_call() in libngui/test/look_calls.hpp");
 
@@ -422,6 +422,12 @@ struct LookCall {
                                             panel, true, f, kind);
                      }});
   }
+  calls.push_back({.name = "DrawButtonFocusRing",
+                   .draw = [=, &look](look::DrawContext& c, gfx::Rect& r,
+                                      look::ControlStateFlags f) {
+                     look.draw_button_focus_ring(
+                         c, r, panel, f | look::ControlState::focused);
+                   }});
   static const auto well_names = std::to_array<const char*>(
       {"DrawColorWell Default", "DrawColorWell Minimal",
        "DrawColorWell Expanded"});

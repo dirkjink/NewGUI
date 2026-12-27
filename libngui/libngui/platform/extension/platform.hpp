@@ -442,6 +442,19 @@ enum class SystemColorScheme : std::uint8_t {
   dark      ///< Light text on dark backgrounds.
 };
 
+/// The fonts the desktop shows its own interface in, as the user chose them,
+/// without their size. A name is a family with or without a style after it,
+/// e.g. "Ubuntu Sans" or "Noto Sans Medium"; empty where the system names none.
+struct SystemFontNames {
+  std::string plain;  ///< Labels and controls; bold is this family's bold.
+  std::string fixed;  ///< Monospaced text.
+
+  /// The same names.
+  /// \param other The names to compare with.
+  /// \return true if both names are equal.
+  bool operator==(const SystemFontNames& other) const = default;
+};
+
 /// A file dialog of the system: what to ask for.
 struct FileDialogSpec {
   /// What the dialog picks.
@@ -636,6 +649,13 @@ class LIBNGUI_EXPORT Platform {
   /// (none) by default.
   /// \return The accent color; std::nullopt if the system has none.
   [[nodiscard]] virtual std::optional<gfx::Color> accent_color() const;
+  /// The fonts the desktop shows its own interface in, by name, for
+  /// Application::set_system_fonts(). Asked when an application starts and when
+  /// its look or that setting changes; a change by the user is not told. Called
+  /// from any thread, and must not wait for the main thread. No names by
+  /// default.
+  /// \return The names; empty where the system does not say.
+  [[nodiscard]] virtual SystemFontNames system_fonts() const;
   /// Whether windows may be transparent (WindowSpec::transparent), for the
   /// frames NewGUI draws. Called from any thread. False by default.
   /// \return true if windows may be transparent, false otherwise.

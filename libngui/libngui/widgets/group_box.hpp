@@ -84,8 +84,8 @@ class LIBNGUI_EXPORT GroupBox : public View {
   /// \return The inner frame, in the box's own coordinates.
   [[nodiscard]] gfx::Rect inner_frame();
 
-  /// A label string (bold); empty for none. Removes a label view and destroys
-  /// it; set_label(nullptr) gives it back first.
+  /// A label string (bold, or as the look wants); empty for none. Removes a
+  /// label view and destroys it; set_label(nullptr) gives it back first.
   /// \param string The label, UTF-8; empty for none. It is copied before the
   /// old label goes, so it may be a part of label() or belong to the label
   /// view.

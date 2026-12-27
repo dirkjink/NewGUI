@@ -74,6 +74,7 @@ Like every NewGUI application, the demo reads the environment variables of the l
 | `NGUI_CONTROL_LOOK` | `haiku`, `flat` | starts with another look than `be` |
 | `NGUI_COLOR_SCHEME` | `dark` | dark colors |
 | `NGUI_ACCENT_COLOR` | `#e86e14` | another accent color |
+| `NGUI_SYSTEM_FONTS` | `on` | the desktop's interface font in every look; `off` in none |
 | `NGUI_WINDOW_FRAMES` | `look` | the look draws the window frame |
 | `NGUI_BACKEND` | `blend2d` | draws with Blend2D, where the demo has it |
 | `NGUI_RENDERER` | `gpu` | renders with Skia on the GPU (OpenGL) |
