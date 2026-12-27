@@ -426,7 +426,7 @@ void BeControlLook::draw_scroll_view_frame(
 void BeControlLook::draw_arrow_shape(DrawContext& context, gfx::Rect& rect,
                                      const gfx::Color& base,
                                      ArrowDirection direction,
-                                     ControlStateFlags /* flags*/,
+                                     ControlStateFlags flags,
                                      float /* tint*/) const {
   if (!has_pixels(rect)) {
     return;
@@ -438,8 +438,17 @@ void BeControlLook::draw_arrow_shape(DrawContext& context, gfx::Rect& rect,
   if (!arrow.has_value()) {
     return;
   }
-  fill_triangle(context.canvas, *arrow, tint_color(base, 1.074F));    // 200
-  stroke_triangle(context.canvas, *arrow, tint_color(base, 1.629F));  // 80
+  gfx::Color fill = tint_color(base, 1.074F);    // 200
+  gfx::Color stroke = tint_color(base, 1.629F);  // 80
+  if (flags.has(ControlState::disabled)) {
+    // NewGUI: mixed with the face of a button, which in dark colors is much
+    // lighter than the base (Haiku: the same as an enabled arrow)
+    const gfx::Color face = tint_color(base, lighten1_tint);
+    fill = disable_color(fill, face);
+    stroke = disable_color(stroke, face);
+  }
+  fill_triangle(context.canvas, *arrow, fill);
+  stroke_triangle(context.canvas, *arrow, stroke);
 }
 
 }  // namespace ngui::look::details

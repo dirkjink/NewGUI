@@ -37,6 +37,7 @@ struct SpinSeen {
   std::vector<gfx::Color> backgrounds;  // draw_button_background's base
   std::vector<look::ControlStateFlags> button_flags;
   std::vector<look::ArrowDirection> arrows;
+  std::vector<look::ControlStateFlags> arrow_flags;
   std::vector<std::pair<look::ArrowDirection, look::ControlStateFlags>>
       steppers;
   std::vector<look::ControlStateFlags> fields;
@@ -88,9 +89,10 @@ class SpinnerRecordingLook : public StubLook {
   void draw_arrow_shape(look::DrawContext& /*unused*/, gfx::Rect& /*unused*/,
                         const gfx::Color& /*unused*/,
                         look::ArrowDirection direction,
-                        look::ControlStateFlags /*unused*/,
+                        look::ControlStateFlags flags,
                         float /*unused*/) const override {
     seen().arrows.push_back(direction);
+    seen().arrow_flags.push_back(flags);
   }
 
   void draw_text_control_border(look::DrawContext& /*unused*/,
