@@ -1,7 +1,8 @@
 # Project size
 
-How large NewGUI is: [the number of code files and lines of code over everything](#all-code-files), [the 20 largest
-files](#the-20-largest-files) and [the ten directories with the most files](#the-ten-directories-with-the-most-files).
+How large NewGUI is: [the number of code files and lines of code over everything](#all-code-files), [how they divide
+into productive code and test code](#productive-code-and-test-code), [the 20 largest files](#the-20-largest-files) and
+[the ten directories with the most files](#the-ten-directories-with-the-most-files).
 The three files that [ADR-149](adr/149-file-size-limit.md) exempts from its limit of 1,000 lines have [a table of their
 own](#exempt-files). The page is a snapshot: it describes commit `1e742380` (2026-12-27) and is not updated
 automatically.
@@ -17,14 +18,40 @@ automatically.
 | Objective-C++ |        13 |       1,760 |             0.8 % |        356 |        244 |
 | **Total**     | **1,069** | **210,751** |         **100 %** | **68,398** | **29,828** |
 
-377 of the files with 94,880 lines of code (45 %) are tests: everything under `libngui/tests/`, the unit tests
-(`*.test.cpp`) and the fuzz tests (`*.fuzz.cpp`) next to the code.
-
 The table without the shares can be reproduced with:
 
 ```sh
 tokei --types 'C++,C++ Header,Objective-C++,Python,CMake' .
 ```
+
+## Productive code and test code
+
+The same files by what they are for. For every 100 lines of productive code there are 87 lines of test code. The shares
+are rounded, so that they do not add up exactly.
+
+| Kind                |     Files |        Code | Share of the code |   Comments |     Blanks |
+|---------------------|----------:|------------:|------------------:|-----------:|-----------:|
+| **Productive code** |   **642** | **109,710** |        **52.1 %** | **35,180** | **17,948** |
+| Library             |       612 |     102,499 |            48.6 % |     34,218 |     17,288 |
+| Programs            |        30 |       7,211 |             3.4 % |        962 |        660 |
+| **Test code**       |   **386** |  **95,591** |        **45.4 %** | **32,517** | **11,232** |
+| Functional tests    |       271 |      74,630 |            35.4 % |     25,363 |      8,745 |
+| Unit tests          |        67 |      16,987 |             8.1 % |      6,228 |      2,000 |
+| Fuzz tests          |        42 |       3,406 |             1.6 % |        839 |        413 |
+| Benchmarks          |         6 |         568 |             0.3 % |         87 |         74 |
+| **Build and tools** |    **41** |   **5,450** |         **2.6 %** |    **701** |    **648** |
+| **Total**           | **1,069** | **210,751** |         **100 %** | **68,398** | **29,828** |
+
+- *Library*: `libngui/libngui/` without its tests. The test kit in `libngui/libngui/test/` counts here, because
+  applications use it for their own tests.
+- *Programs*: `ngui_demo`, `ngui_gallery`, `ngui_showcase`, `ngui_hey` and `ngui_replay`.
+- *Functional tests*: everything under `libngui/tests/`, helpers and test programs included.
+- *Unit tests*: the `*.test.cpp` and `*.test.mm` files next to the code.
+- *Fuzz tests*: the `*.fuzz.cpp` files next to the code and `libngui/fuzz/`.
+- *Benchmarks*: `ngui_bench`.
+- *Build and tools*: the build files outside the directories above (`CMakeLists.txt` of the root and of `libngui`,
+  `libngui/cmake/`, `vcpkg-ports/`) and the Python scripts that make icons, cursors, sounds and the MIME table or
+  belong to an ADR.
 
 ## How it was counted
 
