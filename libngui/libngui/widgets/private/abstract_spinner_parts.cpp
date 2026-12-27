@@ -28,6 +28,7 @@
 #include <libngui/layout/layout_utils.hpp>
 #include <libngui/look/control_look.hpp>
 #include <libngui/look/palette.hpp>
+#include <libngui/look/private/brightness.hpp>
 #include <libngui/message.hpp>
 #include <libngui/message_runner.hpp>
 #include <libngui/messenger.hpp>
@@ -341,8 +342,15 @@ void AbstractSpinner::Button::draw_plus_minus(look::DrawContext& context,
   }
 
   // draw the +/-
-  const gfx::Paint paint{
-      .color = context.palette.get(look::ColorRole::control_text)};
+  // NewGUI: gray while the button is disabled, like the spinner's text and
+  // the arrows of the other styles (Haiku: in the high color all the same)
+  gfx::Color color = context.palette.get(look::ColorRole::control_text);
+  if (!is_enabled_) {
+    color = look::details::disable_color(
+        color, view_color().value_or(
+                   context.palette.get(look::ColorRole::control_background)));
+  }
+  const gfx::Paint paint{.color = color};
   const float half_height = std::floor((rect.height() - 1) / 2);
   context.canvas.fill_rect(
       {rect.x0, rect.y0 + half_height, rect.x1, rect.y0 + half_height + 1},
