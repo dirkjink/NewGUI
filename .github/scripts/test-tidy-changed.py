@@ -195,6 +195,43 @@ class SelectionTests(unittest.TestCase):
         sources, _ = tidy.affected_sources({"pkg/pkg/b.x.hpp"}, specs)
         self.assertEqual(sources, {"pkg/pkg/main.cpp"})
 
+    def test_every_file_is_what_the_build_analyzes(self):
+        Path("CMakeLists.txt").write_text(
+            "cmake_minimum_required(VERSION 3.28...4.4)\n"
+            "project(workspace LANGUAGES CXX)\n"
+            "add_library(own STATIC a.cpp \"b c.cpp\" generated.cpp)\n"
+            "set_source_files_properties(generated.cpp PROPERTIES SKIP_LINTING ON)\n"
+            "add_library(foreign STATIC foreign.cpp)\n"
+            "set_target_properties(foreign PROPERTIES CXX_CLANG_TIDY \"\")\n")
+        for name in ("a.cpp", "b c.cpp", "generated.cpp", "foreign.cpp"):
+            Path(name).write_text("")
+        build = (self.root / "build").resolve()
+        for options, expected in (([], set()),
+                                  (["-DCMAKE_CXX_CLANG_TIDY=clang-tidy;--quiet"],
+                                   {"a.cpp", "b c.cpp"})):
+            with self.subTest(options):
+                subprocess.run(["cmake", "-S", ".", "-B", str(build), "-G", "Ninja",
+                                *options], check=True, capture_output=True)
+                self.assertEqual(tidy.analyzed_by_build(build),
+                                 {(self.root / name).resolve() for name in expected})
+
+    def test_shards_cover_every_file_once(self):
+        for length in (0, 1, 3, 4, 10):
+            selected = [Path(f"{i:02}.cpp") for i in range(length)]
+            for count in (1, 2, 4):
+                with self.subTest(length=length, count=count):
+                    parts = [tidy.part_of(selected, (number, count))
+                             for number in range(1, count + 1)]
+                    self.assertEqual(sorted(sum(parts, [])), selected)
+                    sizes = [len(part) for part in parts]
+                    self.assertLessEqual(max(sizes) - min(sizes), 1)
+
+    def test_shard_is_read_strictly(self):
+        self.assertEqual(tidy.shard_of("2/4"), (2, 4))
+        for text in ("0/4", "5/4", "1/0", "1", "a/b", "-1/4", "1/4/2"):
+            with self.subTest(text), self.assertRaises(tidy.argparse.ArgumentTypeError):
+                tidy.shard_of(text)
+
 
 if __name__ == "__main__":
     unittest.main()

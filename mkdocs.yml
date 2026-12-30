@@ -74,7 +74,6 @@ nav:
       - vcpkg: VCPKG.md
       - Third-party code: THIRD_PARTY.md
       - Releases: RELEASE.md
-      - CMake structure guide: cmake-project-structure-p1204r0-guide.md
       - Security policy: project/SECURITY.md
   - Architecture decisions:
       - Overview: adr/README.md

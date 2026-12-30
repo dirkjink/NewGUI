@@ -1,3 +1,0 @@
-base: valid-nested
-expect: DEP-2
-The nested workspace requests curl[brotli], the root only curl[ssl,http2].

@@ -35,7 +35,8 @@
 #   every directory whose name starts with "." (tool settings such as
 #   .github).
 # - Excluded trees (LAYOUT_EXCLUDED_TREES): .github/layout-fixtures/, the
-#   layout checker's fixtures, whose trees break the rules on purpose. Their
+#   layout checker's fixtures, whose trees break the rules on purpose. Only
+#   the template has them; without them the exclusion has no effect. Their
 #   files are dropped from the file list, so no check and no tool that uses
 #   the discovery ever sees them, independent of the "." rule above.
 # - Order: the order of the add_subdirectory() calls in the workspace's

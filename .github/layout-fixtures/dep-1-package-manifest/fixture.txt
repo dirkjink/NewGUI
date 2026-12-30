@@ -1,3 +1,0 @@
-base: valid-flat
-expect: DEP-1
-A package with a vcpkg manifest of its own.

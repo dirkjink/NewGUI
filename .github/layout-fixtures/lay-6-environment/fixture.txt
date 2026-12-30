@@ -1,3 +1,0 @@
-base: valid-no-vcpkg
-expect: LAY-6
-A package that includes a file named by an environment variable.

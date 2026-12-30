@@ -96,6 +96,7 @@ if(LIBNGUI_WITH_TEXT)
                 -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             COMMENT "Embedding ${file}.ttf"
+            DEPENDS_EXPLICIT_ONLY
             VERBATIM)
         list(APPEND libngui_embedded_fonts "${output}")
     endforeach()

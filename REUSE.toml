@@ -9,8 +9,7 @@ version = 1
 
 # Documentation (its code examples show license lines of their own), JSON (no
 # comments), what tools write anew, and data whose bytes matter: the fuzz
-# corpora, the references of the snapshot tests, the catalogs and the fixtures
-# of the layout checker.
+# corpora, the references of the snapshot tests and the catalogs.
 [[annotations]]
 path = [
     "**.md",
@@ -21,7 +20,6 @@ path = [
     "**/SHA256SUMS",
     "libngui/data/*/haiku/tools/requirements.txt",
     "libngui/data/sounds/*.wav",
-    ".github/layout-fixtures/**",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The NewGUI Authors"

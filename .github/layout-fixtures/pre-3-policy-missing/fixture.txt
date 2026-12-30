@@ -1,4 +1,0 @@
-base: valid-nested
-expect: PRE-3
-remove: workspaces/dsl/CMakePresets.policy.json
-With workspaces/, the nested workspace lacks the policy file.

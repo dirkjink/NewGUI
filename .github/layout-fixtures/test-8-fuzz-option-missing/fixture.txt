@@ -1,3 +1,0 @@
-base: valid-flat
-expect: TEST-8
-A fuzz target in a package, but no preset fuzz that builds it for fuzzing.

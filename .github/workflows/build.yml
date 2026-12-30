@@ -311,22 +311,26 @@ jobs:
   # changed source files and on those that include a changed header
   # (.github/scripts/tidy-changed.py: a build file of a program
   # package or of a library's tests adds that directory's files; one
-  # of the root or a library, .clang-tidy, the presets or vcpkg build the
-  # whole preset, 30 to 40 minutes; the limit of 180 is from clang-tidy 20,
-  # which took 75 to 130; changed comments in CMake files count for
-  # nothing). The whole run for a push to main is tidy.yml's: here it would
-  # hold this workflow's concurrency group for that time, and fewer states of
-  # main would be built as a whole.
+  # of the root or a library, .clang-tidy, the presets or vcpkg select
+  # every file; changed comments in CMake files count for nothing). Every
+  # file took one job 30 to 40 minutes, so six entries with "shard" share the
+  # selected files (the template's guide, "clang-tidy in several jobs"). The
+  # whole run for a push to main is tidy.yml's: here it would hold this
+  # workflow's concurrency group for that time, and fewer states of main
+  # would be built as a whole.
   presets:
-    name: Preset ${{ matrix.preset }} (gcc-13)
+    name: Preset ${{ matrix.run.preset }}${{ matrix.run.shard && format(' {0}', matrix.run.shard) || '' }} (gcc-13)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.preset == 'tidy' && 180 || 45 }}
+    timeout-minutes: ${{ matrix.run.preset == 'tidy' && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
-        preset: ${{ fromJSON(github.event_name == 'pull_request' && '["multi", "shared", "asan", "tidy"]' || '["multi", "shared", "asan", "tsan"]') }}
+        run: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"preset": "multi"}, {"preset": "shared"}, {"preset": "asan"}, {"preset": "tidy", "shard": "1/6"}, {"preset": "tidy", "shard": "2/6"}, {"preset": "tidy", "shard": "3/6"}, {"preset": "tidy", "shard": "4/6"}, {"preset": "tidy", "shard": "5/6"}, {"preset": "tidy", "shard": "6/6"}]'
+          || '[{"preset": "multi"}, {"preset": "shared"}, {"preset": "asan"}, {"preset": "tsan"}]') }}
     env:
       CC: gcc-13
       CXX: g++-13
@@ -336,13 +340,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: ${{ matrix.preset == 'tidy' && '0' || '1' }}
+          fetch-depth: ${{ matrix.run.preset == 'tidy' && '0' || '1' }}
 
       # clang-tidy 23 from PyPI, as tested in docs/TOOLSET.md: the Ubuntu
       # archive ends at 20. Hash-pinned, in a virtual environment (PEP 668)
       # that comes first in PATH, where the preset finds it.
       - name: Install clang-tidy
-        if: matrix.preset == 'tidy'
+        if: matrix.run.preset == 'tidy'
         run: |
           python3 -m venv "$RUNNER_TEMP/tidy"
           "$RUNNER_TEMP/tidy/bin/pip" install --require-hashes -r .github/tidy-requirements.txt
@@ -350,30 +354,31 @@ jobs:
           echo "$RUNNER_TEMP/tidy/bin" >> "$GITHUB_PATH"
 
       - name: Install Xlib's headers
-        if: matrix.preset != 'tidy'
+        if: matrix.run.preset != 'tidy'
         run: .github/scripts/apt-install.sh libx11-dev
 
       # As in the job "skia": SDL3 and Skia's OpenGL backend build against
       # the window system's development headers, the XDND tests against
       # XTest's and XFixes'.
       - name: Install the window system headers
-        if: matrix.preset == 'tidy'
+        if: matrix.run.preset == 'tidy'
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev libxtst-dev libxfixes-dev
 
       # GCC 13's ThreadSanitizer knows no address layout with more than 28
       # random bits and ends the program at its start.
       - name: Lower the randomness of the address layout
-        if: matrix.preset == 'tsan'
+        if: matrix.run.preset == 'tsan'
         run: sudo sysctl vm.mmap_rnd_bits=28
 
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
-          cache-key: ${{ matrix.preset == 'tidy' && 'skia' || matrix.preset }}-gcc-13
+          cache-key: ${{ matrix.run.preset == 'tidy' && 'skia' || matrix.run.preset }}-gcc-13
 
       - name: Configure, build and test
         env:
-          PRESET: ${{ matrix.preset }}
+          PRESET: ${{ matrix.run.preset }}
+          SHARD: ${{ matrix.run.shard }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -391,7 +396,7 @@ jobs:
             tidy)
               cmake --preset tidy
               python3 .github/scripts/tidy-changed.py --build-dir build/tidy \
-                --base "$BASE" --head "$HEAD" ;;
+                --base "$BASE" --head "$HEAD" --shard "$SHARD" ;;
             *)
               cmake --preset "$PRESET" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
               cmake --build --preset "$PRESET"
@@ -927,11 +932,9 @@ jobs:
           done
           exit $status
 
-  # The layout rules of the cmake-canonical template on the repository, then
-  # on the template's fixture trees: each valid tree must pass, each
-  # violation must fail with exactly the rule it is named after (ADR-144).
-  # Reads the sources only, so it runs for every change, like the
-  # formatting check.
+  # The layout rules of the cmake-canonical template on the repository
+  # (ADR-144). Reads the sources only, so it runs for every change, like the
+  # formatting check. The checker's own tests are in the template.
   layout:
     name: Layout
     runs-on: ubuntu-24.04
@@ -946,9 +949,6 @@ jobs:
         run: |
           cmake --version
           cmake -P .github/scripts/check-layout.cmake
-
-      - name: Check the checker on its fixtures
-        run: cmake -P .github/scripts/check-layout-fixtures.cmake
 
   # No C++ file above 1,000 lines of code (ADR-149), except those named in
   # .github/file-size-allowlist.txt; a listed file that is split must leave

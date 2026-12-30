@@ -8,8 +8,8 @@ that builds them
 (translations), [ADR-052](../adr/052-look-plugins.md) (look plugins), [ADR-057](../adr/057-popups-belong-to-window.md) (popups belong to the window), [ADR-071](../adr/071-cursors.md) (cursors), [ADR-081](../adr/081-accessibility.md)
 (accessibility), [ADR-082](../adr/082-scripting.md) (scripting), [ADR-083](../adr/083-remote-control.md) (remote control), [ADR-084](../adr/084-record-and-replay.md) (record and replay), [ADR-087](../adr/087-test-kit.md) (test kit), [ADR-094](../adr/094-core-without-dependencies.md)
 (core without dependencies), [ADR-099](../adr/099-vulnerability-scan.md) (vulnerability scan), [ADR-130](../adr/130-target-names-and-namespaces.md) and [ADR-134](../adr/134-names-of-the-template.md) (names), [ADR-131](../adr/131-export-macros-and-hidden-visibility.md) (export macros), [ADR-132](../adr/132-libunibreak-overlay-port.md)
-(libunibreak overlay port), [ADR-133](../adr/133-documents-in-us-english.md) (documents in US English), [ADR-136](../adr/136-dependencies-without-expat.md) (dependencies without expat); the [CMake
-structure guide](../cmake-project-structure-p1204r0-guide.md); JavaHelp 2.0 as the conceptual model, compared with the
+(libunibreak overlay port), [ADR-133](../adr/133-documents-in-us-english.md) (documents in US English), [ADR-136](../adr/136-dependencies-without-expat.md) (dependencies without expat); the template's
+[structure guide](https://dirkjink.github.io/cmake-canonical/guide/structure/); JavaHelp 2.0 as the conceptual model, compared with the
 source code of JavaHelp 2.0.05 ([section 2.1](#21-compared-with-the-source-code-of-javahelp-2005))
 
 This document describes a help system for NewGUI applications. Its feature set is modeled on JavaHelp 2.0: a help viewer
@@ -195,8 +195,8 @@ The design follows from these properties of NewGUI. Each row names its evidence 
 | The test kit drives applications on the headless platform, finds views by name and by path, lints windows and compares snapshots per look. | [ADR-087](../adr/087-test-kit.md); [`test/driver.hpp:194-208`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/driver.hpp#L194-L208), [`test/lint.hpp:96-120`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/libngui/libngui/test/lint.hpp#L96-L120); [`CONVENTION.md` N6](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n6-tests-evidence-and-api-documentation) | Help is tested like any other part, including a coverage check of the context map ([section 17](#17-tests-and-evidence)). |
 | Code that reads outside data gets a fuzz target. | [TEST-8](https://dirkjink.github.io/cmake-canonical/spec/testing/#test-8) and [`CONVENTION.md` N6](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md#n6-tests-evidence-and-api-documentation) | Package reader, address and selector parsers, the front matter parser and the image decoder get fuzz targets. |
 | There is no stable API yet. | [`README.md:19`](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/README.md#L19) | Help is developed together with libngui and stays in the workspace for now ([section 19.4](#194-when-help-could-move-to-a-repository-of-its-own)). |
-| A repository developed together with this one becomes a package of the workspace, not a submodule. | [CMake structure guide](../cmake-project-structure-p1204r0-guide.md), section "Own repositories: `external/`" ([line 621](https://github.com/dirkjink/NewGUI/blob/f466a2d53f0a2a12da63538638fe9d4153af82f9/docs/cmake-project-structure-p1204r0-guide.md#L621)) | Same as above. |
-| Names, namespaces and package names follow fixed rules. | [ADR-130](../adr/130-target-names-and-namespaces.md), [ADR-134](../adr/134-names-of-the-template.md); [CMake structure guide](../cmake-project-structure-p1204r0-guide.md), [section "Naming"](../cmake-project-structure-p1204r0-guide.md#naming) | Names in this document follow them ([section 19.1](#191-packages-and-targets)). |
+| A repository developed together with this one becomes a package of the workspace, not a submodule. | The template's rule [DEP-14](https://dirkjink.github.io/cmake-canonical/spec/dependencies/#dep-14) and its guide, section ["Own repositories: `external/`"](https://dirkjink.github.io/cmake-canonical/guide/submodules/#external) | Same as above. |
+| Names, namespaces and package names follow fixed rules. | [ADR-130](../adr/130-target-names-and-namespaces.md), [ADR-134](../adr/134-names-of-the-template.md); the template's rule [CMK-7](https://dirkjink.github.io/cmake-canonical/spec/cmake/#cmk-7) and its [structure guide, section "Naming"](https://dirkjink.github.io/cmake-canonical/guide/structure/#naming) | Names in this document follow them ([section 19.1](#191-packages-and-targets)). |
 
 ## 4. Alternatives considered
 
@@ -300,7 +300,7 @@ Help has the size of a medium module of libngui. For comparison, measured at `f4
 `text` 7,320 lines, `layout` 12,097 lines, `widgets` 44,235 lines. The estimate for help is 8,000 to 15,000 lines
 including tests *(estimate, not measured)*. Size is therefore no reason for a repository of its own. Coupling is: the
 GUI part of help uses `TextLayout`, `ColorRole`, `DrawContext`, windows and filters, an API that is not stable yet. The
-[CMake structure guide](../cmake-project-structure-p1204r0-guide.md) covers this case: a repository developed together with this one, with changes in both at once,
+template's rule [DEP-14](https://dirkjink.github.io/cmake-canonical/spec/dependencies/#dep-14) covers this case: a repository developed together with this one, with changes in both at once,
 becomes a package of the workspace. [Section 19.4](#194-when-help-could-move-to-a-repository-of-its-own) names
 measurable criteria for moving parts of help out later.
 
@@ -3683,7 +3683,7 @@ a generated help tree of 1,000 topics and a realistic one of 200.
 
 ### 19.1 Packages and targets
 
-The names follow the naming rules of the [CMake structure guide](../cmake-project-structure-p1204r0-guide.md) ([section "Naming"](../cmake-project-structure-p1204r0-guide.md#naming)) and [ADR-134](../adr/134-names-of-the-template.md). They are provisional
+The names follow the template's naming rules ([CMK-7](https://dirkjink.github.io/cmake-canonical/spec/cmake/#cmk-7), [structure guide, section "Naming"](https://dirkjink.github.io/cmake-canonical/guide/structure/#naming)) and [ADR-134](../adr/134-names-of-the-template.md). They are provisional
 ([D-9](#21-open-decisions)).
 
 | Element | GUI-free core | GUI binding | Compiler |
@@ -3748,7 +3748,7 @@ would add both features; `base` adds `help` so that the core and its tests build
 ### 19.4 When help could move to a repository of its own
 
 It stays in the workspace while it is developed together with libngui. Measurable criteria for moving parts out, with
-the [CMake structure guide](../cmake-project-structure-p1204r0-guide.md)'s mechanism (releases, `external/`):
+the template's mechanism for [repositories of our own](https://dirkjink.github.io/cmake-canonical/guide/submodules/#external) (releases, `external/`):
 
 - **`libngui_helpcore` and `ngui-helpc`:** when a second user outside NewGUI appears, or when the package format has had
   a stable major version for a release cycle. They do not link libngui, so moving them is mechanical: the directories

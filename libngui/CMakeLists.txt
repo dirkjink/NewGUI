@@ -143,6 +143,10 @@ foreach(icon IN ITEMS
     list(GET parts 1 symbol)
     set(input "${PROJECT_SOURCE_DIR}/data/icons/haiku/svg/${file}.svg")
     set(output "${PROJECT_BINARY_DIR}/generated/data/icons/haiku/svg/${file}.svg.cpp")
+    # DEPENDS_EXPLICIT_ONLY, here and for the fonts and sounds: without it
+    # Ninja builds the libraries the target links before the command, which
+    # needs none of them, and .github/scripts/tidy-changed.py, which builds
+    # the generated sources first, would compile all of libngui.
     add_custom_command(
         OUTPUT "${output}"
         COMMAND "${CMAKE_COMMAND}" "-DINPUT=${input}" "-DOUTPUT=${output}"
@@ -151,6 +155,7 @@ foreach(icon IN ITEMS
             -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
         COMMENT "Embedding ${file}.svg"
+        DEPENDS_EXPLICIT_ONLY
         VERBATIM)
     list(APPEND libngui_embedded_icons "${output}")
 endforeach()

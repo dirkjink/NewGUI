@@ -1,4 +1,0 @@
-base: valid-flat
-expect: PLAT-5
-A source that tests a flag with #ifdef, which is true whether the flag is
-true or false.
