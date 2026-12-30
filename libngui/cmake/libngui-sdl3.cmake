@@ -176,6 +176,7 @@ if(LIBNGUI_WITH_SOUND)
                 -P "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             DEPENDS "${input}" "${PROJECT_SOURCE_DIR}/cmake/NguiEmbedFile.cmake"
             COMMENT "Embedding ${sound}.wav"
+            DEPENDS_EXPLICIT_ONLY
             VERBATIM)
         list(APPEND libngui_embedded_sounds "${output}")
     endforeach()
