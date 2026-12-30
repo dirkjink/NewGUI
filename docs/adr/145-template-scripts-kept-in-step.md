@@ -49,7 +49,7 @@ A comparison on 2026-12-19, after PR #454 failed on the layout fixtures, found t
 - **The tests** run in the job "Test rationale" as the step "Test the scripts": `test-tidy-changed.py` and
   `test-reports.py`. The tidy tests gain the license header that the template's file lacks.
 - **clang-tidy in several jobs** (since 2026-12-30, from the template): `tidy-changed.py --shard K/N` analyzes a part
-  of the files and `--all` every file on which a build of the preset runs clang-tidy, without building the rest. Two
+  of the files and `--all` every file on which a build of the preset runs clang-tidy, without building the rest. Six
   jobs each share the files in `build.yml` and in `tidy.yml`.
 - **The gitlinks** are checked in the job "Format and spelling".
 - **Left out for now:** the template's registry cache for vcpkg. NewGUI's Actions caches are above GitHub's limit

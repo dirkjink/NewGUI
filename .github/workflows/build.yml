@@ -313,7 +313,7 @@ jobs:
   # package or of a library's tests adds that directory's files; one
   # of the root or a library, .clang-tidy, the presets or vcpkg select
   # every file; changed comments in CMake files count for nothing). Every
-  # file took one job 30 to 40 minutes, so two entries with "shard" share the
+  # file took one job 30 to 40 minutes, so six entries with "shard" share the
   # selected files (the template's guide, "clang-tidy in several jobs"). The
   # whole run for a push to main is tidy.yml's: here it would hold this
   # workflow's concurrency group for that time, and fewer states of main
@@ -329,7 +329,7 @@ jobs:
       matrix:
         run: >-
           ${{ fromJSON(github.event_name == 'pull_request'
-          && '[{"preset": "multi"}, {"preset": "shared"}, {"preset": "asan"}, {"preset": "tidy", "shard": "1/2"}, {"preset": "tidy", "shard": "2/2"}]'
+          && '[{"preset": "multi"}, {"preset": "shared"}, {"preset": "asan"}, {"preset": "tidy", "shard": "1/6"}, {"preset": "tidy", "shard": "2/6"}, {"preset": "tidy", "shard": "3/6"}, {"preset": "tidy", "shard": "4/6"}, {"preset": "tidy", "shard": "5/6"}, {"preset": "tidy", "shard": "6/6"}]'
           || '[{"preset": "multi"}, {"preset": "shared"}, {"preset": "asan"}, {"preset": "tsan"}]') }}
     env:
       CC: gcc-13
