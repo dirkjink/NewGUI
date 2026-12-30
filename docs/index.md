@@ -22,6 +22,7 @@ A cross-platform UI toolkit in C++23. Its architecture follows the Interface Kit
 | [Concept: typed message fields as templates](concepts/typed-message-fields-concept.md) | decided for 0.2.0, not implemented: `add<T>()` instead of one function per item type in `Message`, options and measurements |
 | [Concept: coroutines](concepts/coroutines-concept.md) | draft: how flows of several steps are written today, and three stages of using coroutines, with their advantages and disadvantages |
 | [Concept: glass surfaces](concepts/liquid-glass-concept.md) | draft: surfaces that blur and bend what lies behind them, as macOS 26 has them (Liquid Glass): what is feasible, what it costs, measurements |
+| [Concept: light that follows the mouse](concepts/light-cone-poc-concept.md) | draft: a proof of concept in which the mouse carries a lamp and raised buttons cast shadows, without a change to the core |
 | [Project structure at a glance](project-structure.md) | layout of the packages and their rules on one page |
 | [Feature toggles](feature-toggles.md) | every build option and environment variable that turns a part on or off, and where it is implemented |
 | [Conventions](project/CONVENTION.md) | the code: the template's conventions with NewGUI's deviations and API rules |
