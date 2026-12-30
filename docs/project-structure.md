@@ -1,6 +1,6 @@
 # Project structure at a glance
 
-A CMake workspace of independent packages in the layout of [P1204R0](https://wg21.link/P1204R0) (Canonical Project Structure), taken from the template [cmake-canonical](https://github.com/dirkjink/cmake-canonical). This page is the short version. The binding rules are the template's [specification](https://dirkjink.github.io/cmake-canonical/spec/) with NewGUI's deviations, summed up in the [conventions](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md); the reasons behind the layout and the CMake rules are in the template's [CMake structure guide](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md).
+A CMake workspace of independent packages in the layout of [P1204R0](https://wg21.link/P1204R0) (Canonical Project Structure), taken from the template [cmake-canonical](https://github.com/dirkjink/cmake-canonical). This page is the short version. The binding rules are the template's [specification](https://dirkjink.github.io/cmake-canonical/spec/) with NewGUI's deviations, summed up in the [conventions](https://github.com/dirkjink/NewGUI/blob/main/CONVENTION.md); the reasons behind the layout and the CMake rules are in the template's [guide](https://dirkjink.github.io/cmake-canonical/guide/structure/).
 
 ## Layout
 
@@ -97,4 +97,4 @@ Versions of CMake, compilers and tools: [Tools](TOOLSET.md).
 - **A functional test:** put it as `<Name>Test.cpp` into the matching group under `libngui/tests/`. In the groups `api`, `gfx`, `layout`, `look`, `platform`, `test` and `text`, `libngui/tests/CMakeLists.txt` collects the files itself; in the others the file is added there.
 - **A module:** a subdirectory of `libngui/libngui/` with the namespace `ngui::<module>`; the sources are still listed in `libngui/CMakeLists.txt`.
 - **A library with its own dependency:** a feature in `vcpkg.json`, an option `LIBNGUI_WITH_*` and a call of `libngui_add_library()` with `EXPORT_HEADER` in `libngui/cmake/libngui-optional-libraries.cmake`; the core stays free of third-party dependencies (ADR-094).
-- **A package:** follow the checklist at the end of the [CMake structure guide](https://github.com/dirkjink/cmake-canonical/blob/main/docs/cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).
+- **A package:** follow the template's guide [Adding a package](https://dirkjink.github.io/cmake-canonical/guide/adding-a-package/#package).

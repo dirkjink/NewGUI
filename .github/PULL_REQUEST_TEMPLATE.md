@@ -16,4 +16,4 @@
       computations with inclusive bounds checked against half-open `Rect` (section 3, rule 1)
 - [ ] Comments: for every rule this PR establishes or moves: **Where is it already
       stated?** (one authoritative place, otherwise a sentence with a reference); for every
-      reference to the specification or conventions: **Did I open the cited section?**
+      rule ID, specification or conventions cited: **Did I open the cited section?**
