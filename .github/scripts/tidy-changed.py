@@ -27,9 +27,10 @@ vcpkg.json and build files change neither the flags nor the dependencies
 of the real build.
 
 A change to the build or to clang-tidy's configuration can change the
-findings of every file; then the script builds the whole preset as
-before (cmake --build <build dir>, with CMAKE_C_CLANG_TIDY and
-CMAKE_CXX_CLANG_TIDY set at configure time). These are .clang-tidy, the
+findings of every file; then the script analyzes every file on which a
+build of the preset runs clang-tidy. Ninja's build graph names them if
+CMAKE_C_CLANG_TIDY and CMAKE_CXX_CLANG_TIDY are set at configure time; the
+rest of the build is left to other jobs. These are .clang-tidy, the
 version of clang-tidy (.github/tidy-requirements.txt),
 CMakePresets.json, the vcpkg manifest and configuration, overlay ports,
 this script and the layout discovery it uses (layout.py), and the build
@@ -58,7 +59,7 @@ a "#" inside a quoted or bracket argument, such as an #include in the code
 of check_cxx_source_compiles(), is text, not a comment, and a change to
 the delimiters of a bracket comment changes which lines are comments.
 
-A push to main and the scheduled runs build the whole preset, so a finding
+A push to main and the scheduled runs analyze every file (--all), so a finding
 that only a full run sees (a header change that alters the findings in a
 file that does not include it) surfaces there.
 
@@ -68,9 +69,13 @@ generated at configure time exist after configuring. The files generated
 during the build are built first, with their generators, because the
 translation units analyzed here include them; nothing else is built.
 
+With --shard K/N the script analyzes only every N-th file, from the K-th on:
+N jobs with K from 1 to N analyze each file once. All of them select the same
+files, sort them and take their part, so none has to know of the others.
+
 Usage: python3 .github/scripts/tidy-changed.py --build-dir build/tidy
-           --base <base sha> --head <head sha> [--clang-tidy clang-tidy]
-           [--jobs N]
+           (--base <base sha> --head <head sha> | --all) [--shard K/N]
+           [--clang-tidy clang-tidy] [--jobs N]
 
 Exits 0 when every analyzed file is clean (or nothing needs analyzing), 1
 when clang-tidy reports a finding or fails, 2 on a usage error.
@@ -84,6 +89,7 @@ import fnmatch
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -439,6 +445,36 @@ def compiled_files(build_dir: Path) -> set[Path]:
     return compiled
 
 
+def analyzed_by_build(build_dir: Path) -> set[Path]:
+    """The files on which a build of \a build_dir runs clang-tidy, from the
+    commands of Ninja's build graph. Foreign code (rule DEP-9) and generated
+    sources (SKIP_LINTING, rule QA-12) have none there."""
+    analyzed: set[Path] = set()
+    for command in ninja(build_dir, "commands"):
+        if "--tidy=" not in command:
+            continue
+        for argument in shlex.split(command):
+            if argument.startswith("--source="):
+                source = argument.removeprefix("--source=")
+                analyzed.add((build_dir / source).resolve())
+    return analyzed
+
+
+def shard_of(text: str) -> tuple[int, int]:
+    """K and N of \a text, "K/N" with 1 <= K <= N."""
+    match = re.fullmatch(r"([0-9]+)/([0-9]+)", text)
+    if match is None or not 1 <= int(match[1]) <= int(match[2]):
+        raise argparse.ArgumentTypeError(f"'{text}' is not K/N with 1 <= K <= N")
+    return int(match[1]), int(match[2])
+
+
+def part_of(selected: list[Path], shard: tuple[int, int]) -> list[Path]:
+    """Every N-th file of the sorted \a selected from the K-th on, for the
+    \a shard (K, N): neighbors, often alike in length, go to different parts."""
+    number, count = shard
+    return selected[number - 1 :: count]
+
+
 def run_clang_tidy(
     clang_tidy: str, build_dir: Path, file: Path
 ) -> tuple[Path, int, str]:
@@ -460,20 +496,68 @@ def run_clang_tidy(
     return file, result.returncode, output
 
 
+def affected_files(
+    changed: list[str],
+    scopes: list[str],
+    compiled: set[Path],
+    generated: dict[Path, str],
+    build_dir: Path,
+    root: Path,
+) -> set[Path]:
+    """The files of \a compiled that the files \a changed can affect, with every
+    one in the directories \a scopes."""
+    headers = {file for file in changed if Path(file).suffix in HEADER_SUFFIXES}
+    sources = {file for file in changed if Path(file).suffix in SOURCE_SUFFIXES}
+    specs = includes_by_file(root) | includes_of_generated(generated)
+    # A changed header of a generator reaches the generated headers through
+    # the generator's sources, so those that include it count as touched.
+    touched = set(changed) | affected_sources(headers, specs)[0]
+    regenerated = regenerated_headers(build_dir, root, generated, touched)
+    if regenerated:
+        print(f"{len(regenerated)} header(s) generated from a changed file")
+        headers |= regenerated
+    if headers:
+        including, seen = affected_sources(headers, specs)
+        sources |= including
+        print(f"{len(headers)} changed header(s), included by "
+              f"{len(seen) - len(headers)} more header(s) and "
+              f"{files(len(including))}")
+
+    for path in compiled:
+        if path.is_relative_to(root):
+            file = path.relative_to(root).as_posix()
+            if file.startswith(tuple(scopes)):
+                sources.add(file)
+    return {
+        path
+        for path in (
+            (root / file).resolve()
+            for file in sources
+            if not file.startswith(SKIPPED_DIRECTORIES)
+        )
+        if path in compiled
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--build-dir", required=True, type=Path)
-    parser.add_argument("--base", required=True)
-    parser.add_argument("--head", required=True)
+    parser.add_argument("--base")
+    parser.add_argument("--head")
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("--shard", type=shard_of, default=(1, 1), metavar="K/N")
     parser.add_argument("--clang-tidy", default="clang-tidy")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     args = parser.parse_args()
+    if args.all == bool(args.base or args.head) or bool(args.base) != bool(args.head):
+        parser.error("either --all or both --base and --head")
 
     root = Path(git("rev-parse", "--show-toplevel").strip())
     layout = discover(root)
     build_dir = args.build_dir.resolve()
-    changed = changed_files(args.base, args.head)
-    print(f"{files(len(changed))} changed")
+    changed = [] if args.all else changed_files(args.base, args.head)
+    if not args.all:
+        print(f"{files(len(changed))} changed")
     fixtures = [file for file in changed if file.startswith(FIXTURES)]
     if fixtures:
         print(f"{files(len(fixtures))} in {FIXTURES} ignored: layout fixtures, never compiled")
@@ -499,10 +583,7 @@ def main() -> int:
             scopes.append(scope)
     if reason is not None:
         print(f"{reason} changed: clang-tidy analyzes every file")
-        sys.stdout.flush()
-        return subprocess.run(
-            ["cmake", "--build", str(build_dir)], check=False
-        ).returncode
+    whole = args.all or reason is not None
 
     generated = generated_files(build_dir, layout)
     if generated:
@@ -515,41 +596,26 @@ def main() -> int:
         if code != 0:
             return code
 
-    headers = {file for file in changed if Path(file).suffix in HEADER_SUFFIXES}
-    sources = {file for file in changed if Path(file).suffix in SOURCE_SUFFIXES}
-    specs = includes_by_file(root) | includes_of_generated(generated)
-    # A changed header of a generator reaches the generated headers through
-    # the generator's sources, so those that include it count as touched.
-    touched = set(changed) | affected_sources(headers, specs)[0]
-    regenerated = regenerated_headers(build_dir, root, generated, touched)
-    if regenerated:
-        print(f"{len(regenerated)} header(s) generated from a changed file")
-        headers |= regenerated
-    if headers:
-        including, seen = affected_sources(headers, specs)
-        sources |= including
-        print(f"{len(headers)} changed header(s), included by "
-              f"{len(seen) - len(headers)} more header(s) and "
-              f"{files(len(including))}")
-
     compiled = compiled_files(build_dir)
-    for path in compiled:
-        if path.is_relative_to(root):
-            file = path.relative_to(root).as_posix()
-            if file.startswith(tuple(scopes)):
-                sources.add(file)
     selected = sorted(
-        path
-        for path in (
-            (root / file).resolve()
-            for file in sources
-            if not file.startswith(SKIPPED_DIRECTORIES)
-        )
-        if path in compiled
+        analyzed_by_build(build_dir)
+        if whole
+        else affected_files(changed, scopes, compiled, generated, build_dir, root)
     )
+    if whole and not selected:
+        print("the build runs clang-tidy on no file: configure it with "
+              "CMAKE_CXX_CLANG_TIDY", file=sys.stderr)
+        return 2
     if not selected:
         print("No compiled file is affected: nothing to analyze")
         return 0
+    number, count = args.shard
+    if count > 1:
+        total = len(selected)
+        selected = part_of(selected, args.shard)
+        print(f"part {number} of {count}: {len(selected)} of {files(total)}")
+        if not selected:
+            return 0
     print(f"clang-tidy analyzes {files(len(selected))}")
     sys.stdout.flush()
 
