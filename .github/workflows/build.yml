@@ -927,11 +927,9 @@ jobs:
           done
           exit $status
 
-  # The layout rules of the cmake-canonical template on the repository, then
-  # on the template's fixture trees: each valid tree must pass, each
-  # violation must fail with exactly the rule it is named after (ADR-144).
-  # Reads the sources only, so it runs for every change, like the
-  # formatting check.
+  # The layout rules of the cmake-canonical template on the repository
+  # (ADR-144). Reads the sources only, so it runs for every change, like the
+  # formatting check. The checker's own tests are in the template.
   layout:
     name: Layout
     runs-on: ubuntu-24.04
@@ -946,9 +944,6 @@ jobs:
         run: |
           cmake --version
           cmake -P .github/scripts/check-layout.cmake
-
-      - name: Check the checker on its fixtures
-        run: cmake -P .github/scripts/check-layout-fixtures.cmake
 
   # No C++ file above 1,000 lines of code (ADR-149), except those named in
   # .github/file-size-allowlist.txt; a listed file that is split must leave

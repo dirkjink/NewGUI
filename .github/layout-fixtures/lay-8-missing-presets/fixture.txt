@@ -1,4 +1,0 @@
-base: valid-nested
-expect: LAY-8
-remove: workspaces/dsl/CMakePresets.json
-A nested workspace without CMakePresets.json, the marker that tells a workspace from a package.

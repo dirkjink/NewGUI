@@ -1,4 +1,0 @@
-base: valid-no-vcpkg
-expect: LAY-6
-A *.cmake file beside the workspace's CMakeLists.txt, included by it, that
-reaches outside the workspace.

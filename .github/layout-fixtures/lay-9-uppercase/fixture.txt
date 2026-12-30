@@ -1,4 +1,0 @@
-base: valid-nested
-expect: LAY-9
-A nested workspace that defines a target, with the command in upper case:
-CMake's command names are case-insensitive.

@@ -24,10 +24,12 @@ translations (PR #453, LAY-3) settled:
 
 **NewGUI runs the template's layout check, and the programs and tests reach nothing outside their package.**
 
-- **The check:** `check-layout.cmake`, `layout.cmake`, `check-layout-fixtures.cmake` and the fixture trees in
-  `.github/layout-fixtures/` are the template's. Only the copyright line, a note on their origin and, in the
-  checker, the link to the rules differ. The job "Layout" runs them for every change and is part of the required
-  check "Build".
+- **The check:** `check-layout.cmake` and `layout.cmake` are the template's. Only the copyright line, a note on
+  their origin and, in the checker, the link to the rules differ. The job "Layout" runs the check for every change
+  and is part of the required check "Build".
+- **The checker's own tests** (`check-layout-fixtures.cmake` and the trees in `.github/layout-fixtures/`) stay in the
+  template since 2026-12-30, as the template decided: the checker changes only there. Until then NewGUI ran a copy
+  of them. Who changes the checker changes it in the template.
 - **Compiler settings from the presets:** the programs and libngui's tests no longer call `ngui_configure_target()`.
   - **C++23** comes with `ngui::ngui`, which requires it `PUBLIC`.
   - **The presets** set `CMAKE_CXX_EXTENSIONS` off. `ci-msvc`, `shared-msvc` and `skia-msvc` add

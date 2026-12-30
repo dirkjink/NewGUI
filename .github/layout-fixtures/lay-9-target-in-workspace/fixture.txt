@@ -1,3 +1,0 @@
-base: valid-nested
-expect: LAY-9
-A nested workspace that defines a target of its own.

@@ -1,3 +1,0 @@
-base: valid-nested
-expect: DEP-2
-The nested workspace requests zlib, which the root manifest does not.
