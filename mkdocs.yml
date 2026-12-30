@@ -66,6 +66,7 @@ nav:
           - Remote control outside the core: concepts/remote-control-and-core-boundaries.md
           - Typed message fields as templates: concepts/typed-message-fields-concept.md
           - Coroutines: concepts/coroutines-concept.md
+          - Glass surfaces (Liquid Glass): concepts/liquid-glass-concept.md
       - Contributing: project/CONTRIBUTING.md
       - Conventions: project/CONVENTION.md
       - Public names after the switch: naming/api-names.md
