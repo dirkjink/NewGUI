@@ -57,5 +57,5 @@ more, because the template had since adopted them:
 
 **Neutral:**
 
-- The CMake structure guide in `docs/` is still a copy of the template's former guide. Its references to the
-  conventions now cite rule IDs. Replacing it with the template's guide is a decision of its own.
+- The CMake structure guide in `docs/`, a copy of the template's former guide, was removed on 2026-12-30: the
+  template keeps its guide on its site only (its decision 0006), and NewGUI's documents link there.

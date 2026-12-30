@@ -12,7 +12,7 @@ change can affect:
 - every changed source file that compile_commands.json compiles, except
   foreign code in third_party/ and external/, which the build compiles
   without clang-tidy (CMAKE_C_CLANG_TIDY and CMAKE_CXX_CLANG_TIDY "" in
-  its block(), rule 7 of the CMake structure guide);
+  its block(), the template's rule DEP-9);
 - every source file that includes a changed header, directly or through
   other headers (the project's own #include lines, matched by path suffix,
   so a few more files than needed may be analyzed, never fewer);
