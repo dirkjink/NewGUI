@@ -60,8 +60,8 @@ const ScopedEnvironment frame_trace("NGUI_TRACE_FRAME", "1");
 
 // The StubDecorator with strips of 4 around the content and the title bar
 // where the primary button resizes, one more strip that names no border,
-// its buttons always there, and the last 8 × 8 of the content its right
-// bottom corner.
+// its buttons always there, the zoom button reaching over the strip at the
+// top, and the last 8 × 8 of the content its right bottom corner.
 class RingDecorator : public StubDecorator {
  public:
   using StubDecorator::StubDecorator;
@@ -100,7 +100,7 @@ class RingDecorator : public StubDecorator {
       case Region::minimize_button:
         return {24, -20, 40, -4};
       case Region::zoom_button:
-        return {44, -20, 60, -4};
+        return {44, -28, 60, -4};
       default:
         return {0, 0, 0, 0};
     }
@@ -364,6 +364,57 @@ TEST(WindowFrameTrackingTest, EveryBorderAndCornerResizesWithItsCursor) {
                          StandardCursor::resize_north_east_south_west,
                          StandardCursor::system_default}));
   EXPECT_EQ(dragged, expected);
+}
+
+TEST(WindowFrameTrackingTest, AButtonOverAnEdgeThatResizesStaysAButton) {
+  // What is tested: A window whose zoom button reaches over the strip that
+  //   resizes at the top (RingDecorator): the mouse moved onto the button
+  //   there and onto the strip beside it; the button pressed there, the
+  //   mouse moved off it by 10 upwards and released; the same with the
+  //   secondary button; the button clicked there; the primary drag again on
+  //   a window that can be resized but not zoomed.
+  // Success criteria: The button shows the arrow, the strip beside it the
+  //   resize cursor. The primary drag leaves the frame as it was, the
+  //   secondary one grows it by 10 at the top, the click zooms the window.
+  //   The window that cannot be zoomed moves by 10, keeping its size.
+  // Why it matters: In looks whose buttons fill the corners of the frame
+  //   (Workbench) a click on the outer pixels of the close button resized
+  //   the window instead of closing it; under Wayland, where the window
+  //   system resizes, the buttons came first already (LookFrame::layout()).
+  //
+  // Given
+  const TestEnvironment environment;
+  const RingFrame look;
+  constexpr gfx::Point on_button{52, -26};
+  constexpr gfx::Point beside{100, -26};
+
+  // When
+  std::vector<StandardCursor> cursors;
+  gfx::Rect start{};
+  gfx::Rect primary{};
+  gfx::Rect secondary{};
+  gfx::Rect clicked{};
+  {
+    RingApp app;
+    cursors = {app.cursor_at(on_button), app.cursor_at(beside)};
+    start = app.frame();
+    primary = app.drag(on_button, {0, -10});
+    secondary = app.drag(on_button, {0, -10}, 2);
+    clicked = app.drag(on_button, {0, 0});
+  }
+  RingApp fixed(WindowFlag::not_zoomable);
+  const gfx::Rect fixed_start = fixed.frame();
+  const gfx::Rect fixed_dragged = fixed.drag(on_button, {0, -10});
+
+  // Then
+  EXPECT_EQ(cursors,
+            (std::vector<StandardCursor>{StandardCursor::system_default,
+                                         StandardCursor::resize_north_south}));
+  EXPECT_EQ(primary, start);
+  EXPECT_EQ(secondary, grown(primary, 0, -10, 0, 0));
+  EXPECT_GT(clicked.width(), secondary.width());
+  EXPECT_GT(clicked.height(), secondary.height());
+  EXPECT_EQ(fixed_dragged, grown(fixed_start, 0, -10, 0, -10));
 }
 
 TEST(WindowFrameTrackingTest, TheSecondaryButtonResizesAtTheTop) {

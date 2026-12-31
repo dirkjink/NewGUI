@@ -210,7 +210,8 @@ class LIBNGUI_EXPORT WindowDecorator {
   /// the window, by a border or corner, as macOS's windows do at every edge.
   /// None by default: Haiku moves a window by its borders and resizes it there
   /// with the secondary button. The areas belong to the footprint(), so that
-  /// the window gets the mouse there.
+  /// the window gets the mouse there. Where an area lies under one of the
+  /// frame's buttons, the button gets the mouse.
   /// \return The areas with the border or corner each one moves; empty by
   /// default.
   [[nodiscard]] virtual std::vector<ResizeArea> resize_areas() const;
