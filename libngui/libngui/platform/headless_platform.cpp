@@ -95,13 +95,13 @@ struct HeadlessWindow::Shared {
 
   // Tells the windows that are no popups the screen as it is; `lock` is held.
   void send_screen_changed() const {
-    Message changed(msg_screen_changed);
-    (void)changed.add_rect("frame",
+    Message message(msg_screen_changed);
+    (void)message.add_rect("frame",
                            {0, 0, screen.w / ui_scale, screen.h / ui_scale});
-    (void)changed.add_float("scale", scale * ui_scale);
+    (void)message.add_float("scale", scale * ui_scale);
     for (const HeadlessWindow* window : windows) {
       if (!window->is_popup()) {
-        (void)window->send(changed);
+        (void)window->send(message);
       }
     }
   }
