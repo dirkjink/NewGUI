@@ -1,0 +1,121 @@
+// SPDX-FileCopyrightText: 2026 The NewGUI Authors
+//
+// SPDX-License-Identifier: MIT
+
+// The arithmetic between SDL's units and logical pixels (ADR-165).
+
+#include <libngui/platform/sdl3/private/interface_scale.hpp>
+
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <limits>
+
+namespace {
+
+using namespace ngui;
+using namespace ngui::platform::details;
+
+TEST(InterfaceScaleTest, AScreenKeepsItsOriginAndIsDividedFromThere) {
+  // What is tested: to_logical() and from_logical() for a screen that begins
+  // at (1920, 0) with 3840 x 2160 units at 200 %, beside one of 1920 x 1080
+  // at 100 %; a point at (2920, 500) there and back.
+  // Success criteria: The screen becomes {1920, 0, 3840, 1080}: it still
+  // begins where the other one ends. The point becomes (2420, 250) and
+  // comes back as it was.
+  // Why it matters: Divided as a whole, the second screen would begin at
+  // 960, inside the first one, and a position would name two places.
+  //
+  // Given
+  const DesktopScale screen{.origin = {1920, 0}, .scale = 2};
+
+  // When
+  const gfx::Rect area = to_logical(gfx::Rect{1920, 0, 5760, 2160}, screen);
+  const gfx::Point point = to_logical(gfx::Point{2920, 500}, screen);
+
+  // Then
+  EXPECT_EQ(area, (gfx::Rect{1920, 0, 3840, 1080}));
+  EXPECT_EQ(point, (gfx::Point{2420, 250}));
+  EXPECT_EQ(from_logical(point, screen), (gfx::Point{2920, 500}));
+}
+
+TEST(InterfaceScaleTest, AWindowGetsBackTheSizeItAskedFor) {
+  // What is tested: units_of() and logical_of() for every length from 1 to
+  // 2000 at 100, 125, 150, 175 and 200 %: a length asked for, and units the
+  // user gave the window, converted to a length and back.
+  // Success criteria: The length asked for comes back exactly. The units of
+  // the user give a length that has the same units again. Units that no
+  // known length has are divided: 801 at 125 % are 640.8, but 641 for a
+  // window that asked for 641. An unlimited or infinite known length is
+  // passed over.
+  // Why it matters: A window told 640.8 for its 641 shortens a label with
+  // "…", and one whose size drifts with every conversion grows or shrinks
+  // by itself.
+  //
+  // Given
+  const std::array<float, 5> scales = {1.0F, 1.25F, 1.5F, 1.75F, 2.0F};
+
+  // When
+  int wrong = 0;
+  for (const float scale : scales) {
+    for (int length = 1; length <= 2000; length++) {
+      const auto asked = static_cast<float>(length);
+      if (logical_of(units_of(asked, scale), scale, {asked}) != asked) {
+        wrong++;
+      }
+      if (units_of(logical_of(length, scale, {}), scale) != length) {
+        wrong++;
+      }
+    }
+  }
+
+  // Then
+  EXPECT_EQ(wrong, 0);
+  EXPECT_FLOAT_EQ(logical_of(801, 1.25F, {}), 640.8F);
+  EXPECT_EQ(logical_of(801, 1.25F, {300.0F, 641.0F}), 641.0F);
+  EXPECT_EQ(
+      logical_of(300, 1.5F, {std::numeric_limits<float>::infinity(), 1.0e30F}),
+      200.0F);
+}
+
+TEST(InterfaceScaleTest, APositionBelongsToTheNearestScreen) {
+  // What is tested: nearest_screen() for {0, 0, 1280, 720} and {1920, 0,
+  // 3840, 1080}, screens with a gap between them: points in each, in the
+  // gap near either, above the second; and without screens.
+  // Success criteria: The screen with the point, else the nearer one; 0
+  // without screens.
+  // Why it matters: At a scale above 1 there are gaps between the screens;
+  // a window placed there must still open on a screen, at that screen's
+  // scale.
+  //
+  // Given
+  const std::array<gfx::Rect, 2> screens = {gfx::Rect{0, 0, 1280, 720},
+                                            gfx::Rect{1920, 0, 3840, 1080}};
+
+  // When / Then
+  EXPECT_EQ(nearest_screen(screens, {100, 100}), 0U);
+  EXPECT_EQ(nearest_screen(screens, {2000, 900}), 1U);
+  EXPECT_EQ(nearest_screen(screens, {1300, 100}), 0U);
+  EXPECT_EQ(nearest_screen(screens, {1900, 100}), 1U);
+  EXPECT_EQ(nearest_screen(screens, {2500, -50}), 1U);
+  EXPECT_EQ(nearest_screen({}, {1, 1}), 0U);
+}
+
+TEST(InterfaceScaleTest, AScaleThatIsNoneCountsAsOne) {
+  // What is tested: usable_factor() of 1.5, 0, -1, NaN and infinity.
+  // Success criteria: 1.5 stays, the others become 1.
+  // Why it matters: SDL gives 0 for a scale it cannot tell, and positions
+  // are divided by it.
+  //
+  // When / Then
+  EXPECT_EQ(usable_factor(1.5F), 1.5F);
+  EXPECT_EQ(usable_factor(0.0F), 1.0F);
+  EXPECT_EQ(usable_factor(-1.0F), 1.0F);
+  EXPECT_EQ(usable_factor(std::numeric_limits<float>::quiet_NaN()), 1.0F);
+  EXPECT_EQ(usable_factor(std::numeric_limits<float>::infinity()), 1.0F);
+}
+
+}  // namespace

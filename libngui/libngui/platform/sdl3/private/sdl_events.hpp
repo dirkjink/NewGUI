@@ -48,6 +48,12 @@ struct TranslationContext {
   std::function<float(SDL_WindowID)> scale;  // device pixels per logical pixel
   std::uint32_t drop_data = 0;               // the event type of a DropPayload,
                                              // 0 for none
+  // SDL's units per logical pixel (ADR-165): SDL's positions and sizes are
+  // divided by it; 1 without the function
+  std::function<float(SDL_WindowID)> interface_scale;
+  // The window's content area as it is now, in logical pixels on the
+  // desktop; nullopt for none. Without the function, SDL's own numbers count.
+  std::function<std::optional<gfx::Rect>(SDL_WindowID)> frame;
   // The logical size of a window whose scale is not the one it was told
   // last; nullopt for a window that knows its scale, and for none.
   std::function<std::optional<gfx::Size>(SDL_WindowID)> rescaled;
@@ -66,7 +72,8 @@ Message drop_message(std::uint32_t what, gfx::Point where, Clock::Time when);
 Message drop_data_message(std::span<const extension::DragItem> items,
                           gfx::Point where, Clock::Time when);
 
-// The messages of \a events, in order. A key down followed by the text it
+// The messages of \a events, in order, their positions and sizes in logical
+// pixels. A key down followed by the text it
 // typed becomes one msg_key_down with "bytes"; text on its own becomes a
 // msg_key_down with key 0. A change of a window's pixel size or display
 // scale becomes a msg_window_resized with the size the window has and the new

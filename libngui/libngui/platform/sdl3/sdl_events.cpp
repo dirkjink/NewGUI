@@ -14,6 +14,7 @@
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/application_link.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/platform/sdl3/private/interface_scale.hpp>
 #include <libngui/private/foundation/utf8_text.hpp>
 
 #include <SDL3/SDL_mouse.h>
@@ -93,13 +94,22 @@ Message stamped(std::uint32_t what, const TranslationContext& context) {
   return stamped(what, context.when);
 }
 
-Message mouse_message(std::uint32_t what, float x, float y,
+Message mouse_message(std::uint32_t what, gfx::Point where,
                       MouseButtons buttons, const TranslationContext& context) {
   Message message = stamped(what, context);
-  (void)message.add_point("where", {x, y});
+  (void)message.add_point("where", where);
   (void)add_mouse_buttons(message, buttons);
   (void)add_modifiers(message, context.modifiers);
   return message;
+}
+
+// SDL's position \a where in the window \a id, in logical pixels.
+gfx::Point logical_position(const TranslationContext& context, SDL_WindowID id,
+                            gfx::Point where) {
+  const float scale = context.interface_scale
+                          ? usable_factor(context.interface_scale(id))
+                          : 1.0F;
+  return {where.x / scale, where.y / scale};
 }
 
 MouseButtons button_bit(std::uint8_t button) {
@@ -209,13 +219,14 @@ void append_drop_payload(const SDL_Event& event,
                          const TranslationContext& context,
                          std::vector<TranslatedEvent>& translated) {
   if (const auto* payload = static_cast<const DropPayload*>(event.user.data1)) {
-    translated.push_back({.window = event.user.windowID,
-                          .message = drop_data_message(
-                              payload->items, payload->where, context.when)});
+    const gfx::Point where =
+        logical_position(context, event.user.windowID, payload->where);
     translated.push_back(
         {.window = event.user.windowID,
-         .message =
-             drop_message(msg_drop_complete, payload->where, context.when)});
+         .message = drop_data_message(payload->items, where, context.when)});
+    translated.push_back(
+        {.window = event.user.windowID,
+         .message = drop_message(msg_drop_complete, where, context.when)});
   }
 }
 
@@ -226,8 +237,10 @@ Message mouse_button_message(const SDL_MouseButtonEvent& button,
   const MouseButtons bit = button_bit(button.button);
   const MouseButtons buttons =
       button.down ? (context.buttons | bit) : (context.buttons & ~bit);
-  Message message = mouse_message(button.down ? msg_mouse_down : msg_mouse_up,
-                                  button.x, button.y, buttons, context);
+  Message message = mouse_message(
+      button.down ? msg_mouse_down : msg_mouse_up,
+      logical_position(context, button.windowID, {button.x, button.y}), buttons,
+      context);
   if (button.down) {
     (void)message.add_int32("clicks", button.clicks);
   }
@@ -338,9 +351,17 @@ Message window_resized_message(const SDL_WindowEvent& window,
                                const TranslationContext& context) {
   // The logical size; the pixel size follows from it and the
   // scale.
+  gfx::Point size = logical_position(
+      context, window.windowID,
+      {static_cast<float>(window.data1), static_cast<float>(window.data2)});
+  if (context.frame) {
+    if (const std::optional<gfx::Rect> frame = context.frame(window.windowID)) {
+      size = {frame->width(), frame->height()};
+    }
+  }
   Message message = stamped(msg_window_resized, context);
-  (void)message.add_float("width", static_cast<float>(window.data1));
-  (void)message.add_float("height", static_cast<float>(window.data2));
+  (void)message.add_float("width", size.x);
+  (void)message.add_float("height", size.y);
   (void)message.add_float(
       "be:scale", context.scale ? context.scale(window.windowID) : 1.0F);
   return message;
@@ -393,7 +414,9 @@ Message sdl_drop_message(const SDL_Event& event,
   } else if (event.type == SDL_EVENT_DROP_TEXT) {
     what = msg_drop_text;
   }
-  Message message = drop_message(what, {drop.x, drop.y}, context.when);
+  Message message = drop_message(
+      what, logical_position(context, drop.windowID, {drop.x, drop.y}),
+      context.when);
   if (drop.data != nullptr) {
     if (what == msg_drop_file) {
       (void)message.add_string("path", drop.data);
@@ -427,7 +450,9 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         const SDL_MouseMotionEvent& motion = event.motion;
         translated.push_back(
             {.window = motion.windowID,
-             .message = mouse_message(msg_mouse_moved, motion.x, motion.y,
+             .message = mouse_message(msg_mouse_moved,
+                                      logical_position(context, motion.windowID,
+                                                       {motion.x, motion.y}),
                                       buttons_of(motion.state), context)});
         break;
       }
@@ -468,8 +493,15 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
       case SDL_EVENT_WINDOW_MOVED: {
         const SDL_WindowEvent& window = event.window;
         Message message = stamped(msg_window_moved, context);
-        (void)message.add_point("where", {static_cast<float>(window.data1),
-                                          static_cast<float>(window.data2)});
+        gfx::Point where = {static_cast<float>(window.data1),
+                            static_cast<float>(window.data2)};
+        if (context.frame) {
+          if (const std::optional<gfx::Rect> frame =
+                  context.frame(window.windowID)) {
+            where = {frame->x0, frame->y0};
+          }
+        }
+        (void)message.add_point("where", where);
         translated.push_back(
             {.window = window.windowID, .message = std::move(message)});
         break;
@@ -497,7 +529,7 @@ std::vector<TranslatedEvent> translate(std::span<const SDL_Event> events,
         break;
       }
       case SDL_EVENT_WINDOW_MOUSE_LEAVE: {
-        Message message = mouse_message(msg_mouse_moved, -1, -1, {}, context);
+        Message message = mouse_message(msg_mouse_moved, {-1, -1}, {}, context);
         (void)message.add_bool("be:exited", true);
         translated.push_back(
             {.window = event.window.windowID, .message = std::move(message)});

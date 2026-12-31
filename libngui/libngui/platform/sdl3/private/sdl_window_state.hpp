@@ -13,7 +13,10 @@
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/int_rect.hpp>
+#include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
+#include <libngui/layout/layout_utils.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
@@ -79,10 +82,23 @@ struct WindowState {
     gfx::Rect frame = {0, 0, 0, 0};
     // the window with the window system's frame, if SDL tells it
     std::optional<gfx::Rect> outer;
+    // device pixels per logical pixel: the pixel density times
+    // interface_scale
     float scale = 1;
+    // SDL's units per logical pixel (ADR-165), a popup's its parent's
+    float interface_scale = 1;
+    // the content area in SDL's units; frame is the same in logical pixels
+    gfx::Rect native_frame = {0, 0, 0, 0};
+    // What the window asked for or was told last, in logical pixels: its
+    // size, its limits, and its position on the desktop, a popup's relative
+    // to its parent's content area.
+    gfx::Size asked_size = {0, 0};
+    gfx::Size min_size = {0, 0};
+    gfx::Size max_size = {layout::size_unlimited, layout::size_unlimited};
+    gfx::Point asked_position = {0, 0};
     // the scale its window knows: scale() when the window was made, then the
-    // "be:scale" of the last msg_window_resized sent to it. A pixel density
-    // that differs from it is told (translation_context()).
+    // "be:scale" of the last msg_window_resized sent to it. A scale that
+    // differs from it is told (translation_context()).
     float told_scale = 1;
     // its kind, display and window do not change; size and scale are
     // geometry, written with every change of it

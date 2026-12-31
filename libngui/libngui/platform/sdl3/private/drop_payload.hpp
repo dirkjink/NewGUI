@@ -28,7 +28,7 @@ namespace ngui::platform::details {
 
 struct DropPayload {
   std::vector<extension::DragItem> items;
-  gfx::Point where;  // in the window's content, logical pixels
+  gfx::Point where;  // in the window's content, SDL's units
 };
 
 }  // namespace ngui::platform::details

@@ -40,7 +40,8 @@
 
 namespace ngui::platform::extension {
 
-/// A screen.
+/// A screen. Between screens there may be gaps: with a scaling of the display
+/// its size in logical pixels is smaller, while its origin stays (ADR-165).
 struct DisplayInfo {
   gfx::Rect frame{};     ///< Its area on the desktop, logical pixels.
   float scale = 1;       ///< Device pixels per logical pixel.
