@@ -22,7 +22,7 @@ The presets turn off CMake's scan for C++ modules (`CMAKE_CXX_SCAN_FOR_MODULES=O
 | --- | --- | --- | --- |
 | GCC | 13, 14 | 13.3.0 (CI: jobs `Linux (gcc-13)`, the presets `asan`, `tsan`, `multi`, `shared`, `tidy`, `docs`; locally), 14.2.0 (CI: `Linux (gcc-14)`) | |
 | Clang | 19, 20 | 19.1.1 (CI: `Linux (clang-19)`, `Reproducible (clang-19)`), 20.1.2 (CI: `Linux (clang-20)`, fuzzing; locally) | 17 and 18 have no `std::expected` with the GNU standard library |
-| MSVC | 2022 (17.x) | 19.44.35230 from Visual Studio 2022 17.14 (CI: `Windows (msvc-2022)`, `Windows (msvc-2022, DLLs)`, `Windows (skia, msvc-2022)`) | Own presets (`ci-msvc`, `shared-msvc`, `skia-msvc`) with `/W4` instead of the GCC/Clang flags |
+| MSVC | 2022 (17.14) | 19.44.35230 from Visual Studio 2022 17.14 (CI: `Windows (msvc-2022)`, `Windows (msvc-2022, DLLs)`, `Windows (skia, msvc-2022)`) | Own presets (`ci-msvc`, `shared-msvc`, `skia-msvc`) with `/W4` instead of the GCC/Clang flags; 19.37 (17.7) rejects a lambda with `mutable` but no parameter list (C++23), versions in between are not determined |
 | Apple Clang | Xcode 16 or newer | AppleClang 17.0.0 from Xcode 16.4 (CI: `macOS (apple-clang)`, `macOS (skia, apple-clang)`) | Lower bound as set in `CONVENTION.md`, section N1 |
 
 ## Code quality tools
@@ -57,6 +57,20 @@ The docs site (preset `docs`, `.github/workflows/docs.yml`). The Python tools ar
 | macOS (macOS 15, Apple Silicon) | `macos-15-arm64`, version 20261130.0572.1 (macOS 15.8.2) | tested in CI, temporarily only as a warning in the required check |
 
 The runner images change weekly; their software lists are linked from the start of every job log (*Runner Image*, *Included Software*). GCC 13 and 14 come with the Ubuntu image; Clang 19 and 20 are installed by the jobs from the Ubuntu archive, clang-tidy 23 from PyPI: `pip install --require-hashes -r .github/tidy-requirements.txt`, best in a virtual environment.
+
+## Building on Windows
+
+Visual Studio 2022 needs the workload "Desktop development with C++". Set up vcpkg as in [VCPKG.md](VCPKG.md), then build in the "x64 Native Tools Command Prompt for VS 2022", here with the demo programs and vcpkg in `C:\DEV\vcpkg`:
+
+```bat
+set VCPKG_ROOT=C:\DEV\vcpkg
+cmake --preset skia-msvc
+cmake --build --preset skia-msvc
+build\skia-msvc\ngui_demo\ngui-demo.exe
+```
+
+- **Set `VCPKG_ROOT` in every new prompt:** the prompt replaces a value from the user's environment with the vcpkg that comes with Visual Studio.
+- **Known test failures:** where Windows is set to a decimal comma (such as German), `DecimalSpinnerTest.RangeStepEnablingAndAccessibleInfo` and `DecimalSpinnerTest.ValuesFollowPrecisionAndStep` fail, because they expect a decimal point (`2.50`, not `2,50`). `cmake --workflow` then ends with an error, although the programs are built.
 
 ## Changing a version
 
