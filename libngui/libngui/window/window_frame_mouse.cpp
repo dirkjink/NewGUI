@@ -119,10 +119,21 @@ ResizedBorders resized_borders(look::WindowDecorator::Region region) {
   return borders;
 }
 
+// Whether \a region is one of the frame's buttons.
+bool is_button(look::WindowDecorator::Region region) {
+  using Region = look::WindowDecorator::Region;
+  return region == Region::close_button || region == Region::zoom_button ||
+         region == Region::minimize_button;
+}
+
 // The region of the first resize area of \a decorator that contains
-// \a where, if one does.
+// \a where, if one does. None on a button: a button over an edge that
+// resizes stays a button, as LookFrame::layout() tells the window system.
 std::optional<look::WindowDecorator::Region> resize_area_at(
     const look::WindowDecorator& decorator, gfx::Point where) {
+  if (is_button(decorator.region_at(where))) {
+    return std::nullopt;
+  }
   for (const look::WindowDecorator::ResizeArea& area :
        decorator.resize_areas()) {
     if (area.rect.contains(where)) {
