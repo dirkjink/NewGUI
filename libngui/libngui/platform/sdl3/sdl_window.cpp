@@ -21,7 +21,6 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/cpu_presenter.hpp>
@@ -183,7 +182,7 @@ void SdlWindow::set_frame_layout(const extension::WindowFrameLayout& layout) {
     state_->hits.installed = true;
   }
   // NewGUI (18.16): clicks through a shadow around the frame
-  run_on_main([state = state_, input = layout.input]() mutable {
+  run_on_main([state = state_, input = layout.input] mutable {
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);

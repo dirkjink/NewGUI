@@ -409,6 +409,7 @@ Application::Application(std::string_view signature, int argc, char** argv)
   accent_color_from_environment();
   details::system_fonts_from_environment();
   blending_from_environment();
+  details::ui_scale_from_environment();
   command_key_from_environment();
   // Remote control only when asked (rule T4): here by the environment.
   if (details::environment_switch("NGUI_REMOTE_CONTROL")) {
@@ -460,6 +461,8 @@ std::expected<void, Error> Application::use_platform(
   }
   platform_ = std::move(platform);
   platform_->set_app_metadata(app_metadata_);
+  // before the first window is made
+  platform_->set_ui_scale(ui_scale());
   // before the first window measures its text
   if (details::apply_system_fonts(platform_.get())) {
     details::post_to_windows(msg_look_changed);
@@ -558,6 +561,8 @@ int Application::run() {
     }
     // the process's cursor on the new platform
     details::CursorState::get_default().platform_changed();
+    // set since use_platform()
+    details::apply_ui_scale();
     // the colors of the system's choice
     details::apply_color_scheme();
     // the look or the setting may have changed since use_platform()

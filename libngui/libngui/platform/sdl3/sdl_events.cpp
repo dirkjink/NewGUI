@@ -8,6 +8,7 @@
 #include <libngui/clock.hpp>
 #include <libngui/details/platform_config.hpp>
 #include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>

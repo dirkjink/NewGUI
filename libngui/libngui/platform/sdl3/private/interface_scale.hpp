@@ -20,10 +20,15 @@ namespace ngui::platform::details {
 
 // How SDL's desktop coordinates on one screen become logical ones: the
 // distance from the screen's origin is divided by its scale, the origin
-// stays. Screens so never overlap while no scale is below 1.
+// stays. Screens so never overlap while no scale is below 1. The user's scale
+// is the same on all screens and divides the whole.
 struct DesktopScale {
   gfx::Point origin = {0, 0};  // of the screen, in SDL's units
-  float scale = 1;             // SDL's units per logical pixel
+  float scale = 1;             // the system's scale of the screen
+  float user = 1;              // Application::ui_scale()
+
+  // SDL's units per logical pixel.
+  [[nodiscard]] float interface_scale() const { return scale * user; }
 };
 
 // \a scale if it can be divided by, else 1.
@@ -32,13 +37,17 @@ inline float usable_factor(float scale) {
 }
 
 inline gfx::Point to_logical(gfx::Point where, const DesktopScale& screen) {
-  return {screen.origin.x + ((where.x - screen.origin.x) / screen.scale),
-          screen.origin.y + ((where.y - screen.origin.y) / screen.scale)};
+  const auto logical = [&screen](float value, float origin) {
+    return (origin + ((value - origin) / screen.scale)) / screen.user;
+  };
+  return {logical(where.x, screen.origin.x), logical(where.y, screen.origin.y)};
 }
 
 inline gfx::Point from_logical(gfx::Point where, const DesktopScale& screen) {
-  return {screen.origin.x + ((where.x - screen.origin.x) * screen.scale),
-          screen.origin.y + ((where.y - screen.origin.y) * screen.scale)};
+  const auto units = [&screen](float value, float origin) {
+    return origin + (((value * screen.user) - origin) * screen.scale);
+  };
+  return {units(where.x, screen.origin.x), units(where.y, screen.origin.y)};
 }
 
 inline gfx::Rect to_logical(const gfx::Rect& rect, const DesktopScale& screen) {

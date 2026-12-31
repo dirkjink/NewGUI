@@ -16,7 +16,7 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/layout/layout_utils.hpp>
+#include <libngui/interface_defs.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
@@ -144,6 +144,8 @@ struct WindowState {
     // the screen it is on, as msg_screen_changed told it last
     gfx::Rect screen_frame = {0, 0, 0, 0};
     float screen_scale = 0;
+    // the user's scale (Application::ui_scale()), part of interface_scale
+    float user_scale = 1;
     // The size of SDL's window surface the last frame went into: SDL makes
     // a new, empty one when the window's size changes.
     int surface_width = 0;

@@ -263,9 +263,11 @@ std::expected<CreatedWindow, Error> create_top_level_window(
   CreatedWindow created;
   const SDL_WindowFlags flags = top_level_flags(spec);
   // its size and place in the units of the screen it goes to (ADR-165)
-  const details::DesktopScale screen = details::desktop_scale_for(spec.frame);
-  const SDL_Point size = {details::units_of(spec.frame.width(), screen.scale),
-                          details::units_of(spec.frame.height(), screen.scale)};
+  const details::DesktopScale screen =
+      details::desktop_scale_for(spec.frame, data.ui_scale);
+  const SDL_Point size = {
+      .x = details::units_of(spec.frame.width(), screen.interface_scale()),
+      .y = details::units_of(spec.frame.height(), screen.interface_scale())};
   const gfx::Point where =
       details::from_logical({spec.frame.x0, spec.frame.y0}, screen);
   // Phase G on request; without OpenGL on the CPU, said once (a
@@ -301,6 +303,7 @@ std::shared_ptr<details::WindowState> register_window(
   SDL_Window* const window = created.window;
   auto state = std::make_shared<details::WindowState>();
   state->fixed.parent = parent;
+  state->main.user_scale = data.ui_scale;
   state->guarded.window = window;
   state->fixed.id = SDL_GetWindowID(window);
   state->fixed.target = spec.target;
@@ -375,7 +378,8 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
 }
 
 std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
-  return data_->main_thread.on_main([] {
+  return data_->main_thread.on_main([data = data_] {
+    const float user = data->ui_scale;
     std::vector<extension::DisplayInfo> displays;
     int count = 0;
     SDL_DisplayID* list = SDL_GetDisplays(&count);
@@ -389,7 +393,7 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
       if (!SDL_GetDisplayBounds(id, &bounds)) {
         continue;
       }
-      const details::DesktopScale screen = details::desktop_scale_of(id);
+      const details::DesktopScale screen = details::desktop_scale_of(id, user);
       extension::DisplayInfo display{
           .frame = details::to_logical(
               gfx::Rect{static_cast<float>(bounds.x),
@@ -397,7 +401,7 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
                         static_cast<float>(bounds.x + bounds.w),
                         static_cast<float>(bounds.y + bounds.h)},
               screen),
-          .scale = screen.scale,
+          .scale = screen.interface_scale(),
           .primary = id == primary};
       // without the system's panels (GNOME's top bar, a task bar)
       SDL_Rect usable{};
@@ -676,6 +680,51 @@ void deliver_events(details::PlatformState& data,
   }
 }
 
+// Gives \a state's window the user's scale \a user: it keeps its logical size,
+// as far as the screen has room, and hears its scale, size and place.
+void rescale_window(details::WindowState& state, float user) {
+  SDL_Window* window = nullptr;
+  const bool popup = state.fixed.parent.lock() != nullptr;
+  {
+    const std::scoped_lock lock(state.lock);
+    state.main.user_scale = user;
+    window = state.guarded.window;
+    if (window == nullptr) {
+      return;
+    }
+    if (popup) {
+      details::place_window(state);
+    } else {
+      details::fit_on_screen(state);
+    }
+    details::apply_size_limits(state);
+    details::keep_logical_size(state);
+  }
+  (void)SDL_SyncWindow(window);
+  Message resized(msg_window_resized);
+  Message moved(msg_window_moved);
+  {
+    const std::scoped_lock lock(state.lock);
+    details::update_geometry(state);
+    details::WindowState::Guarded& guarded = state.guarded;
+    guarded.told_scale = guarded.scale;
+    guarded.asked_size = guarded.native.size;
+    (void)resized.add_float("width", guarded.native.size.w);
+    (void)resized.add_float("height", guarded.native.size.h);
+    (void)resized.add_float("be:scale", guarded.scale);
+    if (!popup) {
+      guarded.asked_position = {guarded.frame.x0, guarded.frame.y0};
+      (void)moved.add_point("where", guarded.asked_position);
+    }
+  }
+  ngui::details::PlatformEventMark::set(resized);
+  (void)state.fixed.target.send_message(resized);
+  if (!popup) {
+    ngui::details::PlatformEventMark::set(moved);
+    (void)state.fixed.target.send_message(moved);
+  }
+}
+
 }  // namespace
 
 void SdlPlatform::process_events() {
@@ -738,6 +787,22 @@ void SdlPlatform::set_cursor_visible(bool visible) {
     } else {
       SDL_HideCursor();
     }
+  });
+}
+
+void SdlPlatform::set_ui_scale(float scale) {
+  const std::shared_ptr<details::PlatformState> data = data_;
+  run_on_main_thread([data, scale] {
+    if (data->ui_scale == scale) {
+      return;
+    }
+    data->ui_scale = scale;
+    // SDL counts its windows up, so a window comes before its popups
+    for (const std::shared_ptr<details::WindowState>& state :
+         data->windows.all()) {
+      rescale_window(*state, scale);
+    }
+    send_screen_changes(*data);
   });
 }
 

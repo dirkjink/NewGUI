@@ -26,6 +26,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -513,6 +514,65 @@ TEST(WindowStateTest, WindowsHearWhenTheirScreenChanges) {
   ASSERT_EQ(displays.size(), 1U);
   EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 1280, 720}));
   EXPECT_EQ(displays[0].scale, 2);
+}
+
+TEST(WindowStateTest, TheUsersScaleEnlargesTheWindowsThatAreOpen) {
+  // What is tested: Application::set_ui_scale(1.5) while a window is shown on
+  // the virtual screen of 1920 x 1080; a second window made afterwards; then
+  // the scale set back to 1.
+  // Success criteria: Both windows draw at the scale 1.5: the first one's
+  // frame presented last has 1.5 times the pixels, its logical frame stays.
+  // Its screen_changed() hears a screen of 1280 x 720 at 1.5, which
+  // displays() tells too. Back at 1 it presents the pixels of before.
+  // Why it matters: The user sees the change at once, in every window, and
+  // layouts, which count in logical pixels, stay as they are (ADR-165).
+  //
+  // Given
+  const TestEnvironment environment;
+  Application app("application/x-vnd.ngui-window-state-test");
+  Driver driver(app);
+  const auto record = std::make_shared<StateRecord>();
+  const Messenger window = show_window("Doc", record);
+  (void)driver.wait_for_idle();
+  const HeadlessWindow* const shown = driver.platform().windows().front();
+  const auto width = [shown] { return shown->last_frame()->width; };
+  const std::int32_t before = width();
+  const gfx::Rect frame = shown->frame();
+
+  // When
+  Application::set_ui_scale(1.5F);
+  (void)driver.wait_for_idle();
+  const std::int32_t enlarged = width();
+  const gfx::Rect frame_enlarged = shown->frame();
+  const float scale = shown->scale();
+  const std::vector<extension::DisplayInfo> displays =
+      driver.platform().displays();
+  const Messenger second = show_window("Second", record);
+  (void)driver.wait_for_idle();
+  const float second_scale = driver.platform().windows().back()->scale();
+  std::vector<std::pair<gfx::Rect, float>> screens;
+  {
+    const std::scoped_lock lock(record->lock);
+    screens = record->screens;
+  }
+  Application::set_ui_scale(1);
+  (void)driver.wait_for_idle();
+  const std::int32_t after = width();
+  quit(second);
+  quit(window);
+
+  // Then
+  EXPECT_EQ(enlarged, std::lround(static_cast<float>(before) * 1.5F));
+  EXPECT_EQ(frame_enlarged, frame);
+  EXPECT_EQ(scale, 1.5F);
+  EXPECT_EQ(second_scale, 1.5F);
+  ASSERT_EQ(displays.size(), 1U);
+  EXPECT_EQ(displays[0].frame, (gfx::Rect{0, 0, 1280, 720}));
+  EXPECT_EQ(displays[0].scale, 1.5F);
+  ASSERT_EQ(screens.size(), 1U);
+  EXPECT_EQ(screens[0].first, (gfx::Rect{0, 0, 1280, 720}));
+  EXPECT_EQ(screens[0].second, 1.5F);
+  EXPECT_EQ(after, before);
 }
 
 TEST(WindowStateTest, WindowsGoBehindOthers) {

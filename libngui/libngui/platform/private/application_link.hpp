@@ -11,7 +11,7 @@
 
 namespace ngui::platform::details {
 
-// What the platforms need of the application: where its events go and two of
+// What the platforms need of the application: where its events go and three of
 // its settings. The application is above the platforms (ADR-152), so it keeps
 // them here. All from any thread; exported for the SDL3 platform.
 
@@ -28,5 +28,10 @@ CommandKey exchange_command_key(CommandKey key);
 [[nodiscard]] LIBNGUI_EXPORT gfx::extension::Blending blending();
 // Returns the way before.
 gfx::extension::Blending exchange_blending(gfx::extension::Blending blending);
+
+// The user's scale (Application::ui_scale()).
+[[nodiscard]] LIBNGUI_EXPORT float ui_scale();
+// Returns the scale before.
+float exchange_ui_scale(float scale);
 
 }  // namespace ngui::platform::details

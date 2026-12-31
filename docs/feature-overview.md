@@ -861,6 +861,8 @@ SDL provides windows, mouse, keyboard and text input, input methods, display inf
 
 **Size of the interface:** Windows appear in the size the user set for the display. Where SDL counts device pixels (Windows, X11), NewGUI converts between them and its logical pixels by the display's scaling; under macOS and Wayland the pixel density already does this. A window that moves to a screen of another scaling adapts. On the desktop, a screen keeps its origin and only the distance from it is divided, so screens never overlap; with a scaling above 100 % there are gaps between them (ADR-165).
 
+On top of that, the user can enlarge or shrink the whole interface: `Application::set_ui_scale(1.25F)` or `NGUI_UI_SCALE=1.25`, from 0.5 to 4. Text, icons, borders and distances grow alike and stay sharp, because they are drawn at the final resolution. The change applies at once; windows keep their logical size and so grow on the screen, at most to its usable area. A program that wants shortcuts for it adds them itself, as `ngui_gallery` does.
+
 **App ID:** On Linux, the desktop recognizes a program's windows by an identifier, the app ID (`app_id` under Wayland, `WM_CLASS` under X11). If it matches the name of the program's `.desktop` file, the desktop shows the windows with that file's name and icon and associates them with the launcher the user clicked. A program names it with `Application::set_app_metadata("Example", "1.0", "org.example.Example")` at the start of `main()`, together with its name and version. NewGUI passes it on to SDL and sends it along with notifications (ADR-119). Without it, SDL takes the name of the executable.
 
 **File dialogs:** For opening and saving files there is `FilePanel`. It shows the familiar dialog of the operating system: on Windows and macOS their own, on Linux the desktop's (via the so-called xdg-desktop-portal, so on GNOME the GNOME dialog). The chosen files arrive at the application as a message, as on Haiku. Files that the user opens with the program in the file manager or drags onto the program icon also reach the application this way (`refs_received()`).
@@ -1372,6 +1374,7 @@ Many settings can be set via environment variables when a program starts, withou
 | `NGUI_ACCENT_COLOR` | `look`: the look's accent color instead of the system's; `#rrggbb`: a custom one |
 | `NGUI_SYSTEM_FONTS` | `off`: never the desktop's interface font; `on`: in every look; `look`: where the look asks for it |
 | `NGUI_BLENDING` | `linear`: blend colors in linear light |
+| `NGUI_UI_SCALE` | size of the interface on top of the display's scaling, from `0.5` to `4` |
 | `NGUI_COMMAND_KEY` | `ctrl`: Ctrl instead of Alt as the command key for shortcuts (Windows, Linux) |
 | `NGUI_ICON_DIR` | directory with Haiku's icons for `get_system_icon()` |
 | `NGUI_SOUND` | `0`: no interface sounds, whatever the program sets |

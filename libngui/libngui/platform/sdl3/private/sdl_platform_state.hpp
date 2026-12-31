@@ -61,6 +61,8 @@ class details::PlatformState {
   // the main thread's (GpuRenderer::wanted() is for any thread)
   CursorCache cursors;
   GpuRenderer gpu;
+  // the user's scale, as set_ui_scale() handed it over
+  float ui_scale = 1;
   // whether one of the windows had the input focus after the last events
   // (msg_app_activated)
   bool app_active = false;

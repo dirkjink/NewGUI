@@ -42,6 +42,35 @@ TEST(InterfaceScaleTest, AScreenKeepsItsOriginAndIsDividedFromThere) {
   EXPECT_EQ(from_logical(point, screen), (gfx::Point{2920, 500}));
 }
 
+TEST(InterfaceScaleTest, TheUsersScaleDividesTheWholeDesktop) {
+  // What is tested: Two screens side by side, {0, 0, 1920, 1080} at 100 % and
+  // {1920, 0, 5760, 2160} at 200 %, with a user's scale of 0.5 and of 1.25;
+  // a point on the second there and back.
+  // Success criteria: The first ends where the second begins at both scales
+  // (3840 and 1536), and the point comes back as it was.
+  // Why it matters: Divided from each screen's origin, a user's scale below 1
+  // would enlarge the first screen into the second.
+  //
+  // Given
+  for (const float user : {0.5F, 1.25F}) {
+    const DesktopScale first{.origin = {0, 0}, .scale = 1, .user = user};
+    const DesktopScale second{.origin = {1920, 0}, .scale = 2, .user = user};
+
+    // When
+    const gfx::Rect left = to_logical(gfx::Rect{0, 0, 1920, 1080}, first);
+    const gfx::Rect right = to_logical(gfx::Rect{1920, 0, 5760, 2160}, second);
+    const gfx::Point back =
+        from_logical(to_logical(gfx::Point{2920, 500}, second), second);
+
+    // Then
+    EXPECT_FLOAT_EQ(left.x1, 1920 / user);
+    EXPECT_FLOAT_EQ(right.x0, left.x1);
+    EXPECT_FLOAT_EQ(right.width(), 1920 / user);
+    EXPECT_FLOAT_EQ(back.x, 2920);
+    EXPECT_FLOAT_EQ(back.y, 500);
+  }
+}
+
 TEST(InterfaceScaleTest, AWindowGetsBackTheSizeItAskedFor) {
   // What is tested: units_of() and logical_of() for every length from 1 to
   // 2000 at 100, 125, 150, 175 and 200 %: a length asked for, and units the

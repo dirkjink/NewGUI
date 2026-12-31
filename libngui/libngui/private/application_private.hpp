@@ -60,6 +60,12 @@ bool apply_system_fonts_now();
 /// Takes whether the desktop's fonts are used from NGUI_SYSTEM_FONTS.
 void system_fonts_from_environment();
 
+// Takes the interface's scale (Application::ui_scale()) from NGUI_UI_SCALE.
+void ui_scale_from_environment();
+
+// Hands the interface's scale to the running platform, if there is one.
+void apply_ui_scale();
+
 /// The platform of the running application for the length of a call, from any
 /// thread: platform::extension::current() held. While a PlatformUse holds it,
 /// the end of Application::run() waits (running the work queued for the main

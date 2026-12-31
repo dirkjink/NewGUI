@@ -289,6 +289,100 @@ TEST(SdlX11PlatformTest, TheDisplaysScalingEnlargesTheWindows) {
                   static_cast<float>(screen.w) / 1.5F);
 }
 
+TEST(SdlX11PlatformTest, TheUsersScaleAppliesToOpenWindows) {
+  // What is tested: SDL's X11 driver; a window of 301 x 201 at (100, 80) with
+  // a popup 50 right of and 20 below its corner, and a dialog the user cannot
+  // resize; set_ui_scale(1.25), then 4, then 1.
+  // Success criteria: At 1.25 SDL's windows have the pixels of their logical
+  // size, 376 x 251 for the first, whose corner stays, and the popup is 63,
+  // 25 from it; the window reports 301 x 201 at 80, 64 and a scale of 1.25,
+  // the screen a quarter less. At 4 the window is no larger than the
+  // screen, and the dialog keeps its logical size. At 1 the dialog has its
+  // pixels again. Skipped without an X server.
+  // Why it matters: The user enlarges the interface while menus and dialogs
+  // are open; a window grown beyond the screen could not be used, and a
+  // dialog cut to it would lose its buttons (ADR-165).
+  //
+  // Given
+  if (std::getenv("DISPLAY") == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  const ScopedEnvironment scaling("SDL_VIDEO_X11_SCALING_FACTOR", "1");
+  RunningApp app;
+  if (app.platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  extension::WindowSpec spec;
+  spec.title = "window";
+  spec.frame = {100, 80, 401, 281};
+  spec.decorated = false;
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.platform()->create_platform_window(spec);
+  window->show();
+  extension::WindowSpec dialog_spec = spec;
+  dialog_spec.title = "dialog";
+  dialog_spec.resizable = false;
+  std::unique_ptr<extension::PlatformWindow> dialog =
+      *app.platform()->create_platform_window(dialog_spec);
+  dialog->show();
+  extension::WindowSpec menu_spec;
+  menu_spec.frame = {150, 100, 251, 141};
+  menu_spec.parent = window.get();
+  menu_spec.popup = true;
+  menu_spec.decorated = false;
+  menu_spec.resizable = false;
+  std::unique_ptr<extension::PlatformWindow> menu =
+      *app.platform()->create_platform_window(menu_spec);
+  struct Seen {
+    std::array<int, 4> sdl{};
+    std::array<int, 4> menu{};
+    gfx::Rect frame = {0, 0, 0, 0};
+    gfx::Rect dialog = {0, 0, 0, 0};
+    float scale = 0;
+    gfx::Rect screen = {0, 0, 0, 0};
+  };
+  const auto at_scale = [&](float scale) {
+    app.platform()->set_ui_scale(scale);
+    return app.on_main([&] {
+      Seen seen;
+      SDL_Window* const sdl_menu = sdl_window_with(SDL_WINDOW_POPUP_MENU);
+      SDL_Window* const sdl = SDL_GetWindowParent(sdl_menu);
+      SDL_GetWindowPosition(sdl, seen.sdl.data(), &seen.sdl[1]);
+      SDL_GetWindowSize(sdl, &seen.sdl[2], &seen.sdl[3]);
+      SDL_GetWindowPosition(sdl_menu, seen.menu.data(), &seen.menu[1]);
+      SDL_GetWindowSize(sdl_menu, &seen.menu[2], &seen.menu[3]);
+      seen.frame = window->frame();
+      seen.dialog = dialog->frame();
+      seen.scale = window->scale();
+      seen.screen = app.platform()->displays().front().frame;
+      return seen;
+    });
+  };
+
+  // When
+  const Seen normal = at_scale(1);
+  const Seen larger = at_scale(1.25F);
+  const Seen largest = at_scale(4);
+  const Seen again = at_scale(1);
+  menu.reset();
+  dialog.reset();
+  window.reset();
+
+  // Then
+  EXPECT_EQ(larger.sdl, (std::array<int, 4>{100, 80, 376, 251}));
+  EXPECT_EQ(larger.menu, (std::array<int, 4>{63, 25, 126, 51}));
+  EXPECT_EQ(larger.frame, (gfx::Rect{80, 64, 381, 265}));
+  EXPECT_EQ(larger.scale, 1.25F);
+  EXPECT_FLOAT_EQ(larger.screen.width(), normal.screen.width() / 1.25F);
+  EXPECT_LE(largest.sdl[2], std::lround(normal.screen.width()));
+  EXPECT_LE(largest.sdl[3], std::lround(normal.screen.height()));
+  EXPECT_EQ(largest.dialog.width(), 301);
+  EXPECT_EQ(largest.dialog.height(), 201);
+  EXPECT_EQ(again.scale, 1);
+  EXPECT_EQ(again.dialog.width(), 301);
+}
+
 TEST(SdlX11PlatformTest, EveryStandardCursorIsOneOfX11s) {
   // What is tested: SDL's X11 driver; set_cursor() with each StandardCursor
   // value from 0 to 27 (no_cursor, 12, a clear image), then with the

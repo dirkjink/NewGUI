@@ -627,6 +627,15 @@ class LIBNGUI_EXPORT Platform {
   /// \param visible true to show the cursor, false to hide it.
   virtual void set_cursor_visible(bool visible);
 
+  /// Draws everything \a scale times as large, on top of the scaling of the
+  /// display (Application::set_ui_scale(), ADR-165). Logical pixels grow with
+  /// it: the windows that exist keep their logical size as far as the screen
+  /// has room and get msg_window_resized with the new "be:scale", and
+  /// displays() tells smaller screens at a larger scale. Called from any
+  /// thread, first when the application takes the platform. Nothing by default.
+  /// \param scale The user's scale, from 0.5 to 4; 1 for the system's size.
+  virtual void set_ui_scale(float scale);
+
   /// Shows the system's file dialog and returns at once; \a done is called
   /// later with the result, from any thread. The function itself is called
   /// from any thread. not_supported by default.
