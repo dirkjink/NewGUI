@@ -48,6 +48,10 @@ component GalleryContent : VGroup {
       SeparatorItem {}
       MenuItem { label: _("Show hidden files"); message: 'GSHW'; }
       SeparatorItem {}
+      MenuItem { label: _("Larger"); message: 'GLRG'; shortcut: "+"; }
+      MenuItem { label: _("Smaller"); message: 'GSML'; shortcut: "-"; }
+      MenuItem { label: _("Normal size"); message: 'GNRM'; shortcut: "0"; }
+      SeparatorItem {}
       // C++ marks it while sounds are on and disables it without a player.
       MenuItem { label: _("Sounds"); message: 'GSND'; }
     }

@@ -21,12 +21,12 @@
 #include <libngui/gfx/point.hpp>
 #include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
-#include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
 #include <libngui/messenger.hpp>
 #include <libngui/platform/cpu_presenter.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
+#include <libngui/platform/sdl3/private/interface_scale.hpp>
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
 #include <libngui/platform/sdl3/private/sdl_platform_state.hpp>
@@ -39,7 +39,6 @@
 #include <SDL3/SDL.h>
 
 #include <bit>  // IWYU pragma: keep, std::bit_cast on macOS
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -149,11 +148,16 @@ void SdlWindow::set_materials(
     const std::vector<extension::MaterialArea>& areas) {
 #if LIBNGUI_IS(OS_MACOS)
   // NewGUI (18.20): NSVisualEffectViews behind SDL's view
-  run_on_main([state = state_, areas] {
+  run_on_main([state = state_, areas = areas]() mutable {
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);
       window = state->guarded.window;
+      const float scale = state->guarded.interface_scale;
+      for (extension::MaterialArea& area : areas) {
+        area.rect = scaled(area.rect, scale);
+        area.radius *= scale;
+      }
     }
     if (window == nullptr) {
       return;
@@ -178,11 +182,14 @@ void SdlWindow::set_frame_layout(const extension::WindowFrameLayout& layout) {
     state_->hits.installed = true;
   }
   // NewGUI (18.16): clicks through a shadow around the frame
-  run_on_main([state = state_, input = layout.input] {
+  run_on_main([state = state_, input = layout.input] mutable {
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);
       window = state->guarded.window;
+      for (gfx::Rect& rect : input) {
+        rect = scaled(rect, state->guarded.interface_scale);
+      }
     }
     apply_input_shape(window, input);
   });
@@ -258,11 +265,13 @@ void SdlWindow::set_text_input_area(gfx::Rect rect, std::int32_t cursor) {
     if (state->guarded.window == nullptr) {
       return;
     }
-    const SDL_Rect area{.x = static_cast<int>(std::lround(rect.x0)),
-                        .y = static_cast<int>(std::lround(rect.y0)),
-                        .w = static_cast<int>(std::lround(rect.width())),
-                        .h = static_cast<int>(std::lround(rect.height()))};
-    (void)SDL_SetTextInputArea(state->guarded.window, &area, cursor);
+    const float scale = state->guarded.interface_scale;
+    const SDL_Rect area{.x = units_of(rect.x0, scale),
+                        .y = units_of(rect.y0, scale),
+                        .w = units_of(rect.width(), scale),
+                        .h = units_of(rect.height(), scale)};
+    (void)SDL_SetTextInputArea(state->guarded.window, &area,
+                               units_of(static_cast<float>(cursor), scale));
   });
 }
 
@@ -442,9 +451,13 @@ void SdlWindow::move_to(gfx::Point where) {
       position = {where.x - parent->guarded.frame.x0,
                   where.y - parent->guarded.frame.y0};
     }
-    SDL_SetWindowPosition(state->guarded.window,
-                          static_cast<int>(std::lround(position.x)),
-                          static_cast<int>(std::lround(position.y)));
+    state->guarded.asked_position = position;
+    place_window(*state);
+    // on a screen of another scale SDL leaves the window its pixels
+    if (current_interface_scale(*state) != state->guarded.interface_scale) {
+      apply_size_limits(*state);
+      keep_logical_size(*state);
+    }
     update_geometry(*state);
   });
 }
@@ -455,30 +468,9 @@ void SdlWindow::set_size_limits(gfx::Size min, gfx::Size max) {
     if (state->guarded.window == nullptr) {
       return;
     }
-    // SDL: 0 is no limit; sizes beyond int are no limit either.
-    const auto limit = [](float size) {
-      return size >= layout::size_unlimited || !(size > 0)
-                 ? 0
-                 : static_cast<int>(std::lround(size));
-    };
-    SDL_SetWindowMinimumSize(state->guarded.window, limit(min.w), limit(min.h));
-    // Workaround (SDL 3.4.20 of the vcpkg baseline, GNOME 46):
-    // With one side limited, SDL tells X11's window manager 0 for
-    // the other, which it takes as 0 (GNOME's Mutter then keeps the
-    // window at its minimum height): the largest side X11 has instead.
-    // No issue is filed with SDL. It can go when SDL leaves the other
-    // side out of WM_NORMAL_HINTS or writes a usable maximum itself:
-    // SdlX11WindowTest.OneLimitedSideLeavesTheOtherFree reads the hints
-    // as the window manager does and read 0 there without this.
-    int max_width = limit(max.w);
-    int max_height = limit(max.h);
-    constexpr int largest_side = 32767;
-    if (max_width == 0 && max_height != 0) {
-      max_width = largest_side;
-    } else if (max_height == 0 && max_width != 0) {
-      max_height = largest_side;
-    }
-    SDL_SetWindowMaximumSize(state->guarded.window, max_width, max_height);
+    state->guarded.min_size = min;
+    state->guarded.max_size = max;
+    apply_size_limits(*state);
   });
 }
 
@@ -488,9 +480,10 @@ void SdlWindow::resize_to(gfx::Size size) {
     if (state->guarded.window == nullptr) {
       return;
     }
-    SDL_SetWindowSize(state->guarded.window,
-                      static_cast<int>(std::lround(size.w)),
-                      static_cast<int>(std::lround(size.h)));
+    state->guarded.asked_size = size;
+    const float scale = current_interface_scale(*state);
+    SDL_SetWindowSize(state->guarded.window, units_of(size.w, scale),
+                      units_of(size.h, scale));
     update_geometry(*state);
   });
   // The window system may give another size (GNOME's Mutter refuses
@@ -508,22 +501,22 @@ void SdlWindow::resize_to(gfx::Size size) {
     (void)SDL_SyncWindow(window);
     int width = 0;
     int height = 0;
+    const float interface_scale = current_interface_scale(*state);
     if (!SDL_GetWindowSize(window, &width, &height) ||
-        (width == static_cast<int>(std::lround(size.w)) &&
-         height == static_cast<int>(std::lround(size.h)))) {
+        (width == units_of(size.w, interface_scale) &&
+         height == units_of(size.h, interface_scale))) {
       return;
     }
-    float scale = 1;
+    Message resized(msg_window_resized);
     {
       const std::scoped_lock lock(state->lock);
       update_geometry(*state);
-      scale = state->guarded.scale > 0 ? state->guarded.scale : 1;
-      state->guarded.told_scale = scale;
+      state->guarded.told_scale = state->guarded.scale;
+      state->guarded.asked_size = state->guarded.native.size;
+      (void)resized.add_float("width", state->guarded.native.size.w);
+      (void)resized.add_float("height", state->guarded.native.size.h);
+      (void)resized.add_float("be:scale", state->guarded.scale);
     }
-    Message resized(msg_window_resized);
-    (void)resized.add_float("width", static_cast<float>(width));
-    (void)resized.add_float("height", static_cast<float>(height));
-    (void)resized.add_float("be:scale", scale);
     ngui::details::PlatformEventMark::set(resized);
     (void)state->fixed.target.send_message(resized);
   });

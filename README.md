@@ -173,6 +173,10 @@ In addition there is the system's accent color (on Linux from the portal, on Win
 
 As in Haiku's app_server, drawing is gamma-naive, that is, in the sRGB-encoded values; with `Application::set_blending(gfx::extension::Blending::linear)` or `NGUI_BLENDING=linear` all windows blend in linear light (Skia, on the CPU as on the GPU; a backend without `gfx::Caps::linear_blending` stays gamma-naive); the icons always do, as in Haiku.
 
+### Size of the interface
+
+Windows follow the scaling the user set for the display. `Application::set_ui_scale(1.25F)` or `NGUI_UI_SCALE=1.25` enlarges or shrinks the whole interface on top of that, from 0.5 to 4: text, icons, borders and distances alike, drawn at the final resolution. It applies at once to all windows ([ADR-165](docs/adr/165-interface-scale.md)).
+
 ### Command key
 
 As in Haiku, shortcuts use the Command key; on PC keyboards that is Alt (Alt+C copies). `Application::set_command_key(CommandKey::control)` or `NGUI_COMMAND_KEY=ctrl` makes Ctrl the Command key on Windows and Linux, as is usual there; Alt then takes over the role of Control, as with the corresponding option of Haiku's keyboard settings. Menus show the symbol of the chosen key next to their shortcuts. On macOS the Cmd key is the Command key (⌘ in menus) and Option is the Option key; the setting changes nothing there.

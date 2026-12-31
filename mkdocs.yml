@@ -194,6 +194,7 @@ nav:
           - "ADR-071: Cursors from the system, Haiku cursors as SVG": adr/071-cursors.md
       - Plattform:  # codespell:ignore plattform
           - "ADR-072: SDL3 as platform layer with native additions": adr/072-sdl3-platform.md
+          - "ADR-165: The interface scale and the desktop's coordinates": adr/165-interface-scale.md
           - "ADR-073: Native window restacking": adr/073-native-restacking.md
           - "ADR-074: Windows and input without an app_server": adr/074-windows-without-app-server.md
           - "ADR-075: System libraries loaded at runtime": adr/075-runtime-loaded-libraries.md

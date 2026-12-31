@@ -77,6 +77,8 @@ struct HeadlessWindow::Shared {
   // (set_screen(), set_color_scheme(), set_accent_color())
   gfx::Size screen;
   float scale;
+  // the user's scale (set_ui_scale()), not part of the two above
+  float ui_scale = 1;
   extension::SystemColorScheme color_scheme;
   std::optional<gfx::Color> accent_color;
   const extension::SystemFontNames system_fonts;
@@ -90,6 +92,19 @@ struct HeadlessWindow::Shared {
   // fixed when the platform is made, read without the lock
   const bool system_menu_bar;
   const bool system_drag;
+
+  // Tells the windows that are no popups the screen as it is; `lock` is held.
+  void send_screen_changed() const {
+    Message message(msg_screen_changed);
+    (void)message.add_rect("frame",
+                           {0, 0, screen.w / ui_scale, screen.h / ui_scale});
+    (void)message.add_float("scale", scale * ui_scale);
+    for (const HeadlessWindow* window : windows) {
+      if (!window->is_popup()) {
+        (void)window->send(message);
+      }
+    }
+  }
 };
 
 namespace {
@@ -104,11 +119,13 @@ void send_app_activated(bool active) {
 }  // namespace
 
 HeadlessWindow::HeadlessWindow(std::shared_ptr<Shared> shared,
-                               const extension::WindowSpec& spec, float scale)
+                               const extension::WindowSpec& spec,
+                               float screen_scale, float ui_scale)
     : shared_(std::move(shared)),
       title_(spec.title),
       frame_(spec.frame),
-      scale_(scale),
+      screen_scale_(screen_scale),
+      scale_(screen_scale * ui_scale),
       target_(spec.target),
       parent_(spec.parent),
       popup_(spec.popup),
@@ -196,7 +213,10 @@ gfx::Rect HeadlessWindow::frame() const {
   return frame_;
 }
 
-float HeadlessWindow::scale() const { return scale_; }
+float HeadlessWindow::scale() const {
+  const std::scoped_lock lock(lock_);
+  return scale_;
+}
 
 gfx::extension::NativeWindow HeadlessWindow::native() const {
   const std::scoped_lock lock(lock_);
@@ -462,32 +482,49 @@ HeadlessPlatform::create_platform_window(const extension::WindowSpec& spec) {
   }
   const std::scoped_lock lock(shared_->lock);
   std::unique_ptr<HeadlessWindow> window(
-      new HeadlessWindow(shared_, spec, shared_->scale));
+      new HeadlessWindow(shared_, spec, shared_->scale, shared_->ui_scale));
   shared_->windows.push_back(window.get());
   return window;
 }
 
 std::vector<extension::DisplayInfo> HeadlessPlatform::displays() const {
   const std::scoped_lock lock(shared_->lock);
-  return {{.frame = {0, 0, shared_->screen.w, shared_->screen.h},
-           .scale = shared_->scale,
+  const float ui_scale = shared_->ui_scale;
+  const gfx::Rect& usable = options_.usable;
+  return {{.frame = {0, 0, shared_->screen.w / ui_scale,
+                     shared_->screen.h / ui_scale},
+           .scale = shared_->scale * ui_scale,
            .primary = true,
-           .usable = options_.usable}};
+           .usable = {usable.x0 / ui_scale, usable.y0 / ui_scale,
+                      usable.x1 / ui_scale, usable.y1 / ui_scale}}};
 }
 
 void HeadlessPlatform::set_screen(gfx::Size size, float scale) {
-  Message changed(msg_screen_changed);
-  (void)changed.add_rect("frame", {0, 0, size.w, size.h});
-  (void)changed.add_float("scale", scale);
   // sent while the lock is held (Shared): no window goes away meanwhile
   const std::scoped_lock lock(shared_->lock);
   shared_->screen = size;
   shared_->scale = scale;
-  for (const HeadlessWindow* window : shared_->windows) {
-    if (!window->is_popup()) {
-      (void)window->send(changed);
-    }
+  shared_->send_screen_changed();
+}
+
+void HeadlessPlatform::set_ui_scale(float scale) {
+  const std::scoped_lock lock(shared_->lock);
+  if (shared_->ui_scale == scale) {
+    return;
   }
+  shared_->ui_scale = scale;
+  for (HeadlessWindow* window : shared_->windows) {
+    Message resized(msg_window_resized);
+    {
+      const std::scoped_lock window_lock(window->lock_);
+      window->scale_ = window->screen_scale_ * scale;
+      (void)resized.add_float("width", window->frame_.width());
+      (void)resized.add_float("height", window->frame_.height());
+      (void)resized.add_float("be:scale", window->scale_);
+    }
+    (void)window->send(resized);
+  }
+  shared_->send_screen_changed();
 }
 
 void HeadlessPlatform::process_events() {

@@ -199,6 +199,7 @@ target_sources(libngui
         libngui/widgets/alert.cpp
         libngui/application.cpp
         libngui/application_system_fonts.cpp
+        libngui/application_ui_scale.cpp
         libngui/gfx/bitmap.cpp
         libngui/widgets/group_box.cpp
         libngui/widgets/button.cpp

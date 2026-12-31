@@ -88,10 +88,16 @@ constexpr std::uint32_t msg_own_accent = four_char_code("GOWN");
 constexpr std::uint32_t msg_file_chosen = four_char_code("GFIL");
 constexpr std::uint32_t msg_about = four_char_code("GABT");
 constexpr std::uint32_t msg_sounds = four_char_code("GSND");
+constexpr std::uint32_t msg_larger = four_char_code("GLRG");
+constexpr std::uint32_t msg_smaller = four_char_code("GSML");
+constexpr std::uint32_t msg_normal_size = four_char_code("GNRM");
 // "Apply", which applies nothing but can be heard.
 constexpr std::uint32_t msg_applied = four_char_code("GAPL");
 // The menu items and controls that only show themselves.
 constexpr std::uint32_t msg_shown = four_char_code("GSHW");
+
+// How much View > Larger and View > Smaller change the interface's scale.
+constexpr float ui_scale_step = 0.25F;
 
 // The options of the toolbar's "Colors:": the color scheme, and for a dark one
 // whether its colors are the look's dark ones, made by hand, or computed from
@@ -346,6 +352,10 @@ std::unique_ptr<widgets::MenuBar> make_menu_bar() {
       .add_separator()
       .add_item(LIBNGUI_TRANSLATE("Show hidden files"), msg_shown)
       .add_separator()
+      .add_item(LIBNGUI_TRANSLATE("Larger"), msg_larger, '+')
+      .add_item(LIBNGUI_TRANSLATE("Smaller"), msg_smaller, '-')
+      .add_item(LIBNGUI_TRANSLATE("Normal size"), msg_normal_size, '0')
+      .add_separator()
       .add_item(LIBNGUI_TRANSLATE("Sounds"), msg_sounds)
       .end()
       .add_menu(LIBNGUI_TRANSLATE("Go"))
@@ -576,6 +586,10 @@ GalleryWindow::GalleryWindow(gfx::Rect frame, Presentation presentation)
       .set_insets(layout::use_half_item_insets)
       .add(std::move(panes), 1.0F)
       .add(std::move(status));
+  // View > Larger also where + needs the Shift key, as on a US keyboard
+  add_shortcut('+', Modifier::shift, std::make_unique<Message>(msg_larger));
+  add_shortcut('=', {}, std::make_unique<Message>(msg_larger));
+  add_shortcut('=', Modifier::shift, std::make_unique<Message>(msg_larger));
   auto menu_bar = make_menu_bar();
   sounds_item_ = menu_bar->find_item(msg_sounds);
   layout::builder::Group<>(content.get())
@@ -695,6 +709,16 @@ void GalleryWindow::message_received(Message* message) {
     case msg_sounds:
       sound::set_enabled(!sound::is_enabled());
       show_sounds();
+      return;
+    // the whole interface in steps of a quarter
+    case msg_larger:
+      Application::set_ui_scale(Application::ui_scale() + ui_scale_step);
+      return;
+    case msg_smaller:
+      Application::set_ui_scale(Application::ui_scale() - ui_scale_step);
+      return;
+    case msg_normal_size:
+      Application::set_ui_scale(1);
       return;
     case msg_applied:
     case msg_shown:

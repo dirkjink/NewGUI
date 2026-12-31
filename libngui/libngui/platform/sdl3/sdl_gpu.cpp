@@ -14,7 +14,6 @@
 #include <libngui/gfx/display_list.hpp>
 #include <libngui/gfx/extension/backend.hpp>
 #include <libngui/gfx/extension/native_window.hpp>
-#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/private/application_link.hpp>
@@ -30,7 +29,6 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -257,7 +255,7 @@ std::expected<extension::ShownFrame, Error> read_gpu_frame(
 }
 
 std::expected<GpuWindow, std::string> make_gpu_window(
-    details::PlatformState& platform, const extension::WindowSpec& spec,
+    details::PlatformState& platform, const std::string& title, SDL_Point size,
     SDL_WindowFlags flags) {
   gfx::extension::Backend* backend = platform.gpu.backend();
   if (backend == nullptr) {
@@ -271,10 +269,8 @@ std::expected<GpuWindow, std::string> make_gpu_window(
   (void)SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
   (void)SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
   GpuWindow made;
-  made.window = SDL_CreateWindow(
-      spec.title.c_str(), static_cast<int>(std::lround(spec.frame.width())),
-      static_cast<int>(std::lround(spec.frame.height())),
-      flags | SDL_WINDOW_OPENGL);
+  made.window = SDL_CreateWindow(title.c_str(), size.x, size.y,
+                                 flags | SDL_WINDOW_OPENGL);
   if (made.window == nullptr) {
     return std::unexpected(std::string("SDL: ") + SDL_GetError());
   }
@@ -290,8 +286,8 @@ std::expected<GpuWindow, std::string> make_gpu_window(
   int width = 0;
   int height = 0;
   SDL_GetWindowSizeInPixels(made.window, &width, &height);
-  const float density = SDL_GetWindowPixelDensity(made.window);
-  const float scale = density > 0 ? density : 1;
+  // the scale of each frame is set when it is drawn (draw_gpu_frame())
+  const float scale = pixel_density_of(made.window);
   gfx::extension::NativeWindow native = native_of(made.window);
   native.size = {static_cast<float>(width) / scale,
                  static_cast<float>(height) / scale};

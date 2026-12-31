@@ -8,6 +8,8 @@
 #include <libngui/application.hpp>
 #include <libngui/clock.hpp>
 #include <libngui/details/platform_config.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
 #include <libngui/gfx/size.hpp>
 #include <libngui/interface_defs.hpp>
 #include <libngui/message.hpp>
@@ -457,6 +459,76 @@ TEST(SdlEventsTest, AChangeOfDensityAloneIsAResizeWithTheNewScale) {
   EXPECT_EQ(resized[0].message.get_float("be:scale", 0), 2);
   EXPECT_TRUE(known.empty());
   EXPECT_TRUE(untold.empty());
+}
+
+TEST(SdlEventsTest, PositionsAndSizesAreInLogicalPixels) {
+  // What is tested: A context whose window has 1.5 of SDL's units per logical
+  // pixel: a press at (150, 75), a move to (300, 30), a drop position at (15,
+  // 45), a drop with its data at (60, 90), the mouse leaving, a resize to 960
+  // x 720; then a move of the window, and a resize, with a context that knows
+  // the window's frame.
+  // Success criteria: Positions and the size are divided by 1.5; the leaving
+  // mouse stays at (-1, -1); with the frame known, its corner and its size
+  // are told instead of SDL's numbers.
+  // Why it matters: Under Windows and X11 SDL counts device pixels: with a
+  // scaling of 150 % a click would reach the view beside or below the one
+  // under the mouse (ADR-165).
+  //
+  // Given
+  TranslationContext context = make_context();
+  context.interface_scale = [](SDL_WindowID) { return 1.5F; };
+  context.drop_data = SDL_EVENT_USER + 1;
+  SDL_Event motion{};
+  motion.type = SDL_EVENT_MOUSE_MOTION;
+  motion.motion.windowID = window_id;
+  motion.motion.x = 300;
+  motion.motion.y = 30;
+  SDL_Event drop{};
+  drop.type = SDL_EVENT_DROP_POSITION;
+  drop.drop.windowID = window_id;
+  drop.drop.x = 15;
+  drop.drop.y = 45;
+  DropPayload payload{.items = {}, .where = {60, 90}};
+  SDL_Event data{};
+  data.type = context.drop_data;
+  data.user.windowID = window_id;
+  data.user.data1 = &payload;
+  const std::vector<SDL_Event> events = {
+      button_event(true, SDL_BUTTON_LEFT, 150, 75, 1),
+      motion,
+      drop,
+      data,
+      window_event(SDL_EVENT_WINDOW_MOUSE_LEAVE),
+      window_event(SDL_EVENT_WINDOW_RESIZED, 960, 720)};
+  TranslationContext placed = context;
+  placed.frame = [](SDL_WindowID) -> std::optional<gfx::Rect> {
+    return gfx::Rect{100, 50, 741, 531};
+  };
+  const std::vector<SDL_Event> geometry = {
+      window_event(SDL_EVENT_WINDOW_MOVED, 150, 75),
+      window_event(SDL_EVENT_WINDOW_RESIZED, 962, 722)};
+
+  // When
+  const std::vector<TranslatedEvent> messages = translate(events, context);
+  const std::vector<TranslatedEvent> known = translate(geometry, placed);
+
+  // Then
+  ASSERT_EQ(messages.size(), 7U);
+  const auto where = [&messages](std::size_t index) {
+    return messages[index].message.get_point("where", {});
+  };
+  EXPECT_EQ(where(0), (gfx::Point{100, 50}));
+  EXPECT_EQ(where(1), (gfx::Point{200, 20}));
+  EXPECT_EQ(where(2), (gfx::Point{10, 30}));
+  EXPECT_EQ(where(3), (gfx::Point{40, 60}));
+  EXPECT_EQ(where(4), (gfx::Point{40, 60}));
+  EXPECT_EQ(where(5), (gfx::Point{-1, -1}));
+  EXPECT_EQ(messages[6].message.get_float("width", 0), 640);
+  EXPECT_EQ(messages[6].message.get_float("height", 0), 480);
+  ASSERT_EQ(known.size(), 2U);
+  EXPECT_EQ(known[0].message.get_point("where", {}), (gfx::Point{100, 50}));
+  EXPECT_EQ(known[1].message.get_float("width", 0), 641);
+  EXPECT_EQ(known[1].message.get_float("height", 0), 481);
 }
 
 TEST(SdlEventsTest, AnEventsTextIsCopiedForLater) {

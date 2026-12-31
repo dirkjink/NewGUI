@@ -115,6 +115,8 @@ void Platform::set_cursor(const CursorSpec& /* cursor*/) {}
 
 void Platform::set_cursor_visible(bool /* visible*/) {}
 
+void Platform::set_ui_scale(float /* scale*/) {}
+
 std::expected<void, Error> Platform::show_file_dialog(
     const FileDialogSpec& /* spec*/,
     // The virtual's signature in platform.hpp.

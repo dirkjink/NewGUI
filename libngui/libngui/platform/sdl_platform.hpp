@@ -123,6 +123,11 @@ class SdlPlatform final : public extension::Platform {
   /// the image; the transparent pixel for no_cursor.
   /// \param cursor The system cursor or the image with its hot spot.
   void set_cursor(const extension::CursorSpec& cursor) override;
+  /// The user's scale on top of the display's (ADR-165): the windows keep
+  /// their logical size, at most the usable area of their screen, and hear the
+  /// new scale. Handed to the main thread; the caller does not wait.
+  /// \param scale Greater than 0.
+  void set_ui_scale(float scale) override;
   /// SDL_ShowCursor() or SDL_HideCursor().
   /// \param visible Whether to show the cursor.
   void set_cursor_visible(bool visible) override;

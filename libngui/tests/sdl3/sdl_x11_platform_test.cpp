@@ -9,7 +9,9 @@
 #include "running_app.hpp"
 #include "support/scoped_environment.hpp"
 #include <libngui/accessibility/accessibility.hpp>
+#include <libngui/gfx/extension/native_window.hpp>
 #include <libngui/gfx/rect.hpp>
+#include <libngui/gfx/size.hpp>
 #include <libngui/platform/extension/platform.hpp>
 #include <libngui/platform/sdl_platform.hpp>
 #include <libngui/standard_cursor.hpp>
@@ -18,6 +20,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +30,7 @@
 #include <optional>
 #include <set>
 #include <span>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -172,6 +176,211 @@ TEST(SdlX11PlatformTest, PopupsAndTooltipsArePlacedInTheirWindow) {
     EXPECT_GE(outer->x1, after.owner.x1);
     EXPECT_GE(outer->y1, after.owner.y1);
   }
+}
+
+TEST(SdlX11PlatformTest, TheDisplaysScalingEnlargesTheWindows) {
+  // What is tested: SDL's X11 driver with a scaling of the display of 1.5
+  // (SDL_VIDEO_X11_SCALING_FACTOR, as a desktop's Xft.dpi of 144 gives it);
+  // a window at (100, 80, 401, 281) with limits of 101 x 101 to 801 x 601, a
+  // popup of it at (150, 100, 251, 141), the window resized to 333 x 222 and
+  // moved to (40, 60); the screen.
+  // Success criteria: SDL's window has 1.5 times the pixels, rounded, at 1.5
+  // times the place, and so have the limits and the popup within its window;
+  // scale() is 1.5, native() says the logical size, and frame() is what was
+  // asked for, without a fraction. The screen is the X server's divided by
+  // 1.5, with a scale of 1.5. Skipped without an X server.
+  // Why it matters: Under X11 and Windows SDL counts device pixels, and the
+  // user's scaling is only in the display's content scale: windows ignored
+  // it and were tiny on screens of high resolution (ADR-165).
+  //
+  // Given
+  if (std::getenv("DISPLAY") == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  const ScopedEnvironment scaling("SDL_VIDEO_X11_SCALING_FACTOR", "1.5");
+  RunningApp app;
+  if (app.platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  extension::WindowSpec spec;
+  spec.title = "scaled";
+  spec.frame = {100, 80, 401, 281};
+  spec.decorated = false;
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.platform()->create_platform_window(spec);
+  window->set_size_limits({101, 101}, {801, 601});
+  window->show();
+  extension::WindowSpec menu_spec;
+  menu_spec.frame = {150, 100, 251, 141};
+  menu_spec.parent = window.get();
+  menu_spec.popup = true;
+  menu_spec.decorated = false;
+  menu_spec.resizable = false;
+  std::unique_ptr<extension::PlatformWindow> menu =
+      *app.platform()->create_platform_window(menu_spec);
+  struct Seen {
+    SDL_Rect sdl{};
+    std::array<int, 4> limits{};
+    SDL_Rect sdl_menu{};
+    gfx::Rect frame = {0, 0, 0, 0};
+    gfx::Rect menu = {0, 0, 0, 0};
+  };
+  const auto look = [&] {
+    return app.on_main([&] {
+      Seen seen;
+      SDL_Window* const sdl_menu = sdl_window_with(SDL_WINDOW_POPUP_MENU);
+      SDL_Window* const sdl = SDL_GetWindowParent(sdl_menu);
+      (void)SDL_SyncWindow(sdl);
+      SDL_GetWindowPosition(sdl, &seen.sdl.x, &seen.sdl.y);
+      SDL_GetWindowSize(sdl, &seen.sdl.w, &seen.sdl.h);
+      SDL_GetWindowMinimumSize(sdl, seen.limits.data(), &seen.limits[1]);
+      SDL_GetWindowMaximumSize(sdl, &seen.limits[2], &seen.limits[3]);
+      SDL_GetWindowPosition(sdl_menu, &seen.sdl_menu.x, &seen.sdl_menu.y);
+      SDL_GetWindowSize(sdl_menu, &seen.sdl_menu.w, &seen.sdl_menu.h);
+      seen.frame = window->frame();
+      seen.menu = menu->frame();
+      return seen;
+    });
+  };
+
+  // When
+  const Seen made = look();
+  const float scale = window->scale();
+  const gfx::extension::NativeWindow native = window->native();
+  window->resize_to({333, 222});
+  window->move_to({40, 60});
+  // the X server tells the new place a little later
+  Seen moved = look();
+  const auto deadline =
+      std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  while (moved.frame != gfx::Rect{40, 60, 373, 282} &&
+         std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    moved = look();
+  }
+  const std::vector<extension::DisplayInfo> displays =
+      app.platform()->displays();
+  const SDL_Rect screen = app.on_main([] {
+    SDL_Rect bounds{};
+    (void)SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &bounds);
+    return bounds;
+  });
+  menu.reset();
+  window.reset();
+
+  // Then
+  const auto numbers = [](const SDL_Rect& rect) {
+    return std::array<int, 4>{rect.x, rect.y, rect.w, rect.h};
+  };
+  EXPECT_EQ(numbers(made.sdl), (std::array<int, 4>{150, 120, 452, 302}));
+  EXPECT_EQ(made.limits, (std::array<int, 4>{152, 152, 1202, 902}));
+  EXPECT_EQ(numbers(made.sdl_menu), (std::array<int, 4>{75, 30, 152, 62}));
+  EXPECT_EQ(made.frame, (gfx::Rect{100, 80, 401, 281}));
+  EXPECT_EQ(made.menu, (gfx::Rect{150, 100, 251, 141}));
+  EXPECT_EQ(scale, 1.5F);
+  EXPECT_EQ(native.scale, 1.5F);
+  EXPECT_EQ(native.size, (gfx::Size{301, 201}));
+  EXPECT_EQ(numbers(moved.sdl), (std::array<int, 4>{60, 90, 500, 333}));
+  EXPECT_EQ(moved.frame, (gfx::Rect{40, 60, 373, 282}));
+  ASSERT_FALSE(displays.empty());
+  EXPECT_EQ(displays.front().scale, 1.5F);
+  EXPECT_FLOAT_EQ(displays.front().frame.width(),
+                  static_cast<float>(screen.w) / 1.5F);
+}
+
+TEST(SdlX11PlatformTest, TheUsersScaleAppliesToOpenWindows) {
+  // What is tested: SDL's X11 driver; a window of 301 x 201 at (100, 80) with
+  // a popup 50 right of and 20 below its corner, and a dialog the user cannot
+  // resize; set_ui_scale(1.25), then 4, then 1.
+  // Success criteria: At 1.25 SDL's windows have the pixels of their logical
+  // size, 376 x 251 for the first, whose corner stays, and the popup is 63,
+  // 25 from it; the window reports 301 x 201 at 80, 64 and a scale of 1.25,
+  // the screen a quarter less. At 4 the window is no larger than the
+  // screen, and the dialog keeps its logical size. At 1 the dialog has its
+  // pixels again. Skipped without an X server.
+  // Why it matters: The user enlarges the interface while menus and dialogs
+  // are open; a window grown beyond the screen could not be used, and a
+  // dialog cut to it would lose its buttons (ADR-165).
+  //
+  // Given
+  if (std::getenv("DISPLAY") == nullptr) {
+    GTEST_SKIP() << "no X server";
+  }
+  const ScopedEnvironment driver("SDL_VIDEODRIVER", "x11");
+  const ScopedEnvironment scaling("SDL_VIDEO_X11_SCALING_FACTOR", "1");
+  RunningApp app;
+  if (app.platform() == nullptr) {
+    GTEST_SKIP() << "no X11 video";
+  }
+  extension::WindowSpec spec;
+  spec.title = "window";
+  spec.frame = {100, 80, 401, 281};
+  spec.decorated = false;
+  std::unique_ptr<extension::PlatformWindow> window =
+      *app.platform()->create_platform_window(spec);
+  window->show();
+  extension::WindowSpec dialog_spec = spec;
+  dialog_spec.title = "dialog";
+  dialog_spec.resizable = false;
+  std::unique_ptr<extension::PlatformWindow> dialog =
+      *app.platform()->create_platform_window(dialog_spec);
+  dialog->show();
+  extension::WindowSpec menu_spec;
+  menu_spec.frame = {150, 100, 251, 141};
+  menu_spec.parent = window.get();
+  menu_spec.popup = true;
+  menu_spec.decorated = false;
+  menu_spec.resizable = false;
+  std::unique_ptr<extension::PlatformWindow> menu =
+      *app.platform()->create_platform_window(menu_spec);
+  struct Seen {
+    std::array<int, 4> sdl{};
+    std::array<int, 4> menu{};
+    gfx::Rect frame = {0, 0, 0, 0};
+    gfx::Rect dialog = {0, 0, 0, 0};
+    float scale = 0;
+    gfx::Rect screen = {0, 0, 0, 0};
+  };
+  const auto at_scale = [&](float scale) {
+    app.platform()->set_ui_scale(scale);
+    return app.on_main([&] {
+      Seen seen;
+      SDL_Window* const sdl_menu = sdl_window_with(SDL_WINDOW_POPUP_MENU);
+      SDL_Window* const sdl = SDL_GetWindowParent(sdl_menu);
+      SDL_GetWindowPosition(sdl, seen.sdl.data(), &seen.sdl[1]);
+      SDL_GetWindowSize(sdl, &seen.sdl[2], &seen.sdl[3]);
+      SDL_GetWindowPosition(sdl_menu, seen.menu.data(), &seen.menu[1]);
+      SDL_GetWindowSize(sdl_menu, &seen.menu[2], &seen.menu[3]);
+      seen.frame = window->frame();
+      seen.dialog = dialog->frame();
+      seen.scale = window->scale();
+      seen.screen = app.platform()->displays().front().frame;
+      return seen;
+    });
+  };
+
+  // When
+  const Seen normal = at_scale(1);
+  const Seen larger = at_scale(1.25F);
+  const Seen largest = at_scale(4);
+  const Seen again = at_scale(1);
+  menu.reset();
+  dialog.reset();
+  window.reset();
+
+  // Then
+  EXPECT_EQ(larger.sdl, (std::array<int, 4>{100, 80, 376, 251}));
+  EXPECT_EQ(larger.menu, (std::array<int, 4>{63, 25, 126, 51}));
+  EXPECT_EQ(larger.frame, (gfx::Rect{80, 64, 381, 265}));
+  EXPECT_EQ(larger.scale, 1.25F);
+  EXPECT_FLOAT_EQ(larger.screen.width(), normal.screen.width() / 1.25F);
+  EXPECT_LE(largest.sdl[2], std::lround(normal.screen.width()));
+  EXPECT_LE(largest.sdl[3], std::lround(normal.screen.height()));
+  EXPECT_EQ(largest.dialog.width(), 301);
+  EXPECT_EQ(largest.dialog.height(), 201);
+  EXPECT_EQ(again.scale, 1);
+  EXPECT_EQ(again.dialog.width(), 301);
 }
 
 TEST(SdlX11PlatformTest, EveryStandardCursorIsOneOfX11s) {

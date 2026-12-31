@@ -21,6 +21,7 @@
 #include <libngui/platform/private/application_link.hpp>
 #include <libngui/platform/sdl3/private/accesskit_bridge.hpp>
 #include <libngui/platform/sdl3/private/drop_payload.hpp>
+#include <libngui/platform/sdl3/private/interface_scale.hpp>
 #include <libngui/platform/sdl3/private/sdl_events.hpp>
 #include <libngui/platform/sdl3/private/sdl_gpu.hpp>
 #include <libngui/platform/sdl3/private/sdl_native_window.hpp>
@@ -202,12 +203,14 @@ std::expected<SDL_Window*, Error> create_popup_window(
   // SDL places a popup relative to its parent's content area; it
   // gets no keyboard focus.
   gfx::Point offset{};
+  float scale = 1;
   SDL_Window* parent_handle = nullptr;
   {
     const std::scoped_lock lock(parent.lock);
     parent_handle = parent.guarded.window;
     offset = {spec.frame.x0 - parent.guarded.frame.x0,
               spec.frame.y0 - parent.guarded.frame.y0};
+    scale = parent.guarded.interface_scale;
   }
   if (parent_handle == nullptr) {
     return failure(ErrorCode::invalid_argument, "the parent window is closed");
@@ -218,16 +221,16 @@ std::expected<SDL_Window*, Error> create_popup_window(
   // A tooltip takes no input at all (SDL gives it no input region
   // under Wayland).
   SDL_Window* window = create_cpu_window(
-      spec.title, static_cast<int>(std::lround(spec.frame.width())),
-      static_cast<int>(std::lround(spec.frame.height())),
+      spec.title, details::units_of(spec.frame.width(), scale),
+      details::units_of(spec.frame.height(), scale),
       (spec.tooltip ? SDL_WINDOW_TOOLTIP : SDL_WINDOW_POPUP_MENU) |
           SDL_WINDOW_NOT_FOCUSABLE | SDL_WINDOW_HIDDEN |
           SDL_WINDOW_HIGH_PIXEL_DENSITY
           // a menu's rounded corners and shadow (18.16): without
           // it macOS shows the window opaque, the shadow black
           | (spec.transparent ? SDL_WINDOW_TRANSPARENT : SDL_WindowFlags{0}),
-      parent_handle, static_cast<int>(std::lround(offset.x)),
-      static_cast<int>(std::lround(offset.y)));
+      parent_handle, details::units_of(offset.x, scale),
+      details::units_of(offset.y, scale));
   if (window == nullptr) {
     return failure(ErrorCode::not_supported,
                    std::string("SDL: ") + SDL_GetError());
@@ -259,10 +262,18 @@ std::expected<CreatedWindow, Error> create_top_level_window(
     details::PlatformState& data, const extension::WindowSpec& spec) {
   CreatedWindow created;
   const SDL_WindowFlags flags = top_level_flags(spec);
+  // its size and place in the units of the screen it goes to (ADR-165)
+  const details::DesktopScale screen =
+      details::desktop_scale_for(spec.frame, data.ui_scale);
+  const SDL_Point size = {
+      .x = details::units_of(spec.frame.width(), screen.interface_scale()),
+      .y = details::units_of(spec.frame.height(), screen.interface_scale())};
+  const gfx::Point where =
+      details::from_logical({spec.frame.x0, spec.frame.y0}, screen);
   // Phase G on request; without OpenGL on the CPU, said once (a
   // transparent window keeps the CPU's surface for now)
   if (data.gpu.wanted() && !spec.transparent) {
-    auto made = details::make_gpu_window(data, spec, flags);
+    auto made = details::make_gpu_window(data, spec.title, size, flags);
     if (made.has_value()) {
       created.window = made->window;
       created.gl = made->gl;
@@ -272,17 +283,14 @@ std::expected<CreatedWindow, Error> create_top_level_window(
     }
   }
   if (created.window == nullptr) {
-    created.window = create_cpu_window(
-        spec.title, static_cast<int>(std::lround(spec.frame.width())),
-        static_cast<int>(std::lround(spec.frame.height())), flags);
+    created.window = create_cpu_window(spec.title, size.x, size.y, flags);
   }
   if (created.window == nullptr) {
     return failure(ErrorCode::not_supported,
                    std::string("SDL: ") + SDL_GetError());
   }
-  SDL_SetWindowPosition(created.window,
-                        static_cast<int>(std::lround(spec.frame.x0)),
-                        static_cast<int>(std::lround(spec.frame.y0)));
+  SDL_SetWindowPosition(created.window, static_cast<int>(std::lround(where.x)),
+                        static_cast<int>(std::lround(where.y)));
   SDL_StartTextInput(created.window);
   return created;
 }
@@ -295,6 +303,7 @@ std::shared_ptr<details::WindowState> register_window(
   SDL_Window* const window = created.window;
   auto state = std::make_shared<details::WindowState>();
   state->fixed.parent = parent;
+  state->main.user_scale = data.ui_scale;
   state->guarded.window = window;
   state->fixed.id = SDL_GetWindowID(window);
   state->fixed.target = spec.target;
@@ -314,6 +323,13 @@ std::shared_ptr<details::WindowState> register_window(
   // drops with all their data, drags out to other programs
   if (!spec.popup) {
     details::accept_system_drops(*state, data.drop_data_event);
+  }
+  state->guarded.asked_size = {spec.frame.width(), spec.frame.height()};
+  state->guarded.asked_position = {spec.frame.x0, spec.frame.y0};
+  if (parent != nullptr) {
+    const std::scoped_lock lock(parent->lock);
+    state->guarded.asked_position.x -= parent->guarded.frame.x0;
+    state->guarded.asked_position.y -= parent->guarded.frame.y0;
   }
   details::update_geometry(*state);
   state->guarded.told_scale = state->guarded.scale;
@@ -362,7 +378,8 @@ SdlPlatform::create_platform_window(const extension::WindowSpec& spec) {
 }
 
 std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
-  return data_->main_thread.on_main([] {
+  return data_->main_thread.on_main([data = data_] {
+    const float user = data->ui_scale;
     std::vector<extension::DisplayInfo> displays;
     int count = 0;
     SDL_DisplayID* list = SDL_GetDisplays(&count);
@@ -376,21 +393,26 @@ std::vector<extension::DisplayInfo> SdlPlatform::displays() const {
       if (!SDL_GetDisplayBounds(id, &bounds)) {
         continue;
       }
-      const float scale = SDL_GetDisplayContentScale(id);
+      const details::DesktopScale screen = details::desktop_scale_of(id, user);
       extension::DisplayInfo display{
-          .frame = {static_cast<float>(bounds.x), static_cast<float>(bounds.y),
-                    static_cast<float>(bounds.x + bounds.w),
-                    static_cast<float>(bounds.y + bounds.h)},
-          .scale = scale > 0 ? scale : 1,
+          .frame = details::to_logical(
+              gfx::Rect{static_cast<float>(bounds.x),
+                        static_cast<float>(bounds.y),
+                        static_cast<float>(bounds.x + bounds.w),
+                        static_cast<float>(bounds.y + bounds.h)},
+              screen),
+          .scale = screen.interface_scale(),
           .primary = id == primary};
       // without the system's panels (GNOME's top bar, a task bar)
       SDL_Rect usable{};
       if (SDL_GetDisplayUsableBounds(id, &usable) && usable.w > 0 &&
           usable.h > 0) {
-        display.usable = {static_cast<float>(usable.x),
-                          static_cast<float>(usable.y),
-                          static_cast<float>(usable.x + usable.w),
-                          static_cast<float>(usable.y + usable.h)};
+        display.usable = details::to_logical(
+            gfx::Rect{static_cast<float>(usable.x),
+                      static_cast<float>(usable.y),
+                      static_cast<float>(usable.x + usable.w),
+                      static_cast<float>(usable.y + usable.h)},
+            screen);
       }
       if (display.primary) {
         displays.insert(displays.begin(), display);
@@ -441,6 +463,47 @@ void show_frames_again(details::PlatformState& data,
   }
 }
 
+// Device pixels per logical pixel of \a state's window as it is now, 1 for a
+// closed one.
+float drawing_scale_of(const details::WindowState& state) {
+  return state.guarded.window != nullptr
+             ? details::pixel_density_of(state.guarded.window) *
+                   details::current_interface_scale(state)
+             : 1.0F;
+}
+
+// A window the user cannot resize keeps its logical size when its scale
+// changes: SDL leaves it its pixels. Of the others the window system decides
+// the size (Windows scales a window dragged to another screen). The limits of
+// all are given to SDL in the new units.
+void follow_scale_changes(details::PlatformState& data,
+                          const std::vector<SDL_Event>& events) {
+  for (const SDL_Event& event : events) {
+    if (event.type != SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) {
+      continue;
+    }
+    const std::shared_ptr<details::WindowState> state =
+        data.windows.find(event.window.windowID);
+    if (state == nullptr) {
+      continue;
+    }
+    const std::scoped_lock lock(state->lock);
+    if (state->guarded.window == nullptr ||
+        drawing_scale_of(*state) == state->guarded.told_scale) {
+      continue;
+    }
+    details::apply_size_limits(*state);
+    if ((SDL_GetWindowFlags(state->guarded.window) & SDL_WINDOW_RESIZABLE) ==
+        0) {
+      details::keep_logical_size(*state);
+    }
+    // a popup keeps its place in its window
+    if (state->fixed.parent.lock() != nullptr) {
+      details::place_window(*state);
+    }
+  }
+}
+
 // What translating SDL's events needs to know now.
 details::TranslationContext translation_context(details::PlatformState& data) {
   details::TranslationContext context;
@@ -448,15 +511,16 @@ details::TranslationContext translation_context(details::PlatformState& data) {
   context.modifiers = details::modifiers_of(SDL_GetModState());
   context.buttons = details::buttons_of(SDL_GetMouseState(nullptr, nullptr));
   context.drop_data = data.drop_data_event;
-  context.scale = [](SDL_WindowID id) {
-    SDL_Window* window = SDL_GetWindowFromID(id);
-    const float density =
-        window != nullptr ? SDL_GetWindowPixelDensity(window) : 1;
-    return density > 0 ? density : 1.0F;
+  // The functions are used while \a data lives (deliver_events()).
+  context.scale = [&data](SDL_WindowID id) {
+    const std::shared_ptr<details::WindowState> state = data.windows.find(id);
+    return state != nullptr ? drawing_scale_of(*state) : 1.0F;
   };
-  // a window whose pixel density is not the scale it was told: its size
-  // now. The context is used while \a data lives (deliver_events()).
-  context.rescaled = [&data](SDL_WindowID id) -> std::optional<gfx::Size> {
+  context.interface_scale = [&data](SDL_WindowID id) {
+    const std::shared_ptr<details::WindowState> state = data.windows.find(id);
+    return state != nullptr ? details::current_interface_scale(*state) : 1.0F;
+  };
+  context.frame = [&data](SDL_WindowID id) -> std::optional<gfx::Rect> {
     const std::shared_ptr<details::WindowState> state = data.windows.find(id);
     if (state == nullptr) {
       return std::nullopt;
@@ -465,14 +529,22 @@ details::TranslationContext translation_context(details::PlatformState& data) {
     if (state->guarded.window == nullptr) {
       return std::nullopt;
     }
-    const float density = SDL_GetWindowPixelDensity(state->guarded.window);
-    if ((density > 0 ? density : 1.0F) == state->guarded.told_scale) {
+    details::update_geometry(*state);
+    return state->guarded.frame;
+  };
+  // a window whose scale is not the one it was told: its size now
+  context.rescaled = [&data](SDL_WindowID id) -> std::optional<gfx::Size> {
+    const std::shared_ptr<details::WindowState> state = data.windows.find(id);
+    if (state == nullptr) {
       return std::nullopt;
     }
-    int width = 0;
-    int height = 0;
-    SDL_GetWindowSize(state->guarded.window, &width, &height);
-    return gfx::Size{static_cast<float>(width), static_cast<float>(height)};
+    const std::scoped_lock lock(state->lock);
+    if (state->guarded.window == nullptr ||
+        drawing_scale_of(*state) == state->guarded.told_scale) {
+      return std::nullopt;
+    }
+    details::update_geometry(*state);
+    return state->guarded.native.size;
   };
   return context;
 }
@@ -485,12 +557,19 @@ void track_window_message(details::WindowState& state, const Message& message) {
     if (message.what == msg_window_resized) {
       state.guarded.told_scale =
           message.get_float("be:scale", state.guarded.scale);
+      state.guarded.asked_size = {
+          message.get_float("width", state.guarded.asked_size.w),
+          message.get_float("height", state.guarded.asked_size.h)};
+    } else if (state.fixed.parent.lock() == nullptr) {
+      state.guarded.asked_position =
+          message.get_point("where", state.guarded.asked_position);
     }
     if (state.fixed.accessibility != nullptr) {
-      const gfx::Rect& frame = state.guarded.frame;
-      const double scale = state.guarded.scale;
-      state.fixed.accessibility->set_bounds(frame.x0 * scale, frame.y0 * scale,
-                                            frame.x1 * scale, frame.y1 * scale);
+      const gfx::Rect& frame = state.guarded.native_frame;
+      const double density = details::pixel_density_of(state.guarded.window);
+      state.fixed.accessibility->set_bounds(
+          frame.x0 * density, frame.y0 * density, frame.x1 * density,
+          frame.y1 * density);
     }
   }
   if (message.what == msg_window_activated &&
@@ -517,9 +596,19 @@ void deliver(details::PlatformState& data,
   if (state == nullptr) {
     return;
   }
+  // a window whose scale changes is somewhere else in logical pixels, too
+  Message moved(msg_window_moved);
+  bool rescaled = false;
   {
     const std::scoped_lock lock(state->lock);
+    const float known_scale = state->guarded.told_scale;
     track_window_message(*state, translated.message);
+    if (state->guarded.told_scale != known_scale &&
+        state->fixed.parent.lock() == nullptr) {
+      rescaled = true;
+      (void)moved.add_point("where",
+                            {state->guarded.frame.x0, state->guarded.frame.y0});
+    }
   }
 #if LIBNGUI_IS(OS_MACOS)
   // the window in front shows its menus in the menu bar
@@ -529,6 +618,10 @@ void deliver(details::PlatformState& data,
   }
 #endif
   (void)state->fixed.target.send_message(translated.message);
+  if (rescaled) {
+    ngui::details::PlatformEventMark::set(moved);
+    (void)state->fixed.target.send_message(moved);
+  }
 }
 
 // Sends msg_screen_changed to the windows whose screen changed.
@@ -554,6 +647,7 @@ void send_screen_changes(details::PlatformState& data) {
 // of them together.
 void deliver_events(details::PlatformState& data,
                     const std::vector<SDL_Event>& events) {
+  follow_scale_changes(data, events);
   const details::TranslationContext context = translation_context(data);
   std::vector<details::TranslatedEvent> messages =
       details::translate(events, context);
@@ -583,6 +677,51 @@ void deliver_events(details::PlatformState& data,
     (void)activated.add_bool("active", app_active);
     ngui::details::PlatformEventMark::set(activated);
     (void)details::application_messenger().send_message(activated);
+  }
+}
+
+// Gives \a state's window the user's scale \a user: it keeps its logical size,
+// as far as the screen has room, and hears its scale, size and place.
+void rescale_window(details::WindowState& state, float user) {
+  SDL_Window* window = nullptr;
+  const bool popup = state.fixed.parent.lock() != nullptr;
+  {
+    const std::scoped_lock lock(state.lock);
+    state.main.user_scale = user;
+    window = state.guarded.window;
+    if (window == nullptr) {
+      return;
+    }
+    if (popup) {
+      details::place_window(state);
+    } else {
+      details::fit_on_screen(state);
+    }
+    details::apply_size_limits(state);
+    details::keep_logical_size(state);
+  }
+  (void)SDL_SyncWindow(window);
+  Message resized(msg_window_resized);
+  Message moved(msg_window_moved);
+  {
+    const std::scoped_lock lock(state.lock);
+    details::update_geometry(state);
+    details::WindowState::Guarded& guarded = state.guarded;
+    guarded.told_scale = guarded.scale;
+    guarded.asked_size = guarded.native.size;
+    (void)resized.add_float("width", guarded.native.size.w);
+    (void)resized.add_float("height", guarded.native.size.h);
+    (void)resized.add_float("be:scale", guarded.scale);
+    if (!popup) {
+      guarded.asked_position = {guarded.frame.x0, guarded.frame.y0};
+      (void)moved.add_point("where", guarded.asked_position);
+    }
+  }
+  ngui::details::PlatformEventMark::set(resized);
+  (void)state.fixed.target.send_message(resized);
+  if (!popup) {
+    ngui::details::PlatformEventMark::set(moved);
+    (void)state.fixed.target.send_message(moved);
   }
 }
 
@@ -648,6 +787,22 @@ void SdlPlatform::set_cursor_visible(bool visible) {
     } else {
       SDL_HideCursor();
     }
+  });
+}
+
+void SdlPlatform::set_ui_scale(float scale) {
+  const std::shared_ptr<details::PlatformState> data = data_;
+  run_on_main_thread([data, scale] {
+    if (data->ui_scale == scale) {
+      return;
+    }
+    data->ui_scale = scale;
+    // SDL counts its windows up, so a window comes before its popups
+    for (const std::shared_ptr<details::WindowState>& state :
+         data->windows.all()) {
+      rescale_window(*state, scale);
+    }
+    send_screen_changes(*data);
   });
 }
 

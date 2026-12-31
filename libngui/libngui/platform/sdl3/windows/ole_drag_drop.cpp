@@ -556,12 +556,13 @@ void accept_system_drops(WindowState& state, std::uint32_t /*event_type*/) {
   if (state.guarded.native.window == 0) {
     return;
   }
-  SDL_Window* const window = state.guarded.window;
   state.guarded.system_drops = register_drop_target(
       // the platform layer keeps the HWND as an integer
       // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       reinterpret_cast<void*>(state.guarded.native.window), state.fixed.target,
-      [window] { return SDL_GetWindowPixelDensity(window); });
+      // OLE calls the target on this thread, the only one that writes the
+      // scale, and the target goes before the window (forget_system_drops())
+      [&state] { return state.guarded.scale; });
 }
 
 void forget_system_drops(WindowState& state) {
@@ -587,9 +588,10 @@ void start_system_drag(const std::shared_ptr<WindowState>& state,
   (void)up.add_int64("when", Clock::get_default().now().count());
   {
     const std::scoped_lock lock(state->lock);
-    const float scale = state->guarded.scale > 0 ? state->guarded.scale : 1;
-    (void)up.add_point("where", {x / scale - state->guarded.frame.x0,
-                                 y / scale - state->guarded.frame.y0});
+    const float scale = state->guarded.interface_scale;
+    const gfx::Rect& frame = state->guarded.native_frame;
+    (void)up.add_point("where",
+                       {(x - frame.x0) / scale, (y - frame.y0) / scale});
   }
   (void)up.add_int32("buttons", 0);
   ngui::details::PlatformEventMark::set(up);

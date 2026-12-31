@@ -158,9 +158,10 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// process, stops remote control and ends a recording.
   ///
   /// The process-wide settings outlive it: who draws the window frames, the
-  /// color scheme, the accent color, the system's fonts, the blending and the
-  /// Command key (set_window_frames(), set_color_scheme(), set_accent_color(),
-  /// set_system_fonts(), set_blending(), set_command_key()) and the process's
+  /// color scheme, the accent color, the system's fonts, the blending, the
+  /// interface's scale and the Command key (set_window_frames(),
+  /// set_color_scheme(), set_accent_color(), set_system_fonts(),
+  /// set_blending(), set_ui_scale(), set_command_key()) and the process's
   /// cursor (set_cursor(), hide_cursor()) keep what was last set, by these
   /// functions or by the environment variables a constructor read. They belong
   /// to the process, not to this object (ADR-016): their setters are static and
@@ -434,6 +435,20 @@ class LIBNGUI_EXPORT Application : public Looper {
   /// \return The blending last set; gfx::extension::Blending::encoded by
   /// default.
   [[nodiscard]] static gfx::extension::Blending blending();
+  /// NewGUI: how large the user wants the interface, on top of the scaling of
+  /// the display (ADR-165): 1 by default, or as the environment variable
+  /// NGUI_UI_SCALE says. Text, icons, borders and distances grow alike and stay
+  /// sharp. Applies at once: the windows keep their logical size and so grow or
+  /// shrink on the screen, at most to its usable area; a maximized window keeps
+  /// its place and shows less or more. From any thread, at any time.
+  /// \param scale The scale, limited to min_ui_scale to max_ui_scale; a value
+  /// that is no finite number changes nothing.
+  static void set_ui_scale(float scale);
+  /// How large the user wants the interface.
+  /// \return The scale last set; 1 by default.
+  [[nodiscard]] static float ui_scale();
+  static constexpr float min_ui_scale = 0.5F;  ///< The smallest ui_scale().
+  static constexpr float max_ui_scale = 4.0F;  ///< The largest ui_scale().
   /// NewGUI: which key of a PC keyboard is Command, for the keys pressed from
   /// now on: CommandKey::alt by default (as Haiku), or as the environment
   /// variable NGUI_COMMAND_KEY=alt or ctrl says. With CommandKey::control, Ctrl

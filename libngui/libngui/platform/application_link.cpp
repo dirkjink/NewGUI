@@ -33,6 +33,11 @@ std::atomic<gfx::extension::Blending>& blending_setting() {
   return value;
 }
 
+std::atomic<float>& ui_scale_setting() {
+  static std::atomic<float> value = 1.0F;
+  return value;
+}
+
 }  // namespace
 
 Messenger application_messenger() {
@@ -55,6 +60,12 @@ gfx::extension::Blending blending() { return blending_setting(); }
 
 gfx::extension::Blending exchange_blending(gfx::extension::Blending blending) {
   return blending_setting().exchange(blending);
+}
+
+float ui_scale() { return ui_scale_setting(); }
+
+float exchange_ui_scale(float scale) {
+  return ui_scale_setting().exchange(scale);
 }
 
 }  // namespace ngui::platform::details

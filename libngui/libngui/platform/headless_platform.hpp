@@ -83,9 +83,10 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   /// Its content area on the virtual screen.
   /// \return The content area, in logical pixels on the virtual screen.
   [[nodiscard]] gfx::Rect frame() const override;
-  /// The scale the virtual screen had when the window was made. A later
-  /// HeadlessPlatform::set_screen() does not change it (nor native()): the
-  /// headless platform sends no msg_window_resized with another scale, so the
+  /// The scale the virtual screen had when the window was made, times the
+  /// user's scale (HeadlessPlatform::set_ui_scale()). A later
+  /// HeadlessPlatform::set_screen() does not change it (nor native()): it
+  /// sends no msg_window_resized with another scale, so the
   /// Window goes on drawing at this one.
   /// \return The scale, device pixels per logical pixel.
   [[nodiscard]] float scale() const override;
@@ -264,7 +265,8 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   void to_front();
 
   HeadlessWindow(std::shared_ptr<Shared> shared,
-                 const extension::WindowSpec& spec, float scale);
+                 const extension::WindowSpec& spec, float screen_scale,
+                 float ui_scale);
 
   // What the windows share with their platform (HeadlessWindow::Shared).
   // Invariant: its lock is taken before lock_, never while lock_ is held.
@@ -274,7 +276,9 @@ class LIBNGUI_EXPORT HeadlessWindow final : public extension::PlatformWindow {
   mutable std::mutex lock_;
   std::string title_;
   gfx::Rect frame_;
-  const float scale_;
+  // the virtual screen's when it was made, and with the user's scale
+  const float screen_scale_;
+  float scale_;
   gfx::Size min_size_ = {0, 0};
   gfx::Size max_size_ = {0, 0};
   const Messenger target_;
@@ -442,6 +446,12 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// Whether the cursor shows.
   /// \return true if the cursor shows, false if set_cursor_visible() hid it.
   [[nodiscard]] bool cursor_visible() const;
+  /// The virtual screen's size in logical pixels is divided by \a scale, its
+  /// scale multiplied; every window keeps its logical frame and gets
+  /// msg_window_resized with the new "be:scale", one that is no popup
+  /// msg_screen_changed too.
+  /// \param scale The user's scale, greater than 0.
+  void set_ui_scale(float scale) override;
   /// Acts as a user switching the system to light or dark:
   /// system_colors_changed to the application.
   /// \param scheme The new scheme of the virtual system.
@@ -454,8 +464,10 @@ class LIBNGUI_EXPORT HeadlessPlatform final : public extension::Platform {
   /// the new one, and every window that is no popup gets msg_screen_changed.
   /// The windows that exist keep the scale they were made with
   /// (HeadlessWindow::scale()); windows made afterwards get the new one.
-  /// \param size The screen's new size, in logical pixels.
-  /// \param scale The new scale, device pixels per logical pixel.
+  /// \param size The screen's new size, in logical pixels at a user's scale
+  /// of 1 (set_ui_scale()).
+  /// \param scale The new scale, device pixels per logical pixel at a user's
+  /// scale of 1.
   void set_screen(gfx::Size size, float scale);
   /// How file dialogs are answered from now on; nullptr: as canceled.
   /// \param answer Called with each dialog's spec on the main thread, returns

@@ -184,6 +184,7 @@ with [ADR-009](009-no-haiku-compatibility.md), [ADR-019](019-thread-owns-looper.
 ### Platform
 
 - [ADR-072](072-sdl3-platform.md) — SDL3 as platform layer with native additions (Accepted)
+- [ADR-165](165-interface-scale.md) — The interface scale and the desktop's coordinates (Accepted)
 - [ADR-073](073-native-restacking.md) — Native window restacking (Accepted)
 - [ADR-074](074-windows-without-app-server.md) — Windows and input without an app_server (Accepted)
 - [ADR-075](075-runtime-loaded-libraries.md) — System libraries loaded at runtime (Accepted)

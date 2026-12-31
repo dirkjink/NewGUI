@@ -28,6 +28,7 @@
 #include <array>
 #include <cstdint>
 #include <expected>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <span>
@@ -187,6 +188,49 @@ TEST(ApplicationSettingsTest, TheEnvironmentChoosesFramesColorsAndBlending) {
   Application::set_window_frames(WindowFrames::system, "");
   Application::set_color_scheme(ColorScheme::system);
   Application::set_accent_color(AccentColor::system);
+}
+
+TEST(ApplicationSettingsTest, TheInterfacesScaleStaysInItsLimits) {
+  // What is tested: Applications made with NGUI_UI_SCALE of 1.25, "large",
+  // 9, 0.1, "1,5", an empty value and 2; then set_ui_scale() of 100, 0, -1,
+  // NaN, infinity and 1; ui_scale() after each.
+  // Success criteria: 1.25 and 2 are taken; text, values out of 0.5 to 4 and
+  // the empty value leave the scale as it was. set_ui_scale() limits 100 to
+  // 4 and 0 and -1 to 0.5; NaN and infinity change nothing.
+  // Why it matters: A typo in the variable, or a program that counts the
+  // scale down step by step, must not leave an interface too small or too
+  // large to get back from (ADR-165, ADR-138).
+  //
+  // Given
+  const auto with = [](const char* value) {
+    const ScopedEnvironment variable("NGUI_UI_SCALE", value);
+    const Application app("application/x-vnd.ngui-settings-test");
+    return Application::ui_scale();
+  };
+  const auto set = [](float scale) {
+    Application::set_ui_scale(scale);
+    return Application::ui_scale();
+  };
+  Application::set_ui_scale(1);
+
+  // When / Then: the environment
+  EXPECT_EQ(with("1.25"), 1.25F);
+  EXPECT_EQ(with("large"), 1.25F);
+  EXPECT_EQ(with("9"), 1.25F);
+  EXPECT_EQ(with("0.1"), 1.25F);
+  EXPECT_EQ(with("1,5"), 1.25F);
+  EXPECT_EQ(with(""), 1.25F);
+  EXPECT_EQ(with("2"), 2.0F);
+
+  // When / Then: the program
+  EXPECT_EQ(set(100), Application::max_ui_scale);
+  EXPECT_EQ(set(std::numeric_limits<float>::quiet_NaN()),
+            Application::max_ui_scale);
+  EXPECT_EQ(set(std::numeric_limits<float>::infinity()),
+            Application::max_ui_scale);
+  EXPECT_EQ(set(0), Application::min_ui_scale);
+  EXPECT_EQ(set(-1), Application::min_ui_scale);
+  EXPECT_EQ(set(1), 1.0F);
 }
 
 TEST(ApplicationSettingsTest, DroppedFilesArriveAsOneRefsReceived) {

@@ -196,6 +196,9 @@ if(LIBNGUI_WITH_SDL3)
     libngui_add_unit_test(libngui/platform/sdl3/sdl_events.test.cpp
         LIBRARIES ${libngui_sdl3_test_libraries}
         ENVIRONMENT ${libngui_sdl3_test_environment})
+    libngui_add_unit_test(libngui/platform/sdl3/interface_scale.test.cpp
+        LIBRARIES ${libngui_sdl3_test_libraries}
+        ENVIRONMENT ${libngui_sdl3_test_environment})
     # the bridge to AccessKit (vcpkg feature accessibility)
     if(LIBNGUI_WITH_ACCESSKIT)
         libngui_add_unit_test(libngui/platform/sdl3/accesskit_bridge.test.cpp
