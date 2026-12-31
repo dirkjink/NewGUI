@@ -148,7 +148,7 @@ void SdlWindow::set_materials(
     const std::vector<extension::MaterialArea>& areas) {
 #if LIBNGUI_IS(OS_MACOS)
   // NewGUI (18.20): NSVisualEffectViews behind SDL's view
-  run_on_main([state = state_, areas]() mutable {
+  run_on_main([state = state_, areas = areas]() mutable {
     SDL_Window* window = nullptr;
     {
       const std::scoped_lock lock(state->lock);
