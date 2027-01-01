@@ -6,7 +6,7 @@
 # source archive and the SBOM, built from the release tag, plus SLSA build provenance signed
 # via Sigstore. The provenance (*.intoto.jsonl) lets consumers verify that an
 # asset was built by this repository's workflow from this tag
-# (slsa-verifier), and is what the OpenSSF Scorecard Signed-Releases check
+# (gh attestation verify), and is what the OpenSSF Scorecard Signed-Releases check
 # looks for.
 #
 # For a C++ workspace the source archive is the published artifact - a vcpkg
@@ -140,7 +140,7 @@ jobs:
           retention-days: 1
 
       # The provenance subjects: sha256 of exactly the uploaded assets,
-      # base64-encoded as the SLSA generator expects.
+      # base64-encoded, because a job output is a single line here.
       - name: Compute subject digests for provenance
         id: hash
         run: |
@@ -148,30 +148,47 @@ jobs:
           sha256sum *
           echo "hashes=$(sha256sum * | base64 -w0)" >> "$GITHUB_OUTPUT"
 
+  # Signs for the assets by their digests. Like the upload, it runs no
+  # third-party code besides GitHub's own actions, and the build job, which
+  # does, gets no token that can sign.
   provenance:
     name: Provenance
-    needs: [build]
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
-      actions: read # read the run context that goes into the provenance
       id-token: write # keyless Sigstore signing of the provenance
-      # The generator declares a job that uploads to a release; it is skipped
-      # here (upload-assets), but the call must grant what it declares.
-      contents: write
-    # Referenced by TAG deliberately, unlike every other action here: the
-    # SLSA trusted builder only supports semantic-version tag references -
-    # calling it by commit SHA is unsupported and breaks the build and its
-    # verification. Scorecard's Pinned-Dependencies check flags this one
-    # reference; that is the accepted price for verifiable provenance, not
-    # an oversight.
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
-    with:
-      base64-subjects: ${{ needs.build.outputs.hashes }}
-      provenance-name: newgui-${{ needs.build.outputs.version }}.intoto.jsonl
-      # An artifact of the run; the job "draft" attaches it with the rest.
-      upload-assets: false
+      attestations: write # store the provenance in the repository, too
+    steps:
+      - name: Write the digests to a file
+        env:
+          HASHES: ${{ needs.build.outputs.hashes }}
+        run: base64 -d <<<"$HASHES" > checksums.txt
 
-  # The only job of ours with write access to the release, and it runs
-  # nothing but the upload. The digests are checked again before: the bytes
+      - name: Sign the provenance
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: checksums.txt
+
+      - name: Name the provenance after the release
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          mkdir provenance
+          cp "$BUNDLE" provenance/newgui-"$VERSION".intoto.jsonl
+
+      - name: Keep the provenance for the upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-provenance
+          path: provenance/
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job with write access to the release, and it runs nothing but
+  # the upload. The digests are checked again before: the bytes
   # uploaded are the bytes the provenance names. The release stays a draft: a
   # published one is immutable and takes no more files, so a maintainer
   # publishes it once everything is attached.
@@ -192,7 +209,7 @@ jobs:
       - name: Get the provenance
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.provenance.outputs.provenance-name }}
+          name: release-provenance
           path: provenance
 
       - name: Attach everything to the draft

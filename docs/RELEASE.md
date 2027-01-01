@@ -29,7 +29,7 @@ package build downloads it.
      workspace (NewGUI has no submodules),
    - `newgui-X.Y.Z.spdx.json`, the SBOM ([VCPKG.md](VCPKG.md#sbom-and-vulnerability-scan)),
    - `newgui-X.Y.Z.intoto.jsonl`, the SLSA provenance of both,
-     signed via Sigstore by the SLSA generator.
+     signed via Sigstore by `actions/attest`.
 
    The job that builds the assets, vcpkg's ports included, has no write
    access; a job of its own uploads them, after checking that their
@@ -39,7 +39,8 @@ package build downloads it.
    pre-release e.g. `newgui-0.1.0-rc.1.tar.gz`; so does the prefix
    inside the archive. A failed run is repeated on the tag
    (`gh workflow run release.yml --ref vX.Y.Z`); it replaces the draft's
-   assets with identical bytes.
+   archive and SBOM with identical bytes, and the provenance with a new one
+   for them.
 3. **Publish the draft** once its files and notes are right:
    `gh release edit vX.Y.Z --draft=false`. Releases are immutable in this
    repository: from then on GitHub accepts no more files, and the tag's name
@@ -58,14 +59,30 @@ gh release download vX.Y.Z --pattern '*.tar.gz' --output - | sha256sum
 
 ## Verifying the provenance
 
-With [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+With the [GitHub CLI](https://cli.github.com/):
 
 ```sh
-slsa-verifier verify-artifact newgui-X.Y.Z.tar.gz \
-  --provenance-path newgui-X.Y.Z.intoto.jsonl \
-  --source-uri github.com/dirkjink/NewGUI --source-tag vX.Y.Z
+gh attestation verify newgui-X.Y.Z.tar.gz \
+  --repo dirkjink/NewGUI --source-ref refs/tags/vX.Y.Z
 ```
 
-The SLSA generator is referenced by its tag, not by a commit SHA like every
-other action: its trusted builder supports only tag references. Scorecard's
-Pinned-Dependencies check flags this one reference on purpose.
+This asks GitHub for the provenance, which is stored in the repository as
+well. With `--bundle newgui-X.Y.Z.intoto.jsonl` it takes the release asset
+instead.
+
+[actions/attest](https://github.com/actions/attest), GitHub's own action,
+signs it
+([REL-7](https://dirkjink.github.io/cmake-canonical/spec/release/#rel-7)).
+That gives SLSA build level 2. The jobs are separate, so the build cannot
+sign, but they belong to one workflow; level 3 would need the build in a
+reusable workflow of its own.
+
+Up to v0.1.0, the SLSA generator signed the provenance, at level 3; the
+project was archived in December 2026. Those releases are verified with
+[slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+
+```sh
+slsa-verifier verify-artifact newgui-0.1.0.tar.gz \
+  --provenance-path newgui-0.1.0.intoto.jsonl \
+  --source-uri github.com/dirkjink/NewGUI --source-tag v0.1.0
+```

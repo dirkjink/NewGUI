@@ -3,8 +3,8 @@
 **Status:** Accepted  
 **Date:** 2026-11-22  
 **Deciders:** Maintainer  
-**Related:** ADR-097 (the required check "Build"), ADR-099 (the dependency scan), ADR-101 (the SLSA generator, the
-one action referenced by tag), ADR-095 (Dependabot for vcpkg)
+**Related:** ADR-097 (the required check "Build"), ADR-099 (the dependency scan), ADR-101 (the
+provenance, whose generator was the one action referenced by tag), ADR-095 (Dependabot for vcpkg)
 
 ## Context
 
@@ -23,9 +23,8 @@ protection. And jobs on hosted runners hang on stalled package mirrors (two nigh
   moved tag would otherwise run foreign code with this workflow's token". Dependabot (`github-actions`, including the
   composite actions under `.github/actions/`) keeps the pins current; the `github/codeql-action` steps update as
   one group, because CodeQL refuses a workflow whose steps run different versions.
-- **One exception:** the SLSA generator is referenced by tag (`@v2.1.0`), because "the SLSA trusted builder only
-  supports semantic-version tag references"; Scorecard's Pinned-Dependencies flag on it "is the accepted price for
-  verifiable provenance, not an oversight".
+- **No exception.** (Until 2027-01-01 the SLSA generator was referenced by tag, `@v2.1.0`, because its trusted builder
+  supported only tag references. `actions/attest`, pinned by commit SHA, replaced it, see ADR-101.)
 - **Minimal rights:** `permissions: contents: read` at workflow level (`read-all` for Scorecard), more only per job
   where needed; `persist-credentials: false` on every checkout.
 - **CodeQL in its own workflow** (`codeql.yml`), because it needs `security-events: write`, "which build.yml
@@ -53,7 +52,7 @@ protection. And jobs on hosted runners hang on stalled package mirrors (two nigh
 **Negative:**
 
 - Pins have to be bumped constantly (Dependabot pull requests).
-- Scorecard scores lower for branch protection, code review and the one tag-pinned action; the score is "an
+- Scorecard scores lower for branch protection and code review; the score is "an
   indication of the posture, not a grade" (`SECURITY.md`).
 - CodeQL needs Skia from the Skia job's vcpkg cache; a cold cache rebuilds it (120-minute limit).
 
