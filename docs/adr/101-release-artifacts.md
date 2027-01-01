@@ -3,8 +3,8 @@
 **Status:** Accepted  
 **Date:** 2026-11-22  
 **Deciders:** Maintainer  
-**Related:** ADR-098 (reproducible builds), ADR-099 (the SBOM), ADR-100 (the SLSA generator as the one tag-pinned
-action), ADR-095 (vcpkg, through which consumers build the archive)
+**Related:** ADR-098 (reproducible builds), ADR-099 (the SBOM), ADR-100 (pinned
+actions), ADR-095 (vcpkg, through which consumers build the archive)
 
 ## Context
 
@@ -29,8 +29,10 @@ source archive is the published artifact - a vcpkg port or a package build downl
 - **Source archive** `newgui-<version>.tar.gz`: `git archive --format=tar --prefix=newgui-<version>/ | gzip -9n`
   with `SOURCE_DATE_EPOCH` from the tagged commit, built twice and compared with `cmp`.
 - **SBOM** `newgui-<version>.spdx.json`, built like the one of the dependency scan.
-- **Provenance** `newgui-<version>.intoto.jsonl` from `slsa-github-generator` (generic SLSA level 3), signed keyless
-  with Sigstore.
+- **Provenance** `newgui-<version>.intoto.jsonl` from `actions/attest` (SLSA build level 2), signed keyless with
+  Sigstore. A job of its own signs: the job that builds the assets has no token that can. (Until 2027-01-01
+  `slsa-github-generator` signed it, at level 3. That project was archived in December 2026 and gets no more fixes;
+  the template changed too, its rule REL-7. Releases up to v0.1.0 are still verified with `slsa-verifier`.)
 - **No manual timestamp**, unlike the template: "All timestamps come from the tagged commit."
 
 Anyone can rebuild and verify:
@@ -38,8 +40,7 @@ Anyone can rebuild and verify:
 ```sh
 git archive --format=tar --prefix=newgui-X.Y.Z/ vX.Y.Z | gzip -9n | sha256sum
 gh release download vX.Y.Z --pattern '*.tar.gz' --output - | sha256sum
-slsa-verifier verify-artifact newgui-X.Y.Z.tar.gz --provenance-path newgui-X.Y.Z.intoto.jsonl \
-	--source-uri github.com/dirkjink/NewGUI --source-tag vX.Y.Z
+gh attestation verify newgui-X.Y.Z.tar.gz --repo dirkjink/NewGUI --source-ref refs/tags/vX.Y.Z
 ```
 
 ## Consequences
@@ -53,6 +54,8 @@ slsa-verifier verify-artifact newgui-X.Y.Z.tar.gz --provenance-path newgui-X.Y.Z
 **Negative:**
 
 - No prebuilt binaries: every consumer compiles NewGUI and its dependencies.
+- Level 2 instead of 3: build and signature belong to one workflow. Level 3 would need the build in a reusable
+  workflow of its own.
 - The workflow can only be tested with a real release; the probe pre-release `v0.1.0-rc.1` (2026-11-22) was made
   for that.
 
