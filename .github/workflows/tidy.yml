@@ -3,13 +3,13 @@
 # SPDX-License-Identifier: MIT
 
 # clang-tidy over every file a Linux build compiles (preset "tidy"), for main
-# and weekly. A pull request is analyzed by build.yml, only the files it can
+# at night. A pull request is analyzed by build.yml, only the files it can
 # affect; what that selection misses surfaces here. A workflow with a
 # concurrency group of its own, because the run took one job 30 to 40 minutes
 # (75 to 130 with clang-tidy 20): in build.yml's group it held back all other
-# jobs, and a waiting run is replaced by the next push. Six jobs share the
+# jobs, and a waiting run is replaced by the next one. Six jobs share the
 # files (tidy-changed.py, --shard) and leave the rest of the build to
-# build.yml. Here too a push replaces the run that waits, not the one under
+# build.yml. Here too a new run replaces the one that waits, not the one under
 # way.
 #
 # All actions are pinned to commit SHAs, as in build.yml.
@@ -17,11 +17,11 @@
 name: Tidy
 
 on:
-  push:
-    branches: [main]
-  # Weekly, as build.yml: a new runner image can change the result.
+  # At night, like build.yml. On Mondays also without a new commit: a new runner
+  # image can change the result.
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "47 21 * * 0,2-6"
+    - cron: "47 21 * * 1" # the job "Changes" compares this text
   workflow_dispatch:
 
 permissions:
@@ -38,8 +38,43 @@ defaults:
     shell: bash
 
 jobs:
+  # Whether there is something to do: a nightly run skips the other jobs if its
+  # commit was already checked.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to find earlier runs
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for an earlier run
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=true
+          if [ "$EVENT" = schedule ] && [ "$SCHEDULE" != "47 21 * * 1" ] \
+            && [ "$(.github/scripts/already-checked.sh tidy.yml)" = true ]; then
+            echo "This commit was already checked."
+            code=false
+          fi
+          echo "code: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   tidy:
     name: clang-tidy, every file, part ${{ matrix.shard }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:

@@ -24,7 +24,7 @@ NewGUI processes data that does not come from the application itself: input from
 Measures already in place:
 
 - **The code is statically analyzed.** The CodeQL workflow examines the library (C++) and the workflow definitions on every change and weekly. The results are under Security → Code scanning.
-- **Dependencies are checked continuously.** The build workflow generates an SBOM (SPDX 2.3) of the shipped vcpkg dependencies and fails if one of them is affected by a vulnerability known in [OSV](https://osv.dev/), on every change and weekly. The SBOM is attached to every run as an artifact. Dependabot proposes updates of the vcpkg baseline and of the SHA-pinned actions.
+- **Dependencies are checked continuously.** The build workflow generates an SBOM (SPDX 2.3) of the shipped vcpkg dependencies and fails if one of them is affected by a vulnerability known in [OSV](https://osv.dev/), on every pull request with code, in the night after a change of `main`, and weekly. The SBOM is attached to every run as an artifact. Dependabot proposes updates of the vcpkg baseline and of the SHA-pinned actions.
 - **The build is reproducible.** The same commit and the same compiler yield byte-identical artifacts. The build workflow checks this on every change.
 - **The repository's security posture is rated publicly.** The OpenSSF Scorecard badge in the README links to the current rating per check. It is an indication of the posture, not a grade: some checks assume a project with several maintainers and required reviews and necessarily score low with a single maintainer. Deductions accepted on purpose are justified where the decision is made; see the comment on `repo_token` in `.github/workflows/scorecard.yml`.
 

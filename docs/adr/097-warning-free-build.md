@@ -2,7 +2,7 @@
 
 **Status:** Accepted  
 **Date:** 2026-11-22  
-**Last updated:** 2026-12-18  
+**Last updated:** 2027-01-02  
 **Deciders:** Maintainer  
 **Related:** ADR-014 (the supported compilers), ADR-098 (the reproducibility job in the check), ADR-092 (the
 rationale job in the check), ADR-099 (the dependency scan kept outside it), ADR-100 (the rest of the CI hardening)
@@ -42,8 +42,13 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
   issue form, or a file that only the always-running checks read (the docs workflow with its scripts, hook and
   Python requirements; codespell's configuration and requirements), the jobs that build, test or scan the code are
   skipped, and "Build" counts them as passed. Spelling and the rationale check must still pass, and the docs
-  workflow still builds the site. A push to `main`, the weekly run and a manual run
+  workflow still builds the site. The run on Mondays and a manual run
   always run every job. A failing comparison stops "Changes", and "Build" then fails.
+- **`main` is checked at night** (since 2027-01-02): `build.yml` and `tidy.yml` no longer run on every push to
+  `main`, because their jobs took the runners from open pull requests, which were already checked before the merge.
+  A night without a new commit skips the jobs that build, test or scan; on Mondays everything runs. GitHub starts
+  scheduled runs hours late, so they are planned for the evening. CodeQL, Scorecard and the docs still run on every
+  push.
 - **macOS only warns, as a dated workaround** (2026-11-30): "Build" still waits for both macOS jobs, but a result
   other than `success` becomes `::warning title=macOS not required::…`. The comment says to remove it "once they run
   reliably", so that macOS fails the check again.
@@ -61,6 +66,7 @@ blocked merges (PRs #219 to #221). The sources record no alternatives for the wa
 
 - Every pull request waits for the slowest required job (the macOS Skia job took about 25 minutes with a warm cache
   when it became required, PR #130).
+- A conflict between two pull requests that pass on their own is found up to a day after the merge.
 - While the workaround is in place, a real macOS failure only warns and can be merged unnoticed.
 - A Markdown file that a build or test reads would pass a documentation-only pull request unchecked; the
   classification in "Changes" must grow with such a file. `vcpkg-ports/` is excluded for that reason: its files are
