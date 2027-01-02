@@ -147,6 +147,10 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
+      # The limit of concurrent jobs (20 on GitHub Free) holds for the whole
+      # account: without a cap this run takes every runner, and the pull
+      # requests of all repositories wait.
+      max-parallel: 6
       matrix:
         fuzz: ${{ fromJSON(needs.targets.outputs.targets) }}
     env:
