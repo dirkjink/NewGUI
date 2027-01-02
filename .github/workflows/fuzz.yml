@@ -168,6 +168,12 @@ jobs:
       - name: Install the symbolizer
         run: .github/scripts/apt-install.sh llvm-20
 
+      # The programs with Skia link the system's OpenGL libraries, which the
+      # runner does not have.
+      - name: Install the OpenGL libraries
+        if: matrix.fuzz.preset == 'fuzz-skia'
+        run: .github/scripts/apt-install.sh libegl1 libgl1 libgles2
+
       - name: Fetch the programs
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
