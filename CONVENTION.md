@@ -263,6 +263,7 @@ by their IDs.
 | Programs | namespace `<package>_app` (`ngui_hey_app`); `main()` only calls `<package>_app::run()` | [CODE-19](https://dirkjink.github.io/cmake-canonical/spec/code/#code-19) asks for the namespace; `run()` keeps `main()` free of logic |
 | Threads ([CODE-29](https://dirkjink.github.io/cmake-canonical/spec/code/#code-29)) | `std::thread`, not `std::jthread` | ADR-148: before LLVM 20, libc++ has `std::jthread` only with `-fexperimental-library`, and Xcode 16 brings such a libc++; looper threads are detached by design (ADR-019), the two joined workers join in their owner's destructor |
 | clang-tidy over the workspace ([QA-4](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-4)) | the job "Preset tidy" lints what a Linux build compiles; sources only Windows or macOS compile are outside it | ADR-148: they are covered by the warnings-as-errors builds of their platforms and by clang-format; a lint job per platform is not added so far; the reason, a Linux run of over an hour, is gone since clang-tidy 23, and the question is open |
+| Checks of `main` ([QA-9](https://dirkjink.github.io/cmake-canonical/spec/quality/#qa-9)) | at night and weekly, not on every push | ADR-097: pull requests, which are checked before the merge, need the runners |
 | Indices ([CODE-27](https://dirkjink.github.io/cmake-canonical/spec/code/#code-27)) | item indices are `std::int32_t`, with -1 for "none" or "the end" as each function documents; `std::optional` only where -1 is a legal value; byte offsets into text are `std::size_t` | ADR-139: about 250 parameters of the ported classes keep Haiku's index arithmetic |
 
 ### N2. API rules
@@ -521,7 +522,7 @@ checked in.
   vcpkg writes per port, without the feature `tests` and vcpkg's helper
   ports (`.github/scripts/vcpkg-sbom.py`). `.github/scripts/osv-scan.py`
   checks the upstream sources against OSV, on every pull request, on `main`
-  and weekly. An exception needs a reason and an expiry date in
+  at night and weekly. An exception needs a reason and an expiry date in
   `osv-scanner.toml`.
 - **Preset `docs`:** an instrumented build (`--coverage`) with all backends,
   SDL3 and AccessKit, a test run with JUnit output and the API reference with

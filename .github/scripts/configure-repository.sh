@@ -19,7 +19,7 @@
 #     and no bypass, for administrators either: a change reaches main only
 #     through a pull request whose checks passed.
 #     Not strict: a branch need not be up to date with main before the
-#     merge, because every push to main runs every check again. Scorecard
+#     merge, because a nightly run checks main again after a change. Scorecard
 #     reads the ruleset, which the default token can see
 #     (.github/workflows/scorecard.yml);
 #   - GitHub Pages from the Docs workflow, deployable from "main" only.
